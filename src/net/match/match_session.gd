@@ -10,7 +10,7 @@ extends Node3D
 ## it to the host; the host rebroadcasts a snapshot of everyone. Server-authoritative movement,
 ## lag compensation and hit registration are later milestones.
 ##
-## Each player's state is [position, yaw, crouch 0–1, aim pitch, held weapon model ID]. Each
+## Each player's state is [position, yaw, crouch 0–1, aim pitch, held weapon model ID, action, progress]. Each
 ## player's character look ([CharacterAppearance] dictionary, from their cosmetic profile) is sent
 ## once, reliably, to the host, which shares everyone's looks with everyone; others see the
 ## player as that character model (or as the plain capsule when they have none). Looks received
@@ -24,7 +24,8 @@ signal player_left(peer_id: int)
 enum Role { NONE, HOST, CLIENT }
 
 ## v2: states carry crouch, aim pitch and held weapon; character looks are exchanged.
-const PROTOCOL_VERSION: int = 2
+## v3 adds cosmetic draw, reload and inspection progress.
+const PROTOCOL_VERSION: int = 3
 ## Largest character look accepted, as JSON text (a full look is about 1 KB).
 const MAX_APPEARANCE_BYTES: int = 8192
 const DEFAULT_PORT: int = 24570
@@ -34,6 +35,7 @@ const SNAPSHOT_RATE_HZ: float = 20.0
 
 ## The local player's body whose transform is broadcast. Set by the owning scene.
 var local_body: Node3D
+var local_effects: WeaponEffects
 ## The local player's character look ([method CharacterAppearance.to_dict]; empty = none).
 var local_appearance: Dictionary = {}
 var role: Role = Role.NONE
@@ -41,7 +43,7 @@ var match_id: String = ""
 
 var _multiplayer: SceneMultiplayer
 var _avatars: Dictionary[int, RemotePlayerAvatar] = {}
-## Host only: latest state per peer, [position, yaw, crouch, pitch, weapon].
+## Host only: latest state per peer, [position, yaw, crouch, pitch, weapon, action, progress].
 var _states: Dictionary[int, Array] = {}
 ## Character looks per peer (host: everyone's, including its own as peer 1).
 var _appearances: Dictionary[int, Dictionary] = {}
@@ -150,10 +152,10 @@ func _process(delta: float) -> void:
 		_rpc_snapshot.rpc(_states)
 	elif local_body != null:
 		var state := local_state()
-		_rpc_client_state.rpc_id(1, state[0] as Vector3, float(state[1]), float(state[2]), float(state[3]), str(state[4]))
+		_rpc_client_state.rpc_id(1, state[0] as Vector3, float(state[1]), float(state[2]), float(state[3]), str(state[4]), int(state[5]), float(state[6]))
 
 
-## The local player's state as sent: [position, yaw, crouch, pitch, weapon model ID]. Crouch, aim
+## The local player's state as sent: [position, yaw, crouch, pitch, weapon model ID, action, progress]. Crouch, aim
 ## and weapon are read when the body has them (a [CombatantMovementBody] with Head and Weapons).
 func local_state() -> Array:
 	var crouch := 0.0
@@ -168,7 +170,20 @@ func local_state() -> Array:
 	var controller := local_body.get_node_or_null(^"Weapons") as WeaponController
 	if controller != null and controller.current() != null:
 		weapon = String(CosmeticProfile.current().model_for(controller.current().definition.id))
-	return [local_body.global_position, local_body.global_rotation.y, crouch, pitch, weapon]
+	var action := CharacterAvatar.Action.REST
+	var phase := 0.0
+	if controller != null and controller.current() != null:
+		var current := controller.current()
+		if current.is_reloading():
+			action = CharacterAvatar.Action.RELOAD
+			phase = current.reload_progress()
+		elif controller.draw_remaining > 0.0:
+			action = CharacterAvatar.Action.DRAW
+			phase = 1.0 - controller.draw_remaining / maxf(0.001, current.definition.draw_time)
+		elif is_instance_valid(local_effects) and local_effects.is_inspecting():
+			action = CharacterAvatar.Action.INSPECT
+			phase = local_effects.inspection_progress()
+	return [local_body.global_position, local_body.global_rotation.y, crouch, pitch, weapon, action, phase]
 
 
 ## The character look a peer sent (empty when none arrived).
@@ -232,11 +247,12 @@ func _rpc_welcome(host_protocol: int, host_match_id: String) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _rpc_client_state(world_position: Vector3, yaw: float, crouch: float, pitch: float, weapon: String) -> void:
+func _rpc_client_state(world_position: Vector3, yaw: float, crouch: float, pitch: float, weapon: String, action: int, phase: float) -> void:
 	if role != Role.HOST:
 		return
 	var sender := _multiplayer.get_remote_sender_id()
-	var state: Array = [world_position, yaw, clampf(crouch, 0.0, 1.0), clampf(pitch, -PI / 2.0, PI / 2.0), weapon.left(64)]
+	var state: Array = [world_position, yaw, clampf(crouch, 0.0, 1.0), clampf(pitch, -PI / 2.0, PI / 2.0), weapon.left(64),
+		clampi(action, 0, CharacterAvatar.Action.INSPECT), clampf(phase, 0.0, 1.0) if is_finite(phase) else 0.0]
 	_states[sender] = state
 	_apply_state(_ensure_avatar(sender), state)
 
@@ -284,7 +300,8 @@ static func _apply_state(avatar: RemotePlayerAvatar, state: Array) -> void:
 	avatar.apply_state(state[0] as Vector3, float(state[1]),
 		float(state[2]) if state.size() > 2 else 0.0,
 		float(state[3]) if state.size() > 3 else 0.0,
-		StringName(str(state[4])) if state.size() > 4 else &"")
+		StringName(str(state[4])) if state.size() > 4 else &"",
+		int(state[5]) if state.size() > 5 else 0, float(state[6]) if state.size() > 6 else 0.0)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")

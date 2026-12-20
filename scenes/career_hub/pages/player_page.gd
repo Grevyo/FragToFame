@@ -79,7 +79,7 @@ func _overview() -> void:
 	if not player.is_human and player.status == "active":
 		_build_scouting(session)
 	_person(session.repo)
-	PlayerView.build(self, session.repo, player.id)
+	PlayerView.build(self, session.repo, player.id, false, session.human_player_id)
 
 
 ## Who they are: personality, drive, goal, mood and relationships (AI professionals).

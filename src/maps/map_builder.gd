@@ -12,6 +12,9 @@ const STEP_HEIGHT: float = 0.25
 const ANCHOR_SHAPES: Dictionary[String, String] = {"plant": "PLANT", "default": "POS", "utility": "UTIL"}
 const HINT_LABELS: Dictionary[String, String] = {"ai_cover": "COVER", "ai_hold": "HOLD", "ai_angle": "ANGLE"}
 
+## World triplanar materials allow all solid boxes to share one GPU mesh.
+## Only the visual scales. Physics keeps the exact unscaled shape.
+static var _unit_box := BoxMesh.new()
 static var _zone_materials: Dictionary[Color, StandardMaterial3D] = {}
 
 
@@ -39,7 +42,7 @@ static func build_piece(piece: Dictionary, mode: Mode) -> Node3D:
 	match kind:
 		"block":
 			holder = Node3D.new()
-			_add_part(holder, {"shape": "box", "size": size, "pos": Vector3(0, size.y / 2.0, 0), "rot": Vector3.ZERO, "mat": ""}, surface, "Body", relief)
+			_add_part(holder, {"shape": "box", "size": size, "pos": Vector3(0, size.y / 2.0, 0), "rot": Vector3.ZERO, "mat": ""}, surface, "Body", relief, mode)
 			if type == "enamel_sign":
 				var lettering := Label3D.new()
 				lettering.text = str(props.get("text", "Sign"))
@@ -54,7 +57,7 @@ static func build_piece(piece: Dictionary, mode: Mode) -> Node3D:
 			holder = Node3D.new()
 			var parts := PieceShapes.parts(type, size, props)
 			for i: int in parts.size():
-				_add_part(holder, parts[i], surface, "Part%d" % i, relief)
+				_add_part(holder, parts[i], surface, "Part%d" % i, relief, mode)
 			if PieceCatalog.is_fixture(type):
 				holder.add_child(_fixture_light(type, size, props))
 		"surface":
@@ -125,7 +128,7 @@ static func build_preview(pieces: Array[Dictionary], override: Material = null) 
 
 
 ## One solid part: a StaticBody3D holding a mesh and a collider of exactly the same shape.
-static func _add_part(parent: Node3D, part: Dictionary, surface: Material, part_name: String, relief: float = 1.0) -> void:
+static func _add_part(parent: Node3D, part: Dictionary, surface: Material, part_name: String, relief: float, mode: Mode) -> void:
 	var body := StaticBody3D.new()
 	body.name = part_name
 	body.position = part["pos"]
@@ -149,15 +152,20 @@ static func _add_part(parent: Node3D, part: Dictionary, surface: Material, part_
 		else:
 			shape = cylinder.create_convex_shape()
 	else:
-		var box := BoxMesh.new()
-		box.size = size
-		mesh = box
+		if mode == Mode.RUNTIME:
+			mesh = _unit_box
+		else:
+			var box := BoxMesh.new()
+			box.size = size
+			mesh = box
 		var box_shape := BoxShape3D.new()
 		box_shape.size = size
 		shape = box_shape
 	var instance := MeshInstance3D.new()
 	instance.name = "Mesh"
 	instance.mesh = mesh
+	if mesh == _unit_box:
+		instance.scale = size
 	var fixed := MapMaterials.material(str(part.get("mat", "")), relief)
 	instance.material_override = fixed if fixed != null else surface
 	body.add_child(instance)

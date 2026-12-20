@@ -22,6 +22,10 @@ var magnets: Array[String] = ["", "", "", "", ""]
 
 var _weapon_root: Node3D
 var _model: Node3D
+var magazine: Node3D
+var _spent: Node3D
+var _last_reload: float = -1.0
+var _drop_origin: Transform3D
 var _factory: Array[Array] = []  # [mesh instance, surface index, factory material]
 var _decals: Array[Decal] = []
 var _markers: Node3D
@@ -32,6 +36,38 @@ var _parts: Dictionary[StringName, Array] = {}
 ## switches cheap.
 static var _fit_cache: Dictionary[StringName, Array] = {}
 static var _orm: Texture2D = null
+
+
+## The outgoing magazine is its own rigid object after release. Only the
+## replacement follows the support hand back. Both share the same Coat.
+func pose_reload(t: float, duration: float = 0.0) -> void:
+	if magazine == null or (t < 0.0 and _last_reload < 0.0):
+		return
+	const Motion := preload("res://src/cosmetics/weapon_motion.gd")
+	# The spare only enters view once the open hand reaches it.
+	magazine.visible = t < Motion.DROP or t >= Motion.PICKUP
+	if t < 0.0 or t < _last_reload:
+		if _spent != null:
+			_spent.visible = false
+		magazine.position = Vector3.ZERO
+	if t >= 0.0:
+		if _last_reload >= 0.0 and _last_reload < Motion.DROP and t >= Motion.DROP and is_inside_tree():
+			if _spent == null:
+				_spent = magazine.duplicate() as Node3D
+				_spent.name = "SpentMagazine"
+				_spent.top_level = true
+				_weapon_root.add_child(_spent)
+			_drop_origin = global_transform.translated_local(Motion.extraction(weapon_id))
+			_spent.visible = true
+		if _spent != null and _spent.visible:
+			var age := (t - Motion.DROP) * duration
+			var drop := _drop_origin.translated(Vector3.DOWN * (0.75 * age + 4.9 * age * age))
+			var centre: Vector3 = Motion.CONTACT[weapon_id]
+			var spin := Basis(Vector3.RIGHT, age * 2.2)
+			_spent.global_transform = drop * Transform3D(spin, centre - spin * centre)
+			_spent.visible = age < 0.46
+		magazine.position = Motion.travel(weapon_id, t)
+	_last_reload = t
 
 
 ## Builds the model for [param id]. Returns false when the weapon has no model.
@@ -47,6 +83,9 @@ func setup(id: StringName) -> bool:
 	_factory.clear()
 	_decals.clear()
 	_parts.clear()
+	magazine = null
+	_spent = null
+	_last_reload = -1.0
 	magnets.fill("")
 	coat_id = ""
 	size = Vector3.ZERO
@@ -81,7 +120,9 @@ func setup(id: StringName) -> bool:
 	pivot.basis = _fit_cache[id][0]
 	pivot.position = _fit_cache[id][1]
 	size = _fit_cache[id][2]
-	for node: Node in _model.find_children("*", "MeshInstance3D", true, false):
+	if not WeaponModels.is_knife(id):
+		magazine = preload("res://src/cosmetics/magazine_parts.gd").build(id, _model, _weapon_root)
+	for node: Node in _weapon_root.find_children("*", "MeshInstance3D", true, false):
 		var instance := node as MeshInstance3D
 		instance.layers = 1 | WEAPON_LAYER
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -89,6 +130,16 @@ func setup(id: StringName) -> bool:
 			var material := instance.get_active_material(surface)
 			if material is BaseMaterial3D:
 				var factory := (material as BaseMaterial3D).duplicate() as BaseMaterial3D
+				factory.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+				factory.rim_enabled = true
+				factory.rim = 0.34
+				# Retain the imported finish in shade, including weapon details
+				# that sit in the shadow of the character's own head.
+				if not factory.emission_enabled and factory.albedo_texture != null:
+					factory.emission_enabled = true
+					factory.emission = factory.albedo_color
+					factory.emission_texture = factory.albedo_texture
+					factory.emission_energy_multiplier = 0.16
 				# Decals only draw on opaque surfaces; blended factory materials become cut-outs.
 				if factory.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
 					factory.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -144,6 +195,10 @@ func paint_surfaces() -> Array[Array]:
 
 ## Puts a Coat texture on every painted surface, or restores the factory finish (null).
 func apply_coat(texture: Texture2D, id: String = "") -> void:
+	if _spent != null:
+		_spent.visible = false
+		_spent.queue_free()
+		_spent = null
 	coat_id = id if texture != null else ""
 	for entry: Array in _factory:
 		var instance := entry[0] as MeshInstance3D
@@ -245,7 +300,7 @@ func triangles() -> PackedVector3Array:
 func geometry() -> Array:
 	var points := PackedVector3Array()
 	var uvs := PackedVector2Array()
-	for child: Node in _model.find_children("*", "MeshInstance3D", true, false):
+	for child: Node in _weapon_root.find_children("*", "MeshInstance3D", true, false):
 		if _shown(child as MeshInstance3D, self):
 			var part := mesh_geometry(child as MeshInstance3D, self)
 			points.append_array(part[0] as PackedVector3Array)

@@ -1,7 +1,7 @@
 {
 	"author": "F2F official",
-	"content_hash": "d59318ae1c4c33d3d2939ae2b56964a3ce46716de0627da108d94ff14f3db2f1",
-	"content_version": 20,
+	"content_hash": "3adf8d43b4eeea9d94817f118fc482a493abfac9d6d28915dbccb8ba40254e90",
+	"content_version": 21,
 	"description": "A harbour chronometer exchange. From the ticket quay, thread the exchange corridors to the dispatch yard or take the glass-plate stairs below the harbour office.",
 	"format": "f2f.map",
 	"format_version": 2,
@@ -129,7 +129,7 @@
 	"name": "Cluts",
 	"next_group_number": 1,
 	"next_layer_number": 18,
-	"next_piece_number": 946,
+	"next_piece_number": 985,
 	"next_prefab_number": 1,
 	"pieces": [
 		{
@@ -2109,7 +2109,7 @@
 			"group": "",
 			"id": "pc_30",
 			"layer": "layer_1",
-			"material": "dirt",
+			"material": "split_earth",
 			"position": [
 				-28.9955291748047,
 				-0.600000023841858,
@@ -4308,7 +4308,7 @@
 			"group": "",
 			"id": "pc_61",
 			"layer": "layer_1",
-			"material": "dirt",
+			"material": "split_earth",
 			"position": [
 				13.754997253418,
 				-0.600000023841858,
@@ -5342,7 +5342,7 @@
 			"group": "",
 			"id": "pc_72",
 			"layer": "layer_1",
-			"material": "dirt",
+			"material": "split_earth",
 			"position": [
 				6.87798309326172,
 				-0.600000023841858,
@@ -5456,7 +5456,7 @@
 			"group": "",
 			"id": "pc_73",
 			"layer": "layer_1",
-			"material": "dirt",
+			"material": "split_earth",
 			"position": [
 				27.9164581298828,
 				-0.600000023841858,
@@ -7514,7 +7514,7 @@
 			"group": "",
 			"id": "pc_96",
 			"layer": "layer_2",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-7.70887565612793,
 				6.5,
@@ -7766,7 +7766,7 @@
 			"group": "",
 			"id": "pc_100",
 			"layer": "layer_2",
-			"material": "",
+			"material": "quay_glaze",
 			"position": [
 				-12.3588771820068,
 				0.0,
@@ -7909,7 +7909,7 @@
 			"group": "",
 			"id": "pc_106",
 			"layer": "layer_2",
-			"material": "",
+			"material": "painted_boards",
 			"position": [
 				-0.692211270332336,
 				0.0,
@@ -8052,7 +8052,7 @@
 			"group": "",
 			"id": "pc_112",
 			"layer": "layer_2",
-			"material": "",
+			"material": "painted_boards",
 			"position": [
 				10.9744548797607,
 				0.0,
@@ -8828,7 +8828,7 @@
 			"group": "",
 			"id": "pc_126",
 			"layer": "layer_2",
-			"material": "",
+			"material": "green_boards",
 			"position": [
 				51.4138679504395,
 				0.0,
@@ -8923,25 +8923,20 @@
 			"group": "",
 			"id": "pc_130",
 			"layer": "layer_2",
-			"material": "",
+			"material": "brass",
 			"position": [
-				51.2563667297363,
-				3.40000009536743,
-				-24.1471405029297
+				51.2444,
+				3.57,
+				-24.1476
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 3.0,
-				"relief": 1.5,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 267.749,
 			"size": [
-				1.14999997615814,
-				1.60000002384186,
-				0.300000011920929
+				1.26,
+				1.26,
+				0.3
 			],
-			"type": "window"
+			"type": "quay_clock"
 		},
 		{
 			"group": "",
@@ -9043,7 +9038,7 @@
 			"group": "",
 			"id": "pc_135",
 			"layer": "layer_2",
-			"material": "",
+			"material": "quay_glaze",
 			"position": [
 				50.9413681030273,
 				0.0,
@@ -9090,25 +9085,20 @@
 			"group": "",
 			"id": "pc_137",
 			"layer": "layer_2",
-			"material": "",
+			"material": "brass",
 			"position": [
-				50.9413681030273,
-				6.34999990463257,
-				-16.1321392059326
+				50.9294,
+				6.52,
+				-16.1326
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 3.0,
-				"relief": 1.5,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 267.749,
 			"size": [
-				1.14999997615814,
-				1.60000002384186,
-				0.300000011920929
+				1.26,
+				1.26,
+				0.3
 			],
-			"type": "window"
+			"type": "quay_clock"
 		},
 		{
 			"group": "",
@@ -9258,7 +9248,7 @@
 			"group": "",
 			"id": "pc_144",
 			"layer": "layer_2",
-			"material": "",
+			"material": "quay_glaze",
 			"position": [
 				50.4688682556152,
 				0.0,
@@ -9431,7 +9421,7 @@
 			"group": "",
 			"id": "pc_148",
 			"layer": "layer_2",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				52.8009338378906,
 				0.0,
@@ -9836,7 +9826,7 @@
 			"group": "",
 			"id": "pc_153",
 			"layer": "layer_2",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				44.3595123291016,
 				6.09999990463257,
@@ -10231,7 +10221,7 @@
 			"group": "",
 			"id": "pc_163",
 			"layer": "layer_2",
-			"material": "",
+			"material": "painted_boards",
 			"position": [
 				35.4677124023438,
 				0.0,
@@ -10374,7 +10364,7 @@
 			"group": "",
 			"id": "pc_169",
 			"layer": "layer_2",
-			"material": "",
+			"material": "painted_boards",
 			"position": [
 				23.5502128601074,
 				0.0,
@@ -11078,7 +11068,7 @@
 			"group": "",
 			"id": "pc_180",
 			"layer": "layer_2",
-			"material": "",
+			"material": "quay_glaze",
 			"position": [
 				15.5137023925781,
 				0.0,
@@ -11101,25 +11091,20 @@
 			"group": "",
 			"id": "pc_181",
 			"layer": "layer_2",
-			"material": "",
+			"material": "brass",
 			"position": [
-				15.5137023925781,
-				3.40000009536743,
-				25.8666954040527
+				15.5135,
+				3.57,
+				25.8547
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 3.0,
-				"relief": 1.5,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 181.132,
 			"size": [
-				1.14999997615814,
-				1.60000002384186,
-				0.300000011920929
+				1.26,
+				1.26,
+				0.3
 			],
-			"type": "window"
+			"type": "quay_clock"
 		},
 		{
 			"group": "",
@@ -11364,7 +11349,7 @@
 			"group": "",
 			"id": "pc_192",
 			"layer": "layer_2",
-			"material": "",
+			"material": "painted_boards",
 			"position": [
 				-8.09963035583496,
 				0.0,
@@ -13487,7 +13472,7 @@
 			"group": "",
 			"id": "pc_238",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-0.484297752380371,
 				0.0,
@@ -13675,7 +13660,7 @@
 			"group": "",
 			"id": "pc_243",
 			"layer": "layer_1",
-			"material": "granite_blocks",
+			"material": "ashlar_cold",
 			"position": [
 				-25.4163970947266,
 				0.0,
@@ -13771,7 +13756,7 @@
 			"group": "",
 			"id": "pc_244",
 			"layer": "layer_1",
-			"material": "granite_blocks",
+			"material": "ashlar_cold",
 			"position": [
 				-22.9124641418457,
 				0.0,
@@ -14047,7 +14032,7 @@
 			"group": "",
 			"id": "pc_247",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-25.6200008392334,
 				0.0,
@@ -14068,7 +14053,7 @@
 			"group": "",
 			"id": "pc_248",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-25.4099998474121,
 				0.0,
@@ -14089,7 +14074,7 @@
 			"group": "",
 			"id": "pc_249",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-25.2000007629395,
 				0.0,
@@ -14173,7 +14158,7 @@
 			"group": "",
 			"id": "pc_253",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-7.98000001907349,
 				0.0,
@@ -14194,7 +14179,7 @@
 			"group": "",
 			"id": "pc_254",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-4.2350001335144,
 				0.0,
@@ -14215,7 +14200,7 @@
 			"group": "",
 			"id": "pc_255",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-0.490000247955322,
 				0.0,
@@ -14236,7 +14221,7 @@
 			"group": "",
 			"id": "pc_256",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				3.25499963760376,
 				0.0,
@@ -14257,7 +14242,7 @@
 			"group": "",
 			"id": "pc_257",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				7.0,
 				0.0,
@@ -14278,7 +14263,7 @@
 			"group": "",
 			"id": "pc_258",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				31.1287841796875,
 				0.0,
@@ -14968,7 +14953,7 @@
 			"group": "",
 			"id": "pc_270",
 			"layer": "layer_1",
-			"material": "granite_blocks",
+			"material": "ashlar_cold",
 			"position": [
 				31.1347885131836,
 				0.0,
@@ -15064,7 +15049,7 @@
 			"group": "",
 			"id": "pc_271",
 			"layer": "layer_1",
-			"material": "granite_blocks",
+			"material": "ashlar_cold",
 			"position": [
 				22.5368099212646,
 				0.0,
@@ -15541,7 +15526,7 @@
 			"group": "",
 			"id": "pc_277",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				29.9599990844727,
 				0.0,
@@ -15562,7 +15547,7 @@
 			"group": "",
 			"id": "pc_278",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				25.0599994659424,
 				0.0,
@@ -15625,7 +15610,7 @@
 			"group": "",
 			"id": "pc_281",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				15.1199998855591,
 				0.0,
@@ -15646,7 +15631,7 @@
 			"group": "",
 			"id": "pc_282",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				14.9799995422363,
 				0.0,
@@ -15667,7 +15652,7 @@
 			"group": "",
 			"id": "pc_283",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				18.8299999237061,
 				0.0,
@@ -15751,7 +15736,7 @@
 			"group": "",
 			"id": "pc_287",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				35.3849983215332,
 				0.0,
@@ -15793,7 +15778,7 @@
 			"group": "",
 			"id": "pc_289",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				42.629997253418,
 				0.0,
@@ -15814,7 +15799,7 @@
 			"group": "",
 			"id": "pc_290",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				45.6399993896484,
 				0.0,
@@ -16021,7 +16006,7 @@
 			"group": "",
 			"id": "pc_293",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				24.3726940155029,
 				0.0,
@@ -16485,7 +16470,7 @@
 			"group": "",
 			"id": "pc_301",
 			"layer": "layer_1",
-			"material": "granite_blocks",
+			"material": "ashlar_cold",
 			"position": [
 				24.391487121582,
 				0.0,
@@ -16671,7 +16656,7 @@
 			"group": "",
 			"id": "pc_303",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-5.73999977111816,
 				0.0,
@@ -16734,7 +16719,7 @@
 			"group": "",
 			"id": "pc_306",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				6.01999998092651,
 				0.0,
@@ -16755,7 +16740,7 @@
 			"group": "",
 			"id": "pc_307",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				9.61333274841309,
 				0.0,
@@ -16818,7 +16803,7 @@
 			"group": "",
 			"id": "pc_310",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				21.7466659545898,
 				0.0,
@@ -16881,7 +16866,7 @@
 			"group": "",
 			"id": "pc_313",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				31.6049995422363,
 				0.0,
@@ -16923,7 +16908,7 @@
 			"group": "",
 			"id": "pc_315",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				31.5349998474121,
 				0.0,
@@ -17061,7 +17046,7 @@
 			"group": "",
 			"id": "pc_318",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				13.1657047271729,
 				0.0,
@@ -17241,7 +17226,7 @@
 			"group": "",
 			"id": "pc_320",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				21.1123447418213,
 				0.0,
@@ -17908,7 +17893,7 @@
 			"group": "",
 			"id": "pc_331",
 			"layer": "layer_1",
-			"material": "granite_blocks",
+			"material": "ashlar_cold",
 			"position": [
 				21.350399017334,
 				0.0,
@@ -18025,7 +18010,7 @@
 			"group": "",
 			"id": "pc_333",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				5.80999994277954,
 				0.0,
@@ -18046,7 +18031,7 @@
 			"group": "",
 			"id": "pc_334",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				10.6400003433228,
 				0.0,
@@ -18067,7 +18052,7 @@
 			"group": "",
 			"id": "pc_335",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				13.1599998474121,
 				0.0,
@@ -18088,7 +18073,7 @@
 			"group": "",
 			"id": "pc_336",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				15.6800003051758,
 				0.0,
@@ -18130,7 +18115,7 @@
 			"group": "",
 			"id": "pc_338",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				20.7199993133545,
 				0.0,
@@ -18151,7 +18136,7 @@
 			"group": "",
 			"id": "pc_339",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				21.4200000762939,
 				0.0,
@@ -18172,7 +18157,7 @@
 			"group": "",
 			"id": "pc_340",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				21.3733329772949,
 				0.0,
@@ -18235,7 +18220,7 @@
 			"group": "",
 			"id": "pc_343",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				7.69999980926514,
 				0.0,
@@ -18331,7 +18316,7 @@
 			"group": "",
 			"id": "pc_344",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				1.93154764175415,
 				0.0,
@@ -18682,7 +18667,7 @@
 			"group": "",
 			"id": "pc_350",
 			"layer": "layer_1",
-			"material": "granite_blocks",
+			"material": "ashlar_cold",
 			"position": [
 				1.94527673721313,
 				0.0,
@@ -18868,7 +18853,7 @@
 			"group": "",
 			"id": "pc_352",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				7.69999980926514,
 				0.0,
@@ -18889,7 +18874,7 @@
 			"group": "",
 			"id": "pc_353",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				7.69999980926514,
 				0.0,
@@ -18931,7 +18916,7 @@
 			"group": "",
 			"id": "pc_355",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				3.77999973297119,
 				0.0,
@@ -18952,7 +18937,7 @@
 			"group": "",
 			"id": "pc_356",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-0.140000343322754,
 				0.0,
@@ -18994,7 +18979,7 @@
 			"group": "",
 			"id": "pc_358",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-6.57999992370605,
 				0.0,
@@ -19111,7 +19096,7 @@
 			"group": "",
 			"id": "pc_360",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-23.0595664978027,
 				0.0,
@@ -19688,7 +19673,7 @@
 			"group": "",
 			"id": "pc_370",
 			"layer": "layer_1",
-			"material": "granite_blocks",
+			"material": "ashlar_cold",
 			"position": [
 				-23.0545883178711,
 				0.0,
@@ -20075,7 +20060,7 @@
 			"group": "",
 			"id": "pc_375",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-25.2000007629395,
 				0.0,
@@ -20096,7 +20081,7 @@
 			"group": "",
 			"id": "pc_376",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-23.1000003814697,
 				0.0,
@@ -20117,7 +20102,7 @@
 			"group": "",
 			"id": "pc_377",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-21.0,
 				0.0,
@@ -20138,7 +20123,7 @@
 			"group": "",
 			"id": "pc_378",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-19.5300006866455,
 				0.0,
@@ -20159,7 +20144,7 @@
 			"group": "",
 			"id": "pc_379",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-18.0599994659424,
 				0.0,
@@ -20201,7 +20186,7 @@
 			"group": "",
 			"id": "pc_381",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-17.3600006103516,
 				0.0,
@@ -20222,7 +20207,7 @@
 			"group": "",
 			"id": "pc_382",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-17.008113861084,
 				0.0,
@@ -20652,7 +20637,7 @@
 			"group": "",
 			"id": "pc_388",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-21.0,
 				0.0,
@@ -20673,7 +20658,7 @@
 			"group": "",
 			"id": "pc_389",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-17.0799999237061,
 				0.0,
@@ -20694,7 +20679,7 @@
 			"group": "",
 			"id": "pc_390",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-13.1599998474121,
 				0.0,
@@ -20715,7 +20700,7 @@
 			"group": "",
 			"id": "pc_391",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-10.3599996566772,
 				0.0,
@@ -20736,7 +20721,7 @@
 			"group": "",
 			"id": "pc_392",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-16.3800010681152,
 				0.0,
@@ -20963,7 +20948,7 @@
 			"group": "",
 			"id": "pc_395",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-17.6399993896484,
 				0.0,
@@ -20984,7 +20969,7 @@
 			"group": "",
 			"id": "pc_396",
 			"layer": "layer_1",
-			"material": "mud_brick",
+			"material": "kiln_brick",
 			"position": [
 				-15.1199998855591,
 				0.0,
@@ -21130,7 +21115,7 @@
 			"group": "",
 			"id": "pc_399",
 			"layer": "layer_4",
-			"material": "granite_blocks",
+			"material": "ashlar_cold",
 			"position": [
 				34.8499984741211,
 				0.0,
@@ -21295,7 +21280,7 @@
 			"group": "",
 			"id": "pc_403",
 			"layer": "layer_4",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				39.0249977111816,
 				0.0,
@@ -21316,7 +21301,7 @@
 			"group": "",
 			"id": "pc_404",
 			"layer": "layer_4",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				43.1999969482422,
 				0.0,
@@ -21876,7 +21861,7 @@
 			"group": "",
 			"id": "pc_416",
 			"layer": "layer_4",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				32.6500015258789,
 				0.0,
@@ -23328,7 +23313,7 @@
 			"group": "",
 			"id": "pc_445",
 			"layer": "layer_4",
-			"material": "",
+			"material": "green_boards",
 			"position": [
 				48.75,
 				0.0,
@@ -24733,7 +24718,7 @@
 			"group": "",
 			"id": "pc_468",
 			"layer": "layer_5",
-			"material": "granite_blocks",
+			"material": "ashlar_cold",
 			"position": [
 				-30.1262855529785,
 				3.45000004768372,
@@ -25547,25 +25532,20 @@
 			"group": "",
 			"id": "pc_478",
 			"layer": "layer_5",
-			"material": "",
+			"material": "brass",
 			"position": [
-				-31.7889232635498,
-				4.19999980926514,
-				1.30200743675232
+				-31.7785,
+				4.42,
+				1.296
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 3.0,
-				"relief": 1.5,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 120.069,
 			"size": [
-				1.20000004768372,
-				1.70000004768372,
-				0.300000011920929
+				1.26,
+				1.26,
+				0.3
 			],
-			"type": "window"
+			"type": "quay_clock"
 		},
 		{
 			"group": "",
@@ -29765,7 +29745,7 @@
 			"group": "",
 			"id": "pc_561",
 			"layer": "layer_8",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-9.0,
 				-5.0,
@@ -30227,7 +30207,7 @@
 			"group": "",
 			"id": "pc_566",
 			"layer": "layer_8",
-			"material": "mud_brick",
+			"material": "quay_red",
 			"position": [
 				-32.0,
 				-5.0,
@@ -34010,7 +33990,7 @@
 			"group": "",
 			"id": "pc_696",
 			"layer": "layer_12",
-			"material": "",
+			"material": "green_boards",
 			"position": [
 				-43.5999984741211,
 				0.0,
@@ -42331,8 +42311,761 @@
 				7.9780158996582
 			],
 			"type": "mesh_brush"
+		},
+		{
+			"group": "",
+			"id": "pc_946",
+			"layer": "layer_7",
+			"material": "granite_blocks",
+			"position": [
+				19.9,
+				0,
+				19.55
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				3.3,
+				0.42,
+				6.8
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_947",
+			"layer": "layer_7",
+			"material": "quay_red",
+			"position": [
+				19.9,
+				0.42,
+				19.55
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				3.18,
+				3.75,
+				6.68
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_948",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				19.9,
+				0.42,
+				19.55
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				3.22,
+				0.61,
+				6.72
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_949",
+			"layer": "layer_7",
+			"material": "limestone",
+			"position": [
+				19.9,
+				3.79,
+				19.55
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				3.32,
+				0.21,
+				6.82
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_950",
+			"layer": "layer_7",
+			"material": "quay_copper",
+			"position": [
+				19.9,
+				4.17,
+				19.55
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				3.87,
+				0.3,
+				7.36
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_951",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				18.32,
+				0,
+				16.31
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				0.34,
+				4.21,
+				0.34
+			],
+			"type": "wall_pier"
+		},
+		{
+			"group": "",
+			"id": "pc_952",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				18.32,
+				0,
+				22.79
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				0.54,
+				4.21,
+				0.88
+			],
+			"type": "wall_pier"
+		},
+		{
+			"group": "",
+			"id": "pc_953",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				21.48,
+				0,
+				16.31
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				0.34,
+				4.21,
+				0.34
+			],
+			"type": "wall_pier"
+		},
+		{
+			"group": "",
+			"id": "pc_954",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				21.48,
+				0,
+				22.79
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				0.34,
+				4.21,
+				0.34
+			],
+			"type": "wall_pier"
+		},
+		{
+			"group": "",
+			"id": "pc_955",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				21.63,
+				0.68,
+				20.83
+			],
+			"props": {},
+			"rotation_y": 90.0,
+			"size": [
+				2.5,
+				2.05,
+				0.34
+			],
+			"type": "quay_shutter"
+		},
+		{
+			"group": "",
+			"id": "pc_956",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				18.17,
+				0.68,
+				18.35
+			],
+			"props": {},
+			"rotation_y": 270.0,
+			"size": [
+				2.5,
+				2.05,
+				0.34
+			],
+			"type": "quay_shutter"
+		},
+		{
+			"group": "",
+			"id": "pc_957",
+			"layer": "layer_7",
+			"material": "brass",
+			"position": [
+				21.63,
+				1.44,
+				17.91
+			],
+			"props": {},
+			"rotation_y": 90.0,
+			"size": [
+				1.26,
+				1.26,
+				0.3
+			],
+			"type": "quay_clock"
+		},
+		{
+			"group": "",
+			"id": "pc_958",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				21.56,
+				2.91,
+				20.76
+			],
+			"props": {
+				"text": "CUSTOMS  /  04"
+			},
+			"rotation_y": 90.0,
+			"size": [
+				3.01,
+				0.63,
+				0.13
+			],
+			"type": "enamel_sign"
+		},
+		{
+			"group": "",
+			"id": "pc_959",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				18.24,
+				2.91,
+				18.36
+			],
+			"props": {
+				"text": "BOND STORE"
+			},
+			"rotation_y": 270.0,
+			"size": [
+				3.01,
+				0.63,
+				0.13
+			],
+			"type": "enamel_sign"
+		},
+		{
+			"group": "",
+			"id": "pc_960",
+			"layer": "layer_7",
+			"material": "quay_copper",
+			"position": [
+				19.9,
+				3.22,
+				24.45
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				3.85,
+				0.19,
+				3.24
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_961",
+			"layer": "layer_7",
+			"material": "keep_oak",
+			"position": [
+				18.36,
+				2.92,
+				24.46
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				0.26,
+				0.3,
+				3.2
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_962",
+			"layer": "layer_7",
+			"material": "keep_oak",
+			"position": [
+				21.48,
+				2.92,
+				24.46
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				0.26,
+				0.3,
+				3.2
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_963",
+			"layer": "layer_7",
+			"material": "metal_dark",
+			"position": [
+				19.9,
+				2.48,
+				24.36
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				0.44,
+				0.74,
+				0.44
+			],
+			"type": "lamp_hanging"
+		},
+		{
+			"group": "",
+			"id": "pc_964",
+			"layer": "layer_7",
+			"material": "granite_blocks",
+			"position": [
+				10.2,
+				0,
+				15.1
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				8.38,
+				0.36,
+				1.03
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_965",
+			"layer": "layer_7",
+			"material": "quay_red",
+			"position": [
+				10.2,
+				0.36,
+				15.1
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				8.3,
+				2.79,
+				0.95
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_966",
+			"layer": "layer_7",
+			"material": "limestone",
+			"position": [
+				10.2,
+				3.15,
+				15.1
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				8.530000000000001,
+				0.19,
+				1.18
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_967",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				6.229999999999999,
+				0,
+				15.1
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				1.13,
+				3.44,
+				1.13
+			],
+			"type": "wall_pier"
+		},
+		{
+			"group": "",
+			"id": "pc_968",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				14.17,
+				0,
+				15.1
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				1.13,
+				3.44,
+				1.13
+			],
+			"type": "wall_pier"
+		},
+		{
+			"group": "",
+			"id": "pc_969",
+			"layer": "layer_7",
+			"material": "granite_blocks",
+			"position": [
+				3.2,
+				0,
+				18.43
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				1.1300000000000001,
+				0.36,
+				3.72
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_970",
+			"layer": "layer_7",
+			"material": "quay_red",
+			"position": [
+				3.2,
+				0.36,
+				18.43
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				1.05,
+				2.64,
+				3.64
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_971",
+			"layer": "layer_7",
+			"material": "limestone",
+			"position": [
+				3.2,
+				3.0,
+				18.43
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				1.28,
+				0.19,
+				3.87
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_972",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				3.2,
+				0,
+				16.79
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				1.13,
+				3.29,
+				1.13
+			],
+			"type": "wall_pier"
+		},
+		{
+			"group": "",
+			"id": "pc_973",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				3.2,
+				0,
+				20.07
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				1.13,
+				3.29,
+				1.13
+			],
+			"type": "wall_pier"
+		},
+		{
+			"group": "",
+			"id": "pc_974",
+			"layer": "layer_7",
+			"material": "granite_blocks",
+			"position": [
+				24,
+				0,
+				13.6
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				4.88,
+				0.36,
+				0.9199999999999999
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_975",
+			"layer": "layer_7",
+			"material": "quay_red",
+			"position": [
+				24,
+				0.36,
+				13.6
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				4.8,
+				3.12,
+				0.84
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_976",
+			"layer": "layer_7",
+			"material": "limestone",
+			"position": [
+				24,
+				3.48,
+				13.6
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				5.03,
+				0.19,
+				1.07
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_977",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				21.78,
+				0,
+				13.6
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				1.13,
+				3.77,
+				1.13
+			],
+			"type": "wall_pier"
+		},
+		{
+			"group": "",
+			"id": "pc_978",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				26.22,
+				0,
+				13.6
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				1.13,
+				3.77,
+				1.13
+			],
+			"type": "wall_pier"
+		},
+		{
+			"group": "",
+			"id": "pc_979",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				10.2,
+				1.74,
+				15.64
+			],
+			"props": {
+				"text": "EXCHANGE TERRACE"
+			},
+			"rotation_y": 0.0,
+			"size": [
+				3.1,
+				0.72,
+				0.13
+			],
+			"type": "enamel_sign"
+		},
+		{
+			"group": "",
+			"id": "pc_980",
+			"layer": "layer_7",
+			"material": "keep_oak",
+			"position": [
+				6.9,
+				0,
+				16.45
+			],
+			"props": {},
+			"rotation_y": 6.0,
+			"size": [
+				1.58,
+				1.32,
+				1.25
+			],
+			"type": "braced_crate"
+		},
+		{
+			"group": "",
+			"id": "pc_981",
+			"layer": "layer_7",
+			"material": "keep_oak",
+			"position": [
+				8.42,
+				0,
+				16.24
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				0.93,
+				1.27,
+				0.93
+			],
+			"type": "coopered_barrel"
+		},
+		{
+			"group": "",
+			"id": "pc_982",
+			"layer": "layer_7",
+			"material": "quay_glaze",
+			"position": [
+				19.9,
+				0.74,
+				16.08
+			],
+			"props": {},
+			"rotation_y": 180.0,
+			"size": [
+				2.5,
+				2.05,
+				0.34
+			],
+			"type": "quay_shutter"
+		},
+		{
+			"group": "",
+			"id": "pc_983",
+			"layer": "layer_16",
+			"material": "",
+			"position": [
+				13,
+				-5,
+				10.5
+			],
+			"props": {
+				"name": "Plate Wash",
+				"role": ""
+			},
+			"rotation_y": 0.0,
+			"size": [
+				10,
+				3,
+				9
+			],
+			"type": "callout"
+		},
+		{
+			"group": "",
+			"id": "pc_984",
+			"layer": "layer_16",
+			"material": "",
+			"position": [
+				22,
+				-5,
+				12.5
+			],
+			"props": {
+				"name": "Plate Store",
+				"role": ""
+			},
+			"rotation_y": 0.0,
+			"size": [
+				8,
+				3,
+				9
+			],
+			"type": "callout"
 		}
 	],
 	"prefabs": [],
-	"revision": 20
+	"revision": 21
 }

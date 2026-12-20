@@ -6,7 +6,7 @@ extends RefCounted
 
 
 ## [param stacked] puts the cards under each other (narrow columns such as the player browser).
-static func build(parent: Control, repo: CareerRepository, player_id: String, stacked: bool = false) -> void:
+static func build(parent: Control, repo: CareerRepository, player_id: String, stacked: bool = false, local_id: String = "") -> void:
 	var player := repo.get_player(player_id)
 	if player == null:
 		return
@@ -25,6 +25,16 @@ static func build(parent: Control, repo: CareerRepository, player_id: String, st
 		contract_text = "%s%s · until %s · %s/month" % [CareerCatalog.role_name(contract.role),
 			" (substitute)" if contract.is_substitute else "", GameDate.format(contract.end_day),
 			CareerCatalog.format_money(contract.monthly_salary)]
+	var portrait := preload("res://scenes/career_hub/pages/portrait.gd")
+	if player.id == local_id:
+		var look := CharacterAvatar.player_look()
+		if look == null:
+			identity.add_child(UIFactory.label("Choose your look in Character Creator.", &"MutedLabel", true))
+		else:
+			portrait.add_to(identity, look)
+	elif not player.is_human:
+		var kit := CareerKits.colour_of(repo, contract.organisation_id if contract != null else "")
+		portrait.add_to(identity, CharacterAvatar.bot_look(hash(player.id), Color(kit)))
 	var identity_rows: Array[PackedStringArray] = [
 		PackedStringArray(["Player ID", player.id]),
 		PackedStringArray(["Age", str(player.age(today))]),

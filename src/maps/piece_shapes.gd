@@ -82,6 +82,96 @@ static func parts(type: String, size: Vector3, props: Dictionary) -> Array[Dicti
 				Vector2(0.62,1), Vector2(0.69,0.94), Vector2(0.77,0.62), Vector2(0.81,0.12)])
 			body.append(_cyl(minf(size.x,size.z)*0.11, size.y, Vector3.UP * size.y * 0.5, "metal_dark"))
 			return body
+		"quay_clock":
+			return [
+				_cyl(1.26, 0.24, Vector3(0, 0.63, -0.03), "", Vector3(90, 0, 0)),
+				_cyl(1.09, 0.035, Vector3(0, 0.63, 0.095), "limestone", Vector3(90, 0, 0)),
+				_box(Vector3(0.043, 0.13, 0.014), Vector3(0.0, 1.07, 0.119), "metal_dark"),
+				_box(Vector3(0.043, 0.13, 0.014), Vector3(0.22, 1.0111, 0.119), "metal_dark", Vector3(0, 0, -30)),
+				_box(Vector3(0.043, 0.13, 0.014), Vector3(0.3811, 0.85, 0.119), "metal_dark", Vector3(0, 0, -60)),
+				_box(Vector3(0.043, 0.13, 0.014), Vector3(0.44, 0.63, 0.119), "metal_dark", Vector3(0, 0, -90)),
+				_box(Vector3(0.043, 0.13, 0.014), Vector3(0.3811, 0.41, 0.119), "metal_dark", Vector3(0, 0, -120)),
+				_box(Vector3(0.043, 0.13, 0.014), Vector3(0.22, 0.2489, 0.119), "metal_dark", Vector3(0, 0, -150)),
+				_box(Vector3(0.043, 0.13, 0.014), Vector3(0.0, 0.19, 0.119), "metal_dark", Vector3(0, 0, -180)),
+				_box(Vector3(0.043, 0.13, 0.014), Vector3(-0.22, 0.2489, 0.119), "metal_dark", Vector3(0, 0, -210)),
+				_box(Vector3(0.043, 0.13, 0.014), Vector3(-0.3811, 0.41, 0.119), "metal_dark", Vector3(0, 0, -240)),
+				_box(Vector3(0.043, 0.13, 0.014), Vector3(-0.44, 0.63, 0.119), "metal_dark", Vector3(0, 0, -270)),
+				_box(Vector3(0.043, 0.13, 0.014), Vector3(-0.3811, 0.85, 0.119), "metal_dark", Vector3(0, 0, -300)),
+				_box(Vector3(0.043, 0.13, 0.014), Vector3(-0.22, 1.0111, 0.119), "metal_dark", Vector3(0, 0, -330)),
+				_box(Vector3(0.052, 0.29, 0.018), Vector3(-0.105, 0.701, 0.132), "metal_dark", Vector3(0, 0, 56)),
+				_box(Vector3(0.045, 0.43, 0.018), Vector3(0.17, 0.73, 0.135), "metal_dark", Vector3(0, 0, -60)),
+				_cyl(0.115, 0.02, Vector3(0, 0.63, 0.14), "", Vector3(90, 0, 0)),
+			]
+		"estate_porch":
+			return [
+				_box(Vector3(1.72, 0.14, 0.81), Vector3(0, 0.31, 0), ""),
+				_box(Vector3(1.68, 0.06, 0.065), Vector3(0, 0.22, 0.36), "plaster_white"),
+				_box(Vector3(0.11, 0.24, 0.47), Vector3(-0.58, 0.12, -0.17), "plaster_white"),
+				_box(Vector3(0.11, 0.24, 0.47), Vector3(0.58, 0.12, -0.17), "plaster_white"),
+			]
+		"keep_standard":
+			return [
+				_box(Vector3(1.24, 0.11, 0.17), Vector3(0, 1.7, 0), "keep_oak"),
+				_box(Vector3(0.92, 1.4, 0.06), Vector3(0, 1, 0), ""),
+				_box(Vector3(0.46, 0.46, 0.06), Vector3(0, 0.335, 0), "", Vector3(0, 0, 45)),
+				_box(Vector3(0.49, 0.49, 0.02), Vector3(0, 1, 0.04), "brass", Vector3(0, 0, 45)),
+				_box(Vector3(0.29, 0.29, 0.02), Vector3(0, 1, 0.06), "keep_banner", Vector3(0, 0, 45)),
+				_box(Vector3(0.092, 0.58, 0.01), Vector3(0, 1, 0.075), "brass"),
+			]
+		"kiln_shelf":
+			return [
+				_box(Vector3(1.64, 0.12, 0.44), Vector3(0, 0.06, 0), ""),
+				_cyl(0.396, 0.35200000000000004, Vector3(-0.53, 0.296, 0), "kiln_ochre"),
+				_cyl(0.22, 0.11200000000000002, Vector3(-0.53, 0.528, 0), "kiln_ochre"),
+				_cyl(0.28, 0.064, Vector3(-0.53, 0.616, 0), "kiln_ochre"),
+				_cyl(0.396, 0.44, Vector3(0, 0.34, 0), "kiln_azure"),
+				_cyl(0.22, 0.14, Vector3(0, 0.63, 0), "kiln_azure"),
+				_cyl(0.28, 0.08, Vector3(0, 0.74, 0), "kiln_azure"),
+				_cyl(0.396, 0.28600000000000003, Vector3(0.53, 0.263, 0), "dyer_night"),
+				_cyl(0.22, 0.09100000000000001, Vector3(0.53, 0.4515, 0), "dyer_night"),
+				_cyl(0.28, 0.052000000000000005, Vector3(0.53, 0.523, 0), "dyer_night"),
+			]
+		"deck_fan":
+			return [
+				_box(Vector3(1.44, 1.44, 0.23), Vector3(0, 0.72, -0.075), ""),
+				_cyl(1.34, 0.085, Vector3(0, 0.72, 0.066), "metal_dark", Vector3(90, 0, 0)),
+				_box(Vector3(0.172, 0.49, 0.028), Vector3(0.0, 1.05, 0.123), "deck_seam", Vector3(0, 0, 24)),
+				_box(Vector3(0.172, 0.49, 0.028), Vector3(0.2858, 0.885, 0.123), "deck_seam", Vector3(0, 0, -36)),
+				_box(Vector3(0.172, 0.49, 0.028), Vector3(0.2858, 0.555, 0.123), "deck_seam", Vector3(0, 0, -96)),
+				_box(Vector3(0.172, 0.49, 0.028), Vector3(0.0, 0.39, 0.123), "deck_seam", Vector3(0, 0, -156)),
+				_box(Vector3(0.172, 0.49, 0.028), Vector3(-0.2858, 0.555, 0.123), "deck_seam", Vector3(0, 0, -216)),
+				_box(Vector3(0.172, 0.49, 0.028), Vector3(-0.2858, 0.885, 0.123), "deck_seam", Vector3(0, 0, -276)),
+				_cyl(0.41, 0.095, Vector3(0, 0.72, 0.142), "", Vector3(90, 0, 0)),
+				_cyl(0.224, 0.02, Vector3(0, 0.72, 0.18), "metal_dark", Vector3(90, 0, 0)),
+			]
+		"dyer_rack":
+			return [
+				_box(Vector3(1.78, 0.13, 0.22), Vector3(0, 1.6, 0), "wood_dark"),
+				_box(Vector3(0.79, 1.58, 0.046), Vector3(-0.37, 0.79, 0.04), ""),
+				_box(Vector3(0.65, 1.29, 0.046), Vector3(0.42, 0.96, 0.04), "dyer_night"),
+				_box(Vector3(0.79, 0.055, 0.019), Vector3(-0.37, 0.09, 0.074), "brass"),
+				_box(Vector3(0.79, 0.055, 0.019), Vector3(-0.37, 1.46, 0.074), "brass"),
+				_box(Vector3(0.65, 0.055, 0.019), Vector3(0.42, 0.4, 0.074), "brass"),
+			]
+		"rail_relay":
+			return [
+				_box(Vector3(1.38, 1.24, 0.304), Vector3(0, 0.62, -0.033), ""),
+				_box(Vector3(1.46, 0.12, 0.37), Vector3(0, 1.27, 0), "rail_iron"),
+				_box(Vector3(0.78, 0.97, 0.036), Vector3(-0.217, 0.66, 0.137), "rail_louvers"),
+				_box(Vector3(0.36, 0.96, 0.038), Vector3(0.4, 0.66, 0.138), "metal_dark"),
+				_cyl(0.17, 0.028, Vector3(0.4, 0.9, 0.171), "lamp_glass", Vector3(90, 0, 0)),
+				_cyl(0.17, 0.028, Vector3(0.4, 0.58, 0.171), "rail_safety", Vector3(90, 0, 0)),
+				_box(Vector3(0.229, 0.047, 0.02), Vector3(0.4, 0.31, 0.175), "brass"),
+			]
+		"quay_shutter":
+			return [
+				_box(Vector3(2.45, 2, 0.18), Vector3(0, 1, -0.08), ""),
+				_box(Vector3(2.16, 1.61, 0.07), Vector3(0, 1.05, 0.025), "deck_vents"),
+				_box(Vector3(2.5, 0.18, 0.33), Vector3(0, 0.09, 0.005), "limestone"),
+				_box(Vector3(2.5, 0.16, 0.32), Vector3(0, 1.97, 0), "quay_copper"),
+				_box(Vector3(0.068, 1.71, 0.048), Vector3(-0.92, 1, 0.084), "brass"),
+				_box(Vector3(0.068, 1.71, 0.048), Vector3(0.92, 1, 0.084), "brass"),
+			]
 		"transit_scope":
 			return _transit_scope(size)
 		"window":

@@ -1,7 +1,7 @@
 {
 	"author": "F2F official",
-	"content_hash": "4f0c9698f59b0430a25edbe549383723c303195f8877f973f5901af254f5cc14",
-	"content_version": 3,
+	"content_hash": "b0d7f4b696211a4340e4a0365f5deab1fc693c972bdcfd38e748cccd1418c5cd",
+	"content_version": 4,
 	"description": "A 1950s council estate on the edge of the fens, traced from a real place. Defenders hold the top of Edinburgh Avenue; attackers start outside their house on Barnwell Road. A: the Green, by the Avenue Gap, the Green Gate up the garden paths or the SE Alley. B: the garage court, by the North Path, the West Path, the Avenue Path or the Back Gate from the ginnels.",
 	"format": "f2f.map",
 	"format_version": 2,
@@ -105,7 +105,7 @@
 	"name": "Barnwell",
 	"next_group_number": 1,
 	"next_layer_number": 14,
-	"next_piece_number": 2678,
+	"next_piece_number": 2693,
 	"next_prefab_number": 1,
 	"pieces": [
 		{
@@ -2295,7 +2295,7 @@
 			"group": "",
 			"id": "pc_44",
 			"layer": "layer_5",
-			"material": "plaster_white",
+			"material": "painted_boards",
 			"position": [
 				-21.6100006103516,
 				0.0,
@@ -2470,7 +2470,7 @@
 			"group": "",
 			"id": "pc_52",
 			"layer": "layer_5",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-31.810001373291,
 				0.0,
@@ -2892,7 +2892,7 @@
 			"group": "",
 			"id": "pc_73",
 			"layer": "layer_5",
-			"material": "red_brick",
+			"material": "rail_brick",
 			"position": [
 				-8.67000007629395,
 				0.0,
@@ -2911,7 +2911,7 @@
 			"group": "",
 			"id": "pc_74",
 			"layer": "layer_5",
-			"material": "render",
+			"material": "estate_cream",
 			"position": [
 				-8.67000007629395,
 				2.70000004768372,
@@ -3853,7 +3853,7 @@
 			"group": "",
 			"id": "pc_118",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-5.44000005722046,
 				0.0,
@@ -4103,7 +4103,7 @@
 			"group": "",
 			"id": "pc_128",
 			"layer": "layer_5",
-			"material": "plaster_white",
+			"material": "painted_boards",
 			"position": [
 				-8.75,
 				0.0,
@@ -5258,7 +5258,7 @@
 			"group": "",
 			"id": "pc_182",
 			"layer": "layer_5",
-			"material": "plaster_white",
+			"material": "green_boards",
 			"position": [
 				-11.4699993133545,
 				0.0,
@@ -5642,7 +5642,7 @@
 			"group": "",
 			"id": "pc_201",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-11.5599994659424,
 				0.0,
@@ -6101,7 +6101,7 @@
 			"group": "",
 			"id": "pc_222",
 			"layer": "layer_5",
-			"material": "wood_dark",
+			"material": "estate_pine",
 			"position": [
 				-12.6599998474121,
 				0.0,
@@ -6660,7 +6660,7 @@
 			"group": "",
 			"id": "pc_249",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-11.6499996185303,
 				0.0,
@@ -6850,7 +6850,7 @@
 			"group": "",
 			"id": "pc_259",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-12.75,
 				0.0,
@@ -6869,7 +6869,7 @@
 			"group": "",
 			"id": "pc_260",
 			"layer": "layer_5",
-			"material": "red_brick",
+			"material": "kiln_brick",
 			"position": [
 				-60.5,
 				0.0,
@@ -7275,7 +7275,7 @@
 			"group": "",
 			"id": "pc_277",
 			"layer": "layer_5",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-65.3280029296875,
 				0.0,
@@ -7640,7 +7640,7 @@
 			"group": "",
 			"id": "pc_295",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-52.9650001525879,
 				0.0,
@@ -8430,7 +8430,7 @@
 			"group": "",
 			"id": "pc_331",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-43.8605995178223,
 				0.0,
@@ -8468,7 +8468,7 @@
 			"group": "",
 			"id": "pc_333",
 			"layer": "layer_5",
-			"material": "red_brick",
+			"material": "kiln_brick",
 			"position": [
 				-39.1000022888184,
 				0.0,
@@ -9239,7 +9239,7 @@
 			"group": "",
 			"id": "pc_368",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-46.0740013122559,
 				0.0,
@@ -9429,7 +9429,7 @@
 			"group": "",
 			"id": "pc_378",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-32.1260032653809,
 				0.0,
@@ -9448,7 +9448,7 @@
 			"group": "",
 			"id": "pc_379",
 			"layer": "layer_5",
-			"material": "red_brick",
+			"material": "rail_brick",
 			"position": [
 				14.8999996185303,
 				0.0,
@@ -9467,7 +9467,7 @@
 			"group": "",
 			"id": "pc_380",
 			"layer": "layer_5",
-			"material": "red_brick",
+			"material": "rail_brick",
 			"position": [
 				14.8999996185303,
 				2.70000004768372,
@@ -9679,7 +9679,7 @@
 			"group": "",
 			"id": "pc_388",
 			"layer": "layer_5",
-			"material": "cloth_blue",
+			"material": "green_boards",
 			"position": [
 				11.0699996948242,
 				0.0,
@@ -10219,7 +10219,7 @@
 			"group": "",
 			"id": "pc_414",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				11.1599998474121,
 				0.0,
@@ -10428,7 +10428,7 @@
 			"group": "",
 			"id": "pc_425",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				11.1599998474121,
 				0.0,
@@ -10447,7 +10447,7 @@
 			"group": "",
 			"id": "pc_426",
 			"layer": "layer_5",
-			"material": "red_brick",
+			"material": "rail_brick",
 			"position": [
 				14.4499998092651,
 				0.0,
@@ -11218,7 +11218,7 @@
 			"group": "",
 			"id": "pc_461",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				11.0499992370605,
 				0.0,
@@ -11237,7 +11237,7 @@
 			"group": "",
 			"id": "pc_462",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				11.0499992370605,
 				0.0,
@@ -11256,7 +11256,7 @@
 			"group": "",
 			"id": "pc_463",
 			"layer": "layer_5",
-			"material": "red_brick",
+			"material": "kiln_brick",
 			"position": [
 				12.9200000762939,
 				0.0,
@@ -11275,7 +11275,7 @@
 			"group": "",
 			"id": "pc_464",
 			"layer": "layer_5",
-			"material": "red_brick",
+			"material": "kiln_brick",
 			"position": [
 				12.9200000762939,
 				2.70000004768372,
@@ -12274,7 +12274,7 @@
 			"group": "",
 			"id": "pc_511",
 			"layer": "layer_5",
-			"material": "render",
+			"material": "estate_cream",
 			"position": [
 				9.48000049591064,
 				2.70000004768372,
@@ -12661,7 +12661,7 @@
 			"group": "",
 			"id": "pc_527",
 			"layer": "layer_5",
-			"material": "plaster_white",
+			"material": "green_boards",
 			"position": [
 				6.57480049133301,
 				0.0,
@@ -13485,7 +13485,7 @@
 			"group": "",
 			"id": "pc_566",
 			"layer": "layer_5",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				3.26999974250793,
 				0.0,
@@ -13835,7 +13835,7 @@
 			"group": "",
 			"id": "pc_582",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				2.60999965667725,
 				0.0,
@@ -14025,7 +14025,7 @@
 			"group": "",
 			"id": "pc_592",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				3.35999965667725,
 				0.0,
@@ -14044,7 +14044,7 @@
 			"group": "",
 			"id": "pc_593",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				1.9599996805191,
 				0.0,
@@ -14234,7 +14234,7 @@
 			"group": "",
 			"id": "pc_603",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				3.35999965667725,
 				0.0,
@@ -14272,7 +14272,7 @@
 			"group": "",
 			"id": "pc_605",
 			"layer": "layer_5",
-			"material": "render",
+			"material": "estate_cream",
 			"position": [
 				34.8499984741211,
 				2.70000004768372,
@@ -14834,7 +14834,7 @@
 			"group": "",
 			"id": "pc_629",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				28.6299991607666,
 				0.0,
@@ -15024,7 +15024,7 @@
 			"group": "",
 			"id": "pc_639",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				28.9299983978271,
 				0.0,
@@ -15043,7 +15043,7 @@
 			"group": "",
 			"id": "pc_640",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				41.0699996948242,
 				0.0,
@@ -15233,7 +15233,7 @@
 			"group": "",
 			"id": "pc_650",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				40.7699966430664,
 				0.0,
@@ -15252,7 +15252,7 @@
 			"group": "",
 			"id": "pc_651",
 			"layer": "layer_5",
-			"material": "red_brick",
+			"material": "kiln_brick",
 			"position": [
 				45.2463760375977,
 				0.0,
@@ -15271,7 +15271,7 @@
 			"group": "",
 			"id": "pc_652",
 			"layer": "layer_5",
-			"material": "render",
+			"material": "estate_cream",
 			"position": [
 				45.2463760375977,
 				2.70000004768372,
@@ -15483,7 +15483,7 @@
 			"group": "",
 			"id": "pc_660",
 			"layer": "layer_5",
-			"material": "wood_dark",
+			"material": "estate_pine",
 			"position": [
 				40.8313827514648,
 				0.0,
@@ -16042,7 +16042,7 @@
 			"group": "",
 			"id": "pc_687",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				51.2331085205078,
 				0.0,
@@ -17250,7 +17250,7 @@
 			"group": "",
 			"id": "pc_745",
 			"layer": "layer_5",
-			"material": "red_brick",
+			"material": "kiln_brick",
 			"position": [
 				40.6450233459473,
 				0.0,
@@ -17269,7 +17269,7 @@
 			"group": "",
 			"id": "pc_746",
 			"layer": "layer_5",
-			"material": "render",
+			"material": "estate_cream",
 			"position": [
 				40.6450233459473,
 				2.70000004768372,
@@ -17694,7 +17694,7 @@
 			"group": "",
 			"id": "pc_764",
 			"layer": "layer_5",
-			"material": "plaster_white",
+			"material": "painted_boards",
 			"position": [
 				35.6268844604492,
 				0.0,
@@ -17888,7 +17888,7 @@
 			"group": "",
 			"id": "pc_773",
 			"layer": "layer_5",
-			"material": "red_brick",
+			"material": "rail_brick",
 			"position": [
 				50.7849235534668,
 				0.0,
@@ -18294,7 +18294,7 @@
 			"group": "",
 			"id": "pc_790",
 			"layer": "layer_5",
-			"material": "plaster_white",
+			"material": "green_boards",
 			"position": [
 				51.6829452514648,
 				0.0,
@@ -18507,7 +18507,7 @@
 			"group": "",
 			"id": "pc_800",
 			"layer": "layer_5",
-			"material": "render",
+			"material": "estate_cream",
 			"position": [
 				29.5286540985107,
 				2.70000004768372,
@@ -19278,7 +19278,7 @@
 			"group": "",
 			"id": "pc_835",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				33.9134368896484,
 				0.0,
@@ -19468,7 +19468,7 @@
 			"group": "",
 			"id": "pc_845",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				34.2036285400391,
 				0.0,
@@ -19893,7 +19893,7 @@
 			"group": "",
 			"id": "pc_863",
 			"layer": "layer_5",
-			"material": "plaster_white",
+			"material": "green_boards",
 			"position": [
 				45.4461822509766,
 				0.0,
@@ -20239,7 +20239,7 @@
 			"group": "",
 			"id": "pc_880",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				33.5919914245605,
 				0.0,
@@ -20258,7 +20258,7 @@
 			"group": "",
 			"id": "pc_881",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				46.6778221130371,
 				0.0,
@@ -20448,7 +20448,7 @@
 			"group": "",
 			"id": "pc_891",
 			"layer": "layer_5",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				47.9680137634277,
 				0.0,
@@ -20698,7 +20698,7 @@
 			"group": "",
 			"id": "pc_901",
 			"layer": "layer_5",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				60.1057472229004,
 				0.0,
@@ -21105,7 +21105,7 @@
 			"group": "",
 			"id": "pc_920",
 			"layer": "layer_6",
-			"material": "red_brick",
+			"material": "kiln_brick",
 			"position": [
 				-44.2000007629395,
 				0.0,
@@ -21124,7 +21124,7 @@
 			"group": "",
 			"id": "pc_921",
 			"layer": "layer_6",
-			"material": "render",
+			"material": "estate_cream",
 			"position": [
 				-44.2000007629395,
 				2.70000004768372,
@@ -21974,7 +21974,7 @@
 			"group": "",
 			"id": "pc_957",
 			"layer": "layer_6",
-			"material": "wood_dark",
+			"material": "estate_pine",
 			"position": [
 				-33.5240020751953,
 				0.0,
@@ -22324,7 +22324,7 @@
 			"group": "",
 			"id": "pc_973",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-36.4799995422363,
 				0.0,
@@ -22514,7 +22514,7 @@
 			"group": "",
 			"id": "pc_983",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-36.1800003051758,
 				0.0,
@@ -22973,7 +22973,7 @@
 			"group": "",
 			"id": "pc_1004",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "painted_boards",
 			"position": [
 				-2.28999996185303,
 				0.0,
@@ -23167,7 +23167,7 @@
 			"group": "",
 			"id": "pc_1013",
 			"layer": "layer_6",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-2.28999996185303,
 				0.0,
@@ -23380,7 +23380,7 @@
 			"group": "",
 			"id": "pc_1023",
 			"layer": "layer_6",
-			"material": "render",
+			"material": "estate_cream",
 			"position": [
 				-6.46000003814697,
 				2.70000004768372,
@@ -24637,7 +24637,7 @@
 			"group": "",
 			"id": "pc_1078",
 			"layer": "layer_6",
-			"material": "render",
+			"material": "estate_cream",
 			"position": [
 				19.3800010681152,
 				2.70000004768372,
@@ -24849,7 +24849,7 @@
 			"group": "",
 			"id": "pc_1086",
 			"layer": "layer_6",
-			"material": "wood_dark",
+			"material": "estate_pine",
 			"position": [
 				15.5500011444092,
 				0.0,
@@ -25237,7 +25237,7 @@
 			"group": "",
 			"id": "pc_1104",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "estate_cream",
 			"position": [
 				41.1399993896484,
 				2.70000004768372,
@@ -25449,7 +25449,7 @@
 			"group": "",
 			"id": "pc_1112",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "green_boards",
 			"position": [
 				36.2439994812012,
 				0.0,
@@ -25624,7 +25624,7 @@
 			"group": "",
 			"id": "pc_1120",
 			"layer": "layer_6",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				46.0359992980957,
 				0.0,
@@ -25799,7 +25799,7 @@
 			"group": "",
 			"id": "pc_1128",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				33.2200012207031,
 				0.0,
@@ -25837,7 +25837,7 @@
 			"group": "",
 			"id": "pc_1130",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				49.0599975585938,
 				0.0,
@@ -26277,7 +26277,7 @@
 			"group": "",
 			"id": "pc_1150",
 			"layer": "layer_6",
-			"material": "wood_dark",
+			"material": "estate_pine",
 			"position": [
 				52.3002166748047,
 				0.0,
@@ -26627,7 +26627,7 @@
 			"group": "",
 			"id": "pc_1166",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				49.213737487793,
 				0.0,
@@ -26817,7 +26817,7 @@
 			"group": "",
 			"id": "pc_1176",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				49.7001953125,
 				0.0,
@@ -27045,7 +27045,7 @@
 			"group": "",
 			"id": "pc_1188",
 			"layer": "layer_6",
-			"material": "red_brick",
+			"material": "rail_brick",
 			"position": [
 				73.0999984741211,
 				0.0,
@@ -28120,7 +28120,7 @@
 			"group": "",
 			"id": "pc_1239",
 			"layer": "layer_6",
-			"material": "render",
+			"material": "estate_cream",
 			"position": [
 				86.7000045776367,
 				2.70000004768372,
@@ -29783,7 +29783,7 @@
 			"group": "",
 			"id": "pc_1311",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "green_boards",
 			"position": [
 				85.7600021362305,
 				0.0,
@@ -30626,7 +30626,7 @@
 			"group": "",
 			"id": "pc_1351",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "painted_boards",
 			"position": [
 				77.9203491210938,
 				0.0,
@@ -31204,7 +31204,7 @@
 			"group": "",
 			"id": "pc_1379",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				69.5638122558594,
 				0.0,
@@ -31394,7 +31394,7 @@
 			"group": "",
 			"id": "pc_1389",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				72.6582946777344,
 				0.0,
@@ -31432,7 +31432,7 @@
 			"group": "",
 			"id": "pc_1391",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "estate_cream",
 			"position": [
 				-62.0499992370605,
 				2.70000004768372,
@@ -31644,7 +31644,7 @@
 			"group": "",
 			"id": "pc_1399",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "green_boards",
 			"position": [
 				-58.3899993896484,
 				0.0,
@@ -31819,7 +31819,7 @@
 			"group": "",
 			"id": "pc_1407",
 			"layer": "layer_6",
-			"material": "cloth_blue",
+			"material": "green_boards",
 			"position": [
 				-58.3899993896484,
 				0.0,
@@ -31994,7 +31994,7 @@
 			"group": "",
 			"id": "pc_1415",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-55.4300003051758,
 				0.0,
@@ -32184,7 +32184,7 @@
 			"group": "",
 			"id": "pc_1425",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-58.4799995422363,
 				0.0,
@@ -33012,7 +33012,7 @@
 			"group": "",
 			"id": "pc_1463",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-55.6012001037598,
 				0.0,
@@ -33262,7 +33262,7 @@
 			"group": "",
 			"id": "pc_1473",
 			"layer": "layer_6",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-63.7980270385742,
 				0.0,
@@ -33456,7 +33456,7 @@
 			"group": "",
 			"id": "pc_1482",
 			"layer": "layer_6",
-			"material": "wood_dark",
+			"material": "estate_pine",
 			"position": [
 				-57.0663719177246,
 				0.0,
@@ -33669,7 +33669,7 @@
 			"group": "",
 			"id": "pc_1492",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "estate_cream",
 			"position": [
 				-83.3000030517578,
 				2.70000004768372,
@@ -33881,7 +33881,7 @@
 			"group": "",
 			"id": "pc_1500",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "green_boards",
 			"position": [
 				-79.4700088500977,
 				0.0,
@@ -34056,7 +34056,7 @@
 			"group": "",
 			"id": "pc_1508",
 			"layer": "layer_6",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-79.4700088500977,
 				0.0,
@@ -34231,7 +34231,7 @@
 			"group": "",
 			"id": "pc_1516",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-76.8600006103516,
 				0.0,
@@ -34250,7 +34250,7 @@
 			"group": "",
 			"id": "pc_1517",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-79.5600051879883,
 				0.0,
@@ -34478,7 +34478,7 @@
 			"group": "",
 			"id": "pc_1529",
 			"layer": "layer_6",
-			"material": "red_brick",
+			"material": "kiln_brick",
 			"position": [
 				-84.1500015258789,
 				0.0,
@@ -34903,7 +34903,7 @@
 			"group": "",
 			"id": "pc_1547",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "painted_boards",
 			"position": [
 				-80.3200073242188,
 				0.0,
@@ -35496,7 +35496,7 @@
 			"group": "",
 			"id": "pc_1577",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-80.4100036621094,
 				0.0,
@@ -35746,7 +35746,7 @@
 			"group": "",
 			"id": "pc_1587",
 			"layer": "layer_6",
-			"material": "wood_dark",
+			"material": "estate_pine",
 			"position": [
 				-65.870002746582,
 				0.0,
@@ -36153,7 +36153,7 @@
 			"group": "",
 			"id": "pc_1606",
 			"layer": "layer_6",
-			"material": "red_brick",
+			"material": "kiln_brick",
 			"position": [
 				-69.6999969482422,
 				0.0,
@@ -36172,7 +36172,7 @@
 			"group": "",
 			"id": "pc_1607",
 			"layer": "layer_6",
-			"material": "red_brick",
+			"material": "kiln_brick",
 			"position": [
 				-69.6999969482422,
 				2.70000004768372,
@@ -36384,7 +36384,7 @@
 			"group": "",
 			"id": "pc_1615",
 			"layer": "layer_6",
-			"material": "cloth_blue",
+			"material": "green_boards",
 			"position": [
 				-65.870002746582,
 				0.0,
@@ -36791,7 +36791,7 @@
 			"group": "",
 			"id": "pc_1634",
 			"layer": "layer_6",
-			"material": "render",
+			"material": "estate_cream",
 			"position": [
 				-55.7600021362305,
 				2.70000004768372,
@@ -37178,7 +37178,7 @@
 			"group": "",
 			"id": "pc_1650",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "green_boards",
 			"position": [
 				-60.5200004577637,
 				0.0,
@@ -38162,7 +38162,7 @@
 			"group": "",
 			"id": "pc_1695",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-46.8499984741211,
 				0.0,
@@ -38352,7 +38352,7 @@
 			"group": "",
 			"id": "pc_1705",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-46.5499992370605,
 				0.0,
@@ -38602,7 +38602,7 @@
 			"group": "",
 			"id": "pc_1715",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "painted_boards",
 			"position": [
 				-19.8559989929199,
 				0.0,
@@ -38952,7 +38952,7 @@
 			"group": "",
 			"id": "pc_1731",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-16.8999996185303,
 				0.0,
@@ -39142,7 +39142,7 @@
 			"group": "",
 			"id": "pc_1741",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-17.1999988555908,
 				0.0,
@@ -39370,7 +39370,7 @@
 			"group": "",
 			"id": "pc_1753",
 			"layer": "layer_6",
-			"material": "red_brick",
+			"material": "rail_brick",
 			"position": [
 				-11.0500001907349,
 				0.0,
@@ -39389,7 +39389,7 @@
 			"group": "",
 			"id": "pc_1754",
 			"layer": "layer_6",
-			"material": "red_brick",
+			"material": "rail_brick",
 			"position": [
 				-11.0500001907349,
 				2.70000004768372,
@@ -40179,7 +40179,7 @@
 			"group": "",
 			"id": "pc_1790",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-13.3861274719238,
 				0.0,
@@ -40794,7 +40794,7 @@
 			"group": "",
 			"id": "pc_1818",
 			"layer": "layer_6",
-			"material": "wood_dark",
+			"material": "estate_pine",
 			"position": [
 				-0.416177839040756,
 				0.0,
@@ -41368,7 +41368,7 @@
 			"group": "",
 			"id": "pc_1847",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-2.93801093101501,
 				0.0,
@@ -41618,7 +41618,7 @@
 			"group": "",
 			"id": "pc_1857",
 			"layer": "layer_6",
-			"material": "wood_dark",
+			"material": "estate_pine",
 			"position": [
 				19.5850620269775,
 				0.0,
@@ -42025,7 +42025,7 @@
 			"group": "",
 			"id": "pc_1876",
 			"layer": "layer_6",
-			"material": "render",
+			"material": "estate_cream",
 			"position": [
 				30.6000003814697,
 				2.70000004768372,
@@ -42412,7 +42412,7 @@
 			"group": "",
 			"id": "pc_1892",
 			"layer": "layer_6",
-			"material": "plaster_white",
+			"material": "painted_boards",
 			"position": [
 				26.1119995117188,
 				0.0,
@@ -42815,7 +42815,7 @@
 			"group": "",
 			"id": "pc_1912",
 			"layer": "layer_6",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				23.1900005340576,
 				0.0,
@@ -43081,7 +43081,7 @@
 			"group": "",
 			"id": "pc_1926",
 			"layer": "layer_6",
-			"material": "red_brick",
+			"material": "rail_brick",
 			"position": [
 				109.599998474121,
 				0.0,
@@ -43328,7 +43328,7 @@
 			"group": "",
 			"id": "pc_1939",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-44.7129020690918,
 				0.0,
@@ -43366,7 +43366,7 @@
 			"group": "",
 			"id": "pc_1941",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				54.642406463623,
 				0.0,
@@ -43499,7 +43499,7 @@
 			"group": "",
 			"id": "pc_1948",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				7.21143770217896,
 				0.0,
@@ -43518,7 +43518,7 @@
 			"group": "",
 			"id": "pc_1949",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				8.26852798461914,
 				0.0,
@@ -43822,7 +43822,7 @@
 			"group": "",
 			"id": "pc_1965",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				53.2170486450195,
 				0.0,
@@ -44107,7 +44107,7 @@
 			"group": "",
 			"id": "pc_1980",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				71.0980911254883,
 				0.0,
@@ -44164,7 +44164,7 @@
 			"group": "",
 			"id": "pc_1983",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				82.390007019043,
 				0.0,
@@ -44183,7 +44183,7 @@
 			"group": "",
 			"id": "pc_1984",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				63.3302383422852,
 				0.0,
@@ -44297,7 +44297,7 @@
 			"group": "",
 			"id": "pc_1990",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-14.4173851013184,
 				0.0,
@@ -44411,7 +44411,7 @@
 			"group": "",
 			"id": "pc_1996",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-47.0876960754395,
 				0.0,
@@ -44430,7 +44430,7 @@
 			"group": "",
 			"id": "pc_1997",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-57.6648025512695,
 				0.0,
@@ -44487,7 +44487,7 @@
 			"group": "",
 			"id": "pc_2000",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-67.9771118164063,
 				0.0,
@@ -44867,7 +44867,7 @@
 			"group": "",
 			"id": "pc_2020",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-55.3541030883789,
 				0.0,
@@ -45418,7 +45418,7 @@
 			"group": "",
 			"id": "pc_2049",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				61.155574798584,
 				0.0,
@@ -45437,7 +45437,7 @@
 			"group": "",
 			"id": "pc_2050",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				66.8519668579102,
 				0.0,
@@ -45513,7 +45513,7 @@
 			"group": "",
 			"id": "pc_2054",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-18.3351078033447,
 				0.0,
@@ -45551,7 +45551,7 @@
 			"group": "",
 			"id": "pc_2056",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				-43.1384391784668,
 				0.0,
@@ -45760,7 +45760,7 @@
 			"group": "",
 			"id": "pc_2067",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				-47.672191619873,
 				0.0,
@@ -45950,7 +45950,7 @@
 			"group": "",
 			"id": "pc_2077",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-11.8285026550293,
 				0.0,
@@ -46178,7 +46178,7 @@
 			"group": "",
 			"id": "pc_2089",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				-44.8488540649414,
 				0.0,
@@ -46197,7 +46197,7 @@
 			"group": "",
 			"id": "pc_2090",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				-53.1899909973145,
 				0.0,
@@ -46444,7 +46444,7 @@
 			"group": "",
 			"id": "pc_2103",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				-59.7608413696289,
 				0.0,
@@ -46634,7 +46634,7 @@
 			"group": "",
 			"id": "pc_2113",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-51.9840354919434,
 				0.0,
@@ -46653,7 +46653,7 @@
 			"group": "",
 			"id": "pc_2114",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-36.9739036560059,
 				0.0,
@@ -46748,7 +46748,7 @@
 			"group": "",
 			"id": "pc_2119",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				-41.3400001525879,
 				0.0,
@@ -46786,7 +46786,7 @@
 			"group": "",
 			"id": "pc_2121",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				-38.2199974060059,
 				0.0,
@@ -47204,7 +47204,7 @@
 			"group": "",
 			"id": "pc_2143",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-28.3146266937256,
 				0.0,
@@ -47793,7 +47793,7 @@
 			"group": "",
 			"id": "pc_2174",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				-17.9482650756836,
 				0.0,
@@ -47812,7 +47812,7 @@
 			"group": "",
 			"id": "pc_2175",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				-25.4949321746826,
 				0.0,
@@ -47831,7 +47831,7 @@
 			"group": "",
 			"id": "pc_2176",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-26.894115447998,
 				0.0,
@@ -47850,7 +47850,7 @@
 			"group": "",
 			"id": "pc_2177",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				-24.8003616333008,
 				0.0,
@@ -47869,7 +47869,7 @@
 			"group": "",
 			"id": "pc_2178",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				27.7225399017334,
 				0.0,
@@ -48572,7 +48572,7 @@
 			"group": "",
 			"id": "pc_2215",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_claret",
 			"position": [
 				15.7948389053345,
 				0.0,
@@ -48819,7 +48819,7 @@
 			"group": "",
 			"id": "pc_2228",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				48.7958335876465,
 				0.0,
@@ -48838,7 +48838,7 @@
 			"group": "",
 			"id": "pc_2229",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				52.9025688171387,
 				0.0,
@@ -48857,7 +48857,7 @@
 			"group": "",
 			"id": "pc_2230",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				48.4252319335938,
 				0.0,
@@ -48876,7 +48876,7 @@
 			"group": "",
 			"id": "pc_2231",
 			"layer": "layer_7",
-			"material": "planks",
+			"material": "estate_pine",
 			"position": [
 				43.9617462158203,
 				0.0,
@@ -48971,7 +48971,7 @@
 			"group": "",
 			"id": "pc_2236",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				20.6638698577881,
 				0.0,
@@ -49085,7 +49085,7 @@
 			"group": "",
 			"id": "pc_2242",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				18.2587757110596,
 				0.0,
@@ -49446,7 +49446,7 @@
 			"group": "",
 			"id": "pc_2261",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				13.1485195159912,
 				0.0,
@@ -49503,7 +49503,7 @@
 			"group": "",
 			"id": "pc_2264",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				17.5555458068848,
 				0.0,
@@ -49997,7 +49997,7 @@
 			"group": "",
 			"id": "pc_2290",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				28.2719058990479,
 				0.0,
@@ -50035,7 +50035,7 @@
 			"group": "",
 			"id": "pc_2292",
 			"layer": "layer_7",
-			"material": "weathered_wood",
+			"material": "green_boards",
 			"position": [
 				25.6028213500977,
 				0.0,
@@ -58007,8 +58007,293 @@
 				0.5
 			],
 			"type": "ai_angle"
+		},
+		{
+			"group": "",
+			"id": "pc_2678",
+			"layer": "layer_5",
+			"material": "estate_pine",
+			"position": [
+				-11.138,
+				2.09,
+				14.226
+			],
+			"props": {},
+			"rotation_y": 90.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2679",
+			"layer": "layer_5",
+			"material": "estate_pine",
+			"position": [
+				45.2802,
+				2.09,
+				69.0768
+			],
+			"props": {},
+			"rotation_y": 330.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2680",
+			"layer": "layer_6",
+			"material": "estate_pine",
+			"position": [
+				15.218,
+				2.09,
+				-53.924
+			],
+			"props": {},
+			"rotation_y": 270.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2681",
+			"layer": "layer_5",
+			"material": "estate_pine",
+			"position": [
+				40.8775,
+				2.09,
+				10.8821
+			],
+			"props": {},
+			"rotation_y": 225.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2682",
+			"layer": "layer_6",
+			"material": "estate_pine",
+			"position": [
+				-35.564,
+				2.09,
+				50.748
+			],
+			"props": {},
+			"rotation_y": 180.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2683",
+			"layer": "layer_6",
+			"material": "estate_pine",
+			"position": [
+				-79.138,
+				2.09,
+				-14.96
+			],
+			"props": {},
+			"rotation_y": 90.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2684",
+			"layer": "layer_6",
+			"material": "estate_pine",
+			"position": [
+				-65.538,
+				2.09,
+				43.384
+			],
+			"props": {},
+			"rotation_y": 90.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2685",
+			"layer": "layer_6",
+			"material": "estate_pine",
+			"position": [
+				91.548,
+				2.09,
+				-14.348
+			],
+			"props": {},
+			"rotation_y": 270.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2686",
+			"layer": "layer_6",
+			"material": "estate_pine",
+			"position": [
+				-58.058,
+				2.09,
+				-38.454
+			],
+			"props": {},
+			"rotation_y": 90.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2687",
+			"layer": "layer_5",
+			"material": "estate_pine",
+			"position": [
+				44.7165,
+				2.09,
+				28.7918
+			],
+			"props": {},
+			"rotation_y": 315.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2688",
+			"layer": "layer_6",
+			"material": "estate_pine",
+			"position": [
+				85.428,
+				2.09,
+				-1.734
+			],
+			"props": {},
+			"rotation_y": 270.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2689",
+			"layer": "layer_6",
+			"material": "estate_pine",
+			"position": [
+				35.088,
+				2.09,
+				82.708
+			],
+			"props": {},
+			"rotation_y": 180.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2690",
+			"layer": "layer_6",
+			"material": "estate_pine",
+			"position": [
+				15.218,
+				2.09,
+				-62.356
+			],
+			"props": {},
+			"rotation_y": 270.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2691",
+			"layer": "layer_5",
+			"material": "estate_pine",
+			"position": [
+				-12.328,
+				2.09,
+				23.63
+			],
+			"props": {},
+			"rotation_y": 90.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
+		},
+		{
+			"group": "",
+			"id": "pc_2692",
+			"layer": "layer_5",
+			"material": "estate_pine",
+			"position": [
+				6.2428,
+				2.09,
+				23.7592
+			],
+			"props": {},
+			"rotation_y": 270.0,
+			"size": [
+				1.72,
+				0.38,
+				0.81
+			],
+			"type": "estate_porch"
 		}
 	],
 	"prefabs": [],
-	"revision": 3
+	"revision": 4
 }

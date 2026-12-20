@@ -257,6 +257,11 @@ func _test_detailed_materials() -> void:
 		valid = valid and colour.has_mipmaps() and normals.has_mipmaps() and finish.uv1_world_triplanar
 		valid = valid and swatch.get_size() == Vector2(MapMaterials.SWATCH_SIZE, MapMaterials.SWATCH_SIZE)
 	check(valid, "upgraded and new materials have shared world-aligned colour and normal maps plus compact swatches")
+	var paint := MapMaterials.material("flaked_teal")
+	var siding := MapMaterials.material("ribbed_zinc")
+	check(paint.detail_enabled and paint.uv2_world_triplanar and paint.detail_albedo == siding.detail_albedo
+		and paint.uv2_scale.x < paint.uv1_scale.x and paint.uv2_scale != siding.uv2_scale,
+		"weathering shares a texture and varies independently of the wall repeat")
 	var masonry := MapMaterials.material("sandstone")
 	var albedo := masonry.albedo_texture.get_image()
 	var relief := masonry.normal_texture.get_image()
@@ -317,6 +322,10 @@ func _test_building_dressing() -> void:
 	var relief_wall := _piece("wall", Vector3.ZERO, Vector3(4, 3, 0.4), 0.0, {"relief": 2.5})
 	relief_wall["material"] = "mud_brick"
 	var built := MapBuilder.build_piece(relief_wall, MapBuilder.Mode.RUNTIME)
+	var other := MapBuilder.build_piece(_piece("wall", Vector3.ZERO, Vector3(8, 2, 1)), MapBuilder.Mode.RUNTIME)
+	check((built.get_node("Body/Mesh") as MeshInstance3D).mesh == (other.get_node("Body/Mesh") as MeshInstance3D).mesh,
+		"different sized walls reuse the runtime mesh")
+	other.free()
 	var mesh := built.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	check(is_equal_approx((mesh.material_override as StandardMaterial3D).normal_scale, deep.normal_scale),
 		"a piece's relief property reaches the built mesh")
@@ -692,7 +701,9 @@ func _test_collision_matches_visuals() -> void:
 				var mesh := (mesh_node as MeshInstance3D).mesh
 				var shape := (mesh_node.get_parent().get_node("Collision") as CollisionShape3D).shape
 				if mesh is BoxMesh:
-					ok = ok and shape is BoxShape3D and (shape as BoxShape3D).size.is_equal_approx((mesh as BoxMesh).size)
+					var bounds := (mesh_node as MeshInstance3D).transform * mesh.get_aabb()
+					ok = ok and shape is BoxShape3D and bounds.get_center().is_equal_approx(Vector3.ZERO) \
+						and (shape as BoxShape3D).size.is_equal_approx(bounds.size)
 				elif mesh is CylinderMesh:
 					var cylinder := mesh as CylinderMesh
 					if is_equal_approx(cylinder.top_radius, cylinder.bottom_radius):

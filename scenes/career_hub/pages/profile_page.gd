@@ -16,11 +16,11 @@ func build_page() -> void:
 	if me == null:
 		add_child(UIFactory.label("This career has no human professional.", &"WarningLabel"))
 		return
+	PlayerView.build(self, session.repo, me.id, false, me.id)
 	var training := UIFactory.card(self, "Training")
 	training.add_child(UIFactory.label("Train for real on the training ground: drills and scrims you play yourself.", &"MutedLabel", true))
 	training.add_child(link("Open the training ground", &"training", {}))
 	_build_spending(session, me.id)
-	PlayerView.build(self, session.repo, me.id)
 
 
 ## Your own money: balance, monthly services (hire / cancel) and the bootcamp.

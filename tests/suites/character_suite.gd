@@ -285,6 +285,12 @@ func _test_rig() -> void:
 		await wait_frames(1)
 		check(notes.is_empty() and rig.skeleton != null, "%s builds on its own skeleton" % catalog.display_name(body_id))
 		check(rig.retargeter != null and rig.retargeter.is_bound(), "  and is driven by the shared animations")
+		rig.play(&"Idle_Neutral", 0.0)
+		await wait_frames(2)
+		var neck := rig.retargeter.posed_position(&"Neck")
+		for side: String in ["Left", "Right"]:
+			var shoulder := rig.retargeter.posed_position(StringName(side + "UpperArm"))
+			check(shoulder.y < neck.y and neck.y - shoulder.y < 0.16, "%s %s shoulder below neck" % [body_id, side])
 		var shown := 0
 		for item_id: String in rig.appearance.items.values():
 			shown += 1 if not rig.item_meshes(item_id).is_empty() else 0
@@ -523,6 +529,8 @@ func _test_dev_options() -> void:
 
 func _test_avatar_and_bots() -> void:
 	section("Bots wearing character models")
+	check(CharacterAvatar.movement_clip(Vector3(1, 0, 0))[0] == CharacterRig.ANIM_RUN_RIGHT
+		and CharacterAvatar.movement_clip(Vector3(0, 0, 2))[0] == CharacterRig.ANIM_RUN_BACK, "slow steps follow strafe and reverse")
 	check(CharacterAvatar.movement_clip(Vector3.ZERO)[0] == CharacterRig.ANIM_IDLE, "standing still: idle")
 	check(CharacterAvatar.movement_clip(Vector3(0, 0, -2))[0] == CharacterRig.ANIM_WALK, "slow: walk")
 	check(CharacterAvatar.movement_clip(Vector3(0, 0, -5))[0] == CharacterRig.ANIM_RUN, "fast forward: run")
@@ -554,6 +562,15 @@ func _test_avatar_and_bots() -> void:
 	var saved_id := str(CharacterPresets.save("Bot test", saved)["id"])
 	var worn := CharacterAvatar.bot_look(hash("chr_any"), Color("3c6a8a"))
 	check(worn != null and worn.body == QU_FEMALE and worn.items == saved.items, "bots wear the player's saved presets")
+	var card := VBoxContainer.new()
+	tree.root.add_child(card)
+	preload("res://scenes/career_hub/pages/portrait.gd").add_to(card, worn)
+	var photo := card.get_node("PlayerPortrait") as TextureRect
+	var stage := photo.get_child(0) as SubViewport
+	var model := stage.get_child(0) as CharacterRig
+	check(model.appearance.equals(worn) and stage.own_world_3d and stage.render_target_update_mode == SubViewport.UPDATE_ONCE,
+		"profile renders the match outfit once in an isolated viewport")
+	card.free()
 	var dressed := BotController.new()
 	dressed.setup("chr_dressed", "Dressed", &"home", BotSkill.preset(&"normal"), Color("3c6a8a"))
 	check(dressed.appearance != null and dressed.appearance.body == QU_FEMALE, "every bot set up picks from them")
@@ -657,6 +674,14 @@ func _test_network_looks() -> void:
 		check(not on_host.get_node("Body").visible, "the capsule is hidden behind a model")
 		var armed := await wait_until(func() -> bool: return on_host.character.weapon_id == &"wpn_ak47", 3.0)
 		check(armed, "the host sees the client's weapon in its hand")
+		client_weapons.current().reload_remaining = client_weapons.current().definition.reload_time * 0.75
+		var moved := await wait_until(func() -> bool:
+			return on_host.character.action == CharacterAvatar.Action.RELOAD and on_host.character.weapon_visual.magazine.position.y < -0.02, 2.0)
+		check(moved, "the host sees magazine removal on the remote rig")
+		client_weapons.current().cancel_reload()
+		check(await wait_until(func() -> bool:
+			return on_host.character.action == CharacterAvatar.Action.REST and on_host.character.weapon_visual.magazine.position.is_zero_approx(), 2.0),
+			"cancelled network reload returns the magazine")
 		check(is_equal_approx(on_host.character.aim_pitch, 0.3), "and where it aims")
 	on_host.apply_state(Vector3.ZERO, 0.0, 1.0, 0.0, &"")
 	check(on_host.character == null or is_equal_approx(on_host.character.crouch, 1.0), "a crouching player is shown crouching")

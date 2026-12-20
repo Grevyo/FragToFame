@@ -1,7 +1,7 @@
 {
 	"author": "F2F official",
-	"content_hash": "276c263a862ac2b0845f8acfb2dacdeac021954fc1204b3323765f4cfca185fe",
-	"content_version": 4,
+	"content_hash": "eddde669c04f974d68deda555a56126816975383044dc7eb2e74a1337eabe1cc",
+	"content_version": 5,
 	"description": "Potters' quarter at noon. Three lanes: the Salt Road to the Kiln Yard (A), Spice Row through the middle, and the Culvert to the Cistern (B).",
 	"format": "f2f.map",
 	"format_version": 2,
@@ -220,7 +220,7 @@
 			"group": "",
 			"id": "pc_9",
 			"layer": "layer_2",
-			"material": "plaster_ochre",
+			"material": "kiln_umber",
 			"position": [
 				-48.0,
 				0.0,
@@ -258,7 +258,7 @@
 			"group": "",
 			"id": "pc_11",
 			"layer": "layer_2",
-			"material": "adobe",
+			"material": "wash_rose",
 			"position": [
 				-14.0,
 				0.0,
@@ -296,7 +296,7 @@
 			"group": "",
 			"id": "pc_13",
 			"layer": "layer_2",
-			"material": "adobe",
+			"material": "flaked_saffron",
 			"position": [
 				-15.0,
 				0.0,
@@ -410,7 +410,7 @@
 			"group": "",
 			"id": "pc_19",
 			"layer": "layer_2",
-			"material": "plaster_ochre",
+			"material": "kiln_umber",
 			"position": [
 				17.0,
 				0.0,
@@ -429,7 +429,7 @@
 			"group": "",
 			"id": "pc_20",
 			"layer": "layer_2",
-			"material": "adobe",
+			"material": "wash_seafoam",
 			"position": [
 				23.0,
 				0.0,
@@ -448,7 +448,7 @@
 			"group": "",
 			"id": "pc_21",
 			"layer": "layer_2",
-			"material": "adobe",
+			"material": "wash_rose",
 			"position": [
 				19.0,
 				0.0,
@@ -486,7 +486,7 @@
 			"group": "",
 			"id": "pc_23",
 			"layer": "layer_2",
-			"material": "mud_brick",
+			"material": "kiln_umber",
 			"position": [
 				36.0,
 				0.0,
@@ -600,7 +600,7 @@
 			"group": "",
 			"id": "pc_29",
 			"layer": "layer_2",
-			"material": "plaster_ochre",
+			"material": "flaked_saffron",
 			"position": [
 				19.0,
 				0.0,
@@ -619,7 +619,7 @@
 			"group": "",
 			"id": "pc_30",
 			"layer": "layer_2",
-			"material": "adobe",
+			"material": "flaked_saffron",
 			"position": [
 				22.0,
 				0.0,
@@ -3339,7 +3339,7 @@
 			"group": "",
 			"id": "pc_165",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				9.22500038146973,
 				0.0200000014156103,
@@ -3655,7 +3655,7 @@
 			"group": "",
 			"id": "pc_180",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-55.8800010681152,
 				1.20000004768372,
@@ -3724,7 +3724,7 @@
 			"group": "",
 			"id": "pc_183",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-55.8800010681152,
 				1.20000004768372,
@@ -3826,24 +3826,20 @@
 			"group": "",
 			"id": "pc_188",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "keep_oak",
 			"position": [
-				57.8800010681152,
-				3.70000004768372,
+				57.798,
+				4.01,
 				-25.0
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 2.0,
-				"shutters": true
-			},
+			"props": {},
 			"rotation_y": 270.0,
 			"size": [
-				1.0,
-				1.39999997615814,
-				0.300000011920929
+				1.64,
+				0.78,
+				0.44
 			],
-			"type": "window"
+			"type": "kiln_shelf"
 		},
 		{
 			"group": "",
@@ -4160,7 +4156,7 @@
 			"group": "",
 			"id": "pc_204",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				5.0,
 				0.0200000014156103,
@@ -4661,7 +4657,7 @@
 			"group": "",
 			"id": "pc_230",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-19.2749996185303,
 				0.0,
@@ -4680,7 +4676,7 @@
 			"group": "",
 			"id": "pc_231",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_brick",
 			"position": [
 				-27.0,
 				5.15000009536743,
@@ -4893,7 +4889,7 @@
 			"group": "",
 			"id": "pc_241",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-39.939998626709,
 				0.0,
@@ -4931,7 +4927,7 @@
 			"group": "",
 			"id": "pc_243",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-39.8800010681152,
 				1.20000004768372,
@@ -4977,7 +4973,7 @@
 			"group": "",
 			"id": "pc_245",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-39.8800010681152,
 				4.19999980926514,
@@ -5000,30 +4996,26 @@
 			"group": "",
 			"id": "pc_246",
 			"layer": "layer_8",
-			"material": "weathered_wood",
+			"material": "keep_oak",
 			"position": [
-				-39.8800010681152,
-				4.19999980926514,
+				-39.798,
+				4.51,
 				-31.0
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 2.0,
-				"shutters": true
-			},
+			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				1.0,
-				1.39999997615814,
-				0.300000011920929
+				1.64,
+				0.78,
+				0.44
 			],
-			"type": "window"
+			"type": "kiln_shelf"
 		},
 		{
 			"group": "",
 			"id": "pc_247",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "flaked_teal",
 			"position": [
 				-39.8800010681152,
 				0.0,
@@ -5277,24 +5269,20 @@
 			"group": "",
 			"id": "pc_260",
 			"layer": "layer_8",
-			"material": "weathered_wood",
+			"material": "keep_oak",
 			"position": [
 				-50.0,
-				4.21999979019165,
-				-25.8799991607666
+				4.53,
+				-25.798
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 2.0,
-				"shutters": true
-			},
+			"props": {},
 			"rotation_y": 0.0,
 			"size": [
-				1.0,
-				1.39999997615814,
-				0.300000011920929
+				1.64,
+				0.78,
+				0.44
 			],
-			"type": "window"
+			"type": "kiln_shelf"
 		},
 		{
 			"group": "",
@@ -5905,7 +5893,7 @@
 			"group": "",
 			"id": "pc_292",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-13.9399995803833,
 				0.0200000014156103,
@@ -5924,7 +5912,7 @@
 			"group": "",
 			"id": "pc_293",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_brick",
 			"position": [
 				-13.8900003433228,
 				4.65000009536743,
@@ -5985,7 +5973,7 @@
 			"group": "",
 			"id": "pc_296",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-28.7749996185303,
 				0.0200000014156103,
@@ -6004,7 +5992,7 @@
 			"group": "",
 			"id": "pc_297",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				-31.0,
 				4.65000009536743,
@@ -6023,7 +6011,7 @@
 			"group": "",
 			"id": "pc_298",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-30.5,
 				0.0200000014156103,
@@ -6159,7 +6147,7 @@
 			"group": "",
 			"id": "pc_305",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-34.060001373291,
 				0.0,
@@ -6178,7 +6166,7 @@
 			"group": "",
 			"id": "pc_306",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				-34.1100006103516,
 				4.65000009536743,
@@ -6605,7 +6593,7 @@
 			"group": "",
 			"id": "pc_327",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				0.120000004768372,
 				1.22000002861023,
@@ -6670,7 +6658,7 @@
 			"group": "",
 			"id": "pc_330",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_brick",
 			"position": [
 				-14.0,
 				6.65000009536743,
@@ -6689,7 +6677,7 @@
 			"group": "",
 			"id": "pc_331",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-26.0,
 				1.20000004768372,
@@ -6758,7 +6746,7 @@
 			"group": "",
 			"id": "pc_334",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-2.0,
 				1.20000004768372,
@@ -6781,7 +6769,7 @@
 			"group": "",
 			"id": "pc_335",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-26.0,
 				4.19999980926514,
@@ -6896,7 +6884,7 @@
 			"group": "",
 			"id": "pc_340",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-2.0,
 				4.19999980926514,
@@ -7299,7 +7287,7 @@
 			"group": "",
 			"id": "pc_361",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-28.0599994659424,
 				0.0200000014156103,
@@ -7318,7 +7306,7 @@
 			"group": "",
 			"id": "pc_362",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				-28.1100006103516,
 				6.65000009536743,
@@ -7628,7 +7616,7 @@
 			"group": "",
 			"id": "pc_376",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				0.0599999986588955,
 				0.0200000014156103,
@@ -7791,7 +7779,7 @@
 			"group": "",
 			"id": "pc_384",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-4.0,
 				0.0200000014156103,
@@ -7810,7 +7798,7 @@
 			"group": "",
 			"id": "pc_385",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				-4.0,
 				6.15000009536743,
@@ -7852,7 +7840,7 @@
 			"group": "",
 			"id": "pc_387",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-22.0599994659424,
 				1.5,
@@ -7932,7 +7920,7 @@
 			"group": "",
 			"id": "pc_391",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-22.1200008392334,
 				2.70000004768372,
@@ -8152,7 +8140,7 @@
 			"group": "",
 			"id": "pc_402",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-12.0249996185303,
 				0.0,
@@ -8171,7 +8159,7 @@
 			"group": "",
 			"id": "pc_403",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				-15.0,
 				5.15000009536743,
@@ -8505,24 +8493,20 @@
 			"group": "",
 			"id": "pc_420",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "keep_oak",
 			"position": [
-				-22.1200008392334,
-				2.70000004768372,
+				-22.202,
+				3.01,
 				6.0
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 2.0,
-				"shutters": true
-			},
+			"props": {},
 			"rotation_y": 270.0,
 			"size": [
-				1.0,
-				1.39999997615814,
-				0.300000011920929
+				1.64,
+				0.78,
+				0.44
 			],
-			"type": "window"
+			"type": "kiln_shelf"
 		},
 		{
 			"group": "",
@@ -8566,7 +8550,7 @@
 			"group": "",
 			"id": "pc_423",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-22.0599994659424,
 				0.0,
@@ -8585,7 +8569,7 @@
 			"group": "",
 			"id": "pc_424",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				-22.1100006103516,
 				5.15000009536743,
@@ -8722,7 +8706,7 @@
 			"group": "",
 			"id": "pc_431",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-25.0,
 				0.0,
@@ -8741,7 +8725,7 @@
 			"group": "",
 			"id": "pc_432",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				-25.0,
 				5.65000009536743,
@@ -8783,7 +8767,7 @@
 			"group": "",
 			"id": "pc_434",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-27.0,
 				1.20000004768372,
@@ -8825,7 +8809,7 @@
 			"group": "",
 			"id": "pc_436",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-22.7749996185303,
 				1.5,
@@ -8984,7 +8968,7 @@
 			"group": "",
 			"id": "pc_444",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-28.1200008392334,
 				1.22000002861023,
@@ -9255,24 +9239,20 @@
 			"group": "",
 			"id": "pc_457",
 			"layer": "layer_8",
-			"material": "weathered_wood",
+			"material": "keep_oak",
 			"position": [
 				-14.0,
-				4.19999980926514,
-				21.8799991607666
+				4.51,
+				21.798
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 2.0,
-				"shutters": true
-			},
+			"props": {},
 			"rotation_y": 180.0,
 			"size": [
-				1.0,
-				1.39999997615814,
-				0.300000011920929
+				1.64,
+				0.78,
+				0.44
 			],
-			"type": "window"
+			"type": "kiln_shelf"
 		},
 		{
 			"group": "",
@@ -9408,24 +9388,20 @@
 			"group": "",
 			"id": "pc_464",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "keep_oak",
 			"position": [
-				-7.88000011444092,
-				4.21999979019165,
+				-7.798,
+				4.53,
 				43.0
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 2.0,
-				"shutters": true
-			},
+			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				1.0,
-				1.39999997615814,
-				0.300000011920929
+				1.64,
+				0.78,
+				0.44
 			],
-			"type": "window"
+			"type": "kiln_shelf"
 		},
 		{
 			"group": "",
@@ -9580,7 +9556,7 @@
 			"group": "",
 			"id": "pc_472",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_brick",
 			"position": [
 				-46.1100006103516,
 				6.65000009536743,
@@ -9599,7 +9575,7 @@
 			"group": "",
 			"id": "pc_473",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-46.1199989318848,
 				1.22000002861023,
@@ -9691,7 +9667,7 @@
 			"group": "",
 			"id": "pc_477",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-46.1199989318848,
 				4.21999979019165,
@@ -9714,24 +9690,20 @@
 			"group": "",
 			"id": "pc_478",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "keep_oak",
 			"position": [
-				-46.1199989318848,
-				4.21999979019165,
+				-46.202,
+				4.53,
 				31.0
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 2.0,
-				"shutters": true
-			},
+			"props": {},
 			"rotation_y": 270.0,
 			"size": [
-				1.0,
-				1.39999997615814,
-				0.300000011920929
+				1.64,
+				0.78,
+				0.44
 			],
-			"type": "window"
+			"type": "kiln_shelf"
 		},
 		{
 			"group": "",
@@ -10190,7 +10162,7 @@
 			"group": "",
 			"id": "pc_502",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-33.0,
 				1.20000004768372,
@@ -10450,7 +10422,7 @@
 			"group": "",
 			"id": "pc_514",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-27.9400005340576,
 				0.0,
@@ -10552,7 +10524,7 @@
 			"group": "",
 			"id": "pc_519",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				-27.9400005340576,
 				1.5,
@@ -10571,7 +10543,7 @@
 			"group": "",
 			"id": "pc_520",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				-27.8899993896484,
 				5.65000009536743,
@@ -10750,7 +10722,7 @@
 			"group": "",
 			"id": "pc_529",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-46.1199989318848,
 				1.22000002861023,
@@ -11123,7 +11095,7 @@
 			"group": "",
 			"id": "pc_548",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-14.0,
 				1.20000004768372,
@@ -11345,7 +11317,7 @@
 			"group": "",
 			"id": "pc_558",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				4.0,
 				0.0200000014156103,
@@ -11364,7 +11336,7 @@
 			"group": "",
 			"id": "pc_559",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				4.0,
 				7.15000009536743,
@@ -11536,7 +11508,7 @@
 			"group": "",
 			"id": "pc_567",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				34.1199989318848,
 				1.20000004768372,
@@ -11628,7 +11600,7 @@
 			"group": "",
 			"id": "pc_571",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				34.1199989318848,
 				4.19999980926514,
@@ -11651,7 +11623,7 @@
 			"group": "",
 			"id": "pc_572",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				34.1199989318848,
 				4.19999980926514,
@@ -11674,24 +11646,20 @@
 			"group": "",
 			"id": "pc_573",
 			"layer": "layer_8",
-			"material": "weathered_wood",
+			"material": "keep_oak",
 			"position": [
-				34.1199989318848,
-				4.19999980926514,
+				34.202,
+				4.51,
 				18.0
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 2.0,
-				"shutters": true
-			},
+			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				1.0,
-				1.39999997615814,
-				0.300000011920929
+				1.64,
+				0.78,
+				0.44
 			],
-			"type": "window"
+			"type": "kiln_shelf"
 		},
 		{
 			"group": "",
@@ -11823,7 +11791,7 @@
 			"group": "",
 			"id": "pc_580",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_brick",
 			"position": [
 				-0.109999999403954,
 				7.15000009536743,
@@ -11865,7 +11833,7 @@
 			"group": "",
 			"id": "pc_582",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-0.120000004768372,
 				1.22000002861023,
@@ -11911,7 +11879,7 @@
 			"group": "",
 			"id": "pc_584",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-0.120000004768372,
 				1.22000002861023,
@@ -11980,24 +11948,20 @@
 			"group": "",
 			"id": "pc_587",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "keep_oak",
 			"position": [
-				-0.120000004768372,
-				4.21999979019165,
+				-0.202,
+				4.53,
 				23.0
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 2.0,
-				"shutters": true
-			},
+			"props": {},
 			"rotation_y": 270.0,
 			"size": [
-				1.0,
-				1.39999997615814,
-				0.300000011920929
+				1.64,
+				0.78,
+				0.44
 			],
-			"type": "window"
+			"type": "kiln_shelf"
 		},
 		{
 			"group": "",
@@ -12049,7 +12013,7 @@
 			"group": "",
 			"id": "pc_590",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				-0.120000004768372,
 				4.21999979019165,
@@ -12072,7 +12036,7 @@
 			"group": "",
 			"id": "pc_591",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				34.060001373291,
 				0.0,
@@ -12091,7 +12055,7 @@
 			"group": "",
 			"id": "pc_592",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				34.1100006103516,
 				4.65000009536743,
@@ -12251,7 +12215,7 @@
 			"group": "",
 			"id": "pc_600",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				17.0,
 				1.22000002861023,
@@ -12319,7 +12283,7 @@
 			"group": "",
 			"id": "pc_603",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				11.9399995803833,
 				0.0200000014156103,
@@ -12338,7 +12302,7 @@
 			"group": "",
 			"id": "pc_604",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				11.8900003433228,
 				4.65000009536743,
@@ -12659,7 +12623,7 @@
 			"group": "",
 			"id": "pc_619",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				30.0599994659424,
 				0.0200000014156103,
@@ -12872,7 +12836,7 @@
 			"group": "",
 			"id": "pc_629",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				7.94000005722046,
 				0.0200000014156103,
@@ -13313,7 +13277,7 @@
 			"group": "",
 			"id": "pc_651",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				32.0,
 				0.0200000014156103,
@@ -13332,7 +13296,7 @@
 			"group": "",
 			"id": "pc_652",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				32.0,
 				5.65000009536743,
@@ -13351,7 +13315,7 @@
 			"group": "",
 			"id": "pc_653",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				7.94000005722046,
 				0.0200000014156103,
@@ -13370,7 +13334,7 @@
 			"group": "",
 			"id": "pc_654",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				7.94000005722046,
 				0.0200000014156103,
@@ -13389,7 +13353,7 @@
 			"group": "",
 			"id": "pc_655",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				7.8899998664856,
 				5.65000009536743,
@@ -13408,7 +13372,7 @@
 			"group": "",
 			"id": "pc_656",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				7.88000011444092,
 				0.0200000014156103,
@@ -13544,7 +13508,7 @@
 			"group": "",
 			"id": "pc_663",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				36.0,
 				0.0200000014156103,
@@ -13563,7 +13527,7 @@
 			"group": "",
 			"id": "pc_664",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				36.0,
 				5.15000009536743,
@@ -13750,7 +13714,7 @@
 			"group": "",
 			"id": "pc_673",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				36.0,
 				1.20000004768372,
@@ -13796,7 +13760,7 @@
 			"group": "",
 			"id": "pc_675",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				42.0,
 				0.0,
@@ -13815,7 +13779,7 @@
 			"group": "",
 			"id": "pc_676",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_brick",
 			"position": [
 				42.0,
 				6.65000009536743,
@@ -14032,7 +13996,7 @@
 			"group": "",
 			"id": "pc_687",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				37.8800010681152,
 				1.20000004768372,
@@ -14147,7 +14111,7 @@
 			"group": "",
 			"id": "pc_692",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				37.8800010681152,
 				4.19999980926514,
@@ -14239,24 +14203,20 @@
 			"group": "",
 			"id": "pc_696",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "keep_oak",
 			"position": [
-				37.8800010681152,
-				4.19999980926514,
+				37.798,
+				4.51,
 				49.5
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 2.0,
-				"shutters": true
-			},
+			"props": {},
 			"rotation_y": 270.0,
 			"size": [
-				1.0,
-				1.39999997615814,
-				0.300000011920929
+				1.64,
+				0.78,
+				0.44
 			],
-			"type": "window"
+			"type": "kiln_shelf"
 		},
 		{
 			"group": "",
@@ -14285,7 +14245,7 @@
 			"group": "",
 			"id": "pc_698",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "flaked_teal",
 			"position": [
 				37.8800010681152,
 				0.0,
@@ -15018,7 +14978,7 @@
 			"group": "",
 			"id": "pc_736",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				45.939998626709,
 				0.0,
@@ -15292,7 +15252,7 @@
 			"group": "",
 			"id": "pc_749",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				30.0,
 				0.0200000014156103,
@@ -15656,7 +15616,7 @@
 			"group": "",
 			"id": "pc_768",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				11.9399995803833,
 				0.0200000014156103,
@@ -15675,7 +15635,7 @@
 			"group": "",
 			"id": "pc_769",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				11.8900003433228,
 				4.65000009536743,
@@ -15736,7 +15696,7 @@
 			"group": "",
 			"id": "pc_772",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				31.7250003814697,
 				0.0,
@@ -15797,7 +15757,7 @@
 			"group": "",
 			"id": "pc_775",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				23.0,
 				1.20000004768372,
@@ -15820,7 +15780,7 @@
 			"group": "",
 			"id": "pc_776",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				31.0,
 				1.20000004768372,
@@ -15866,7 +15826,7 @@
 			"group": "",
 			"id": "pc_778",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				26.5,
 				0.0,
@@ -16211,7 +16171,7 @@
 			"group": "",
 			"id": "pc_796",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				13.9399995803833,
 				0.0200000014156103,
@@ -16230,7 +16190,7 @@
 			"group": "",
 			"id": "pc_797",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				13.8900003433228,
 				5.15000009536743,
@@ -16516,7 +16476,7 @@
 			"group": "",
 			"id": "pc_811",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				53.0,
 				3.70000004768372,
@@ -16558,7 +16518,7 @@
 			"group": "",
 			"id": "pc_813",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				35.939998626709,
 				0.0,
@@ -16577,7 +16537,7 @@
 			"group": "",
 			"id": "pc_814",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				35.8899993896484,
 				6.15000009536743,
@@ -16688,7 +16648,7 @@
 			"group": "",
 			"id": "pc_819",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "flaked_teal",
 			"position": [
 				35.8800010681152,
 				0.0,
@@ -16950,7 +16910,7 @@
 			"group": "",
 			"id": "pc_832",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				30.0599994659424,
 				0.0200000014156103,
@@ -16969,7 +16929,7 @@
 			"group": "",
 			"id": "pc_833",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				30.0599994659424,
 				0.0200000014156103,
@@ -16988,7 +16948,7 @@
 			"group": "",
 			"id": "pc_834",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				30.1100006103516,
 				6.65000009536743,
@@ -17030,7 +16990,7 @@
 			"group": "",
 			"id": "pc_836",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				30.1200008392334,
 				4.21999979019165,
@@ -17076,7 +17036,7 @@
 			"group": "",
 			"id": "pc_838",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "flaked_teal",
 			"position": [
 				30.1200008392334,
 				0.0200000014156103,
@@ -17376,7 +17336,7 @@
 			"group": "",
 			"id": "pc_853",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				29.0,
 				1.22000002861023,
@@ -17399,7 +17359,7 @@
 			"group": "",
 			"id": "pc_854",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				13.0,
 				4.21999979019165,
@@ -17468,7 +17428,7 @@
 			"group": "",
 			"id": "pc_857",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "painted_boards",
 			"position": [
 				29.0,
 				4.21999979019165,
@@ -17776,7 +17736,7 @@
 			"group": "",
 			"id": "pc_873",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				7.94000005722046,
 				0.0200000014156103,
@@ -17795,7 +17755,7 @@
 			"group": "",
 			"id": "pc_874",
 			"layer": "layer_8",
-			"material": "tile_terracotta",
+			"material": "kiln_azure",
 			"position": [
 				7.8899998664856,
 				6.65000009536743,
@@ -17860,24 +17820,20 @@
 			"group": "",
 			"id": "pc_877",
 			"layer": "layer_8",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
-				7.88000011444092,
-				4.21999979019165,
+				7.798,
+				4.53,
 				-27.0
 			],
-			"props": {
-				"panes_x": 2.0,
-				"panes_y": 2.0,
-				"shutters": true
-			},
+			"props": {},
 			"rotation_y": 270.0,
 			"size": [
-				1.0,
-				1.39999997615814,
-				0.300000011920929
+				1.64,
+				0.78,
+				0.44
 			],
-			"type": "window"
+			"type": "kiln_shelf"
 		},
 		{
 			"group": "",
@@ -18058,7 +18014,7 @@
 			"group": "",
 			"id": "pc_887",
 			"layer": "layer_8",
-			"material": "fired_clay",
+			"material": "kiln_ochre",
 			"position": [
 				18.5249996185303,
 				0.0,
@@ -18119,7 +18075,7 @@
 			"group": "",
 			"id": "pc_890",
 			"layer": "layer_8",
-			"material": "cloth_blue",
+			"material": "flaked_teal",
 			"position": [
 				24.0,
 				0.0,
@@ -21335,5 +21291,5 @@
 			]
 		}
 	],
-	"revision": 4
+	"revision": 5
 }

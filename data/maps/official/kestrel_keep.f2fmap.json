@@ -1,7 +1,7 @@
 {
 	"author": "F2F official",
-	"content_hash": "77a4324b8d619a4b90399a9b58f7620c35f1ccbc008026dadc5095d5c32ee4dd",
-	"content_version": 3,
+	"content_hash": "dbced8083eab8533321504a5e68d03f351cdb6f44763c7cca755cb8ffc830dd3",
+	"content_version": 4,
 	"description": "Granite fortress above a village. A: the Tiltyard, by the West Gate road or the Breach. B: the Cloister, by the Orchard Walk or the Undercroft. Both open onto the Bailey behind the Gatehouse.",
 	"format": "f2f.map",
 	"format_version": 2,
@@ -525,7 +525,7 @@
 			"group": "",
 			"id": "pc_21",
 			"layer": "layer_2",
-			"material": "mossy_stone",
+			"material": "fractured_slate",
 			"position": [
 				-37.2999992370605,
 				0.0,
@@ -544,7 +544,7 @@
 			"group": "",
 			"id": "pc_22",
 			"layer": "layer_2",
-			"material": "mossy_stone",
+			"material": "fractured_slate",
 			"position": [
 				-33.7000007629395,
 				0.0,
@@ -563,7 +563,7 @@
 			"group": "",
 			"id": "pc_23",
 			"layer": "layer_2",
-			"material": "mossy_stone",
+			"material": "fractured_slate",
 			"position": [
 				-35.5,
 				0.0,
@@ -822,7 +822,7 @@
 			"group": "",
 			"id": "pc_36",
 			"layer": "layer_3",
-			"material": "granite_blocks",
+			"material": "ashlar_cold",
 			"position": [
 				5.75,
 				0.0,
@@ -1612,7 +1612,7 @@
 			"group": "",
 			"id": "pc_76",
 			"layer": "layer_7",
-			"material": "limestone",
+			"material": "ashlar_cold",
 			"position": [
 				61.0,
 				0.0,
@@ -2109,7 +2109,7 @@
 			"group": "",
 			"id": "pc_101",
 			"layer": "layer_8",
-			"material": "granite_blocks",
+			"material": "ashlar_cold",
 			"position": [
 				0.0,
 				0.0,
@@ -2166,7 +2166,7 @@
 			"group": "",
 			"id": "pc_104",
 			"layer": "layer_8",
-			"material": "limestone",
+			"material": "ashlar_cold",
 			"position": [
 				-53.0,
 				0.0,
@@ -2588,7 +2588,7 @@
 			"group": "",
 			"id": "pc_126",
 			"layer": "layer_10",
-			"material": "limewash",
+			"material": "wash_rose",
 			"position": [
 				-45.0,
 				0.0,
@@ -2724,7 +2724,7 @@
 			"group": "",
 			"id": "pc_130",
 			"layer": "layer_10",
-			"material": "limewash",
+			"material": "wash_rose",
 			"position": [
 				-45.0,
 				0.0,
@@ -2958,7 +2958,7 @@
 			"group": "",
 			"id": "pc_136",
 			"layer": "layer_10",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				-28.0,
 				6.0,
@@ -2977,7 +2977,7 @@
 			"group": "",
 			"id": "pc_137",
 			"layer": "layer_10",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-28.0,
 				11.0,
@@ -2996,7 +2996,7 @@
 			"group": "",
 			"id": "pc_138",
 			"layer": "layer_10",
-			"material": "limewash",
+			"material": "wash_rose",
 			"position": [
 				-19.0,
 				0.0,
@@ -3094,7 +3094,7 @@
 			"group": "",
 			"id": "pc_140",
 			"layer": "layer_10",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				-7.19999980926514,
 				7.0,
@@ -3113,7 +3113,7 @@
 			"group": "",
 			"id": "pc_141",
 			"layer": "layer_10",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-7.19999980926514,
 				12.8999996185303,
@@ -3132,7 +3132,7 @@
 			"group": "",
 			"id": "pc_142",
 			"layer": "layer_10",
-			"material": "limewash",
+			"material": "wash_rose",
 			"position": [
 				45.0,
 				0.0,
@@ -3268,7 +3268,7 @@
 			"group": "",
 			"id": "pc_146",
 			"layer": "layer_10",
-			"material": "limewash",
+			"material": "wash_rose",
 			"position": [
 				45.0,
 				0.0,
@@ -3404,7 +3404,7 @@
 			"group": "",
 			"id": "pc_150",
 			"layer": "layer_10",
-			"material": "limewash",
+			"material": "wash_rose",
 			"position": [
 				28.0,
 				0.0,
@@ -3638,7 +3638,7 @@
 			"group": "",
 			"id": "pc_156",
 			"layer": "layer_10",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				30.7999992370605,
 				7.0,
@@ -3657,7 +3657,7 @@
 			"group": "",
 			"id": "pc_157",
 			"layer": "layer_10",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				30.7999992370605,
 				12.8999996185303,
@@ -3676,7 +3676,7 @@
 			"group": "",
 			"id": "pc_158",
 			"layer": "layer_10",
-			"material": "limewash",
+			"material": "wash_rose",
 			"position": [
 				-43.0,
 				0.0,
@@ -3714,7 +3714,7 @@
 			"group": "",
 			"id": "pc_160",
 			"layer": "layer_10",
-			"material": "granite_blocks",
+			"material": "ashlar",
 			"position": [
 				-65.0,
 				0.0,
@@ -6014,7 +6014,7 @@
 			"group": "",
 			"id": "pc_268",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				-2.44000005722046,
 				0.0,
@@ -6056,7 +6056,7 @@
 			"group": "",
 			"id": "pc_270",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-2.46499991416931,
 				0.550000011920929,
@@ -6075,7 +6075,7 @@
 			"group": "",
 			"id": "pc_271",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-2.46499991416931,
 				2.59999990463257,
@@ -6094,7 +6094,7 @@
 			"group": "",
 			"id": "pc_272",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-2.46499991416931,
 				4.19999980926514,
@@ -6113,7 +6113,7 @@
 			"group": "",
 			"id": "pc_273",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-2.46499991416931,
 				0.550000011920929,
@@ -6383,7 +6383,7 @@
 			"group": "",
 			"id": "pc_287",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-9.03499984741211,
 				0.550000011920929,
@@ -6634,7 +6634,7 @@
 			"group": "",
 			"id": "pc_300",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				2.59999990463257,
 				0.550000011920929,
@@ -6691,7 +6691,7 @@
 			"group": "",
 			"id": "pc_303",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				2.44000005722046,
 				0.0,
@@ -6733,7 +6733,7 @@
 			"group": "",
 			"id": "pc_305",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				2.46499991416931,
 				0.550000011920929,
@@ -6752,7 +6752,7 @@
 			"group": "",
 			"id": "pc_306",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				2.46499991416931,
 				2.59999990463257,
@@ -6771,7 +6771,7 @@
 			"group": "",
 			"id": "pc_307",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				2.46499991416931,
 				4.19999980926514,
@@ -6809,7 +6809,7 @@
 			"group": "",
 			"id": "pc_309",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				2.46499991416931,
 				0.550000011920929,
@@ -7008,24 +7008,20 @@
 			"group": "",
 			"id": "pc_318",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_banner",
 			"position": [
-				-39.9049987792969,
-				3.90000009536743,
+				-39.933,
+				3.9,
 				4.0
 			],
-			"props": {
-				"panes_x": 3.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				0.899999976158142,
-				1.10000002384186,
-				0.25
+				1.24,
+				1.78,
+				0.17
 			],
-			"type": "window"
+			"type": "keep_standard"
 		},
 		{
 			"group": "",
@@ -7130,7 +7126,7 @@
 			"group": "",
 			"id": "pc_324",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-39.9650001525879,
 				0.550000011920929,
@@ -7168,7 +7164,7 @@
 			"group": "",
 			"id": "pc_326",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-39.9650001525879,
 				0.550000011920929,
@@ -7187,7 +7183,7 @@
 			"group": "",
 			"id": "pc_327",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-39.9650001525879,
 				0.550000011920929,
@@ -7244,7 +7240,7 @@
 			"group": "",
 			"id": "pc_330",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				-50.060001373291,
 				0.0,
@@ -7466,7 +7462,7 @@
 			"group": "",
 			"id": "pc_340",
 			"layer": "layer_16",
-			"material": "weathered_wood",
+			"material": "charred_boards",
 			"position": [
 				-50.1199989318848,
 				0.0,
@@ -7583,7 +7579,7 @@
 			"group": "",
 			"id": "pc_346",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-50.0349998474121,
 				0.550000011920929,
@@ -7931,24 +7927,20 @@
 			"group": "",
 			"id": "pc_362",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_banner",
 			"position": [
-				-39.9049987792969,
-				3.90000009536743,
+				-39.933,
+				3.9,
 				15.0
 			],
-			"props": {
-				"panes_x": 3.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				0.899999976158142,
-				1.10000002384186,
-				0.25
+				1.24,
+				1.78,
+				0.17
 			],
-			"type": "window"
+			"type": "keep_standard"
 		},
 		{
 			"group": "",
@@ -8087,7 +8079,7 @@
 			"group": "",
 			"id": "pc_370",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-39.9650001525879,
 				0.550000011920929,
@@ -8106,7 +8098,7 @@
 			"group": "",
 			"id": "pc_371",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-39.9650001525879,
 				0.550000011920929,
@@ -8182,7 +8174,7 @@
 			"group": "",
 			"id": "pc_375",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				-42.0750007629395,
 				0.0,
@@ -8293,7 +8285,7 @@
 			"group": "",
 			"id": "pc_380",
 			"layer": "layer_16",
-			"material": "weathered_wood",
+			"material": "charred_boards",
 			"position": [
 				-45.0,
 				0.0,
@@ -8315,7 +8307,7 @@
 			"group": "",
 			"id": "pc_381",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-45.0,
 				0.550000011920929,
@@ -8334,7 +8326,7 @@
 			"group": "",
 			"id": "pc_382",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-45.0,
 				2.59999990463257,
@@ -8353,7 +8345,7 @@
 			"group": "",
 			"id": "pc_383",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-45.0,
 				7.19999980926514,
@@ -8391,7 +8383,7 @@
 			"group": "",
 			"id": "pc_385",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-40.0999984741211,
 				0.550000011920929,
@@ -8429,7 +8421,7 @@
 			"group": "",
 			"id": "pc_387",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-43.5,
 				0.550000011920929,
@@ -8448,7 +8440,7 @@
 			"group": "",
 			"id": "pc_388",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				-50.060001373291,
 				0.0,
@@ -8467,7 +8459,7 @@
 			"group": "",
 			"id": "pc_389",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				-50.060001373291,
 				0.0,
@@ -8716,7 +8708,7 @@
 			"group": "",
 			"id": "pc_400",
 			"layer": "layer_16",
-			"material": "weathered_wood",
+			"material": "keep_oak",
 			"position": [
 				-50.1199989318848,
 				0.0,
@@ -8814,7 +8806,7 @@
 			"group": "",
 			"id": "pc_405",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-50.0349998474121,
 				0.550000011920929,
@@ -8833,7 +8825,7 @@
 			"group": "",
 			"id": "pc_406",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-50.0349998474121,
 				0.550000011920929,
@@ -8852,7 +8844,7 @@
 			"group": "",
 			"id": "pc_407",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-50.0349998474121,
 				0.550000011920929,
@@ -8909,7 +8901,7 @@
 			"group": "",
 			"id": "pc_410",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-50.0349998474121,
 				0.550000011920929,
@@ -8928,7 +8920,7 @@
 			"group": "",
 			"id": "pc_411",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-50.0349998474121,
 				0.550000011920929,
@@ -8947,7 +8939,7 @@
 			"group": "",
 			"id": "pc_412",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "fractured_slate",
 			"position": [
 				-28.0,
 				0.0,
@@ -9081,7 +9073,7 @@
 			"group": "",
 			"id": "pc_418",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-28.0,
 				0.550000011920929,
@@ -9100,7 +9092,7 @@
 			"group": "",
 			"id": "pc_419",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-28.0,
 				2.59999990463257,
@@ -9119,7 +9111,7 @@
 			"group": "",
 			"id": "pc_420",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-28.0,
 				5.69999980926514,
@@ -9138,7 +9130,7 @@
 			"group": "",
 			"id": "pc_421",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-24.1000003814697,
 				0.550000011920929,
@@ -9176,7 +9168,7 @@
 			"group": "",
 			"id": "pc_423",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-26.5,
 				0.550000011920929,
@@ -9195,7 +9187,7 @@
 			"group": "",
 			"id": "pc_424",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-29.5,
 				0.550000011920929,
@@ -9233,7 +9225,7 @@
 			"group": "",
 			"id": "pc_426",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "fractured_slate",
 			"position": [
 				-23.9400005340576,
 				0.0,
@@ -9572,7 +9564,7 @@
 			"group": "",
 			"id": "pc_442",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-23.9650001525879,
 				0.550000011920929,
@@ -9610,7 +9602,7 @@
 			"group": "",
 			"id": "pc_444",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "fractured_slate",
 			"position": [
 				-32.060001373291,
 				0.0,
@@ -9927,7 +9919,7 @@
 			"group": "",
 			"id": "pc_459",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-32.0349998474121,
 				0.550000011920929,
@@ -9946,7 +9938,7 @@
 			"group": "",
 			"id": "pc_460",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-32.0349998474121,
 				0.550000011920929,
@@ -10187,24 +10179,20 @@
 			"group": "",
 			"id": "pc_471",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_banner",
 			"position": [
 				-22.5,
-				3.90000009536743,
-				21.9050006866455
+				3.9,
+				21.933
 			],
-			"props": {
-				"panes_x": 3.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 180.0,
 			"size": [
-				0.899999976158142,
-				1.10000002384186,
-				0.25
+				1.24,
+				1.78,
+				0.17
 			],
-			"type": "window"
+			"type": "keep_standard"
 		},
 		{
 			"group": "",
@@ -10324,7 +10312,7 @@
 			"group": "",
 			"id": "pc_478",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-12.0,
 				0.550000011920929,
@@ -10343,7 +10331,7 @@
 			"group": "",
 			"id": "pc_479",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-15.0,
 				0.550000011920929,
@@ -10419,7 +10407,7 @@
 			"group": "",
 			"id": "pc_483",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				-5.94000005722046,
 				0.0,
@@ -10530,7 +10518,7 @@
 			"group": "",
 			"id": "pc_488",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-5.88000011444092,
 				0.0,
@@ -10552,7 +10540,7 @@
 			"group": "",
 			"id": "pc_489",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-5.96500015258789,
 				0.550000011920929,
@@ -10571,7 +10559,7 @@
 			"group": "",
 			"id": "pc_490",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-5.96500015258789,
 				2.59999990463257,
@@ -10590,7 +10578,7 @@
 			"group": "",
 			"id": "pc_491",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-5.96500015258789,
 				6.69999980926514,
@@ -10628,7 +10616,7 @@
 			"group": "",
 			"id": "pc_493",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-5.96500015258789,
 				0.550000011920929,
@@ -10666,7 +10654,7 @@
 			"group": "",
 			"id": "pc_495",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-5.96500015258789,
 				0.550000011920929,
@@ -10976,7 +10964,7 @@
 			"group": "",
 			"id": "pc_509",
 			"layer": "layer_16",
-			"material": "weathered_wood",
+			"material": "charred_boards",
 			"position": [
 				-24.0,
 				0.0,
@@ -11055,7 +11043,7 @@
 			"group": "",
 			"id": "pc_513",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-31.8999996185303,
 				0.550000011920929,
@@ -11169,7 +11157,7 @@
 			"group": "",
 			"id": "pc_519",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-14.5,
 				0.550000011920929,
@@ -11188,7 +11176,7 @@
 			"group": "",
 			"id": "pc_520",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-11.5,
 				0.550000011920929,
@@ -11245,7 +11233,7 @@
 			"group": "",
 			"id": "pc_523",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				-32.060001373291,
 				0.0,
@@ -11356,7 +11344,7 @@
 			"group": "",
 			"id": "pc_528",
 			"layer": "layer_16",
-			"material": "weathered_wood",
+			"material": "charred_boards",
 			"position": [
 				-32.1199989318848,
 				0.0,
@@ -11454,7 +11442,7 @@
 			"group": "",
 			"id": "pc_533",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-32.0349998474121,
 				0.550000011920929,
@@ -11492,7 +11480,7 @@
 			"group": "",
 			"id": "pc_535",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-32.0349998474121,
 				0.550000011920929,
@@ -11511,7 +11499,7 @@
 			"group": "",
 			"id": "pc_536",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "fractured_slate",
 			"position": [
 				50.060001373291,
 				0.0,
@@ -11530,7 +11518,7 @@
 			"group": "",
 			"id": "pc_537",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "fractured_slate",
 			"position": [
 				50.060001373291,
 				0.0,
@@ -11664,24 +11652,20 @@
 			"group": "",
 			"id": "pc_543",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_banner",
 			"position": [
-				50.0950012207031,
-				3.90000009536743,
+				50.067,
+				3.9,
 				13.0
 			],
-			"props": {
-				"panes_x": 3.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				0.899999976158142,
-				1.10000002384186,
-				0.25
+				1.24,
+				1.78,
+				0.17
 			],
-			"type": "window"
+			"type": "keep_standard"
 		},
 		{
 			"group": "",
@@ -11835,7 +11819,7 @@
 			"group": "",
 			"id": "pc_551",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				50.0349998474121,
 				0.550000011920929,
@@ -11854,7 +11838,7 @@
 			"group": "",
 			"id": "pc_552",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				50.0349998474121,
 				0.550000011920929,
@@ -11873,7 +11857,7 @@
 			"group": "",
 			"id": "pc_553",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				50.0349998474121,
 				0.550000011920929,
@@ -12136,7 +12120,7 @@
 			"group": "",
 			"id": "pc_566",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				39.9650001525879,
 				0.550000011920929,
@@ -12174,7 +12158,7 @@
 			"group": "",
 			"id": "pc_568",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				39.9650001525879,
 				0.550000011920929,
@@ -12434,24 +12418,20 @@
 			"group": "",
 			"id": "pc_580",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_banner",
 			"position": [
-				50.0950012207031,
-				3.90000009536743,
+				50.067,
+				3.9,
 				21.0
 			],
-			"props": {
-				"panes_x": 3.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				0.899999976158142,
-				1.10000002384186,
-				0.25
+				1.24,
+				1.78,
+				0.17
 			],
-			"type": "window"
+			"type": "keep_standard"
 		},
 		{
 			"group": "",
@@ -12480,7 +12460,7 @@
 			"group": "",
 			"id": "pc_582",
 			"layer": "layer_16",
-			"material": "weathered_wood",
+			"material": "charred_boards",
 			"position": [
 				50.1199989318848,
 				0.0,
@@ -12578,7 +12558,7 @@
 			"group": "",
 			"id": "pc_587",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				50.0349998474121,
 				0.550000011920929,
@@ -12635,7 +12615,7 @@
 			"group": "",
 			"id": "pc_590",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				50.0349998474121,
 				0.550000011920929,
@@ -12692,7 +12672,7 @@
 			"group": "",
 			"id": "pc_593",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				42.8250007629395,
 				0.0,
@@ -12822,7 +12802,7 @@
 			"group": "",
 			"id": "pc_599",
 			"layer": "layer_16",
-			"material": "weathered_wood",
+			"material": "charred_boards",
 			"position": [
 				46.5,
 				0.0,
@@ -12844,7 +12824,7 @@
 			"group": "",
 			"id": "pc_600",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				45.0,
 				0.550000011920929,
@@ -12863,7 +12843,7 @@
 			"group": "",
 			"id": "pc_601",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				45.0,
 				2.59999990463257,
@@ -12882,7 +12862,7 @@
 			"group": "",
 			"id": "pc_602",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				45.0,
 				7.19999980926514,
@@ -12901,7 +12881,7 @@
 			"group": "",
 			"id": "pc_603",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				40.0999984741211,
 				0.550000011920929,
@@ -12939,7 +12919,7 @@
 			"group": "",
 			"id": "pc_605",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				43.5,
 				0.550000011920929,
@@ -12958,7 +12938,7 @@
 			"group": "",
 			"id": "pc_606",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				39.939998626709,
 				0.0,
@@ -13343,7 +13323,7 @@
 			"group": "",
 			"id": "pc_624",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				39.9650001525879,
 				0.550000011920929,
@@ -13362,7 +13342,7 @@
 			"group": "",
 			"id": "pc_625",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				39.9650001525879,
 				0.550000011920929,
@@ -13457,7 +13437,7 @@
 			"group": "",
 			"id": "pc_630",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "fractured_slate",
 			"position": [
 				28.0,
 				0.0,
@@ -13591,7 +13571,7 @@
 			"group": "",
 			"id": "pc_636",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				28.0,
 				0.550000011920929,
@@ -13610,7 +13590,7 @@
 			"group": "",
 			"id": "pc_637",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				28.0,
 				2.59999990463257,
@@ -13629,7 +13609,7 @@
 			"group": "",
 			"id": "pc_638",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				28.0,
 				5.69999980926514,
@@ -13648,7 +13628,7 @@
 			"group": "",
 			"id": "pc_639",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				31.8999996185303,
 				0.550000011920929,
@@ -13686,7 +13666,7 @@
 			"group": "",
 			"id": "pc_641",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				29.5,
 				0.550000011920929,
@@ -13705,7 +13685,7 @@
 			"group": "",
 			"id": "pc_642",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				26.5,
 				0.550000011920929,
@@ -13923,7 +13903,7 @@
 			"group": "",
 			"id": "pc_652",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				32.1199989318848,
 				0.0,
@@ -14059,7 +14039,7 @@
 			"group": "",
 			"id": "pc_659",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				32.0349998474121,
 				0.550000011920929,
@@ -14078,7 +14058,7 @@
 			"group": "",
 			"id": "pc_660",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				32.0349998474121,
 				0.550000011920929,
@@ -14372,7 +14352,7 @@
 			"group": "",
 			"id": "pc_674",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				23.9650001525879,
 				0.550000011920929,
@@ -14448,7 +14428,7 @@
 			"group": "",
 			"id": "pc_678",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				23.9650001525879,
 				0.550000011920929,
@@ -14467,7 +14447,7 @@
 			"group": "",
 			"id": "pc_679",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "fractured_slate",
 			"position": [
 				15.0,
 				0.0,
@@ -14750,7 +14730,7 @@
 			"group": "",
 			"id": "pc_692",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				23.8999996185303,
 				0.550000011920929,
@@ -14769,7 +14749,7 @@
 			"group": "",
 			"id": "pc_693",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				6.10000038146973,
 				0.550000011920929,
@@ -14788,7 +14768,7 @@
 			"group": "",
 			"id": "pc_694",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				21.0,
 				0.550000011920929,
@@ -14807,7 +14787,7 @@
 			"group": "",
 			"id": "pc_695",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				18.0,
 				0.550000011920929,
@@ -14864,7 +14844,7 @@
 			"group": "",
 			"id": "pc_698",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				9.0,
 				0.550000011920929,
@@ -14883,7 +14863,7 @@
 			"group": "",
 			"id": "pc_699",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				32.060001373291,
 				0.0,
@@ -14967,24 +14947,20 @@
 			"group": "",
 			"id": "pc_703",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_banner",
 			"position": [
-				32.0950012207031,
-				3.90000009536743,
+				32.067,
+				3.9,
 				27.0
 			],
-			"props": {
-				"panes_x": 3.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				0.899999976158142,
-				1.10000002384186,
-				0.25
+				1.24,
+				1.78,
+				0.17
 			],
-			"type": "window"
+			"type": "keep_standard"
 		},
 		{
 			"group": "",
@@ -15013,7 +14989,7 @@
 			"group": "",
 			"id": "pc_705",
 			"layer": "layer_16",
-			"material": "weathered_wood",
+			"material": "charred_boards",
 			"position": [
 				32.1199989318848,
 				0.0,
@@ -15092,7 +15068,7 @@
 			"group": "",
 			"id": "pc_709",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				32.0349998474121,
 				0.550000011920929,
@@ -15130,7 +15106,7 @@
 			"group": "",
 			"id": "pc_711",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				32.0349998474121,
 				0.550000011920929,
@@ -15482,7 +15458,7 @@
 			"group": "",
 			"id": "pc_727",
 			"layer": "layer_16",
-			"material": "weathered_wood",
+			"material": "charred_boards",
 			"position": [
 				19.0,
 				0.0,
@@ -15675,7 +15651,7 @@
 			"group": "",
 			"id": "pc_737",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				20.5,
 				0.550000011920929,
@@ -15694,7 +15670,7 @@
 			"group": "",
 			"id": "pc_738",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				23.5,
 				0.550000011920929,
@@ -16327,24 +16303,20 @@
 			"group": "",
 			"id": "pc_768",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_banner",
 			"position": [
 				-24.0,
-				3.90000009536743,
-				39.9049987792969
+				3.9,
+				39.933
 			],
-			"props": {
-				"panes_x": 3.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 180.0,
 			"size": [
-				0.899999976158142,
-				1.10000002384186,
-				0.25
+				1.24,
+				1.78,
+				0.17
 			],
-			"type": "window"
+			"type": "keep_standard"
 		},
 		{
 			"group": "",
@@ -16580,7 +16552,7 @@
 			"group": "",
 			"id": "pc_779",
 			"layer": "layer_16",
-			"material": "weathered_wood",
+			"material": "charred_boards",
 			"position": [
 				-36.0,
 				0.0,
@@ -16678,7 +16650,7 @@
 			"group": "",
 			"id": "pc_784",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-63.9000015258789,
 				0.550000011920929,
@@ -16716,7 +16688,7 @@
 			"group": "",
 			"id": "pc_786",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-25.5,
 				0.550000011920929,
@@ -16735,7 +16707,7 @@
 			"group": "",
 			"id": "pc_787",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-28.5,
 				0.550000011920929,
@@ -16811,7 +16783,7 @@
 			"group": "",
 			"id": "pc_791",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-40.5,
 				0.550000011920929,
@@ -16830,7 +16802,7 @@
 			"group": "",
 			"id": "pc_792",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-43.5,
 				0.550000011920929,
@@ -16944,7 +16916,7 @@
 			"group": "",
 			"id": "pc_798",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-61.5,
 				0.550000011920929,
@@ -17093,24 +17065,20 @@
 			"group": "",
 			"id": "pc_805",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_banner",
 			"position": [
-				-19.9050006866455,
-				3.90000009536743,
+				-19.933,
+				3.9,
 				59.5
 			],
-			"props": {
-				"panes_x": 3.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				0.899999976158142,
-				1.10000002384186,
-				0.25
+				1.24,
+				1.78,
+				0.17
 			],
-			"type": "window"
+			"type": "keep_standard"
 		},
 		{
 			"group": "",
@@ -17208,7 +17176,7 @@
 			"group": "",
 			"id": "pc_810",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-19.8799991607666,
 				0.0,
@@ -17306,7 +17274,7 @@
 			"group": "",
 			"id": "pc_815",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-19.9650001525879,
 				0.550000011920929,
@@ -17363,7 +17331,7 @@
 			"group": "",
 			"id": "pc_818",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-19.9650001525879,
 				0.550000011920929,
@@ -17382,7 +17350,7 @@
 			"group": "",
 			"id": "pc_819",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-19.9650001525879,
 				0.550000011920929,
@@ -17439,7 +17407,7 @@
 			"group": "",
 			"id": "pc_822",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-19.9650001525879,
 				0.550000011920929,
@@ -18025,7 +17993,7 @@
 			"group": "",
 			"id": "pc_848",
 			"layer": "layer_16",
-			"material": "weathered_wood",
+			"material": "charred_boards",
 			"position": [
 				36.0,
 				0.0,
@@ -18104,7 +18072,7 @@
 			"group": "",
 			"id": "pc_852",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				63.9000015258789,
 				0.550000011920929,
@@ -18142,7 +18110,7 @@
 			"group": "",
 			"id": "pc_854",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				61.5,
 				0.550000011920929,
@@ -18256,7 +18224,7 @@
 			"group": "",
 			"id": "pc_860",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				43.5,
 				0.550000011920929,
@@ -18275,7 +18243,7 @@
 			"group": "",
 			"id": "pc_861",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				40.5,
 				0.550000011920929,
@@ -18332,7 +18300,7 @@
 			"group": "",
 			"id": "pc_864",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				31.5,
 				0.550000011920929,
@@ -18351,7 +18319,7 @@
 			"group": "",
 			"id": "pc_865",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				28.5,
 				0.550000011920929,
@@ -18370,7 +18338,7 @@
 			"group": "",
 			"id": "pc_866",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				25.5,
 				0.550000011920929,
@@ -18427,7 +18395,7 @@
 			"group": "",
 			"id": "pc_869",
 			"layer": "layer_16",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				19.9400005340576,
 				0.0,
@@ -18607,24 +18575,20 @@
 			"group": "",
 			"id": "pc_877",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_banner",
 			"position": [
-				19.9050006866455,
-				3.90000009536743,
+				19.933,
+				3.9,
 				47.5
 			],
-			"props": {
-				"panes_x": 3.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 270.0,
 			"size": [
-				0.899999976158142,
-				1.10000002384186,
-				0.25
+				1.24,
+				1.78,
+				0.17
 			],
-			"type": "window"
+			"type": "keep_standard"
 		},
 		{
 			"group": "",
@@ -18797,7 +18761,7 @@
 			"group": "",
 			"id": "pc_886",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				19.9650001525879,
 				0.550000011920929,
@@ -18835,7 +18799,7 @@
 			"group": "",
 			"id": "pc_888",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				19.9650001525879,
 				0.550000011920929,
@@ -18854,7 +18818,7 @@
 			"group": "",
 			"id": "pc_889",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				19.9650001525879,
 				0.550000011920929,
@@ -18911,7 +18875,7 @@
 			"group": "",
 			"id": "pc_892",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				19.9650001525879,
 				0.550000011920929,
@@ -18930,7 +18894,7 @@
 			"group": "",
 			"id": "pc_893",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				19.9650001525879,
 				0.550000011920929,
@@ -19401,24 +19365,20 @@
 			"group": "",
 			"id": "pc_914",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_banner",
 			"position": [
-				-63.9049987792969,
-				3.90000009536743,
+				-63.933,
+				3.9,
 				11.5
 			],
-			"props": {
-				"panes_x": 3.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				0.899999976158142,
-				1.10000002384186,
-				0.25
+				1.24,
+				1.78,
+				0.17
 			],
-			"type": "window"
+			"type": "keep_standard"
 		},
 		{
 			"group": "",
@@ -19549,7 +19509,7 @@
 			"group": "",
 			"id": "pc_921",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-63.9650001525879,
 				0.550000011920929,
@@ -19587,7 +19547,7 @@
 			"group": "",
 			"id": "pc_923",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-63.9650001525879,
 				0.550000011920929,
@@ -19606,7 +19566,7 @@
 			"group": "",
 			"id": "pc_924",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-63.9650001525879,
 				0.550000011920929,
@@ -19682,7 +19642,7 @@
 			"group": "",
 			"id": "pc_928",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-63.9650001525879,
 				0.550000011920929,
@@ -19701,7 +19661,7 @@
 			"group": "",
 			"id": "pc_929",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-63.9650001525879,
 				0.550000011920929,
@@ -19758,7 +19718,7 @@
 			"group": "",
 			"id": "pc_932",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-63.9650001525879,
 				0.550000011920929,
@@ -19777,7 +19737,7 @@
 			"group": "",
 			"id": "pc_933",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				-63.9650001525879,
 				0.550000011920929,
@@ -20248,7 +20208,7 @@
 			"group": "",
 			"id": "pc_954",
 			"layer": "layer_16",
-			"material": "weathered_wood",
+			"material": "keep_oak",
 			"position": [
 				63.8800010681152,
 				0.0,
@@ -20346,7 +20306,7 @@
 			"group": "",
 			"id": "pc_959",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				63.9650001525879,
 				0.550000011920929,
@@ -20365,7 +20325,7 @@
 			"group": "",
 			"id": "pc_960",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				63.9650001525879,
 				0.550000011920929,
@@ -20384,7 +20344,7 @@
 			"group": "",
 			"id": "pc_961",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				63.9650001525879,
 				0.550000011920929,
@@ -20479,7 +20439,7 @@
 			"group": "",
 			"id": "pc_966",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				63.9650001525879,
 				0.550000011920929,
@@ -20498,7 +20458,7 @@
 			"group": "",
 			"id": "pc_967",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				63.9650001525879,
 				0.550000011920929,
@@ -20555,7 +20515,7 @@
 			"group": "",
 			"id": "pc_970",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				63.9650001525879,
 				0.550000011920929,
@@ -20574,7 +20534,7 @@
 			"group": "",
 			"id": "pc_971",
 			"layer": "layer_16",
-			"material": "wood_dark",
+			"material": "keep_oak",
 			"position": [
 				63.9650001525879,
 				0.550000011920929,
@@ -20700,7 +20660,7 @@
 			"group": "",
 			"id": "pc_977",
 			"layer": "layer_17",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				-9.0600004196167,
 				0.0,
@@ -20742,7 +20702,7 @@
 			"group": "",
 			"id": "pc_979",
 			"layer": "layer_17",
-			"material": "mossy_stone",
+			"material": "fractured_slate",
 			"position": [
 				6.0,
 				0.0,
@@ -21044,7 +21004,7 @@
 			"group": "",
 			"id": "pc_993",
 			"layer": "layer_17",
-			"material": "mossy_stone",
+			"material": "keep_flint",
 			"position": [
 				-26.0599994659424,
 				0.0,
@@ -21193,7 +21153,7 @@
 			"group": "",
 			"id": "pc_1000",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				59.5,
 				8.89999961853027,
@@ -21552,7 +21512,7 @@
 			"group": "",
 			"id": "pc_1017",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				55.8250007629395,
 				8.89999961853027,
@@ -21571,7 +21531,7 @@
 			"group": "",
 			"id": "pc_1018",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				55.8250007629395,
 				8.89999961853027,
@@ -21590,7 +21550,7 @@
 			"group": "",
 			"id": "pc_1019",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				55.8250007629395,
 				8.89999961853027,
@@ -21799,7 +21759,7 @@
 			"group": "",
 			"id": "pc_1030",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				55.8250007629395,
 				8.89999961853027,
@@ -21818,7 +21778,7 @@
 			"group": "",
 			"id": "pc_1031",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				55.8250007629395,
 				8.89999961853027,
@@ -21837,7 +21797,7 @@
 			"group": "",
 			"id": "pc_1032",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				55.8250007629395,
 				8.89999961853027,
@@ -21944,24 +21904,20 @@
 			"group": "",
 			"id": "pc_1037",
 			"layer": "layer_17",
-			"material": "metal_dark",
+			"material": "keep_banner",
 			"position": [
-				12.1199998855591,
-				10.1999998092651,
+				12.067,
+				10.2,
 				-49.75
 			],
-			"props": {
-				"panes_x": 1.0,
-				"panes_y": 2.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				0.349999994039536,
-				1.29999995231628,
-				0.300000011920929
+				1.24,
+				1.78,
+				0.17
 			],
-			"type": "window"
+			"type": "keep_standard"
 		},
 		{
 			"group": "",
@@ -22055,7 +22011,7 @@
 			"group": "",
 			"id": "pc_1042",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				12.1750001907349,
 				14.8999996185303,
@@ -22242,24 +22198,20 @@
 			"group": "",
 			"id": "pc_1051",
 			"layer": "layer_17",
-			"material": "metal_dark",
+			"material": "keep_banner",
 			"position": [
 				3.5,
-				6.19999980926514,
-				-45.8800010681152
+				6.2,
+				-45.933
 			],
-			"props": {
-				"panes_x": 1.0,
-				"panes_y": 2.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 0.0,
 			"size": [
-				0.349999994039536,
-				1.29999995231628,
-				0.300000011920929
+				1.24,
+				1.78,
+				0.17
 			],
-			"type": "window"
+			"type": "keep_standard"
 		},
 		{
 			"group": "",
@@ -22517,7 +22469,7 @@
 			"group": "",
 			"id": "pc_1064",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-2.5,
 				14.8999996185303,
@@ -22536,7 +22488,7 @@
 			"group": "",
 			"id": "pc_1065",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-1.30000019073486,
 				14.8999996185303,
@@ -22555,7 +22507,7 @@
 			"group": "",
 			"id": "pc_1066",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-0.100000381469727,
 				14.8999996185303,
@@ -22574,7 +22526,7 @@
 			"group": "",
 			"id": "pc_1067",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				1.10000038146973,
 				14.8999996185303,
@@ -22593,7 +22545,7 @@
 			"group": "",
 			"id": "pc_1068",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				2.30000019073486,
 				14.8999996185303,
@@ -22612,7 +22564,7 @@
 			"group": "",
 			"id": "pc_1069",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				3.5,
 				14.8999996185303,
@@ -23119,7 +23071,7 @@
 			"group": "",
 			"id": "pc_1094",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-39.8250007629395,
 				4.90000009536743,
@@ -23138,7 +23090,7 @@
 			"group": "",
 			"id": "pc_1095",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-39.8250007629395,
 				4.90000009536743,
@@ -23157,7 +23109,7 @@
 			"group": "",
 			"id": "pc_1096",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-39.8250007629395,
 				4.90000009536743,
@@ -23420,7 +23372,7 @@
 			"group": "",
 			"id": "pc_1109",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-58.2999992370605,
 				4.90000009536743,
@@ -23439,7 +23391,7 @@
 			"group": "",
 			"id": "pc_1110",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-57.0999984741211,
 				4.90000009536743,
@@ -23458,7 +23410,7 @@
 			"group": "",
 			"id": "pc_1111",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-55.9000015258789,
 				4.90000009536743,
@@ -23477,7 +23429,7 @@
 			"group": "",
 			"id": "pc_1112",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-54.7000007629395,
 				4.90000009536743,
@@ -23496,7 +23448,7 @@
 			"group": "",
 			"id": "pc_1113",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-53.5,
 				4.90000009536743,
@@ -23515,7 +23467,7 @@
 			"group": "",
 			"id": "pc_1114",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				-52.2999992370605,
 				4.90000009536743,
@@ -23953,7 +23905,7 @@
 			"group": "",
 			"id": "pc_1136",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				46.5,
 				4.90000009536743,
@@ -23972,7 +23924,7 @@
 			"group": "",
 			"id": "pc_1137",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				47.7000007629395,
 				4.90000009536743,
@@ -23991,7 +23943,7 @@
 			"group": "",
 			"id": "pc_1138",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				48.9000015258789,
 				4.90000009536743,
@@ -24010,7 +23962,7 @@
 			"group": "",
 			"id": "pc_1139",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				50.0999984741211,
 				4.90000009536743,
@@ -24029,7 +23981,7 @@
 			"group": "",
 			"id": "pc_1140",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				51.2999992370605,
 				4.90000009536743,
@@ -24048,7 +24000,7 @@
 			"group": "",
 			"id": "pc_1141",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				52.5,
 				4.90000009536743,
@@ -24341,7 +24293,7 @@
 			"group": "",
 			"id": "pc_1156",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				39.8250007629395,
 				4.90000009536743,
@@ -24360,7 +24312,7 @@
 			"group": "",
 			"id": "pc_1157",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				39.8250007629395,
 				4.90000009536743,
@@ -24379,7 +24331,7 @@
 			"group": "",
 			"id": "pc_1158",
 			"layer": "layer_17",
-			"material": "granite_blocks",
+			"material": "keep_flint",
 			"position": [
 				39.8250007629395,
 				4.90000009536743,
@@ -26674,5 +26626,5 @@
 		}
 	],
 	"prefabs": [],
-	"revision": 3
+	"revision": 4
 }

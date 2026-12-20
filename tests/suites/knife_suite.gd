@@ -201,14 +201,18 @@ func _test_coats() -> void:
 	holder.free()
 	var red := Color(1, 0, 0)
 	var painted := CoatLibrary.compose(&"knf_karambit", base, {0: red})
-	var blade := CoatLibrary.zone_mask(&"knf_karambit", 0)
+	# Decode each mask once, then sample the same pixels across all zones.
+	var masks: Array[Image] = []
+	for index: int in WeaponModels.zone_paths(&"knf_karambit").size():
+		masks.append(CoatLibrary.zone_mask(&"knf_karambit", index))
+	var blade := masks[0]
 	var inside := Vector2i(-1, -1)
 	var outside := Vector2i(-1, -1)
 	for y: int in range(0, 2048, 16):
 		for x: int in range(0, 2048, 16):
 			var any := false
-			for index: int in WeaponModels.zone_paths(&"knf_karambit").size():
-				any = any or CoatLibrary.zone_mask(&"knf_karambit", index).get_pixel(x, y).r > 0.01
+			for mask: Image in masks:
+				any = any or mask.get_pixel(x, y).r > 0.01
 			if inside.x < 0 and blade.get_pixel(x, y).r > 0.99:
 				inside = Vector2i(x, y)
 			if outside.x < 0 and not any:
@@ -254,6 +258,23 @@ func _test_profile() -> void:
 
 
 func _test_inspects() -> void:
+	const Motion := preload("res://src/cosmetics/weapon_motion.gd")
+	var draws := {}
+	var reloads := {}
+	var inspections := {}
+	var models := WeaponModels.ids()
+	models.append_array(WeaponModels.KNIVES)
+	for id: StringName in models:
+		draws[str(Motion.draw(id, 0.35))] = true
+		inspections[JSON.stringify(InspectLibrary.for_item(id))] = true
+		check(Motion.draw(id, 1.0).is_equal_approx(Transform3D.IDENTITY), "%s settles after draw" % id)
+		if not WeaponModels.is_knife(id):
+			reloads[str(Motion.reload_pose(id, 0.4))] = true
+			check(Motion.reload_pose(id, 0.0).is_equal_approx(Transform3D.IDENTITY)
+				and Motion.reload_pose(id, 1.0).is_equal_approx(Transform3D.IDENTITY)
+				and Motion.travel(id, 1.0).is_zero_approx(), "%s reload returns to rest" % id)
+	check(draws.size() == models.size() and inspections.size() == models.size()
+		and reloads.size() == WeaponModels.ids().size(), "each weapon has its own handling curves")
 	section("Knife inspections")
 	var unique: Dictionary[String, bool] = {}
 	var all_ok := true
@@ -286,8 +307,8 @@ func _test_inspects() -> void:
 	var pistol_side := InspectLibrary.sample(&"wpn_g17", 0.35)["rot"] as Vector3
 	check(left_side.y >= 50.0 and pistol_side.y >= 60.0 and absf((InspectLibrary.sample(&"wpn_g17", 0.7)["rot"] as Vector3).z) >= 90.0,
 		"gun inspections turn the barrel across the view to show the side, then turn the gun over to show the other")
-	check(InspectLibrary.for_item(&"wpn_g17") == InspectLibrary.PISTOL and not bool(InspectLibrary.PISTOL.get("support", true))
-		and InspectLibrary.for_item(&"wpn_ak47") == InspectLibrary.DEFAULT and bool(InspectLibrary.DEFAULT.get("grip_pivot", false)),
+	check(not bool(InspectLibrary.for_item(&"wpn_g17").get("support", true))
+		and bool(InspectLibrary.for_item(&"wpn_ak47").get("grip_pivot", false)),
 		"pistols let the support hand go for their inspection; rifles turn about the firing hand with both hands on")
 	check(is_equal_approx(WeaponEffects._hand_angle(-80.0, 90.0), -80.0) and is_zero_approx(WeaponEffects._hand_angle(720.0, 50.0))
 		and absf(WeaponEffects._hand_angle(170.0, 50.0)) < 10.0,
@@ -428,6 +449,9 @@ func _test_first_person() -> void:
 	await wait_frames(1)
 	var gun := effects.weapon_visual
 	var gun_hand := effects.get("_hand_item") as Node3D
+	var pistol_anchor := WeaponModels.hand_points(gun.weapon_id, gun.size)[&"Right"]
+	check((gun.global_transform * pistol_anchor).distance_to(gun_hand.global_transform * pistol_anchor) < 0.001,
+		"the pistol and its hand target share the same grip through the turn")
 	var gun_apart := rad_to_deg(gun_hand.global_basis.get_rotation_quaternion().angle_to(gun.global_basis.get_rotation_quaternion()))
 	check(gun_apart < 0.5 and gun_hand.global_position.distance_to(gun.global_position) < 0.001,
 		"mid-inspection the hands turn exactly with the gun (%.1f degrees apart)" % gun_apart)

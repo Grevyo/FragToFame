@@ -3,7 +3,7 @@
 	"format_version": 1,
 	"map_id": "map_f2f_switchyard",
 	"map_name": "Switchyard",
-	"content_hash": "fe89b3c5bc3a8c987161cf5c0ece5489ca560b398873742f151831f42eaa1b53",
+	"content_hash": "dddda51a978716a5c3f8d3e2f457726fa7711abdc6b95ca68410e02b7912840a",
 	"nodes": [
 		{
 			"id": "spawn_attack",

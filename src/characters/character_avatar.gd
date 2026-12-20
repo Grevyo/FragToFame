@@ -43,6 +43,10 @@ const HAND_BONE: StringName = &"RightHand"
 ## knees-bent crouch with the upper body leaning brings the head down that far with this drop.
 const CROUCH_HIP_DROP: float = 0.46
 
+const Motion := preload("res://src/cosmetics/weapon_motion.gd")
+enum Action { REST, DRAW, RELOAD, INSPECT }
+var action: Action = Action.REST
+var action_phase: float = 0.0
 var rig: CharacterRig
 ## The combatant whose velocity, crouch and aim drive the character (defaults to the parent).
 var body: Node3D = null
@@ -61,6 +65,7 @@ var held_transform: Transform3D = Transform3D.IDENTITY
 var _dead: bool = false
 var _last_position: Vector3 = Vector3.ZERO
 var _has_last: bool = false
+var _stride_speed: float = 1.0
 var _measured_velocity: Vector3 = Vector3.ZERO
 
 
@@ -88,6 +93,7 @@ func apply(appearance: CharacterAppearance) -> PackedStringArray:
 func set_weapon(id: StringName) -> void:
 	if id == weapon_id:
 		return
+	action = Action.REST
 	weapon_id = id
 	if not WeaponModels.has_model(id):
 		if weapon_visual != null:
@@ -105,6 +111,7 @@ func set_weapon(id: StringName) -> void:
 
 func die() -> void:
 	_dead = true
+	set_action(Action.REST, 0.0)
 	rig.set_upper_clip(&"")
 	rig.play(CharacterRig.ANIM_DEATH, 0.1)
 	if weapon_visual != null:
@@ -149,8 +156,24 @@ func _process(delta: float) -> void:
 	if body is CharacterBody3D:
 		velocity = (body as CharacterBody3D).velocity
 	var clip_and_speed := movement_clip(global_transform.basis.inverse() * velocity, weapon_visual != null)
-	rig.play(clip_and_speed[0] as StringName, 0.2, float(clip_and_speed[1]))
+	var next := clip_and_speed[0] as StringName
+	var rate := float(clip_and_speed[1])
+	_stride_speed = lerpf(_stride_speed, rate, 1.0 - exp(-16.0 * delta))
+	# A walk/run change should keep the planted leg, not restart at frame zero.
+	var previous := rig.current_clip()
+	var player := rig.animation_player
+	var phase := -1.0
+	if player != null and next != previous and _is_stride(previous) and _is_stride(next):
+		phase = player.current_animation_position / maxf(0.001, player.current_animation_length)
+	rig.play(next, 0.14, _stride_speed if _is_stride(next) else 1.0)
+	if phase >= 0.0:
+		player.seek(phase * player.current_animation_length, true)
 	_watch_skeleton()
+
+
+static func _is_stride(clip: StringName) -> bool:
+	return clip in [CharacterRig.ANIM_WALK, CharacterRig.ANIM_RUN, CharacterRig.ANIM_RUN_BACK,
+		CharacterRig.ANIM_RUN_LEFT, CharacterRig.ANIM_RUN_RIGHT]
 
 
 func _read_body() -> void:
@@ -165,6 +188,34 @@ func _read_body() -> void:
 	if controller != null:
 		var state := controller.current()
 		set_weapon(held_model(state.definition.id if state != null else &""))
+		if state != null and state.is_reloading():
+			set_action(Action.RELOAD, state.reload_progress())
+		elif state != null and controller.draw_remaining > 0.0:
+			set_action(Action.DRAW, 1.0 - controller.draw_remaining / maxf(0.001, state.definition.draw_time))
+		else:
+			set_action(Action.REST, 0.0)
+
+
+## Both local bots and network avatars use the same normalised action clock.
+func set_action(kind: int, progress: float) -> void:
+	if weapon_visual == null:
+		return
+	if not is_finite(progress) or kind < Action.REST or kind > Action.INSPECT or _dead:
+		kind = Action.REST
+	if kind == Action.RELOAD and not Motion.LOADS.has(weapon_id):
+		kind = Action.REST
+	if action != kind:
+		weapon_visual.pose_reload(-1.0)
+		for part: StringName in weapon_visual.part_names():
+			weapon_visual.set_part_angle(part, 0.0)
+	action = kind as Action
+	action_phase = clampf(progress, 0.0, 1.0) if action != Action.REST else 0.0
+	if action == Action.RELOAD:
+		var def := WeaponCatalog.get_definition(weapon_id)
+		weapon_visual.pose_reload(action_phase, def.reload_time)
+	elif action == Action.DRAW and weapon_id == &"knf_butterfly":
+		weapon_visual.set_part_angle(&"handle_a", 180.0 * (1.0 - smoothstep(0.12, 0.65, action_phase)))
+		weapon_visual.set_part_angle(&"handle_b", -180.0 * (1.0 - smoothstep(0.28, 0.83, action_phase)))
 
 
 func _measure_velocity(delta: float) -> void:
@@ -209,13 +260,62 @@ func _place_held() -> void:
 	var points := WeaponModels.hand_points(weapon_visual.weapon_id, weapon_visual.size)
 	var frames := WeaponModels.hand_frames(weapon_visual.weapon_id)
 	retargeter.hand_frames.clear()
+	retargeter.finger_curls.clear()
+	var palm_transform := held_transform
+	if action != Action.REST:
+		var pose := Transform3D.IDENTITY
+		var pivot := points[&"Right"]
+		var hand_pose := Transform3D.IDENTITY
+		if action == Action.RELOAD:
+			pose = Motion.reload_pose(weapon_id, action_phase)
+			Motion.grasp(weapon_id, action_phase, points, frames, retargeter.finger_curls)
+		elif action == Action.DRAW:
+			pose = Motion.draw(weapon_id, action_phase)
+			pose.origin *= 0.6
+		elif action == Action.INSPECT:
+			var sample := InspectLibrary.sample(weapon_id, action_phase)
+			var rotation: Vector3 = sample["rot"]
+			pose = Transform3D(Basis.from_euler(rotation * PI / 180.0), sample["pos"])
+			var parts: Dictionary = sample["parts"]
+			for part: StringName in parts:
+				weapon_visual.set_part_angle(part, float(parts[part]))
+			if WeaponModels.is_knife(weapon_id):
+				var axes := WeaponModels.knife_hold(weapon_id).basis
+				var wrist := Vector3(WeaponEffects._hand_angle(rotation.x, 90), WeaponEffects._hand_angle(rotation.y, 25), WeaponEffects._hand_angle(rotation.z, 50))
+				hand_pose.basis = axes * Basis.from_euler(wrist * PI / 180.0) * axes.inverse()
+				var toss: Vector2 = InspectLibrary.for_item(weapon_id).get("toss", Vector2(2, 2))
+				var air := smoothstep(toss.x, toss.x + 0.05, action_phase) * (1.0 - smoothstep(toss.y - 0.05, toss.y, action_phase))
+				hand_pose.origin = pose.origin.lerp(pose.origin.limit_length(0.06), air) + pivot - hand_pose.basis * pivot
+				var anchor := (sample["pivot"] as Vector3) * weapon_visual.size
+				if weapon_id in [&"knf_karambit", &"knf_skeleton"]:
+					pivot = anchor
+					pose.origin = hand_pose * pivot - pivot
+				else:
+					pivot = pivot.lerp(anchor, air)
+				pose.basis = axes * pose.basis * axes.inverse()
+				var fingers: Dictionary = sample["fingers"]
+				var amounts := {}
+				for finger: Variant in fingers:
+					amounts[str(finger)] = float(fingers[finger]) * GRIP_CURL * (0.7 if str(finger) == "Thumb" else 1.0)
+				retargeter.finger_curls[&"Right"] = amounts
+			elif not InspectLibrary.for_item(weapon_id).get("support", true):
+				var let_go := smoothstep(0.0, 0.15, action_phase) * (1.0 - smoothstep(0.82, 1.0, action_phase))
+				var rest := held_transform * points[&"Left"] + facing * Vector3(-0.18, -0.23, 0.23)
+				var about_grip := Transform3D(pose.basis, pose.origin + pivot - pose.basis * pivot)
+				points[&"Left"] = points[&"Left"].lerp((held_transform * about_grip).affine_inverse() * rest, let_go)
+		pose.origin += pivot - pose.basis * pivot
+		held_transform = held_transform * pose
+		palm_transform = palm_transform * hand_pose if action == Action.INSPECT and WeaponModels.is_knife(weapon_id) else held_transform
 	for side: StringName in points:
-		retargeter.reach[side] = held_transform * points[side]
+		retargeter.reach[side] = palm_transform * points[side]
 		if frames.has(side):
-			retargeter.hand_frames[side] = held_transform.basis * frames[side]
+			retargeter.hand_frames[side] = palm_transform.basis * frames[side]
 		retargeter.finger_curl[side] = GRIP_CURL if side == &"Right" else SUPPORT_CURL
 		var hint := ELBOW_HINT * Vector3(1.0 if side == &"Right" else -1.0, 1.0, 1.0)
 		retargeter.elbow_hints[side] = facing * hint
+	if action == Action.INSPECT:
+		var support := bool(InspectLibrary.for_item(weapon_id).get("support", true))
+		held_transform.origin += retargeter.fit_inspection(support or action_phase < 0.06 or action_phase > 0.94)
 
 
 ## The clip the upper body plays while holding [param model_id]: the gun-holding clip for guns,
@@ -301,9 +401,11 @@ static func movement_clip(local_velocity: Vector3, armed: bool = false) -> Array
 	var speed := flat.length()
 	if speed < IDLE_SPEED:
 		return [CharacterRig.ANIM_AIM if armed else CharacterRig.ANIM_IDLE, 1.0]
-	if speed < WALK_SPEED:
+	# The walk clip advances forward. Use a slower directional cycle for
+	# strafing and reversing instead of walking forward while sliding back.
+	if speed < WALK_SPEED and -flat.y >= absf(flat.x):
 		return [CharacterRig.ANIM_WALK, clampf(speed / 1.8, 0.6, 1.6)]
-	var rate := clampf(speed / RUN_CLIP_SPEED, 0.7, 1.5)
+	var rate := clampf(speed / RUN_CLIP_SPEED, 0.28, 1.5)
 	if absf(flat.x) > absf(flat.y):
 		return [CharacterRig.ANIM_RUN_RIGHT if flat.x > 0.0 else CharacterRig.ANIM_RUN_LEFT, rate]
 	return [CharacterRig.ANIM_RUN if flat.y < 0.0 else CharacterRig.ANIM_RUN_BACK, rate]

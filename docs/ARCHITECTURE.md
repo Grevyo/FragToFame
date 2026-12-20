@@ -174,8 +174,10 @@ Every accepted change bumps `revision`; clients never apply an older snapshot ov
 relays snapshots at 20 Hz (clients send at 30 Hz). Server-authoritative movement, hit registration
 and lag compensation are deliberately deferred to the FPS milestones.
 
-**Players' looks (match protocol v2).** A player's state is position, yaw, crouch, aim pitch and
-held weapon model. Each player's character look (`CharacterAppearance` from their cosmetic
+**Players' looks (match protocol v3).** A player's state includes position, yaw, crouch, aim pitch,
+held weapon model and a cosmetic action with normalised progress. Draw, inspection and reload
+use the same model data on both views. An action cannot change gameplay timers or ammunition.
+Both ends must run v3. Each player's character look (`CharacterAppearance` from their cosmetic
 profile) is sent once, reliably:
 1. The client sends its look to the host after the welcome.
 2. The host keeps everyone's looks, including its own as peer 1, and sends the full set to every

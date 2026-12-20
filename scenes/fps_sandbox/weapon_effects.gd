@@ -5,6 +5,7 @@ extends Node3D
 ## throws. Listens to a [WeaponController]; never affects where shots go or
 ## what they hit.
 
+const Motion := preload("res://src/cosmetics/weapon_motion.gd")
 const MAX_IMPACTS: int = 80
 const IMPACT_LIFETIME: float = 12.0
 const TRACER_LIFETIME: float = 0.06
@@ -49,6 +50,10 @@ var _muzzle: Node3D
 var _flash_light: OmniLight3D
 var _flash_mesh: MeshInstance3D
 var _flash_left: float = 0.0
+var _walker: CharacterBody3D
+var _step_phase: float = 0.0
+var _stride: float = 0.0
+var _drawing: bool = false
 var _kick: float = 0.0
 var _inspect_left: float = 0.0
 ## The item being inspected and how long its inspection lasts (see [InspectLibrary]).
@@ -79,6 +84,7 @@ func _ready() -> void:
 
 func bind(controller: WeaponController, camera: Camera3D) -> void:
 	weapons = controller
+	_walker = controller.get_parent() as CharacterBody3D
 	viewmodel = Node3D.new()
 	viewmodel.name = "Viewmodel"
 	viewmodel.position = VIEWMODEL_REST
@@ -99,12 +105,30 @@ func _process(delta: float) -> void:
 	_kick = move_toward(_kick, 0.0, delta * 6.0)
 	var state := weapons.current()
 	var lower := 0.0
+	if arms.reload_phase >= 0.0 and (state == null or not state.is_reloading()):
+		arms.reload_phase = -1.0
+		if weapon_visual != null:
+			weapon_visual.pose_reload(-1.0)
+	if _drawing and weapons.draw_remaining <= 0.0:
+		_drawing = false
+		if weapon_visual != null and weapon_visual.weapon_id == &"knf_butterfly":
+			weapon_visual.set_part_angle(&"handle_a", 0.0)
+			weapon_visual.set_part_angle(&"handle_b", 0.0)
 	if state != null and state.is_reloading():
-		lower = sin(state.reload_progress() * PI)
+		lower = 1.0
 	if state != null and weapons.draw_remaining > 0.0:
 		lower = maxf(lower, weapons.draw_remaining / state.definition.draw_time)
-	viewmodel.position = VIEWMODEL_REST + Vector3(0, -0.18 * lower, 0.06 * _kick)
-	viewmodel.rotation_degrees = Vector3(4.0 * _kick - 35.0 * lower, 0, 0)
+	viewmodel.position = VIEWMODEL_REST + Vector3(0, 0, 0.06 * _kick)
+	viewmodel.rotation_degrees = Vector3(4.0 * _kick, 0, 0)
+	if lower > 0.0:
+		if is_inspecting():
+			_end_inspect()
+		if weapon_visual != null and Motion.DRAWS.has(weapon_visual.weapon_id):
+			_handle_weapon(state, weapon_visual.weapon_id)
+		else:
+			viewmodel.position.y -= 0.18 * lower
+			viewmodel.rotation_degrees.x -= 35.0 * lower
+	_walk_sway(delta, lower > 0.0 or is_inspecting() or _swing_left > 0.0)
 	_ready_pose = move_toward(_ready_pose, 1.0 if weapons.is_throw_readied() else 0.0, delta * 6.0)
 	if _ready_pose > 0.0:
 		viewmodel.position += Vector3(0.02, 0.09, 0.1) * _ready_pose
@@ -118,6 +142,11 @@ func _process(delta: float) -> void:
 			_end_inspect()
 		else:
 			_apply_inspect_pose(1.0 - _inspect_left / _inspect_seconds)
+	if not is_inspecting() and _gun_root != null:
+		# Start each frame from the authored hold, never the preceding IK correction.
+		_gun_root.position = Vector3.ZERO
+		_hand_root.position = Vector3.ZERO
+		arms.grip_root = _gun_root if weapon_visual != null and lower == 0.0 and _swing_left <= 0.0 else null
 	var item: Node3D = weapon_visual if weapon_visual != null else utility_model
 	if item != null and _hand_item != null:
 		_hand_item.transform = item.transform
@@ -126,6 +155,38 @@ func _process(delta: float) -> void:
 		var on := _flash_left > 0.0
 		_flash_light.visible = on
 		_flash_mesh.visible = on
+
+
+## Rotate around the firing hand, keeping the viewmodel and hand targets in one frame.
+func _handle_weapon(state: WeaponState, id: StringName) -> void:
+	var pose: Transform3D
+	if state.is_reloading() and Motion.LOADS.has(id):
+		var t := state.reload_progress()
+		pose = Motion.reload_pose(id, t)
+		arms.reload_phase = t
+		weapon_visual.pose_reload(t, state.definition.reload_time)
+	else:
+		_drawing = true
+		var t := 1.0 - weapons.draw_remaining / maxf(0.001, state.definition.draw_time)
+		pose = Motion.draw(id, t)
+		if id == &"knf_butterfly":
+			weapon_visual.set_part_angle(&"handle_a", 180.0 * (1.0 - smoothstep(0.12, 0.65, t)))
+			weapon_visual.set_part_angle(&"handle_b", -180.0 * (1.0 - smoothstep(0.28, 0.83, t)))
+	var pivot := _grip_point()
+	pose.origin += pivot - pose.basis * pivot
+	viewmodel.transform = viewmodel.transform * pose
+
+
+## Footfall follows distance travelled. Keep the camera and shot ray stationary.
+func _walk_sway(delta: float, busy: bool) -> void:
+	if _walker == null:
+		return
+	var speed := Vector2(_walker.velocity.x, _walker.velocity.z).length() if _walker.is_on_floor() else 0.0
+	_stride = lerpf(_stride, 0.0 if busy else minf(speed / 5.0, 1.0), 1.0 - exp(-14.0 * delta))
+	_step_phase = fposmod(_step_phase + speed * delta * TAU / lerpf(1.55, 2.6, minf(speed / 5.0, 1.0)), TAU)
+	var lateral := sin(_step_phase) * _stride
+	viewmodel.position += Vector3(0.009 * lateral, -0.006 * cos(2.0 * _step_phase) * _stride, 0.0)
+	viewmodel.rotate_object_local(Vector3.BACK, lateral * 0.018)
 
 
 ## Starts the weapon inspection (turns the weapon to show both sides). Returns false when there
@@ -139,6 +200,10 @@ func inspect() -> bool:
 	_inspect_seconds = InspectLibrary.seconds(_inspect_id)
 	_inspect_left = _inspect_seconds
 	return true
+
+
+func inspection_progress() -> float:
+	return 1.0 - _inspect_left / _inspect_seconds if is_inspecting() else -1.0
 
 
 func is_inspecting() -> bool:
@@ -182,6 +247,10 @@ func _apply_inspect_pose(progress: float) -> void:
 	if knife:
 		var wrist := grip + axes * WRIST_FROM_FIST
 		var wrist_turn := Transform3D(hand_turn, wrist - hand_turn * wrist)
+		# Ring knives stay on the index finger. Other handles rotate
+		# in the palm unless the choreography explicitly calls for a toss.
+		if _inspect_id not in [&"knf_karambit", &"knf_skeleton"]:
+			pivot = grip.lerp(pivot, airborne)
 		var fingers := hand_turn.inverse() * turn
 		_gun_root.transform = Transform3D(Basis.IDENTITY, pos) * wrist_turn * Transform3D(fingers, pivot - fingers * pivot)
 		var hand_pos := pos.limit_length(lerpf(pos.length(), HAND_FOLLOW, airborne))
@@ -192,8 +261,8 @@ func _apply_inspect_pose(progress: float) -> void:
 		follow = follow.limit_length(lerpf(follow.length(), HAND_FOLLOW, airborne))
 		_hand_root.transform = Transform3D(hand_turn, grip + follow - hand_turn * grip)
 	if arms != null:
-		arms.support_released = not bool(entry.get("support", true))
-	if arms != null:
+		arms.grip_root = _gun_root if weapon_visual != null else null
+		arms.support_released = not bool(entry.get("support", true)) and progress < 0.89
 		arms.finger_grip = pose["fingers"]
 	var parts: Dictionary = pose["parts"]
 	if weapon_visual != null:
@@ -204,6 +273,7 @@ func _apply_inspect_pose(progress: float) -> void:
 func _end_inspect() -> void:
 	_inspect_left = 0.0
 	if arms != null:
+		arms.grip_root = null
 		arms.support_released = false
 		arms.finger_grip = {}
 	if _gun_root != null:
@@ -307,6 +377,8 @@ func _build_gun() -> void:
 	viewmodel.add_child(_hand_root)
 	_hand_item = Node3D.new()
 	_hand_root.add_child(_hand_item)
+	_drawing = false
+	arms.reload_phase = -1.0
 	weapon_visual = null
 	utility_model = null
 	_muzzle = null

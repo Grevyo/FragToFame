@@ -9,6 +9,45 @@ const SWATCH_SIZE: int = 32
 
 ## "repeat" is metres per tile. Each pattern describes a surface and its relief.
 const PALETTE: Dictionary[String, Dictionary] = {
+	"quay_red": {"label": "Salt-stained dock brick", "color": Color("9c5039"), "pattern": "brick", "repeat": 1.65},
+	"quay_glaze": {"label": "Harbour green faience", "color": Color("29615d"), "pattern": "subway", "repeat": 1.14, "roughness": 0.34},
+	"quay_copper": {"label": "Verdigris roof seams", "color": Color("46746d"), "pattern": "standing", "repeat": 2.6, "metallic": 0.4},
+	"estate_cream": {"label": "Cream pebbledash", "color": Color("d7bf96"), "pattern": "dash", "repeat": 1.2},
+	"estate_claret": {"label": "Claret closeboards", "color": Color("834039"), "pattern": "lap", "repeat": 1.8},
+	"estate_pine": {"label": "Pine green siding", "color": Color("46665b"), "pattern": "lap", "repeat": 2.2},
+	"keep_flint": {"label": "Knapped blue flint", "color": Color("686874"), "pattern": "flint", "repeat": 2.0},
+	"keep_oak": {"label": "Oiled oak boards", "color": Color("785032"), "pattern": "lap", "repeat": 1.9},
+	"keep_banner": {"label": "Garnet brocade", "color": Color("912838"), "pattern": "kilim", "repeat": 1.15},
+	"kiln_azure": {"label": "Cobalt star tile", "color": Color("216681"), "pattern": "star", "repeat": 1.0, "roughness": 0.34},
+	"kiln_ochre": {"label": "Honey salt glaze", "color": Color("c07733"), "pattern": "subway", "repeat": 1.35, "roughness": 0.34},
+	"kiln_umber": {"label": "Kiln soot render", "color": Color("b66a43"), "pattern": "dash", "repeat": 2.3},
+	"deck_alloy": {"label": "Brushed fan housing", "color": Color("768598"), "pattern": "rivets", "repeat": 1.5, "metallic": 0.4},
+	"deck_vents": {"label": "Graphite vent blades", "color": Color("364454"), "pattern": "louver", "repeat": 1.3, "metallic": 0.4},
+	"deck_seam": {"label": "Arctic roof panels", "color": Color("75989f"), "pattern": "standing", "repeat": 2.7, "metallic": 0.4},
+	"dyer_ruby": {"label": "Madder dyed cloth", "color": Color("a53447"), "pattern": "kilim", "repeat": 1.4},
+	"dyer_night": {"label": "Midnight mosaic", "color": Color("244360"), "pattern": "star", "repeat": 1.2, "roughness": 0.34},
+	"dyer_lime": {"label": "Sunbaked lime", "color": Color("c09061"), "pattern": "dash", "repeat": 2.0},
+	"rail_safety": {"label": "Safety orange panels", "color": Color("b45227"), "pattern": "rivets", "repeat": 1.6, "metallic": 0.4},
+	"rail_iron": {"label": "Oil black steel", "color": Color("434849"), "pattern": "rivets", "repeat": 1.8, "metallic": 0.4},
+	"rail_louvers": {"label": "Engine green vents", "color": Color("486761"), "pattern": "louver", "repeat": 1.8, "metallic": 0.4},
+	"flaked_teal": {"label": "Peeling teal paint", "color": Color("477e79"), "pattern": "peeling", "repeat": 3.5},
+	"flaked_saffron": {"label": "Peeling saffron paint", "color": Color("c88542"), "pattern": "peeling", "repeat": 4.3},
+	"ribbed_zinc": {"label": "Corrugated zinc", "color": Color("8898a1"), "pattern": "corrugated", "repeat": 1.8, "metallic": 0.42},
+	"ribbed_red": {"label": "Oxide red siding", "color": Color("944d41"), "pattern": "corrugated", "repeat": 2.4},
+	"terrazzo": {"label": "Ivory terrazzo", "color": Color("b8ae9d"), "pattern": "terrazzo", "repeat": 1.7},
+	"terrazzo_black": {"label": "Basalt terrazzo", "color": Color("484b50"), "pattern": "terrazzo", "repeat": 2.2},
+	"split_earth": {"label": "Cracked riverbed", "color": Color("b3895a"), "pattern": "cracks", "repeat": 3.1},
+	"fractured_slate": {"label": "Fractured slate", "color": Color("595868"), "pattern": "cracks", "repeat": 2.5},
+	"painted_boards": {"label": "Faded blue boards", "color": Color("496678"), "pattern": "planks", "repeat": 1.65},
+	"kiln_brick": {"label": "Smoked kiln brick", "color": Color("784535"), "pattern": "brick", "repeat": 1.25},
+	"wash_seafoam": {"label": "Seafoam lime render", "color": Color("89aca0"), "pattern": "wash", "repeat": 4.6},
+	"wash_rose": {"label": "Rose lime render", "color": Color("ca9076"), "pattern": "wash", "repeat": 4.9},
+	"blue_zinc": {"label": "Blue steel siding", "color": Color("506e85"), "pattern": "corrugated", "repeat": 2.2, "metallic": 0.38},
+	"green_boards": {"label": "Sage stable boards", "color": Color("5b705b"), "pattern": "planks", "repeat": 1.45},
+	"charred_boards": {"label": "Scorched oak", "color": Color("56493f"), "pattern": "planks", "repeat": 1.85},
+	"ashlar": {"label": "Honey ashlar", "color": Color("b29772"), "pattern": "ashlar", "repeat": 3.2},
+	"ashlar_cold": {"label": "Grey ashlar", "color": Color("80858a"), "pattern": "ashlar", "repeat": 3.6},
+	"rail_brick": {"label": "Dark engineering brick", "color": Color("653f38"), "pattern": "brick", "repeat": 0.88},
 	"adobe": {"label": "Adobe", "color": Color("c8a878"), "pattern": "plaster", "repeat": 2.0},
 	"plaster_white": {"label": "White plaster", "color": Color("e4dccb"), "pattern": "plaster", "repeat": 3.0},
 	"plaster_ochre": {"label": "Ochre plaster", "color": Color("d19a4a"), "pattern": "plaster", "repeat": 3.0},
@@ -61,6 +100,7 @@ const PALETTE: Dictionary[String, Dictionary] = {
 	"hedge": {"label": "Privet hedge", "color": Color("3c5a2b"), "pattern": "noise", "repeat": 0.8},
 }
 
+static var _weather: ImageTexture
 static var _cache: Dictionary[String, StandardMaterial3D] = {}
 static var _swatches: Dictionary[String, Texture2D] = {}
 
@@ -103,6 +143,7 @@ static func material(id: String, relief: float = 1.0) -> StandardMaterial3D:
 		return variant
 	var entry := PALETTE[id]
 	var made := StandardMaterial3D.new()
+	made.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	var textures := _textures(id, entry["color"] as Color, str(entry["pattern"]))
 	made.albedo_texture = ImageTexture.create_from_image(textures[0])
 	if str(entry["pattern"]) != "plain":
@@ -115,6 +156,15 @@ static func material(id: String, relief: float = 1.0) -> StandardMaterial3D:
 	made.uv1_world_triplanar = true
 	var scale := 1.0 / float(entry["repeat"])
 	made.uv1_scale = Vector3(scale, scale, scale)
+	if str(entry["pattern"]) not in ["plain", "hazard", "stripes", "woven"] and not entry.has("emission"):
+		# Decouple the broad weathering from the short structural repeat.
+		made.detail_enabled = true
+		made.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+		made.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+		made.uv2_triplanar = true
+		made.uv2_world_triplanar = true
+		made.uv2_scale = Vector3.ONE / (10.73 + float(hash(id) % 29) * 0.13)
+		made.detail_albedo = _weather_texture()
 	made.roughness = float(entry.get("roughness", 0.86))
 	made.metallic = float(entry.get("metallic", 0.0))
 	if entry.has("emission"):
@@ -128,7 +178,7 @@ static func material(id: String, relief: float = 1.0) -> StandardMaterial3D:
 static func _apply_relief(made: StandardMaterial3D, relief: float, pattern: String) -> void:
 	var bumpy := pattern != "plain" and relief > 0.0
 	made.normal_enabled = bumpy
-	made.normal_scale = BASE_NORMAL_SCALE * relief
+	made.normal_scale = BASE_NORMAL_SCALE * relief * (0.22 if pattern == "plaster" else 0.6)
 	made.ao_enabled = bumpy
 	made.ao_light_affect = clampf(0.2 * relief, 0.0, 0.6)
 
@@ -151,6 +201,26 @@ static func for_piece(type: String, material_id: String, relief: float = 1.0) ->
 	return made if made != null else BlockBuilder.checker_material(PieceCatalog.color(type))
 
 
+## A single mipmapped stain layer shared across the palette. Broad washes and
+## broken edges drift through multiple wall panels without changing mesh batches.
+static func _weather_texture() -> ImageTexture:
+	if _weather == null:
+		var img := Image.create_empty(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+		var wash := _tile_noise(1771, 0.043)
+		var wear := _tile_noise(2789, 0.18)
+		for y: int in TEXTURE_SIZE:
+			for x: int in TEXTURE_SIZE:
+				var i := y * TEXTURE_SIZE + x
+				var value := (float(wash[i]) + 0.26 * float(wear[i])) / 255.0
+				var shade := smoothstep(0.45, 0.83, value) * 0.38
+				if value > 0.78:
+					shade += 0.16
+				img.set_pixel(x, y, Color(0.78, 0.73, 0.7, shade))
+		img.generate_mipmaps()
+		_weather = ImageTexture.create_from_image(img)
+	return _weather
+
+
 static func _textures(id: String, base: Color, pattern: String) -> Array[Image]:
 	var seed_value := hash(id)
 	var coarse := _tile_noise(seed_value, 0.028)
@@ -167,7 +237,31 @@ static func _textures(id: String, base: Color, pattern: String) -> Array[Image]:
 			var relief := _surface(uv, low, grain, pattern)
 			height[index] = relief.x
 			var tint := base
-			if pattern == "stripes" and fposmod(uv.x * 4.0, 1.0) < 0.36:
+			if pattern == "star" or pattern == "kilim":
+				var cloth := pattern == "kilim"
+				var p := ((uv * Vector2(4, 3 if cloth else 4)).posmod(1.0) - Vector2.ONE * 0.5).abs()
+				var diamond := p.x + p.y
+				var radius := diamond if cloth else minf(maxf(p.x, p.y), diamond * 0.7071)
+				if radius < 0.105 or absf(radius - 0.31) < 0.035 or radius > 0.54:
+					tint = Color("e7c283") if cloth else Color("e7dab3")
+				elif radius < 0.185:
+					tint = Color("542b38") if cloth else Color("248e89")
+			elif pattern == "wash":
+				var patch := smoothstep(-0.08, 0.12, low + grain * 0.15)
+				tint = base.lerp(Color("dcc59e"), 0.32 * patch)
+			elif pattern == "peeling":
+				tint = base.lerp(Color("c4aa84"), smoothstep(0.12, 0.145, low + 0.4 * grain))
+			elif pattern == "terrazzo":
+				var chip := _cells(uv, 24.0)
+				if chip.x < 0.29:
+					tint = base.lerp(Color("dfcaab") if chip.z > 0.52 else Color("3e3836"), 0.72)
+			elif pattern == "brick":
+				var course := floorf(uv.y * 4.0)
+				var block := floorf(uv.x * 2.0 + fposmod(course * 0.5, 1.0))
+				tint = base.darkened(0.14 * _cell_hash(Vector2(fposmod(block, 2.0), course), 2.7))
+			elif pattern == "planks":
+				tint = base.darkened(0.15 * _cell_hash(Vector2(floorf(uv.x * 4.0), 1.0), 1.7))
+			elif pattern == "stripes" and fposmod(uv.x * 4.0, 1.0) < 0.36:
 				tint = Color("954437")
 			elif pattern == "hazard" and fposmod((uv.x + uv.y) * 2.0, 1.0) < 0.5:
 				tint = Color("1d1d1f")
@@ -177,7 +271,17 @@ static func _textures(id: String, base: Color, pattern: String) -> Array[Image]:
 			elif pattern == "dirt" or pattern == "gravel":
 				# Stones in the dirt and individual pebbles vary in colour.
 				tint = base.lerp(Color("8f8a80"), _cells(uv, 14.0 if pattern == "dirt" else 16.0).z * (0.4 if pattern == "dirt" else 0.3) * clampf(relief.x * 4.0, 0.0, 1.0))
-			var shade := clampf(relief.y, -0.55, 0.22)
+			# Bake broken diagonal pen strokes into the darker colour bands. Mipmaps
+			# soften the marks at range without a fragment shader or another sampler.
+			var shade := snappedf(clampf(relief.y, -0.55, 0.22), 0.075)
+			if pattern == "plaster":
+				shade = snappedf(low * 0.125 + grain * 0.028, 0.04)
+				if low + grain * 0.23 < -0.23:
+					shade -= 0.055
+			if shade < -0.05 and grain < 0.08 and (x + y + roundi(low * 3.0)) % 8 == 0:
+				shade -= 0.13
+			if shade < -0.23:
+				shade = maxf(-0.83, shade * 1.65)
 			var pixel := tint.lightened(shade) if shade >= 0.0 else tint.darkened(-shade)
 			albedo.set_pixel(x, y, pixel)
 	albedo.generate_mipmaps()
@@ -216,6 +320,64 @@ static func _surface(uv: Vector2, low: float, grain: float, pattern: String) -> 
 	match pattern:
 		"brick", "tile", "cobbles", "setts", "flags":
 			return _masonry(uv, low, grain, pattern)
+		"star":
+			var p := (uv * 4.0).posmod(1.0) - Vector2.ONE * 0.5
+			var edge := maxf(absf(p.x), absf(p.y))
+			var star := minf(edge, (absf(p.x) + absf(p.y)) * 0.7071)
+			var bevel := 1.0 - smoothstep(0.46, 0.5, edge)
+			return Vector2(bevel * 0.1 + 0.025 * cos(star * 36.0), (bevel - 1.0) * 0.32 + low * 0.15)
+		"kilim":
+			var p := ((uv * Vector2(4, 3)).posmod(1.0) - Vector2.ONE * 0.5).abs()
+			return Vector2(grain * 0.05, grain * 0.09 - 0.2 * smoothstep(0.45, 0.49, p.x + p.y))
+		"flint":
+			var cell := _cells(uv, 7.0)
+			var bevel := smoothstep(0.01, 0.16, cell.y - cell.x + grain * 0.12)
+			return Vector2(bevel * 0.25, (1.0 - bevel) * 0.22 + low * 0.2 + (cell.z - 0.5) * 0.32)
+		"subway":
+			var row := floorf(uv.y * 8.0)
+			var p := (Vector2(uv.x * 3.0 + row * 0.5, uv.y * 8.0).posmod(1.0) - Vector2.ONE * 0.5).abs()
+			var bevel := 1.0 - smoothstep(0.398, 0.49, maxf(p.x, p.y))
+			return Vector2(bevel * 0.13, (1.0 - bevel) * 0.2 + low * 0.23 + grain * 0.04)
+		"dash":
+			var pebble := smoothstep(0.06, 0.15, grain)
+			return Vector2(pebble * 0.065 + low * 0.04, low * 0.11 - pebble * 0.14 + grain * 0.12)
+		"lap", "louver":
+			var metal := pattern == "louver"
+			var course := fposmod(uv.y * (12.0 if metal else 7.0), 1.0)
+			var edge := smoothstep(0.0, 0.16, course)
+			return Vector2(course * 0.15, (edge - 1.0) * 0.43 + course * 0.1 + (0.04 if metal else 0.22) * low)
+		"standing":
+			var fold := smoothstep(0.405, 0.47, absf(fposmod(uv.x * 5.0, 1.0) - 0.5))
+			return Vector2(fold * 0.24, fold * -0.21 + grain * 0.06 + low * 0.18)
+		"rivets":
+			var p := (uv.posmod(1.0) - Vector2.ONE * 0.5).abs()
+			var bolt := 1.0 - smoothstep(0.015, 0.034, (p - Vector2.ONE * 0.435).length())
+			var rim := smoothstep(0.476, 0.5, maxf(p.x,p.y))
+			return Vector2(bolt * 0.23 - rim * 0.12, bolt * 0.19 - rim * 0.34 + grain * 0.06 + low * 0.12)
+		"wash":
+			var stroke := sin(TAU * (uv.y * 15.0 + 0.4 * low + 0.12 * grain))
+			return Vector2(low * 0.05 + grain * 0.03, low * 0.13 + stroke * 0.024 + grain * 0.045)
+		"ashlar":
+			var row := floorf(uv.y * 5.0)
+			var course := uv.x * 3.0 + _cell_hash(Vector2(row, 0.0), 3.2)
+			var dist := Vector2(fposmod(course, 1.0), fposmod(uv.y * 5.0, 1.0))
+			dist = dist.min(Vector2.ONE - dist)
+			var bevel := smoothstep(0.012, 0.085, minf(dist.x, dist.y) + grain * 0.05)
+			var stone := _cell_hash(Vector2(fposmod(floorf(course), 3.0), row), 2.2)
+			return Vector2(bevel * 0.2 + low * 0.05, (bevel - 1.0) * 0.32 + (stone - 0.5) * 0.14 + low * 0.16)
+		"peeling":
+			var chip := smoothstep(0.1, 0.15, low + 0.4 * grain)
+			return Vector2(0.09 * (1.0 - chip) + 0.02 * grain, low * 0.18 - 0.8 * chip * (1.0 - chip))
+		"corrugated":
+			var rib := smoothstep(-0.6, 0.6, sin(TAU * uv.x * 9.0))
+			var rust := smoothstep(0.15, 0.29, low + grain * 0.25)
+			return Vector2(0.16 * rib, (rib - 0.5) * 0.18 - rust * 0.21 + grain * 0.06)
+		"terrazzo":
+			return Vector2(grain * 0.025, grain * 0.1 + low * 0.07)
+		"cracks":
+			var cell := _cells(uv, 6.0)
+			var gap := smoothstep(0.015, 0.08, cell.y - cell.x + grain * 0.05)
+			return Vector2(gap * 0.18 + low * 0.04, (gap - 1.0) * 0.48 + (cell.z - 0.5) * 0.17 + grain * 0.14)
 		"gravel":
 			# Packed rounded pebbles: each Voronoi cell is a stone, domed toward its centre.
 			var cell := _cells(uv, 16.0)

@@ -144,7 +144,12 @@ func bind(source_skeleton: Skeleton3D) -> bool:
 		_source_of[bone] = from
 		if from >= 0:
 			matched += 1
+			# A clavicle defines the body's shoulder width and slope. Copy only
+			# its animated rotation, then align the upper arm independently.
 			var tail := _tail(bone_name, source, target)
+			if bone_name in [&"LeftShoulder", &"RightShoulder", &"Neck"]:
+				tail = &""
+				delta = Quaternion.IDENTITY
 			var target_tail := target.find_bone(tail) if not tail.is_empty() else -1
 			var source_tail := source.find_bone(tail) if not tail.is_empty() else -1
 			if target_tail >= 0 and source_tail >= 0:
@@ -281,6 +286,43 @@ func posed_position(bone_name: StringName) -> Vector3:
 	return target.global_transform * _posed[bone]
 
 
+## Project an inspection pose into the intersection of the arms' reach.
+## Shift the whole item and both contacts together, preserving the distance
+## between grips. A deliberately released support hand is not a constraint.
+func fit_inspection(two_handed: bool) -> Vector3:
+	var target := get_skeleton()
+	var local := target.global_transform.affine_inverse()
+	var offset := Vector3.ZERO
+	var limits: Array[Vector3] = []
+	var lengths: Array[float] = []
+	for side: StringName in [&"Left", &"Right"]:
+		if not reach.has(side) or (side == &"Left" and not two_handed):
+			continue
+		var upper := target.find_bone(String(side) + "UpperArm")
+		var lower := target.find_bone(String(side) + "LowerArm")
+		var hand := target.find_bone(String(side) + "Hand")
+		if upper < 0 or lower < 0 or hand < 0:
+			continue
+		var wrist := local * reach[side]
+		if hand_frames.has(side) and _hand_rest_frame.has(side):
+			var wanted := (local.basis.orthonormalized() * hand_frames[side]).orthonormalized()
+			wrist -= Basis(_frame(wanted)) * Basis(_frame(_hand_rest_frame[side])).inverse() * _grip_point[side]
+		limits.append(wrist - _posed[upper])
+		lengths.append(_posed[upper].distance_to(_posed[lower]) + _posed[lower].distance_to(_posed[hand]) - 0.002)
+	for iteration: int in 4:
+		var previous := offset
+		for i: int in limits.size():
+			var delta := limits[i] + offset
+			offset += delta.limit_length(lengths[i]) - delta
+		if previous.is_equal_approx(offset):
+			break
+	var correction := target.global_basis * offset
+	for side: StringName in reach:
+		if side == &"Right" or two_handed:
+			reach[side] += correction
+	return correction
+
+
 ## Two-bone solve: turns the upper and lower arm of [param side] so its hand bone lands on
 ## [param goal] (model space), the elbow bending toward [param hint]. Out-of-reach goals are
 ## reached for as far as the arm goes. The hand keeps its turn relative to the forearm.
@@ -301,6 +343,11 @@ func _reach_with(target: Skeleton3D, side: StringName, goal: Vector3, hint: Vect
 		return
 	var direction := to_goal.normalized()
 	var d := clampf(to_goal.length(), absf(a - b) + 0.0001, a + b - 0.0001)
+	# Keep the elbow behind the palm instead of folding the wrist backwards.
+	# Project onto the bend plane so wrist contact and arm length stay fixed.
+	if hand_frames.has(side) and _hand_rest_frame.has(side):
+		var palm_forward := target.global_basis.orthonormalized().inverse() * hand_frames[side].x
+		hint = hint.normalized().lerp(-palm_forward, 0.44)
 	var bend := hint - direction * hint.dot(direction)
 	if bend.length() < 0.0001:
 		bend = (elbow - shoulder) - direction * (elbow - shoulder).dot(direction)
@@ -325,6 +372,14 @@ func _reach_with(target: Skeleton3D, side: StringName, goal: Vector3, hint: Vect
 	if hand_frames.has(side) and _hand_rest_frame.has(side):
 		var wanted := (target.global_transform.basis.orthonormalized().inverse() * hand_frames[side]).orthonormalized()
 		var hand_global := (Basis(_frame(wanted)) * Basis(_frame(_hand_rest_frame[side])).inverse()).get_rotation_quaternion()
+		# Distribute roll between the forearm and wrist. Twisting about the
+		# elbow-to-wrist axis leaves both endpoints and the final palm unchanged.
+		var axis := (new_wrist - new_elbow).normalized()
+		var twist := hand_global * globals[hand].inverse()
+		var roll := wrapf(2.0 * atan2(Vector3(twist.x, twist.y, twist.z).dot(axis), twist.w), -PI, PI)
+		lower_global = Quaternion(axis, clampf(roll * 0.48, -0.95, 0.95)) * lower_global
+		target.set_bone_pose_rotation(lower, (upper_global.inverse() * lower_global).normalized())
+		globals[lower] = lower_global
 		target.set_bone_pose_rotation(hand, (lower_global.inverse() * hand_global).normalized())
 		globals[hand] = hand_global
 		_curl(target, side, hand_global, wanted, clampf(finger_curl.get(side, 0.0), 0.0, 1.0), finger_curls.get(side, {}))

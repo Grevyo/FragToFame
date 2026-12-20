@@ -136,6 +136,9 @@ func _test_bots_reach_sites(doc: MapDocument) -> void:
 	var synced := func() -> bool:
 		return NavigationServer3D.map_get_iteration_id(map) > 0 			and NavigationServer3D.map_get_closest_point(map, probe).distance_to(probe) < 1.0
 	await wait_until(synced, 4.0)
+	if doc.map_id == "map_f2f_cluts":
+		await wait_physics_frames(2)
+		_check_dispatch_lane(level.get_world_3d().direct_space_state)
 	var bots: Array[BotController] = []
 	var starts: Array[Array] = []
 	for team: String in ["attack", "defence"]:
@@ -351,3 +354,21 @@ func _test_map_select() -> void:
 	App.go_to(App.SCENE_MAIN_MENU)
 	await wait_frames(3)
 	storage.delete_map(mine.map_id)
+
+
+## Sample the full width of the Dispatch exit, including a jumping player.
+func _check_dispatch_lane(space: PhysicsDirectSpaceState3D) -> void:
+	var blocked := 0
+	for height: float in [1.1, 1.62, 2.55]:
+		for start_z: float in [19.9, 21.7, 23.6]:
+			for end_z: float in [14.0, 17.5, 20.5, 22.0]:
+				var ray := PhysicsRayQueryParameters3D.create(Vector3(29, height, start_z),
+					Vector3(-6, height, end_z), Hitscan.LAYER_WORLD)
+				var hit := space.intersect_ray(ray)
+				if not hit.is_empty() and (hit["position"] as Vector3).x > 0.0:
+					blocked += 1
+	check(blocked == 36, "Dispatch Lane is screened from the far exchange (%d/36)" % blocked)
+	for z: float in [14.8, 24.1]:
+		var passage := PhysicsRayQueryParameters3D.create(Vector3(22.6, 1.62, z),
+			Vector3(17.95, 1.62, z), Hitscan.LAYER_WORLD)
+		check(space.intersect_ray(passage).is_empty(), "the passage at z=%.1f stays open beside customs" % z)

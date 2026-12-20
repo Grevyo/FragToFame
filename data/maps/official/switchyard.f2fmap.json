@@ -1,7 +1,7 @@
 {
 	"author": "F2F official",
-	"content_hash": "fe89b3c5bc3a8c987161cf5c0ece5489ca560b398873742f151831f42eaa1b53",
-	"content_version": 5,
+	"content_hash": "dddda51a978716a5c3f8d3e2f457726fa7711abdc6b95ca68410e02b7912840a",
+	"content_version": 6,
 	"description": "Rail switching station over a turbine works. A: the Machine Hall, under the Control Deck. B: the Turbine Vault, 8 m below ground, reached by ramps, stairs, tunnels, a coal chute and a vent.",
 	"format": "f2f.map",
 	"format_version": 2,
@@ -316,7 +316,7 @@
 			"group": "",
 			"id": "pc_6",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "terrazzo_black",
 			"position": [
 				0.5,
 				-1.0,
@@ -1148,7 +1148,7 @@
 			"group": "",
 			"id": "pc_25",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "terrazzo_black",
 			"position": [
 				-55.0,
 				-1.0,
@@ -1234,7 +1234,7 @@
 			"group": "",
 			"id": "pc_27",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "terrazzo_black",
 			"position": [
 				-55.0,
 				-1.0,
@@ -1512,7 +1512,7 @@
 			"group": "",
 			"id": "pc_33",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "ribbed_zinc",
 			"position": [
 				-16.0,
 				0.0,
@@ -1531,7 +1531,7 @@
 			"group": "",
 			"id": "pc_34",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "ribbed_zinc",
 			"position": [
 				24.0,
 				0.0,
@@ -1550,7 +1550,7 @@
 			"group": "",
 			"id": "pc_35",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				44.0,
 				0.0,
@@ -1569,7 +1569,7 @@
 			"group": "",
 			"id": "pc_36",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				58.0,
 				0.0,
@@ -1626,7 +1626,7 @@
 			"group": "",
 			"id": "pc_39",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "rail_brick",
 			"position": [
 				58.0,
 				0.0,
@@ -1645,7 +1645,7 @@
 			"group": "",
 			"id": "pc_40",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				52.0,
 				0.0,
@@ -1664,7 +1664,7 @@
 			"group": "",
 			"id": "pc_41",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				4.0,
 				0.0,
@@ -1683,7 +1683,7 @@
 			"group": "",
 			"id": "pc_42",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-48.0,
 				0.0,
@@ -1702,7 +1702,7 @@
 			"group": "",
 			"id": "pc_43",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-57.0,
 				0.0,
@@ -1721,7 +1721,7 @@
 			"group": "",
 			"id": "pc_44",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-60.0,
 				0.0,
@@ -1740,7 +1740,7 @@
 			"group": "",
 			"id": "pc_45",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "ribbed_zinc",
 			"position": [
 				-58.0,
 				0.0,
@@ -1759,7 +1759,7 @@
 			"group": "",
 			"id": "pc_46",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-57.0,
 				0.0,
@@ -1778,7 +1778,7 @@
 			"group": "",
 			"id": "pc_47",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-54.0,
 				0.0,
@@ -1797,7 +1797,7 @@
 			"group": "",
 			"id": "pc_48",
 			"layer": "layer_2",
-			"material": "concrete",
+			"material": "rail_brick",
 			"position": [
 				-6.64999961853027,
 				0.0,
@@ -1816,7 +1816,7 @@
 			"group": "",
 			"id": "pc_49",
 			"layer": "layer_2",
-			"material": "concrete",
+			"material": "rail_brick",
 			"position": [
 				7.64999961853027,
 				0.0,
@@ -1835,7 +1835,7 @@
 			"group": "",
 			"id": "pc_50",
 			"layer": "layer_2",
-			"material": "concrete",
+			"material": "rail_brick",
 			"position": [
 				12.5,
 				0.0,
@@ -1892,7 +1892,7 @@
 			"group": "",
 			"id": "pc_53",
 			"layer": "layer_2",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				13.0,
 				0.0,
@@ -2006,7 +2006,7 @@
 			"group": "",
 			"id": "pc_59",
 			"layer": "layer_2",
-			"material": "concrete",
+			"material": "ribbed_zinc",
 			"position": [
 				-16.0,
 				0.0,
@@ -2025,7 +2025,7 @@
 			"group": "",
 			"id": "pc_60",
 			"layer": "layer_2",
-			"material": "metal_dark",
+			"material": "rail_safety",
 			"position": [
 				4.5,
 				2.79999995231628,
@@ -2082,7 +2082,7 @@
 			"group": "",
 			"id": "pc_63",
 			"layer": "layer_2",
-			"material": "metal_dark",
+			"material": "rail_safety",
 			"position": [
 				-16.0,
 				2.79999995231628,
@@ -3952,7 +3952,7 @@
 			"group": "",
 			"id": "pc_135",
 			"layer": "layer_6",
-			"material": "concrete",
+			"material": "rail_brick",
 			"position": [
 				-28.9925575256348,
 				0.0,
@@ -3971,7 +3971,7 @@
 			"group": "",
 			"id": "pc_136",
 			"layer": "layer_6",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-20.76123046875,
 				0.0,
@@ -4009,7 +4009,7 @@
 			"group": "",
 			"id": "pc_138",
 			"layer": "layer_6",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				33.8113059997559,
 				0.0,
@@ -4028,7 +4028,7 @@
 			"group": "",
 			"id": "pc_139",
 			"layer": "layer_6",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				50.0881881713867,
 				0.0,
@@ -5222,7 +5222,7 @@
 			"group": "",
 			"id": "pc_181",
 			"layer": "layer_8",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				52.0,
 				0.0,
@@ -5591,7 +5591,7 @@
 			"group": "",
 			"id": "pc_200",
 			"layer": "layer_9",
-			"material": "metal_painted",
+			"material": "blue_zinc",
 			"position": [
 				14.0,
 				0.0,
@@ -5934,7 +5934,7 @@
 			"group": "",
 			"id": "pc_215",
 			"layer": "layer_11",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				10.1499996185303,
 				-8.0,
@@ -6010,7 +6010,7 @@
 			"group": "",
 			"id": "pc_219",
 			"layer": "layer_11",
-			"material": "concrete",
+			"material": "rail_brick",
 			"position": [
 				17.0,
 				-8.0,
@@ -6048,7 +6048,7 @@
 			"group": "",
 			"id": "pc_221",
 			"layer": "layer_11",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				6.0,
 				-8.0,
@@ -6124,7 +6124,7 @@
 			"group": "",
 			"id": "pc_225",
 			"layer": "layer_11",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-9.0,
 				-8.0,
@@ -6143,7 +6143,7 @@
 			"group": "",
 			"id": "pc_226",
 			"layer": "layer_11",
-			"material": "concrete",
+			"material": "rail_brick",
 			"position": [
 				-9.0,
 				-8.0,
@@ -6279,7 +6279,7 @@
 			"group": "",
 			"id": "pc_233",
 			"layer": "layer_11",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				14.5,
 				-8.0,
@@ -6607,7 +6607,7 @@
 			"group": "",
 			"id": "pc_249",
 			"layer": "layer_12",
-			"material": "concrete",
+			"material": "terrazzo_black",
 			"position": [
 				-12.1499996185303,
 				-9.0,
@@ -6726,7 +6726,7 @@
 			"group": "",
 			"id": "pc_254",
 			"layer": "layer_12",
-			"material": "concrete",
+			"material": "rail_brick",
 			"position": [
 				-12.0,
 				-8.0,
@@ -6745,7 +6745,7 @@
 			"group": "",
 			"id": "pc_255",
 			"layer": "layer_12",
-			"material": "concrete",
+			"material": "ribbed_zinc",
 			"position": [
 				-15.3000001907349,
 				-8.0,
@@ -6764,7 +6764,7 @@
 			"group": "",
 			"id": "pc_256",
 			"layer": "layer_12",
-			"material": "concrete",
+			"material": "rail_brick",
 			"position": [
 				-12.1499996185303,
 				-8.0,
@@ -6867,7 +6867,7 @@
 			"group": "",
 			"id": "pc_261",
 			"layer": "layer_13",
-			"material": "concrete",
+			"material": "rail_brick",
 			"position": [
 				-3.29999995231628,
 				-8.0,
@@ -6886,7 +6886,7 @@
 			"group": "",
 			"id": "pc_262",
 			"layer": "layer_13",
-			"material": "concrete",
+			"material": "rail_brick",
 			"position": [
 				3.29999995231628,
 				-8.0,
@@ -6963,7 +6963,7 @@
 			"group": "",
 			"id": "pc_264",
 			"layer": "layer_13",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				12.0,
 				-8.0,
@@ -7001,7 +7001,7 @@
 			"group": "",
 			"id": "pc_266",
 			"layer": "layer_13",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				3.65000009536743,
 				-8.0,
@@ -7058,7 +7058,7 @@
 			"group": "",
 			"id": "pc_269",
 			"layer": "layer_13",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-9.31057071685791,
 				-8.0,
@@ -7077,7 +7077,7 @@
 			"group": "",
 			"id": "pc_270",
 			"layer": "layer_13",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-4.68776082992554,
 				-8.0,
@@ -7261,7 +7261,7 @@
 			"group": "",
 			"id": "pc_278",
 			"layer": "layer_13",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-16.7150001525879,
 				-8.0,
@@ -7280,7 +7280,7 @@
 			"group": "",
 			"id": "pc_279",
 			"layer": "layer_13",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-12.4849996566772,
 				-8.0,
@@ -7379,7 +7379,7 @@
 			"group": "",
 			"id": "pc_284",
 			"layer": "layer_14",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-50.2999992370605,
 				-8.0,
@@ -7398,7 +7398,7 @@
 			"group": "",
 			"id": "pc_285",
 			"layer": "layer_14",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-45.7000007629395,
 				-8.0,
@@ -7508,7 +7508,7 @@
 			"group": "",
 			"id": "pc_289",
 			"layer": "layer_14",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-30.0,
 				-8.0,
@@ -7565,7 +7565,7 @@
 			"group": "",
 			"id": "pc_292",
 			"layer": "layer_14",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				-42.8499984741211,
 				-8.0,
@@ -7584,7 +7584,7 @@
 			"group": "",
 			"id": "pc_293",
 			"layer": "layer_14",
-			"material": "concrete",
+			"material": "ribbed_zinc",
 			"position": [
 				-51.1500015258789,
 				-8.0,
@@ -7603,7 +7603,7 @@
 			"group": "",
 			"id": "pc_294",
 			"layer": "layer_14",
-			"material": "concrete",
+			"material": "ribbed_zinc",
 			"position": [
 				-52.0,
 				-8.0,
@@ -7622,7 +7622,7 @@
 			"group": "",
 			"id": "pc_295",
 			"layer": "layer_14",
-			"material": "concrete",
+			"material": "terrazzo_black",
 			"position": [
 				-19.5,
 				-9.0,
@@ -7962,7 +7962,7 @@
 			"group": "",
 			"id": "pc_307",
 			"layer": "layer_15",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				39.7000007629395,
 				-8.0,
@@ -7981,7 +7981,7 @@
 			"group": "",
 			"id": "pc_308",
 			"layer": "layer_15",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				44.2999992370605,
 				-8.0,
@@ -8043,7 +8043,7 @@
 			"group": "",
 			"id": "pc_310",
 			"layer": "layer_15",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				42.0,
 				-8.0,
@@ -8200,7 +8200,7 @@
 			"group": "",
 			"id": "pc_317",
 			"layer": "layer_15",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				29.5,
 				-8.0,
@@ -8219,7 +8219,7 @@
 			"group": "",
 			"id": "pc_318",
 			"layer": "layer_15",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				29.5,
 				-8.0,
@@ -8426,7 +8426,7 @@
 			"group": "",
 			"id": "pc_327",
 			"layer": "layer_16",
-			"material": "concrete",
+			"material": "rail_safety",
 			"position": [
 				8.30000019073486,
 				-8.0,
@@ -11072,7 +11072,7 @@
 			"group": "",
 			"id": "pc_449",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-21.9050006866455,
 				2.59999990463257,
@@ -11152,7 +11152,7 @@
 			"group": "",
 			"id": "pc_453",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-33.6647148132324,
 				2.59999990463257,
@@ -11198,7 +11198,7 @@
 			"group": "",
 			"id": "pc_455",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-31.3609428405762,
 				0.25,
@@ -11297,7 +11297,7 @@
 			"group": "",
 			"id": "pc_460",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-48.6323471069336,
 				2.59999990463257,
@@ -11366,7 +11366,7 @@
 			"group": "",
 			"id": "pc_463",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-51.0853843688965,
 				0.25,
@@ -11385,7 +11385,7 @@
 			"group": "",
 			"id": "pc_464",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-46.1736907958984,
 				0.25,
@@ -11461,7 +11461,7 @@
 			"group": "",
 			"id": "pc_468",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-50.5453338623047,
 				2.59999990463257,
@@ -11507,7 +11507,7 @@
 			"group": "",
 			"id": "pc_470",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-53.5773696899414,
 				2.59999990463257,
@@ -11530,30 +11530,26 @@
 			"group": "",
 			"id": "pc_471",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_safety",
 			"position": [
-				-55.0933876037598,
-				2.59999990463257,
-				-46.3055305480957
+				-55.162,
+				2.635,
+				-46.3274
 			],
-			"props": {
-				"panes_x": 4.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 252.35,
 			"size": [
-				2.20000004768372,
-				1.39999997615814,
-				0.25
+				1.46,
+				1.33,
+				0.37
 			],
-			"type": "window"
+			"type": "rail_relay"
 		},
 		{
 			"group": "",
 			"id": "pc_472",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-56.6094055175781,
 				2.59999990463257,
@@ -11576,7 +11572,7 @@
 			"group": "",
 			"id": "pc_473",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-51.3176345825195,
 				0.25,
@@ -11614,7 +11610,7 @@
 			"group": "",
 			"id": "pc_475",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-54.3496704101563,
 				0.25,
@@ -11690,7 +11686,7 @@
 			"group": "",
 			"id": "pc_479",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				54.569766998291,
 				2.59999990463257,
@@ -11713,7 +11709,7 @@
 			"group": "",
 			"id": "pc_480",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				44.7219314575195,
 				2.59999990463257,
@@ -11839,7 +11835,7 @@
 			"group": "",
 			"id": "pc_486",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				37.3386573791504,
 				0.25,
@@ -11858,7 +11854,7 @@
 			"group": "",
 			"id": "pc_487",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				32.4147415161133,
 				0.25,
@@ -11961,7 +11957,7 @@
 			"group": "",
 			"id": "pc_492",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				55.9161186218262,
 				2.59999990463257,
@@ -12003,7 +11999,7 @@
 			"group": "",
 			"id": "pc_494",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				43.4580497741699,
 				0.25,
@@ -12041,7 +12037,7 @@
 			"group": "",
 			"id": "pc_496",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				53.4235076904297,
 				0.25,
@@ -12140,7 +12136,7 @@
 			"group": "",
 			"id": "pc_501",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "ribbed_red",
 			"position": [
 				27.4202041625977,
 				0.0,
@@ -12178,7 +12174,7 @@
 			"group": "",
 			"id": "pc_503",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				23.8899993896484,
 				6.69999980926514,
@@ -12235,7 +12231,7 @@
 			"group": "",
 			"id": "pc_506",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				23.9050006866455,
 				2.59999990463257,
@@ -12357,7 +12353,7 @@
 			"group": "",
 			"id": "pc_512",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-49.9440116882324,
 				2.59999990463257,
@@ -12426,24 +12422,20 @@
 			"group": "",
 			"id": "pc_515",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_safety",
 			"position": [
-				-49.9440116882324,
-				6.0,
-				-30.8382606506348
+				-49.9515,
+				6.035,
+				-30.9099
 			],
-			"props": {
-				"panes_x": 4.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 186.009,
 			"size": [
-				2.20000004768372,
-				1.39999997615814,
-				0.25
+				1.46,
+				1.33,
+				0.37
 			],
-			"type": "window"
+			"type": "rail_relay"
 		},
 		{
 			"group": "",
@@ -12472,7 +12464,7 @@
 			"group": "",
 			"id": "pc_517",
 			"layer": "layer_19",
-			"material": "metal_rust",
+			"material": "ribbed_red",
 			"position": [
 				-44.9772415161133,
 				0.0,
@@ -12516,7 +12508,9 @@
 				3.5,
 				-31.2771511077881
 			],
-			"props": {},
+			"props": {
+				"text": "WEST  /  01"
+			},
 			"rotation_y": 186.009,
 			"size": [
 				3.0,
@@ -12586,7 +12580,7 @@
 			"group": "",
 			"id": "pc_523",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-37.0579833984375,
 				2.59999990463257,
@@ -12655,7 +12649,7 @@
 			"group": "",
 			"id": "pc_526",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-37.0579833984375,
 				6.0,
@@ -12678,7 +12672,7 @@
 			"group": "",
 			"id": "pc_527",
 			"layer": "layer_19",
-			"material": "metal_rust",
+			"material": "blue_zinc",
 			"position": [
 				-33.6546897888184,
 				0.0,
@@ -12697,7 +12691,7 @@
 			"group": "",
 			"id": "pc_528",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-35.9265327453613,
 				0.25,
@@ -12773,7 +12767,7 @@
 			"group": "",
 			"id": "pc_532",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-33.2219390869141,
 				6.0,
@@ -12796,7 +12790,7 @@
 			"group": "",
 			"id": "pc_533",
 			"layer": "layer_19",
-			"material": "metal_rust",
+			"material": "ribbed_red",
 			"position": [
 				-33.6441040039063,
 				0.0,
@@ -12821,7 +12815,9 @@
 				3.5,
 				-14.6376209259033
 			],
-			"props": {},
+			"props": {
+				"text": "BOILER WORKS"
+			},
 			"rotation_y": 71.565,
 			"size": [
 				3.0,
@@ -12872,7 +12868,7 @@
 			"group": "",
 			"id": "pc_537",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-52.5151138305664,
 				2.59999990463257,
@@ -12895,7 +12891,7 @@
 			"group": "",
 			"id": "pc_538",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-42.7532424926758,
 				2.59999990463257,
@@ -12941,7 +12937,7 @@
 			"group": "",
 			"id": "pc_540",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-52.5151138305664,
 				6.0,
@@ -12964,7 +12960,7 @@
 			"group": "",
 			"id": "pc_541",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-42.7532424926758,
 				6.0,
@@ -13048,7 +13044,7 @@
 			"group": "",
 			"id": "pc_545",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-40.3095207214355,
 				0.25,
@@ -13143,7 +13139,7 @@
 			"group": "",
 			"id": "pc_550",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-55.4896392822266,
 				2.59999990463257,
@@ -13166,7 +13162,7 @@
 			"group": "",
 			"id": "pc_551",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-54.3433990478516,
 				2.59999990463257,
@@ -13212,7 +13208,7 @@
 			"group": "",
 			"id": "pc_553",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-54.3433990478516,
 				6.0,
@@ -13437,7 +13433,7 @@
 			"group": "",
 			"id": "pc_564",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-24.7971420288086,
 				2.59999990463257,
@@ -13498,7 +13494,7 @@
 			"group": "",
 			"id": "pc_567",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-25.0923461914063,
 				0.25,
@@ -13574,7 +13570,7 @@
 			"group": "",
 			"id": "pc_571",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-24.459493637085,
 				2.59999990463257,
@@ -13597,7 +13593,7 @@
 			"group": "",
 			"id": "pc_572",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-24.9054718017578,
 				0.25,
@@ -13795,7 +13791,7 @@
 			"group": "",
 			"id": "pc_582",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-38.0950012207031,
 				2.59999990463257,
@@ -13841,7 +13837,7 @@
 			"group": "",
 			"id": "pc_584",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-38.0950012207031,
 				2.59999990463257,
@@ -13906,7 +13902,7 @@
 			"group": "",
 			"id": "pc_587",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-38.1100006103516,
 				0.25,
@@ -13963,7 +13959,7 @@
 			"group": "",
 			"id": "pc_590",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-38.1100006103516,
 				0.25,
@@ -13982,7 +13978,7 @@
 			"group": "",
 			"id": "pc_591",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-38.1100006103516,
 				0.25,
@@ -14039,7 +14035,7 @@
 			"group": "",
 			"id": "pc_594",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-55.9072494506836,
 				4.69999980926514,
@@ -14058,7 +14054,7 @@
 			"group": "",
 			"id": "pc_595",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-58.3289680480957,
 				2.59999990463257,
@@ -14081,7 +14077,7 @@
 			"group": "",
 			"id": "pc_596",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-55.9072494506836,
 				0.25,
@@ -14119,7 +14115,7 @@
 			"group": "",
 			"id": "pc_598",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-50.8778915405273,
 				4.69999980926514,
@@ -14161,7 +14157,7 @@
 			"group": "",
 			"id": "pc_600",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-50.8778915405273,
 				0.25,
@@ -14241,7 +14237,7 @@
 			"group": "",
 			"id": "pc_604",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-52.5369033813477,
 				2.59999990463257,
@@ -14302,7 +14298,7 @@
 			"group": "",
 			"id": "pc_607",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				31.6015300750732,
 				6.69999980926514,
@@ -14344,7 +14340,7 @@
 			"group": "",
 			"id": "pc_609",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				31.6015300750732,
 				0.25,
@@ -14401,7 +14397,7 @@
 			"group": "",
 			"id": "pc_612",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				36.9359245300293,
 				2.59999990463257,
@@ -14424,7 +14420,7 @@
 			"group": "",
 			"id": "pc_613",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				36.8223190307617,
 				2.59999990463257,
@@ -14470,7 +14466,7 @@
 			"group": "",
 			"id": "pc_615",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				36.1406745910645,
 				2.59999990463257,
@@ -14512,7 +14508,7 @@
 			"group": "",
 			"id": "pc_617",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				36.894115447998,
 				0.25,
@@ -14569,7 +14565,7 @@
 			"group": "",
 			"id": "pc_620",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				36.553295135498,
 				0.25,
@@ -14588,7 +14584,7 @@
 			"group": "",
 			"id": "pc_621",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				36.4396896362305,
 				0.25,
@@ -14626,7 +14622,7 @@
 			"group": "",
 			"id": "pc_623",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				36.212474822998,
 				0.25,
@@ -14683,7 +14679,7 @@
 			"group": "",
 			"id": "pc_626",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				33.1405181884766,
 				2.59999990463257,
@@ -14725,7 +14721,7 @@
 			"group": "",
 			"id": "pc_628",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				27.5217266082764,
 				6.69999980926514,
@@ -14744,7 +14740,7 @@
 			"group": "",
 			"id": "pc_629",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				28.8594417572021,
 				2.59999990463257,
@@ -14767,7 +14763,7 @@
 			"group": "",
 			"id": "pc_630",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				26.2094459533691,
 				2.59999990463257,
@@ -14790,7 +14786,7 @@
 			"group": "",
 			"id": "pc_631",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				27.5217266082764,
 				0.25,
@@ -14847,7 +14843,7 @@
 			"group": "",
 			"id": "pc_634",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				24.9883499145508,
 				2.59999990463257,
@@ -14870,7 +14866,7 @@
 			"group": "",
 			"id": "pc_635",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				25.2657012939453,
 				2.59999990463257,
@@ -14935,7 +14931,7 @@
 			"group": "",
 			"id": "pc_638",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				25.3893985748291,
 				0.25,
@@ -15034,7 +15030,7 @@
 			"group": "",
 			"id": "pc_643",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				26.2657012939453,
 				2.59999990463257,
@@ -15080,24 +15076,20 @@
 			"group": "",
 			"id": "pc_645",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_safety",
 			"position": [
-				26.8204002380371,
-				2.59999990463257,
-				64.479866027832
+				26.7485,
+				2.635,
+				64.4839
 			],
-			"props": {
-				"panes_x": 4.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 273.18,
 			"size": [
-				2.20000004768372,
-				1.39999997615814,
-				0.25
+				1.46,
+				1.33,
+				0.37
 			],
-			"type": "window"
+			"type": "rail_relay"
 		},
 		{
 			"group": "",
@@ -15122,7 +15114,7 @@
 			"group": "",
 			"id": "pc_647",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				26.3893985748291,
 				0.25,
@@ -15198,7 +15190,7 @@
 			"group": "",
 			"id": "pc_651",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-48.7999992370605,
 				2.59999990463257,
@@ -15244,7 +15236,7 @@
 			"group": "",
 			"id": "pc_653",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-33.7999992370605,
 				2.59999990463257,
@@ -15290,7 +15282,7 @@
 			"group": "",
 			"id": "pc_655",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-18.7999992370605,
 				2.59999990463257,
@@ -15313,7 +15305,7 @@
 			"group": "",
 			"id": "pc_656",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				1.20000076293945,
 				2.59999990463257,
@@ -15359,7 +15351,7 @@
 			"group": "",
 			"id": "pc_658",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				11.2000007629395,
 				2.59999990463257,
@@ -15405,7 +15397,7 @@
 			"group": "",
 			"id": "pc_660",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-48.7999992370605,
 				6.0,
@@ -15451,7 +15443,7 @@
 			"group": "",
 			"id": "pc_662",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-33.7999992370605,
 				6.0,
@@ -15520,7 +15512,7 @@
 			"group": "",
 			"id": "pc_665",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-18.7999992370605,
 				6.0,
@@ -15543,7 +15535,7 @@
 			"group": "",
 			"id": "pc_666",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-13.7999992370605,
 				6.0,
@@ -15589,7 +15581,7 @@
 			"group": "",
 			"id": "pc_668",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				1.20000076293945,
 				6.0,
@@ -15612,7 +15604,7 @@
 			"group": "",
 			"id": "pc_669",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				11.2000007629395,
 				6.0,
@@ -15658,7 +15650,7 @@
 			"group": "",
 			"id": "pc_671",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-46.2999992370605,
 				0.25,
@@ -15696,7 +15688,7 @@
 			"group": "",
 			"id": "pc_673",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-36.2999992370605,
 				0.25,
@@ -15715,7 +15707,7 @@
 			"group": "",
 			"id": "pc_674",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-31.2999992370605,
 				0.25,
@@ -15772,7 +15764,7 @@
 			"group": "",
 			"id": "pc_677",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-16.2999992370605,
 				0.25,
@@ -15791,7 +15783,7 @@
 			"group": "",
 			"id": "pc_678",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-11.2999992370605,
 				0.25,
@@ -15829,7 +15821,7 @@
 			"group": "",
 			"id": "pc_680",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-1.29999923706055,
 				0.25,
@@ -15848,7 +15840,7 @@
 			"group": "",
 			"id": "pc_681",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				3.70000076293945,
 				0.25,
@@ -15943,7 +15935,7 @@
 			"group": "",
 			"id": "pc_686",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				27.3144817352295,
 				2.59999990463257,
@@ -15966,7 +15958,7 @@
 			"group": "",
 			"id": "pc_687",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				22.8423442840576,
 				2.59999990463257,
@@ -15989,7 +15981,7 @@
 			"group": "",
 			"id": "pc_688",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				22.8423442840576,
 				6.0,
@@ -16069,7 +16061,7 @@
 			"group": "",
 			"id": "pc_692",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				23.8093032836914,
 				7.69999980926514,
@@ -16111,7 +16103,7 @@
 			"group": "",
 			"id": "pc_694",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				19.3438758850098,
 				6.0,
@@ -16134,7 +16126,7 @@
 			"group": "",
 			"id": "pc_695",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				23.8160133361816,
 				6.0,
@@ -16157,30 +16149,26 @@
 			"group": "",
 			"id": "pc_696",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_safety",
 			"position": [
-				28.2881507873535,
-				6.0,
-				-56.4143028259277
+				28.256,
+				6.035,
+				-56.3499
 			],
-			"props": {
-				"panes_x": 4.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 333.435,
 			"size": [
-				2.20000004768372,
-				1.39999997615814,
-				0.25
+				1.46,
+				1.33,
+				0.37
 			],
-			"type": "window"
+			"type": "rail_relay"
 		},
 		{
 			"group": "",
 			"id": "pc_697",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "blue_zinc",
 			"position": [
 				23.7914161682129,
 				0.0,
@@ -16205,7 +16193,9 @@
 				3.5,
 				-58.7263946533203
 			],
-			"props": {},
+			"props": {
+				"text": "NORTH DEPOT"
+			},
 			"rotation_y": 333.435,
 			"size": [
 				3.0,
@@ -16275,7 +16265,7 @@
 			"group": "",
 			"id": "pc_702",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				36.7999992370605,
 				2.59999990463257,
@@ -16344,7 +16334,7 @@
 			"group": "",
 			"id": "pc_705",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				46.7999992370605,
 				6.0,
@@ -16367,7 +16357,7 @@
 			"group": "",
 			"id": "pc_706",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				36.7999992370605,
 				6.0,
@@ -16413,7 +16403,7 @@
 			"group": "",
 			"id": "pc_708",
 			"layer": "layer_19",
-			"material": "metal_rust",
+			"material": "ribbed_zinc",
 			"position": [
 				49.7999992370605,
 				0.0,
@@ -16432,7 +16422,7 @@
 			"group": "",
 			"id": "pc_709",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				54.2999992370605,
 				0.25,
@@ -16489,7 +16479,7 @@
 			"group": "",
 			"id": "pc_712",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				34.2999992370605,
 				0.25,
@@ -16546,7 +16536,7 @@
 			"group": "",
 			"id": "pc_715",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				31.2000007629395,
 				2.59999990463257,
@@ -16569,7 +16559,7 @@
 			"group": "",
 			"id": "pc_716",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				41.2000007629395,
 				2.59999990463257,
@@ -16592,7 +16582,7 @@
 			"group": "",
 			"id": "pc_717",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				46.2000007629395,
 				2.59999990463257,
@@ -16638,7 +16628,7 @@
 			"group": "",
 			"id": "pc_719",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				41.2000007629395,
 				6.0,
@@ -16745,7 +16735,7 @@
 			"group": "",
 			"id": "pc_724",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				43.7000007629395,
 				0.25,
@@ -16886,7 +16876,7 @@
 			"group": "",
 			"id": "pc_731",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				57.6049995422363,
 				2.59999990463257,
@@ -17001,7 +16991,7 @@
 			"group": "",
 			"id": "pc_736",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				57.6049995422363,
 				6.0,
@@ -17047,7 +17037,7 @@
 			"group": "",
 			"id": "pc_738",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				57.6049995422363,
 				6.0,
@@ -17131,7 +17121,7 @@
 			"group": "",
 			"id": "pc_742",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				57.5900001525879,
 				0.25,
@@ -17169,7 +17159,7 @@
 			"group": "",
 			"id": "pc_744",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				57.5900001525879,
 				0.25,
@@ -17226,7 +17216,7 @@
 			"group": "",
 			"id": "pc_747",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				57.5900001525879,
 				7.69999980926514,
@@ -17268,7 +17258,7 @@
 			"group": "",
 			"id": "pc_749",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				57.6049995422363,
 				2.59999990463257,
@@ -17291,7 +17281,7 @@
 			"group": "",
 			"id": "pc_750",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				57.6049995422363,
 				6.0,
@@ -17314,7 +17304,7 @@
 			"group": "",
 			"id": "pc_751",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				57.5900001525879,
 				0.25,
@@ -17371,24 +17361,20 @@
 			"group": "",
 			"id": "pc_754",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_safety",
 			"position": [
-				59.4403114318848,
-				6.0,
-				-4.39682531356812
+				59.5095,
+				6.035,
+				-4.4166
 			],
-			"props": {
-				"panes_x": 4.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 105.945,
 			"size": [
-				2.20000004768372,
-				1.39999997615814,
-				0.25
+				1.46,
+				1.33,
+				0.37
 			],
-			"type": "window"
+			"type": "rail_relay"
 		},
 		{
 			"group": "",
@@ -17474,7 +17460,7 @@
 			"group": "",
 			"id": "pc_759",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				59.5981864929199,
 				6.0,
@@ -17638,7 +17624,7 @@
 			"group": "",
 			"id": "pc_767",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				61.6049995422363,
 				2.59999990463257,
@@ -17661,7 +17647,7 @@
 			"group": "",
 			"id": "pc_768",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				61.6049995422363,
 				2.59999990463257,
@@ -17730,7 +17716,7 @@
 			"group": "",
 			"id": "pc_771",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				61.6049995422363,
 				2.59999990463257,
@@ -17753,7 +17739,7 @@
 			"group": "",
 			"id": "pc_772",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				61.6049995422363,
 				6.0,
@@ -17799,7 +17785,7 @@
 			"group": "",
 			"id": "pc_774",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				61.6049995422363,
 				6.0,
@@ -17822,7 +17808,7 @@
 			"group": "",
 			"id": "pc_775",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				61.6049995422363,
 				6.0,
@@ -17845,7 +17831,7 @@
 			"group": "",
 			"id": "pc_776",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				61.6049995422363,
 				6.0,
@@ -17868,7 +17854,7 @@
 			"group": "",
 			"id": "pc_777",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				61.6049995422363,
 				6.0,
@@ -17937,7 +17923,7 @@
 			"group": "",
 			"id": "pc_780",
 			"layer": "layer_19",
-			"material": "metal_rust",
+			"material": "ribbed_zinc",
 			"position": [
 				61.5499992370605,
 				0.0,
@@ -18013,7 +17999,7 @@
 			"group": "",
 			"id": "pc_784",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				61.5900001525879,
 				0.25,
@@ -18257,7 +18243,7 @@
 			"group": "",
 			"id": "pc_796",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "ribbed_red",
 			"position": [
 				57.622428894043,
 				0.0,
@@ -18301,7 +18287,9 @@
 				3.5,
 				67.6987609863281
 			],
-			"props": {},
+			"props": {
+				"text": "SIDINGS  /  04"
+			},
 			"rotation_y": 63.435,
 			"size": [
 				3.0,
@@ -18375,7 +18363,7 @@
 			"group": "",
 			"id": "pc_802",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				58.8739738464355,
 				2.59999990463257,
@@ -18398,7 +18386,7 @@
 			"group": "",
 			"id": "pc_803",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				56.6379089355469,
 				2.59999990463257,
@@ -18444,30 +18432,26 @@
 			"group": "",
 			"id": "pc_805",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_safety",
 			"position": [
-				61.1100387573242,
-				6.0,
-				58.8966598510742
+				61.0456,
+				6.035,
+				58.8645
 			],
-			"props": {
-				"panes_x": 4.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 243.435,
 			"size": [
-				2.20000004768372,
-				1.39999997615814,
-				0.25
+				1.46,
+				1.33,
+				0.37
 			],
-			"type": "window"
+			"type": "rail_relay"
 		},
 		{
 			"group": "",
 			"id": "pc_806",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				56.6379089355469,
 				6.0,
@@ -18513,7 +18497,7 @@
 			"group": "",
 			"id": "pc_808",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				59.978588104248,
 				0.25,
@@ -18631,7 +18615,7 @@
 			"group": "",
 			"id": "pc_814",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				52.3130950927734,
 				2.59999990463257,
@@ -18654,7 +18638,7 @@
 			"group": "",
 			"id": "pc_815",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				53.1350631713867,
 				2.59999990463257,
@@ -18723,7 +18707,7 @@
 			"group": "",
 			"id": "pc_818",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				52.3130950927734,
 				6.0,
@@ -18746,24 +18730,20 @@
 			"group": "",
 			"id": "pc_819",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_safety",
 			"position": [
-				53.1350631713867,
-				6.0,
-				81.592155456543
+				53.2061,
+				6.035,
+				81.604
 			],
-			"props": {
-				"panes_x": 4.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 80.538,
 			"size": [
-				2.20000004768372,
-				1.39999997615814,
-				0.25
+				1.46,
+				1.33,
+				0.37
 			],
-			"type": "window"
+			"type": "rail_relay"
 		},
 		{
 			"group": "",
@@ -18807,7 +18787,7 @@
 			"group": "",
 			"id": "pc_822",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				52.7388763427734,
 				0.25,
@@ -18826,7 +18806,7 @@
 			"group": "",
 			"id": "pc_823",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				53.5608444213867,
 				0.25,
@@ -18906,7 +18886,7 @@
 			"group": "",
 			"id": "pc_827",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				51.6869049072266,
 				2.59999990463257,
@@ -18929,7 +18909,7 @@
 			"group": "",
 			"id": "pc_828",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				50.8649368286133,
 				2.59999990463257,
@@ -18998,7 +18978,7 @@
 			"group": "",
 			"id": "pc_831",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				51.6869049072266,
 				6.0,
@@ -19021,7 +19001,7 @@
 			"group": "",
 			"id": "pc_832",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				50.8649368286133,
 				6.0,
@@ -19063,7 +19043,7 @@
 			"group": "",
 			"id": "pc_834",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				52.0830917358398,
 				0.25,
@@ -19082,7 +19062,7 @@
 			"group": "",
 			"id": "pc_835",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				51.2611236572266,
 				0.25,
@@ -19204,7 +19184,7 @@
 			"group": "",
 			"id": "pc_841",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				31.7999992370605,
 				2.59999990463257,
@@ -19296,7 +19276,7 @@
 			"group": "",
 			"id": "pc_845",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				6.79999923706055,
 				2.59999990463257,
@@ -19342,7 +19322,7 @@
 			"group": "",
 			"id": "pc_847",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-3.20000076293945,
 				2.59999990463257,
@@ -19411,7 +19391,7 @@
 			"group": "",
 			"id": "pc_850",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-28.2000007629395,
 				2.59999990463257,
@@ -19480,7 +19460,7 @@
 			"group": "",
 			"id": "pc_853",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				41.7999992370605,
 				6.0,
@@ -19526,7 +19506,7 @@
 			"group": "",
 			"id": "pc_855",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				31.7999992370605,
 				6.0,
@@ -19595,7 +19575,7 @@
 			"group": "",
 			"id": "pc_858",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				6.79999923706055,
 				6.0,
@@ -19641,7 +19621,7 @@
 			"group": "",
 			"id": "pc_860",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-8.20000076293945,
 				6.0,
@@ -19710,24 +19690,20 @@
 			"group": "",
 			"id": "pc_863",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_safety",
 			"position": [
-				-28.2000007629395,
-				6.0,
-				97.6049957275391
+				-28.2,
+				6.035,
+				97.533
 			],
-			"props": {
-				"panes_x": 4.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 180.0,
 			"size": [
-				2.20000004768372,
-				1.39999997615814,
-				0.25
+				1.46,
+				1.33,
+				0.37
 			],
-			"type": "window"
+			"type": "rail_relay"
 		},
 		{
 			"group": "",
@@ -19756,7 +19732,7 @@
 			"group": "",
 			"id": "pc_865",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-38.2000007629395,
 				6.0,
@@ -19779,7 +19755,7 @@
 			"group": "",
 			"id": "pc_866",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				44.2999992370605,
 				0.25,
@@ -19798,7 +19774,7 @@
 			"group": "",
 			"id": "pc_867",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				39.2999992370605,
 				0.25,
@@ -19836,7 +19812,7 @@
 			"group": "",
 			"id": "pc_869",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				29.2999992370605,
 				0.25,
@@ -19912,7 +19888,7 @@
 			"group": "",
 			"id": "pc_873",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				9.29999923706055,
 				0.25,
@@ -19931,7 +19907,7 @@
 			"group": "",
 			"id": "pc_874",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				4.29999923706055,
 				0.25,
@@ -19969,7 +19945,7 @@
 			"group": "",
 			"id": "pc_876",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-5.70000076293945,
 				0.25,
@@ -20045,7 +20021,7 @@
 			"group": "",
 			"id": "pc_880",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-25.7000007629395,
 				0.25,
@@ -20064,7 +20040,7 @@
 			"group": "",
 			"id": "pc_881",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-30.7000007629395,
 				0.25,
@@ -20140,7 +20116,7 @@
 			"group": "",
 			"id": "pc_885",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-52.9960098266602,
 				2.59999990463257,
@@ -20163,7 +20139,7 @@
 			"group": "",
 			"id": "pc_886",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-43.9959907531738,
 				2.59999990463257,
@@ -20209,7 +20185,7 @@
 			"group": "",
 			"id": "pc_888",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-46.9959983825684,
 				6.0,
@@ -20251,7 +20227,7 @@
 			"group": "",
 			"id": "pc_890",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-48.507999420166,
 				0.25,
@@ -20346,7 +20322,7 @@
 			"group": "",
 			"id": "pc_895",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-49.0040016174316,
 				2.59999990463257,
@@ -20369,7 +20345,7 @@
 			"group": "",
 			"id": "pc_896",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-52.0040092468262,
 				2.59999990463257,
@@ -20392,7 +20368,7 @@
 			"group": "",
 			"id": "pc_897",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-46.0039978027344,
 				6.0,
@@ -20415,7 +20391,7 @@
 			"group": "",
 			"id": "pc_898",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-49.0040016174316,
 				6.0,
@@ -20438,7 +20414,7 @@
 			"group": "",
 			"id": "pc_899",
 			"layer": "layer_19",
-			"material": "metal_rust",
+			"material": "blue_zinc",
 			"position": [
 				-46.5599975585938,
 				0.0,
@@ -20556,7 +20532,7 @@
 			"group": "",
 			"id": "pc_905",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-56.4541435241699,
 				2.59999990463257,
@@ -20625,7 +20601,7 @@
 			"group": "",
 			"id": "pc_908",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-57.6668014526367,
 				6.0,
@@ -20648,7 +20624,7 @@
 			"group": "",
 			"id": "pc_909",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-56.4541435241699,
 				6.0,
@@ -20713,7 +20689,7 @@
 			"group": "",
 			"id": "pc_912",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-57.075023651123,
 				0.25,
@@ -20789,7 +20765,7 @@
 			"group": "",
 			"id": "pc_916",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-55.3630714416504,
 				2.59999990463257,
@@ -20835,7 +20811,7 @@
 			"group": "",
 			"id": "pc_918",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-56.5757293701172,
 				6.0,
@@ -20923,7 +20899,7 @@
 			"group": "",
 			"id": "pc_922",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-55.9548492431641,
 				0.25,
@@ -21018,7 +20994,7 @@
 			"group": "",
 			"id": "pc_927",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-59.6049995422363,
 				2.59999990463257,
@@ -21041,30 +21017,26 @@
 			"group": "",
 			"id": "pc_928",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_safety",
 			"position": [
-				-59.6049995422363,
-				2.59999990463257,
-				49.7999992370605
+				-59.533,
+				2.635,
+				49.8
 			],
-			"props": {
-				"panes_x": 4.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				2.20000004768372,
-				1.39999997615814,
-				0.25
+				1.46,
+				1.33,
+				0.37
 			],
-			"type": "window"
+			"type": "rail_relay"
 		},
 		{
 			"group": "",
 			"id": "pc_929",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-59.6049995422363,
 				2.59999990463257,
@@ -21087,7 +21059,7 @@
 			"group": "",
 			"id": "pc_930",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-59.6049995422363,
 				2.59999990463257,
@@ -21133,7 +21105,7 @@
 			"group": "",
 			"id": "pc_932",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-59.6049995422363,
 				2.59999990463257,
@@ -21156,7 +21128,7 @@
 			"group": "",
 			"id": "pc_933",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-59.6049995422363,
 				6.0,
@@ -21202,7 +21174,7 @@
 			"group": "",
 			"id": "pc_935",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-59.6049995422363,
 				6.0,
@@ -21225,7 +21197,7 @@
 			"group": "",
 			"id": "pc_936",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-59.6049995422363,
 				6.0,
@@ -21294,7 +21266,7 @@
 			"group": "",
 			"id": "pc_939",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-59.6049995422363,
 				6.0,
@@ -21336,7 +21308,7 @@
 			"group": "",
 			"id": "pc_941",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-59.5900001525879,
 				0.25,
@@ -21374,7 +21346,7 @@
 			"group": "",
 			"id": "pc_943",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-59.5900001525879,
 				0.25,
@@ -21580,7 +21552,7 @@
 			"group": "",
 			"id": "pc_953",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-58.314567565918,
 				0.25,
@@ -21637,7 +21609,7 @@
 			"group": "",
 			"id": "pc_956",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-57.5662307739258,
 				7.69999980926514,
@@ -21809,7 +21781,7 @@
 			"group": "",
 			"id": "pc_964",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-56.0326957702637,
 				6.0,
@@ -21832,7 +21804,7 @@
 			"group": "",
 			"id": "pc_965",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-56.5874252319336,
 				6.0,
@@ -21878,7 +21850,7 @@
 			"group": "",
 			"id": "pc_967",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-55.879035949707,
 				0.25,
@@ -21935,7 +21907,7 @@
 			"group": "",
 			"id": "pc_970",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-56.7111320495605,
 				0.25,
@@ -22030,7 +22002,7 @@
 			"group": "",
 			"id": "pc_975",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-51.1216278076172,
 				6.0,
@@ -22053,7 +22025,7 @@
 			"group": "",
 			"id": "pc_976",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-52.4952011108398,
 				6.0,
@@ -22076,7 +22048,7 @@
 			"group": "",
 			"id": "pc_977",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-55.2423477172852,
 				6.0,
@@ -22122,7 +22094,7 @@
 			"group": "",
 			"id": "pc_979",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-51.8228340148926,
 				0.25,
@@ -22160,7 +22132,7 @@
 			"group": "",
 			"id": "pc_981",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-54.5699806213379,
 				0.25,
@@ -22236,7 +22208,7 @@
 			"group": "",
 			"id": "pc_985",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-57.1530838012695,
 				2.59999990463257,
@@ -22259,30 +22231,26 @@
 			"group": "",
 			"id": "pc_986",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_safety",
 			"position": [
-				-57.1530838012695,
-				6.0,
-				-35.5260543823242
+				-57.0839,
+				6.035,
+				-35.5063
 			],
-			"props": {
-				"panes_x": 4.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 74.055,
 			"size": [
-				2.20000004768372,
-				1.39999997615814,
-				0.25
+				1.46,
+				1.33,
+				0.37
 			],
-			"type": "window"
+			"type": "rail_relay"
 		},
 		{
 			"group": "",
 			"id": "pc_987",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-55.7795143127441,
 				6.0,
@@ -22305,7 +22273,7 @@
 			"group": "",
 			"id": "pc_988",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-53.0323677062988,
 				6.0,
@@ -22351,7 +22319,7 @@
 			"group": "",
 			"id": "pc_990",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-56.4518814086914,
 				0.25,
@@ -22389,7 +22357,7 @@
 			"group": "",
 			"id": "pc_992",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-53.7047348022461,
 				0.25,
@@ -22427,7 +22395,7 @@
 			"group": "",
 			"id": "pc_994",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-50.957592010498,
 				0.25,
@@ -22484,7 +22452,7 @@
 			"group": "",
 			"id": "pc_997",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-14.0,
 				2.59999990463257,
@@ -22545,7 +22513,7 @@
 			"group": "",
 			"id": "pc_1000",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-11.5,
 				0.25,
@@ -22602,7 +22570,7 @@
 			"group": "",
 			"id": "pc_1003",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-13.7999992370605,
 				2.59999990463257,
@@ -22625,7 +22593,7 @@
 			"group": "",
 			"id": "pc_1004",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-11.2999992370605,
 				0.25,
@@ -22701,7 +22669,7 @@
 			"group": "",
 			"id": "pc_1008",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				7.79999923706055,
 				4.39999961853027,
@@ -22739,7 +22707,7 @@
 			"group": "",
 			"id": "pc_1010",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				7.49999952316284,
 				4.39999961853027,
@@ -22872,7 +22840,7 @@
 			"group": "",
 			"id": "pc_1017",
 			"layer": "layer_19",
-			"material": "metal_rust",
+			"material": "ribbed_red",
 			"position": [
 				10.3775014877319,
 				0.0,
@@ -22910,7 +22878,7 @@
 			"group": "",
 			"id": "pc_1019",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				16.4099998474121,
 				4.39999961853027,
@@ -22967,7 +22935,7 @@
 			"group": "",
 			"id": "pc_1022",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				15.6049995422363,
 				2.59999990463257,
@@ -23123,7 +23091,7 @@
 			"group": "",
 			"id": "pc_1030",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				13.2597627639771,
 				4.39999961853027,
@@ -23142,7 +23110,7 @@
 			"group": "",
 			"id": "pc_1031",
 			"layer": "layer_19",
-			"material": "metal_rust",
+			"material": "ribbed_zinc",
 			"position": [
 				13.288046836853,
 				0.0,
@@ -23180,7 +23148,7 @@
 			"group": "",
 			"id": "pc_1033",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				12.7402381896973,
 				4.39999961853027,
@@ -23199,7 +23167,7 @@
 			"group": "",
 			"id": "pc_1034",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				12.7402381896973,
 				0.25,
@@ -23256,24 +23224,20 @@
 			"group": "",
 			"id": "pc_1037",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_safety",
 			"position": [
 				6.5,
-				2.59999990463257,
-				14.3950004577637
+				2.635,
+				14.467
 			],
-			"props": {
-				"panes_x": 4.0,
-				"panes_y": 3.0,
-				"shutters": false
-			},
+			"props": {},
 			"rotation_y": 0.0,
 			"size": [
-				2.20000004768372,
-				1.39999997615814,
-				0.25
+				1.46,
+				1.33,
+				0.37
 			],
-			"type": "window"
+			"type": "rail_relay"
 		},
 		{
 			"group": "",
@@ -23336,7 +23300,7 @@
 			"group": "",
 			"id": "pc_1041",
 			"layer": "layer_19",
-			"material": "metal_rust",
+			"material": "blue_zinc",
 			"position": [
 				6.30000019073486,
 				0.0,
@@ -23412,7 +23376,7 @@
 			"group": "",
 			"id": "pc_1045",
 			"layer": "layer_19",
-			"material": "metal_rust",
+			"material": "ribbed_zinc",
 			"position": [
 				-7.79999923706055,
 				0.0,
@@ -23846,7 +23810,7 @@
 			"group": "",
 			"id": "pc_1067",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				-16.394998550415,
 				2.59999990463257,
@@ -23926,7 +23890,7 @@
 			"group": "",
 			"id": "pc_1071",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "blue_zinc",
 			"position": [
 				-15.5500001907349,
 				0.0,
@@ -24086,7 +24050,7 @@
 			"group": "",
 			"id": "pc_1079",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-20.579662322998,
 				5.69999980926514,
@@ -24124,7 +24088,7 @@
 			"group": "",
 			"id": "pc_1081",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-20.942798614502,
 				5.69999980926514,
@@ -24181,7 +24145,7 @@
 			"group": "",
 			"id": "pc_1084",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				28.8021907806396,
 				2.59999990463257,
@@ -24372,7 +24336,7 @@
 			"group": "",
 			"id": "pc_1093",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				25.4704265594482,
 				0.25,
@@ -24429,7 +24393,7 @@
 			"group": "",
 			"id": "pc_1096",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				33.9018135070801,
 				5.69999980926514,
@@ -24448,7 +24412,7 @@
 			"group": "",
 			"id": "pc_1097",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				33.9018135070801,
 				0.25,
@@ -24505,7 +24469,7 @@
 			"group": "",
 			"id": "pc_1100",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				33.7207984924316,
 				5.69999980926514,
@@ -24524,7 +24488,7 @@
 			"group": "",
 			"id": "pc_1101",
 			"layer": "layer_19",
-			"material": "metal_rust",
+			"material": "ribbed_red",
 			"position": [
 				32.7365036010742,
 				0.0,
@@ -24604,7 +24568,7 @@
 			"group": "",
 			"id": "pc_1105",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				44.8768005371094,
 				2.59999990463257,
@@ -24627,7 +24591,7 @@
 			"group": "",
 			"id": "pc_1106",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				52.2993049621582,
 				0.25,
@@ -24646,7 +24610,7 @@
 			"group": "",
 			"id": "pc_1107",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				47.3495559692383,
 				0.25,
@@ -24703,7 +24667,7 @@
 			"group": "",
 			"id": "pc_1110",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "flaked_teal",
 			"position": [
 				44.905101776123,
 				2.59999990463257,
@@ -24749,7 +24713,7 @@
 			"group": "",
 			"id": "pc_1112",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				47.3820991516113,
 				0.25,
@@ -24768,7 +24732,7 @@
 			"group": "",
 			"id": "pc_1113",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				52.3318481445313,
 				0.25,
@@ -24806,7 +24770,7 @@
 			"group": "",
 			"id": "pc_1115",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				13.1280117034912,
 				4.19999980926514,
@@ -24844,7 +24808,7 @@
 			"group": "",
 			"id": "pc_1117",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				16.943338394165,
 				4.19999980926514,
@@ -24920,7 +24884,7 @@
 			"group": "",
 			"id": "pc_1121",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				11.0566625595093,
 				4.19999980926514,
@@ -25019,7 +24983,7 @@
 			"group": "",
 			"id": "pc_1126",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "ribbed_red",
 			"position": [
 				-12.0062971115112,
 				0.0,
@@ -25114,7 +25078,7 @@
 			"group": "",
 			"id": "pc_1131",
 			"layer": "layer_19",
-			"material": "metal_painted",
+			"material": "rail_louvers",
 			"position": [
 				-24.4216022491455,
 				2.59999990463257,
@@ -25160,7 +25124,7 @@
 			"group": "",
 			"id": "pc_1133",
 			"layer": "layer_19",
-			"material": "metal_dark",
+			"material": "rail_louvers",
 			"position": [
 				-9.68650913238525,
 				2.59999990463257,
@@ -28497,7 +28461,7 @@
 			"group": "",
 			"id": "pc_1308",
 			"layer": "layer_20",
-			"material": "metal_dark",
+			"material": "rail_iron",
 			"position": [
 				-36.0,
 				4.59999990463257,
@@ -30823,5 +30787,5 @@
 		}
 	],
 	"prefabs": [],
-	"revision": 5
+	"revision": 6
 }

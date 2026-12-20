@@ -1,7 +1,7 @@
 {
 	"author": "F2F official",
-	"content_hash": "a84b0cb9f4b0670a200777c890f9848edab648f41dc81a83289b2425ce50a455",
-	"content_version": 2,
+	"content_hash": "8350124f4cccbd35164c86ef7ea51688a00817e94984c3073d8b1c6cf7f68bfe",
+	"content_version": 3,
 	"description": "The top of a skyscraper at dusk, on two floors. A: the Plant Deck on the roof, by the East Ledge, the Duct Gate or the Service Hatch. B: the Sky Lounge on the storey below, by the Garden Stair or down the Atrium and through the Lift Lobby.",
 	"format": "f2f.map",
 	"format_version": 2,
@@ -1461,7 +1461,7 @@
 			"group": "",
 			"id": "pc_32",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "terrazzo",
 			"position": [
 				38.5,
 				-0.300000011920929,
@@ -2106,7 +2106,7 @@
 			"group": "",
 			"id": "pc_47",
 			"layer": "layer_1",
-			"material": "concrete",
+			"material": "terrazzo_black",
 			"position": [
 				38.5,
 				-0.300000011920929,
@@ -2729,7 +2729,7 @@
 			"group": "",
 			"id": "pc_58",
 			"layer": "layer_3",
-			"material": "render",
+			"material": "deck_seam",
 			"position": [
 				0.0,
 				-4.5,
@@ -2767,7 +2767,7 @@
 			"group": "",
 			"id": "pc_60",
 			"layer": "layer_3",
-			"material": "render",
+			"material": "wash_seafoam",
 			"position": [
 				16.5,
 				-4.5,
@@ -2805,7 +2805,7 @@
 			"group": "",
 			"id": "pc_62",
 			"layer": "layer_3",
-			"material": "render",
+			"material": "wash_seafoam",
 			"position": [
 				-4.0,
 				-4.5,
@@ -2824,7 +2824,7 @@
 			"group": "",
 			"id": "pc_63",
 			"layer": "layer_3",
-			"material": "render",
+			"material": "ribbed_zinc",
 			"position": [
 				-25.0,
 				-4.5,
@@ -2843,7 +2843,7 @@
 			"group": "",
 			"id": "pc_64",
 			"layer": "layer_3",
-			"material": "render",
+			"material": "deck_alloy",
 			"position": [
 				-29.0,
 				-4.5,
@@ -2881,7 +2881,7 @@
 			"group": "",
 			"id": "pc_66",
 			"layer": "layer_3",
-			"material": "render",
+			"material": "ribbed_zinc",
 			"position": [
 				-29.0,
 				-4.5,
@@ -2919,7 +2919,7 @@
 			"group": "",
 			"id": "pc_68",
 			"layer": "layer_3",
-			"material": "render",
+			"material": "deck_alloy",
 			"position": [
 				0.0,
 				-4.5,
@@ -3967,7 +3967,7 @@
 			"group": "",
 			"id": "pc_123",
 			"layer": "layer_7",
-			"material": "concrete",
+			"material": "deck_alloy",
 			"position": [
 				-3.0,
 				0.0,
@@ -4119,7 +4119,7 @@
 			"group": "",
 			"id": "pc_131",
 			"layer": "layer_7",
-			"material": "metal_painted",
+			"material": "deck_alloy",
 			"position": [
 				26.0,
 				0.0,
@@ -4366,7 +4366,7 @@
 			"group": "",
 			"id": "pc_144",
 			"layer": "layer_7",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-30.0,
 				0.0,
@@ -4442,7 +4442,7 @@
 			"group": "",
 			"id": "pc_148",
 			"layer": "layer_7",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-38.0,
 				0.0,
@@ -4518,7 +4518,7 @@
 			"group": "",
 			"id": "pc_152",
 			"layer": "layer_7",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-22.0,
 				0.0,
@@ -4594,7 +4594,7 @@
 			"group": "",
 			"id": "pc_156",
 			"layer": "layer_7",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-30.0,
 				0.0,
@@ -5943,7 +5943,7 @@
 			"group": "",
 			"id": "pc_227",
 			"layer": "layer_11",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				18.0,
 				0.0,
@@ -6456,7 +6456,7 @@
 			"group": "",
 			"id": "pc_254",
 			"layer": "layer_14",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				34.0,
 				-4.5,
@@ -6494,7 +6494,7 @@
 			"group": "",
 			"id": "pc_256",
 			"layer": "layer_14",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				39.0,
 				-4.5,
@@ -6513,7 +6513,7 @@
 			"group": "",
 			"id": "pc_257",
 			"layer": "layer_14",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				39.0,
 				-3.75,
@@ -6627,7 +6627,7 @@
 			"group": "",
 			"id": "pc_263",
 			"layer": "layer_14",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				22.0,
 				-3.75,
@@ -6703,7 +6703,7 @@
 			"group": "",
 			"id": "pc_267",
 			"layer": "layer_14",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				39.0,
 				-3.75,
@@ -6741,7 +6741,7 @@
 			"group": "",
 			"id": "pc_269",
 			"layer": "layer_14",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				12.0,
 				-3.75,
@@ -6760,7 +6760,7 @@
 			"group": "",
 			"id": "pc_270",
 			"layer": "layer_14",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				17.0,
 				-4.5,
@@ -6779,7 +6779,7 @@
 			"group": "",
 			"id": "pc_271",
 			"layer": "layer_14",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				17.0,
 				-3.75,
@@ -6798,7 +6798,7 @@
 			"group": "",
 			"id": "pc_272",
 			"layer": "layer_14",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				22.0,
 				-4.5,
@@ -6855,7 +6855,7 @@
 			"group": "",
 			"id": "pc_275",
 			"layer": "layer_14",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				34.0,
 				-3.75,
@@ -6931,7 +6931,7 @@
 			"group": "",
 			"id": "pc_279",
 			"layer": "layer_14",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				12.0,
 				-3.75,
@@ -6969,7 +6969,7 @@
 			"group": "",
 			"id": "pc_281",
 			"layer": "layer_14",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				17.0,
 				-3.75,
@@ -7026,7 +7026,7 @@
 			"group": "",
 			"id": "pc_284",
 			"layer": "layer_14",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				34.0,
 				-4.5,
@@ -7045,7 +7045,7 @@
 			"group": "",
 			"id": "pc_285",
 			"layer": "layer_14",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				34.0,
 				-3.75,
@@ -7064,7 +7064,7 @@
 			"group": "",
 			"id": "pc_286",
 			"layer": "layer_14",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				39.0,
 				-4.5,
@@ -7178,7 +7178,7 @@
 			"group": "",
 			"id": "pc_292",
 			"layer": "layer_14",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				41.0,
 				-4.5,
@@ -7254,7 +7254,7 @@
 			"group": "",
 			"id": "pc_296",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "ribbed_zinc",
 			"position": [
 				-0.75,
 				1.60000002384186,
@@ -7273,26 +7273,26 @@
 			"group": "",
 			"id": "pc_297",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "deck_alloy",
 			"position": [
 				-5.25,
-				1.60000002384186,
-				-10.0699996948242
+				2.15,
+				-10.172
 			],
 			"props": {},
 			"rotation_y": 180.0,
 			"size": [
-				1.79999995231628,
-				1.20000004768372,
-				0.200000002980232
+				1.44,
+				1.44,
+				0.38
 			],
-			"type": "shutter_panel"
+			"type": "deck_fan"
 		},
 		{
 			"group": "",
 			"id": "pc_298",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "ribbed_zinc",
 			"position": [
 				-0.75,
 				4.59999990463257,
@@ -7372,26 +7372,26 @@
 			"group": "",
 			"id": "pc_302",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-5.25,
-				1.60000002384186,
-				6.07000017166138
+				2.15,
+				6.172
 			],
 			"props": {},
 			"rotation_y": 0.0,
 			"size": [
-				1.79999995231628,
-				1.20000004768372,
-				0.200000002980232
+				1.44,
+				1.44,
+				0.38
 			],
-			"type": "shutter_panel"
+			"type": "deck_fan"
 		},
 		{
 			"group": "",
 			"id": "pc_303",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "ribbed_zinc",
 			"position": [
 				-0.75,
 				4.59999990463257,
@@ -7490,7 +7490,7 @@
 			"group": "",
 			"id": "pc_308",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "deck_vents",
 			"position": [
 				-8.06999969482422,
 				1.60000002384186,
@@ -7509,26 +7509,26 @@
 			"group": "",
 			"id": "pc_309",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
-				-8.06999969482422,
-				4.59999990463257,
+				-8.172,
+				5.15,
 				-4.25
 			],
 			"props": {},
 			"rotation_y": 270.0,
 			"size": [
-				1.79999995231628,
-				1.20000004768372,
-				0.200000002980232
+				1.44,
+				1.44,
+				0.38
 			],
-			"type": "shutter_panel"
+			"type": "deck_fan"
 		},
 		{
 			"group": "",
 			"id": "pc_310",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "ribbed_zinc",
 			"position": [
 				-8.06999969482422,
 				4.59999990463257,
@@ -7653,7 +7653,7 @@
 			"group": "",
 			"id": "pc_316",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				5.0,
 				4.69999980926514,
@@ -7774,7 +7774,7 @@
 			"group": "",
 			"id": "pc_322",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "blue_zinc",
 			"position": [
 				8.06999969482422,
 				1.60000002384186,
@@ -8066,7 +8066,7 @@
 			"group": "",
 			"id": "pc_336",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "ribbed_zinc",
 			"position": [
 				6.07000017166138,
 				1.60000002384186,
@@ -8146,7 +8146,7 @@
 			"group": "",
 			"id": "pc_340",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "ribbed_zinc",
 			"position": [
 				-8.75,
 				1.60000002384186,
@@ -8184,7 +8184,7 @@
 			"group": "",
 			"id": "pc_342",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "ribbed_zinc",
 			"position": [
 				4.75,
 				1.60000002384186,
@@ -8386,7 +8386,7 @@
 			"group": "",
 			"id": "pc_352",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "blue_zinc",
 			"position": [
 				8.06999969482422,
 				1.60000002384186,
@@ -8591,26 +8591,26 @@
 			"group": "",
 			"id": "pc_362",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
-				1.92999994754791,
-				1.60000002384186,
+				1.828,
+				2.15,
 				8.25
 			],
 			"props": {},
 			"rotation_y": 270.0,
 			"size": [
-				1.79999995231628,
-				1.20000004768372,
-				0.200000002980232
+				1.44,
+				1.44,
+				0.38
 			],
-			"type": "shutter_panel"
+			"type": "deck_fan"
 		},
 		{
 			"group": "",
 			"id": "pc_363",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "blue_zinc",
 			"position": [
 				1.92999994754791,
 				1.60000002384186,
@@ -8629,7 +8629,7 @@
 			"group": "",
 			"id": "pc_364",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "blue_zinc",
 			"position": [
 				1.92999994754791,
 				1.60000002384186,
@@ -8732,20 +8732,20 @@
 			"group": "",
 			"id": "pc_369",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "deck_alloy",
 			"position": [
 				32.5,
-				1.60000002384186,
-				5.92999982833862
+				2.15,
+				5.828
 			],
 			"props": {},
 			"rotation_y": 180.0,
 			"size": [
-				1.79999995231628,
-				1.20000004768372,
-				0.200000002980232
+				1.44,
+				1.44,
+				0.38
 			],
-			"type": "shutter_panel"
+			"type": "deck_fan"
 		},
 		{
 			"group": "",
@@ -8888,7 +8888,7 @@
 			"group": "",
 			"id": "pc_377",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "deck_vents",
 			"position": [
 				34.0699996948242,
 				1.60000002384186,
@@ -8926,7 +8926,7 @@
 			"group": "",
 			"id": "pc_379",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "blue_zinc",
 			"position": [
 				34.0699996948242,
 				1.60000002384186,
@@ -8945,7 +8945,7 @@
 			"group": "",
 			"id": "pc_380",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "blue_zinc",
 			"position": [
 				34.0699996948242,
 				1.60000002384186,
@@ -8964,20 +8964,20 @@
 			"group": "",
 			"id": "pc_381",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "deck_alloy",
 			"position": [
-				34.0699996948242,
-				1.60000002384186,
+				34.172,
+				2.15,
 				13.75
 			],
 			"props": {},
 			"rotation_y": 90.0,
 			"size": [
-				1.79999995231628,
-				1.20000004768372,
-				0.200000002980232
+				1.44,
+				1.44,
+				0.38
 			],
-			"type": "shutter_panel"
+			"type": "deck_fan"
 		},
 		{
 			"group": "",
@@ -9132,7 +9132,7 @@
 			"group": "",
 			"id": "pc_389",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "blue_zinc",
 			"position": [
 				19.25,
 				1.60000002384186,
@@ -9151,26 +9151,26 @@
 			"group": "",
 			"id": "pc_390",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "deck_alloy",
 			"position": [
 				23.75,
-				1.60000002384186,
-				44.0699996948242
+				2.15,
+				44.172
 			],
 			"props": {},
 			"rotation_y": 0.0,
 			"size": [
-				1.79999995231628,
-				1.20000004768372,
-				0.200000002980232
+				1.44,
+				1.44,
+				0.38
 			],
-			"type": "shutter_panel"
+			"type": "deck_fan"
 		},
 		{
 			"group": "",
 			"id": "pc_391",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "deck_vents",
 			"position": [
 				32.75,
 				1.60000002384186,
@@ -9292,26 +9292,26 @@
 			"group": "",
 			"id": "pc_397",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
-				17.9300003051758,
-				1.60000002384186,
+				17.828,
+				2.15,
 				18.25
 			],
 			"props": {},
 			"rotation_y": 270.0,
 			"size": [
-				1.79999995231628,
-				1.20000004768372,
-				0.200000002980232
+				1.44,
+				1.44,
+				0.38
 			],
-			"type": "shutter_panel"
+			"type": "deck_fan"
 		},
 		{
 			"group": "",
 			"id": "pc_398",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "deck_vents",
 			"position": [
 				17.9300003051758,
 				1.60000002384186,
@@ -9330,7 +9330,7 @@
 			"group": "",
 			"id": "pc_399",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "ribbed_zinc",
 			"position": [
 				17.9300003051758,
 				1.60000002384186,
@@ -9349,7 +9349,7 @@
 			"group": "",
 			"id": "pc_400",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "ribbed_zinc",
 			"position": [
 				17.9300003051758,
 				1.60000002384186,
@@ -9479,7 +9479,7 @@
 			"group": "",
 			"id": "pc_406",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				1.0,
 				3.70000004768372,
@@ -9517,7 +9517,7 @@
 			"group": "",
 			"id": "pc_408",
 			"layer": "layer_15",
-			"material": "metal_painted",
+			"material": "blue_zinc",
 			"position": [
 				-3.5,
 				1.60000002384186,
@@ -9578,7 +9578,7 @@
 			"group": "",
 			"id": "pc_411",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				8.10999965667725,
 				3.70000004768372,
@@ -9597,7 +9597,7 @@
 			"group": "",
 			"id": "pc_412",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "deck_vents",
 			"position": [
 				8.06999969482422,
 				1.60000002384186,
@@ -9658,7 +9658,7 @@
 			"group": "",
 			"id": "pc_415",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				1.0,
 				3.70000004768372,
@@ -9696,7 +9696,7 @@
 			"group": "",
 			"id": "pc_417",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "deck_vents",
 			"position": [
 				1.0,
 				1.60000002384186,
@@ -9776,7 +9776,7 @@
 			"group": "",
 			"id": "pc_421",
 			"layer": "layer_15",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-6.1100001335144,
 				3.70000004768372,
@@ -9840,7 +9840,7 @@
 			"group": "",
 			"id": "pc_424",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-15.5,
 				-4.5,
@@ -9973,7 +9973,7 @@
 			"group": "",
 			"id": "pc_431",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-19.9699993133545,
 				-3.59999990463257,
@@ -9992,7 +9992,7 @@
 			"group": "",
 			"id": "pc_432",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-19.9699993133545,
 				-3.59999990463257,
@@ -10068,7 +10068,7 @@
 			"group": "",
 			"id": "pc_436",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-39.9249992370605,
 				-4.5,
@@ -10185,7 +10185,7 @@
 			"group": "",
 			"id": "pc_442",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-30.5,
 				-3.59999990463257,
@@ -10204,7 +10204,7 @@
 			"group": "",
 			"id": "pc_443",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-27.5,
 				-3.59999990463257,
@@ -10223,7 +10223,7 @@
 			"group": "",
 			"id": "pc_444",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-24.5,
 				-3.59999990463257,
@@ -10242,7 +10242,7 @@
 			"group": "",
 			"id": "pc_445",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-21.5,
 				-3.59999990463257,
@@ -10394,7 +10394,7 @@
 			"group": "",
 			"id": "pc_453",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-12.3249998092651,
 				-4.5,
@@ -10413,7 +10413,7 @@
 			"group": "",
 			"id": "pc_454",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-15.6750001907349,
 				-4.5,
@@ -10571,7 +10571,7 @@
 			"group": "",
 			"id": "pc_462",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				9.5,
 				-3.59999990463257,
@@ -10590,7 +10590,7 @@
 			"group": "",
 			"id": "pc_463",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				12.5,
 				-3.59999990463257,
@@ -10723,7 +10723,7 @@
 			"group": "",
 			"id": "pc_470",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				43.0,
 				-4.5,
@@ -10818,7 +10818,7 @@
 			"group": "",
 			"id": "pc_475",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				8.0600004196167,
 				-4.5,
@@ -10916,7 +10916,7 @@
 			"group": "",
 			"id": "pc_480",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-11.9250001907349,
 				-4.5,
@@ -11204,7 +11204,7 @@
 			"group": "",
 			"id": "pc_495",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-18.8250007629395,
 				-4.5,
@@ -11359,7 +11359,7 @@
 			"group": "",
 			"id": "pc_503",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-32.5,
 				-3.59999990463257,
@@ -11397,7 +11397,7 @@
 			"group": "",
 			"id": "pc_505",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-15.9399995803833,
 				-4.5,
@@ -11571,7 +11571,7 @@
 			"group": "",
 			"id": "pc_514",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-34.0299987792969,
 				-3.59999990463257,
@@ -11590,7 +11590,7 @@
 			"group": "",
 			"id": "pc_515",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-34.0299987792969,
 				-3.59999990463257,
@@ -11609,7 +11609,7 @@
 			"group": "",
 			"id": "pc_516",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-34.0299987792969,
 				-3.59999990463257,
@@ -11780,7 +11780,7 @@
 			"group": "",
 			"id": "pc_525",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-41.5,
 				-3.59999990463257,
@@ -11799,7 +11799,7 @@
 			"group": "",
 			"id": "pc_526",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-13.9399995803833,
 				-4.5,
@@ -11897,7 +11897,7 @@
 			"group": "",
 			"id": "pc_531",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-0.675000190734863,
 				-4.5,
@@ -12014,7 +12014,7 @@
 			"group": "",
 			"id": "pc_537",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				8.0600004196167,
 				-4.5,
@@ -12207,7 +12207,7 @@
 			"group": "",
 			"id": "pc_547",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-13.9399995803833,
 				-4.5,
@@ -12346,7 +12346,7 @@
 			"group": "",
 			"id": "pc_554",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				42.5,
 				-3.59999990463257,
@@ -12365,7 +12365,7 @@
 			"group": "",
 			"id": "pc_555",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				39.5,
 				-3.59999990463257,
@@ -12384,7 +12384,7 @@
 			"group": "",
 			"id": "pc_556",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				36.5,
 				-3.59999990463257,
@@ -12403,7 +12403,7 @@
 			"group": "",
 			"id": "pc_557",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				33.5,
 				-3.59999990463257,
@@ -12555,7 +12555,7 @@
 			"group": "",
 			"id": "pc_565",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-4.05999994277954,
 				-4.5,
@@ -12631,7 +12631,7 @@
 			"group": "",
 			"id": "pc_569",
 			"layer": "layer_16",
-			"material": "metal_dark",
+			"material": "deck_alloy",
 			"position": [
 				-9.0,
 				-4.5,
@@ -12669,7 +12669,7 @@
 			"group": "",
 			"id": "pc_571",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-5.5,
 				-3.59999990463257,
@@ -12688,7 +12688,7 @@
 			"group": "",
 			"id": "pc_572",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-8.5,
 				-3.59999990463257,
@@ -12707,7 +12707,7 @@
 			"group": "",
 			"id": "pc_573",
 			"layer": "layer_16",
-			"material": "planks",
+			"material": "charred_boards",
 			"position": [
 				-11.5,
 				-3.59999990463257,
@@ -14904,7 +14904,7 @@
 			"group": "",
 			"id": "pc_680",
 			"layer": "layer_18",
-			"material": "concrete",
+			"material": "deck_seam",
 			"position": [
 				110.0,
 				-110.0,
@@ -16956,5 +16956,5 @@
 		}
 	],
 	"prefabs": [],
-	"revision": 2
+	"revision": 3
 }

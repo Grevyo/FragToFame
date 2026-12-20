@@ -12,7 +12,7 @@ extends Node3D
 const COLLAPSED: Array[StringName] = [&"Neck", &"Head", &"LeftUpperLeg", &"RightUpperLeg", &"LeftFoot", &"RightFoot",
 	&"LeftLowerLeg", &"RightLowerLeg"]
 ## Where the head bone sits relative to the eye (camera space).
-const HEAD_FROM_EYE := Vector3(0.0, -0.1, 0.04)
+const HEAD_FROM_EYE := Vector3(0.0, -0.19, 0.06)
 ## How far the shoulders turn (radians) so the support hand reaches a long gun's handguard: the
 ## viewmodel holds guns further right than a third-person hold, so further than there.
 const LONG_GUN_TWIST: float = 1.0
@@ -25,6 +25,7 @@ const SUPPORT_SPEED: float = 5.0
 
 var rig: CharacterRig
 ## The item in the hands (a [WeaponVisual] or a utility model) and the model it shows.
+var grip_root: Node3D = null
 var held: Node3D = null
 var held_model: StringName = &""
 var held_size: Vector3 = Vector3.ZERO
@@ -32,6 +33,7 @@ var held_size: Vector3 = Vector3.ZERO
 var support_released: bool = false
 ## 0..1: how far the support hand has let go.
 var _release: float = 0.0
+var reload_phase: float = -1.0
 ## The firing hand's fingers during an inspection: finger name -> share of the usual grip
 ## (see [InspectLibrary]); fingers not named hold as usual.
 var finger_grip: Dictionary = {}
@@ -95,6 +97,10 @@ func _reach_for_held() -> void:
 	var at := held.global_transform
 	var points := WeaponModels.hand_points(held_model, held_size)
 	var frames := WeaponModels.hand_frames(held_model)
+	retargeter.finger_curls.clear()
+	if reload_phase >= 0.0:
+		preload("res://src/cosmetics/weapon_motion.gd").grasp(held_model, reload_phase, points, frames, retargeter.finger_curls)
+		_release = 0.0
 	var facing := global_transform.basis.orthonormalized()
 	var long_gun := held_size.z > CharacterAvatar.LONG_GUN and not WeaponModels.is_knife(held_model)
 	retargeter.upper_twist = LONG_GUN_TWIST if long_gun else 0.0
@@ -106,10 +112,14 @@ func _reach_for_held() -> void:
 		if frames.has(side):
 			retargeter.hand_frames[side] = at.basis.orthonormalized() * frames[side]
 		retargeter.finger_curl[side] = CharacterAvatar.GRIP_CURL if side == &"Right" else CharacterAvatar.SUPPORT_CURL
-		var single: Dictionary = {}
+		var single: Dictionary = retargeter.finger_curls.get(side, {})
 		if side == &"Right":
 			for finger: Variant in finger_grip:
 				var usual := CharacterAvatar.GRIP_CURL * (CharacterRetargeter.THUMB_SHARE if str(finger) == "Thumb" else 1.0)
 				single[str(finger)] = usual * float(finger_grip[finger])
 		retargeter.finger_curls[side] = single
 		retargeter.elbow_hints[side] = facing * (ELBOW_HINT * Vector3(1.0 if side == &"Right" else -1.0, 1.0, 1.0))
+	if is_instance_valid(grip_root):
+		var correction := retargeter.fit_inspection(_release < 0.08)
+		grip_root.global_position += correction
+		held.get_parent_node_3d().global_position += correction

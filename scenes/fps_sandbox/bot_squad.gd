@@ -173,6 +173,10 @@ func spawn_bots() -> void:
 	director.level.utility.grenade_bounced.connect(func(_utility: StringName, at: Vector3, _speed: float) -> void:
 		make_noise(at, &"bounce", ""))
 	director.level.utility.detonated.connect(func(utility: StringName, at: Vector3, thrower: String) -> void:
+		if attack != null:
+			attack.on_detonated(utility, thrower)
+		if retake != null:
+			retake.on_detonated(utility, thrower)
 		if EquipmentCatalog.utility_kind(utility) == EquipmentCatalog.KIND_FRAG:
 			make_noise(at, &"explosion", thrower))
 	var everyone := healths()

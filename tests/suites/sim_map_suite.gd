@@ -38,6 +38,11 @@ func _test_official_graphs() -> void:
 			check(false, "%s has a baked simulation graph (run tools/bake_sim_maps.gd)" % map_id)
 			continue
 		check(graph.content_hash == doc.content_hash, "%s: the graph matches the current map (re-bake after editing it)" % map_id)
+		if map_id == "map_f2f_cluts":
+			var take := SiteExecute.plan(graph, "B")
+			var darkroom := doc.pieces_of_type("bombsite").filter(func(p: Dictionary) -> bool: return p["props"]["site"] == "B")
+			check(take != null and darkroom.size() == 1 and take.entrance.distance_to(darkroom[0]["position"]) < 16.0,
+				"Cluts B gathers on the final approach instead of treating Cable Passage as the site entrance")
 		var sites := graph.sites()
 		var attack := graph.spawn("attack")
 		var defence := graph.spawn("defence")

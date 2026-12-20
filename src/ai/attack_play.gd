@@ -42,8 +42,9 @@ const GATHER_LIMIT: float = 14.0
 ## Utility time allowed: this much plus a multiple of the slowest thrower's line-up time.
 const UTILITY_BASE: float = 6.0
 const UTILITY_PER_LINEUP: float = 2.5
-const GO_AFTER_FLASH: float = 0.45
-const SMOKE_BLOOM: float = 1.2
+## The field reports actual detonation, including late bounces. A missing
+## notification must never keep the team at the entrance indefinitely.
+const EVENT_GRACE: float = 0.15
 ## A lane on DEFAULT flashes once its lead is this close to the entrance, with a flasher this close.
 const PEEK_RANGE: float = 9.0
 const FLASHER_RANGE: float = 16.0
@@ -67,7 +68,10 @@ class Lane extends RefCounted:
 	var walkers: Dictionary[String, Dictionary] = {}
 	## Bots let go to push (bot ID -> true) and which bot ID threw which pending throw.
 	var released: Dictionary[String, bool] = {}
-	var smoked_at: float = -1.0
+	var smoke_deadlines: Dictionary[String, float] = {}
+	var flash_ready_by: float = 0.0
+	var flash_owner: String = ""
+	var flash_popped: bool = false
 	var flashed_at: float = -1.0
 	var flasher_id: String = ""
 	var style: Style = Style.EXECUTE
@@ -281,7 +285,7 @@ func _update_split() -> void:
 	for lane: Lane in lanes:
 		if lane.phase == Phase.UTILITY:
 			_hand_out(lane)
-			if not _lane_ready(lane):
+			if not _lane_ready(lane) and lane.phase_time <= _utility_limit(lane):
 				all_ready = false
 	if all_ready:
 		for lane: Lane in lanes:
@@ -323,17 +327,41 @@ func _update_utility(lane: Lane) -> void:
 
 
 ## True when the lane may go: the flash is out and has had its moment, or there is nothing left
-## to throw. A supported entry's pair is let go as soon as its flash is out.
+## to throw. A supported entry releases its pair when the flash detonates.
 func _lane_ready(lane: Lane) -> bool:
 	var pending := not lane.throws.is_empty() or not lane.walkers.is_empty() \
 		or lane.living().any(func(bot: BotController) -> bool: return bot.is_throwing())
-	if lane.style == Style.SUPPORTED_ENTRY:
-		if lane.flashed_at >= 0.0 and lane.phase_time - lane.flashed_at >= GO_AFTER_FLASH or (lane.flashed_at < 0.0 and not _flash_pending(lane)):
-			_release_pair(lane)
+	if lane.style == Style.EXECUTE_TOGETHER:
 		return not pending
-	if lane.flashed_at >= 0.0:
-		return lane.phase_time - lane.flashed_at >= GO_AFTER_FLASH and (lane.style != Style.SPLIT or not pending)
-	return not pending
+	if lane.style == Style.SUPPORTED_ENTRY:
+		if not _flash_pending(lane) and _flash_clear(lane):
+			_release_pair(lane)
+			return not pending
+		return false
+	return not pending and _flash_clear(lane) and _smokes_clear(lane)
+
+
+func _flash_clear(lane: Lane) -> bool:
+	return lane.flashed_at < 0.0 or lane.flash_popped or lane.phase_time >= lane.flashed_at \
+		+ float(EquipmentCatalog.params(EquipmentCatalog.FLASH)["fuse"]) + EVENT_GRACE
+
+
+func _smokes_clear(lane: Lane) -> bool:
+	for throw: Dictionary in lane.walkers.values():
+		if throw["utility"] == EquipmentCatalog.SMOKE:
+			return false
+	for deadline: float in lane.smoke_deadlines.values():
+		if lane.phase_time < deadline:
+			return false
+	return true
+
+
+func on_detonated(item: StringName, thrower: String) -> void:
+	for lane: Lane in lanes:
+		if item == EquipmentCatalog.SMOKE:
+			lane.smoke_deadlines.erase(thrower)
+		elif item == EquipmentCatalog.FLASH and thrower == lane.flash_owner and lane.flashed_at >= 0.0:
+			lane.flash_popped = true
 
 
 func _flash_pending(lane: Lane) -> bool:
@@ -348,7 +376,16 @@ func _utility_limit(lane: Lane) -> float:
 	var slowest := 0.0
 	for bot: BotController in lane.living():
 		slowest = maxf(slowest, bot.skill.lineup_time)
-	return UTILITY_BASE + UTILITY_PER_LINEUP * slowest
+	var limit := maxf(UTILITY_BASE + UTILITY_PER_LINEUP * slowest, lane.flash_ready_by)
+	# A carrier may still be walking when the usual budget runs out.
+	for order: Dictionary in lane.walkers.values():
+		limit = maxf(limit, float(order.get("since", 0.0)) + _walk_budget(order) + slowest + 1.0)
+	# Allow the final grenade to resolve even after a late doorway throw.
+	for deadline: float in lane.smoke_deadlines.values():
+		limit = maxf(limit, deadline + 2.5)
+	if lane.flashed_at >= 0.0:
+		limit = maxf(limit, lane.flashed_at + float(EquipmentCatalog.params(EquipmentCatalog.FLASH)["fuse"]) + EVENT_GRACE)
+	return limit
 
 
 ## Hands this lane's next throw to a free carrier (one line-up solved per update). Throws go out
@@ -363,9 +400,9 @@ func _hand_out(lane: Lane) -> void:
 		return
 	var next: Dictionary = lane.throws[0]
 	var utility := next["utility"] as StringName
-	if utility == EquipmentCatalog.FLASH and lane.style == Style.EXECUTE:
+	if utility == EquipmentCatalog.FLASH and lane.style in [Style.EXECUTE, Style.SPLIT]:
 		var smokes_out := not lane.throws.any(func(throw: Dictionary) -> bool: return throw["utility"] == EquipmentCatalog.SMOKE)
-		if not smokes_out or (lane.smoked_at >= 0.0 and lane.phase_time - lane.smoked_at < SMOKE_BLOOM) \
+		if not smokes_out or not lane.walkers.is_empty() or not _smokes_clear(lane) \
 				or lane.living().any(func(bot: BotController) -> bool: return bot.is_throwing()):
 			return
 	var thrower := _free_carrier(lane, utility)
@@ -378,6 +415,9 @@ func _hand_out(lane: Lane) -> void:
 	lane.throws.pop_front()
 	if utility == EquipmentCatalog.FLASH:
 		lane.flasher_id = thrower.bot_id
+		# Reserve time once, when the final throw is assigned. A late smoke
+		# detonation removes its deadline but must not cut off the flash.
+		lane.flash_ready_by = lane.phase_time + thrower.skill.lineup_time + 2.0
 	if not throw_now(thrower, utility, next["target"] as Vector3, HURRY[lane.style]):
 		next["since"] = lane.phase_time
 		next["distance"] = _flat(thrower.global_position, lane.plan.throw_spot)
@@ -400,6 +440,10 @@ func _may_throw(lane: Lane, bot: BotController) -> bool:
 	return lane.style != Style.SUPPORTED_ENTRY or not _in_pair(lane, bot)
 
 
+func _walk_budget(order: Dictionary) -> float:
+	return WALK_LIMIT + minf(6.0, float(order.get("distance", 0.0)) / 3.0)
+
+
 func _walk_and_throw(lane: Lane, bot_id: String) -> void:
 	var throw := lane.walkers[bot_id]
 	var bot: BotController = null
@@ -408,13 +452,17 @@ func _walk_and_throw(lane: Lane, bot_id: String) -> void:
 			bot = member
 	var alive := bot != null and bot.is_alive()
 	var arrived := alive and _flat(bot.global_position, lane.plan.throw_spot) <= 1.0
-	var allowed := WALK_LIMIT + float(throw.get("distance", 0.0)) / 3.0
+	var allowed := _walk_budget(throw)
 	if alive and not arrived and lane.phase_time - float(throw["since"]) < allowed:
 		return
 	lane.walkers.erase(bot_id)
-	if not arrived or not throw_now(bot, throw["utility"] as StringName, throw["target"] as Vector3, HURRY[lane.style]):
+	# Even if the exact spot was blocked, solve once more from where
+	# the carrier got to. The usual trajectory and miss limits still apply.
+	if not alive or not throw_now(bot, throw["utility"] as StringName, throw["target"] as Vector3, HURRY[lane.style]):
 		if throw["utility"] == EquipmentCatalog.FLASH:
 			lane.flasher_id = ""
+	elif throw["utility"] == EquipmentCatalog.FLASH:
+		lane.flash_ready_by = lane.phase_time + bot.skill.lineup_time + 2.0
 
 
 ## [param bot] throws [param utility] at [param target] if a line-up exists from where it stands,
@@ -446,7 +494,7 @@ func _update_default(lane: Lane) -> void:
 		if not throw_now(flasher, EquipmentCatalog.FLASH, lane.plan.flash, HURRY[lane.style]):
 			_go(lane)
 		return
-	if (lane.flashed_at >= 0.0 and lane.phase_time - lane.flashed_at >= GO_AFTER_FLASH) or lane.phase_time > DEFAULT_PEEK_LIMIT \
+	if (lane.flashed_at >= 0.0 and _flash_clear(lane)) or (lane.phase_time > DEFAULT_PEEK_LIMIT and lane.flashed_at < 0.0) \
 			or (lane.flasher_id != "" and lane.flashed_at < 0.0 and not _bot(lane, lane.flasher_id).is_throwing()):
 		_go(lane)
 
@@ -459,8 +507,10 @@ func on_utility_finished(bot: BotController, utility: StringName, thrown: bool) 
 		var kind := EquipmentCatalog.utility_kind(utility)
 		if thrown and kind == EquipmentCatalog.KIND_FLASH:
 			lane.flashed_at = lane.phase_time
+			lane.flash_owner = bot.bot_id
+			lane.flash_popped = false
 		elif thrown and kind == EquipmentCatalog.KIND_SMOKE:
-			lane.smoked_at = lane.phase_time
+			lane.smoke_deadlines[bot.bot_id] = lane.phase_time + float(EquipmentCatalog.params(utility)["max_fuse"]) + EVENT_GRACE
 		if kind == EquipmentCatalog.KIND_FLASH:
 			lane.flasher_id = ""
 		# Throw and go: the thrower pushes the moment its grenade is out.

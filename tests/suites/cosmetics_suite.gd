@@ -149,6 +149,19 @@ func _test_weapon_visuals() -> void:
 		var visual := WeaponVisual.new()
 		world.add_child(visual)
 		var built := visual.setup(id)
+		var mag := visual.magazine
+		check(mag != null and mag.get_child_count() > 0, "%s has separate magazine geometry" % id)
+		if mag != null:
+			visual.pose_reload(0.25, 2.0)
+			check(mag.position.y < -0.02, "%s leaves the receiver" % id)
+			visual.pose_reload(0.31, 2.0)
+			var spent := visual.get_node_or_null("Weapon/SpentMagazine") as Node3D
+			check(spent != null and spent.visible and spent != mag and not mag.visible and mag.position.y < -0.2, "%s swaps magazines" % id)
+			visual.pose_reload(0.39, 2.0)
+			check(mag.visible and mag.position.y < -0.1, "%s spare appears in the returning hand" % id)
+			visual.pose_reload(0.31, 2.0)
+			visual.pose_reload(-1.0)
+			check(mag.visible and mag.position.is_zero_approx() and spent != null and not spent.visible, "%s resets on cancel" % id)
 		var length := float(WeaponModels.info(id)["length"])
 		var meshes := visual.find_children("*", "MeshInstance3D", true, false).size()
 		check(built and meshes > 0 and is_equal_approx(visual.size.z, length) and visual.size.x < visual.size.y and visual.size.y < visual.size.z,

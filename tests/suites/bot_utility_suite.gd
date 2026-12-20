@@ -17,6 +17,36 @@ func run() -> void:
 
 
 func _test_pure() -> void:
+	var play := AttackPlay.new()
+	var lane := AttackPlay.Lane.new()
+	play.lanes.append(lane)
+	lane.walkers["late"] = {"utility": EquipmentCatalog.SMOKE}
+	check(not play._smokes_clear(lane), "a smoke carrier still walking blocks the flash")
+	lane.walkers.clear()
+	lane.flash_ready_by = 14.0
+	check(play._utility_limit(lane) >= 14.0, "a late flash gets its own time to line up after smoke clears")
+	lane.flash_ready_by = 0.0
+	lane.walkers["late"] = {"utility": EquipmentCatalog.FIRE, "since": 7.0, "distance": 3.0}
+	lane.throws.append({"utility": EquipmentCatalog.FLASH, "target": Vector3.ZERO})
+	lane.phase_time = 8.0
+	check(play._utility_limit(lane) >= 14.0, "a late carrier has time to reach the doorway")
+	lane.walkers.clear()
+	lane.throws.clear()
+	lane.phase_time = 0.0
+	lane.smoke_deadlines = {"a": 6.0, "b": 6.5}
+	play.on_detonated(EquipmentCatalog.SMOKE, "a")
+	check(not play._lane_ready(lane), "one bloom cannot release a two-smoke execute")
+	play.on_detonated(EquipmentCatalog.SMOKE, "b")
+	lane.flashed_at = 0.5
+	lane.phase_time = 1.1
+	lane.flash_owner = "support"
+	play.on_detonated(EquipmentCatalog.FLASH, "opponent")
+	check(not play._lane_ready(lane), "unrelated flashes cannot release the entry pair")
+	play.on_detonated(EquipmentCatalog.FLASH, "support")
+	check(play._lane_ready(lane), "the support's flash releases the entry pair")
+	lane.flash_popped = false
+	lane.phase_time = 3.0
+	check(play._lane_ready(lane), "a lost detonation event has a bounded fallback")
 	section("Aim and site plans")
 	var from := Vector3(1, 2, 3)
 	var to := Vector3(-4, 6, -9)

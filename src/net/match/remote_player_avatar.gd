@@ -73,13 +73,14 @@ func apply_appearance(look: Dictionary) -> bool:
 
 
 func apply_state(world_position: Vector3, yaw: float, crouch: float = 0.0, pitch: float = 0.0,
-		weapon: StringName = &"") -> void:
+		weapon: StringName = &"", action: int = 0, progress: float = 0.0) -> void:
 	target_position = world_position
 	target_yaw = yaw
 	if character != null:
 		character.crouch = clampf(crouch, 0.0, 1.0)
 		character.aim_pitch = pitch
 		character.set_weapon(CharacterAvatar.held_model(weapon))
+		character.set_action(action, progress)
 	if not _has_state:
 		_has_state = true
 		visible = true

@@ -40,6 +40,7 @@ var skeleton: Skeleton3D = null
 var animation_player: AnimationPlayer = null
 var retargeter: CharacterRetargeter = null
 
+var _ankle_cuffs: Array[BoneAttachment3D] = []
 var _body_id: String = ""
 var _body_root: Node3D = null
 var _source: Node3D = null
@@ -60,6 +61,8 @@ static var _shared_upper: Dictionary[StringName, Node3D] = {}
 
 func _ready() -> void:
 	_bind()
+	add_to_group(&"fps_character_rigs")
+	_refresh_contrast()
 	if retargeter != null:
 		retargeter.upper_source = _upper_skeleton()
 
@@ -90,9 +93,11 @@ func apply(new_appearance: CharacterAppearance) -> PackedStringArray:
 		if not _item_meshes.has(item_id):
 			_attach_item(item_id)
 	appearance = wanted
+	_fit_ankles()
 	_show_base_parts()
 	_restore_hair()
 	_apply_colours()
+	_refresh_contrast()
 	_hide_hair()
 	rebuilt.emit(notes)
 	return notes
@@ -192,7 +197,48 @@ func top_height() -> float:
 
 # --- building ------------------------------------------------------------------------------------
 
+## Short shoes leave an open gap below the modular SWAT trousers. Follow the
+## shin so the fabric stays inside the trouser leg during foot roll and crouch.
+func _fit_ankles() -> void:
+	var needed := appearance.item_in("lower_body") == "chr_qm_swat_legs" \
+		and appearance.item_in("footwear") == "chr_qm_suit_feet"
+	if not needed:
+		for cuff: BoneAttachment3D in _ankle_cuffs:
+			cuff.queue_free()
+		_ankle_cuffs.clear()
+		return
+	if not _ankle_cuffs.is_empty() or skeleton == null:
+		return
+	var fabric := StandardMaterial3D.new()
+	fabric.albedo_color = Color("25282c")
+	fabric.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	var shape := CylinderMesh.new()
+	shape.radial_segments = 10
+	shape.rings = 1
+	shape.top_radius = 0.048
+	shape.bottom_radius = 0.039
+	shape.height = 0.15
+	shape.material = fabric
+	for side: String in ["Left", "Right"]:
+		var shin := skeleton.find_bone(side + "LowerLeg")
+		var ankle := skeleton.find_bone(side + "Foot")
+		if shin < 0 or ankle < 0:
+			continue
+		var holder := BoneAttachment3D.new()
+		holder.bone_name = skeleton.get_bone_name(shin)
+		skeleton.add_child(holder)
+		_ankle_cuffs.append(holder)
+		var sock := MeshInstance3D.new()
+		sock.mesh = shape
+		var rest := skeleton.get_bone_global_rest(shin)
+		var foot := skeleton.get_bone_global_rest(ankle).origin
+		var up := (rest.origin - foot).normalized()
+		sock.transform = rest.affine_inverse() * Transform3D(Basis(Quaternion(Vector3.UP, up)), foot + up * 0.105)
+		holder.add_child(sock)
+
+
 func _clear_body() -> void:
+	_ankle_cuffs.clear()
 	if _body_root != null:
 		remove_child(_body_root)
 		_body_root.queue_free()
@@ -358,6 +404,11 @@ func _prepare_materials(mesh: MeshInstance3D) -> void:
 		if original == null:
 			continue
 		var copy := original.duplicate() as BaseMaterial3D
+		copy.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		copy.specular_mode = BaseMaterial3D.SPECULAR_TOON
+		copy.rim_enabled = true
+		copy.rim = 0.5
+		copy.rim_tint = 0.35
 		copy.set_meta(META_FACTORY_COLOUR, original.albedo_color)
 		copy.set_meta(META_FACTORY_TEXTURE, original.albedo_texture)
 		mesh.set_surface_override_material(surface, copy)
@@ -537,3 +588,28 @@ static func _relative_transform(node: Node3D, ancestor: Node3D) -> Transform3D:
 			result = (current as Node3D).transform * result
 		current = current.get_parent()
 	return result
+
+
+func _refresh_contrast() -> void:
+	var owner_node := get_parent()
+	while owner_node != null:
+		if owner_node.has_meta(&"player_contrast"):
+			apply_contrast(int(owner_node.get_meta(&"player_contrast")))
+			return
+		owner_node = owner_node.get_parent()
+
+
+## Give the fabric a little colour in deep shade. This uses the original
+## depth-tested material, so walls, smoke and the player's dyes still work.
+func apply_contrast(level: int) -> void:
+	for node: Node in find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		for i: int in mesh.get_surface_override_material_count():
+			var mat := mesh.get_surface_override_material(i) as BaseMaterial3D
+			if mat == null or not mat.has_meta(META_FACTORY_COLOUR):
+				continue
+			mat.rim = [0.5, 0.78, 0.94][level]
+			mat.emission_enabled = level > 0
+			mat.emission = mat.albedo_color.lightened(0.23)
+			mat.emission_texture = mat.albedo_texture
+			mat.emission_energy_multiplier = [0.0, 0.34, 0.55][level]

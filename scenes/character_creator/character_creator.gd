@@ -12,7 +12,7 @@ extends Control
 
 const ROTATE_SPEED: float = 0.01
 const AUTO_TURN_SPEED: float = 0.35
-const DEFAULT_CLIP: StringName = &"Idle_Gun"
+const DEFAULT_CLIP: StringName = &"Idle_Neutral"
 const NONE_LABEL: String = "None"
 
 var catalog: CharacterCatalog = CharacterCatalog.shared()
@@ -25,6 +25,7 @@ var back_button: Button
 var randomise_button: Button
 var use_button: Button
 var body_list: ItemList
+var _preview_rate: float = 1.0
 var clip_picker: OptionButton
 var developer_toggle: CheckButton
 var bots_toggle: CheckButton
@@ -74,7 +75,7 @@ func show_appearance(look: CharacterAppearance) -> PackedStringArray:
 	notes.append_array(rig.apply(wanted))
 	appearance = rig.appearance.duplicate_appearance()
 	_frame_camera()
-	rig.play(_selected_clip(), 0.0)
+	rig.play(_selected_clip(), 0.0, _preview_rate)
 	_refresh()
 	_notes.text = "\n".join(notes)
 	return notes
@@ -172,7 +173,7 @@ func play_clip(clip: StringName) -> void:
 	var index := _clips.find(clip)
 	if index >= 0:
 		clip_picker.select(index)
-	rig.play(clip, 0.15)
+	rig.play(clip, 0.15, _preview_rate)
 
 
 ## Saves the current look as a preset ("" id = new). Returns {id, error}.
@@ -489,6 +490,19 @@ func _build_left() -> Control:
 	column.add_child(UIFactory.label("ANIMATION", &"SectionLabel"))
 	clip_picker = OptionButton.new()
 	column.add_child(clip_picker)
+	var playback := UIFactory.hbox(4)
+	column.add_child(playback)
+	var group := ButtonGroup.new()
+	for speed: float in [0.0, 0.25, 0.5, 1.0]:
+		var rate := UIFactory.button("Pause" if speed == 0.0 else "%s×" % speed)
+		rate.toggle_mode = true
+		rate.button_group = group
+		rate.button_pressed = speed == _preview_rate
+		rate.pressed.connect(func() -> void:
+			_preview_rate = speed
+			if rig.animation_player != null:
+				rig.animation_player.speed_scale = speed)
+		playback.add_child(rate)
 	column.add_child(HSeparator.new())
 	developer_toggle = CheckButton.new()
 	developer_toggle.text = "Developer mode: every item"
@@ -592,11 +606,12 @@ func _build_preview() -> Control:
 	_camera = Camera3D.new()
 	_camera.fov = 35.0
 	_viewport.add_child(_camera)
+	preload("res://src/characters/ink.gd").attach(_camera)
 	_turntable = Node3D.new()
 	_viewport.add_child(_turntable)
 	rig = CharacterRig.new()
 	_turntable.add_child(rig)
-	clip_picker.item_selected.connect(func(index: int) -> void: rig.play(_clips[index], 0.15))
+	clip_picker.item_selected.connect(func(index: int) -> void: rig.play(_clips[index], 0.15, _preview_rate))
 	return container
 
 

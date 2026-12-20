@@ -161,6 +161,26 @@ func _test_fps_sandbox() -> void:
 	check(sandbox.get("is_paused") == true and not player.input_enabled, "pause disables player input")
 	var hud := sandbox.get_node("Hud") as SandboxHud
 	check(hud.pause_overlay.visible, "pause overlay visible when paused")
+	var graphics: Variant = sandbox.get("graphics")
+	graphics.open()
+	check(graphics.is_visible_in_tree(), "the graphics panel opens while paused")
+	var previous: Dictionary = graphics.options.duplicate()
+	graphics.options.merge({"aa": 0, "ink": 0, "ao": 0, "bounce": 0}, true)
+	graphics.apply_options()
+	var env := (sandbox.get_node("WorldEnvironment") as WorldEnvironment).environment
+	var viewport := player.get_viewport()
+	check(viewport.msaa_3d == Viewport.MSAA_DISABLED and not viewport.use_taa
+		and viewport.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED
+		and not (player.camera.get_node("Ink") as MeshInstance3D).visible
+		and not env.ssao_enabled and not env.sdfgi_enabled, "low cost graphics switches apply in play")
+	graphics.options.merge({"aa": 4, "ink": 1, "exposure": 135}, true)
+	graphics.apply_options()
+	check(viewport.use_taa and viewport.msaa_3d == Viewport.MSAA_DISABLED and env.tonemap_exposure > 1.3
+		and (player.camera.get_node("Ink") as MeshInstance3D).visible, "temporal AA and exposure switch on independently")
+	graphics.options = previous
+	graphics.apply_options()
+	graphics.close()
+	check(hud.resume_button.is_visible_in_tree(), "back returns to pause without resuming")
 	check(hud.main_menu_button.pressed.get_connections().size() > 0, "return-to-menu button connected")
 	sandbox.call("resume")
 	check(sandbox.get("is_paused") == false and player.input_enabled, "resume re-enables player input")

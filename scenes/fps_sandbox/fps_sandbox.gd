@@ -13,6 +13,7 @@ const SandboxBots := preload("res://scenes/fps_sandbox/sandbox_bots.gd")
 @onready var sun: DirectionalLight3D = $Sun
 @onready var world_environment: WorldEnvironment = $WorldEnvironment
 
+var graphics := preload("res://scenes/fps_sandbox/fps_graphics.gd").new()
 var is_paused: bool = false
 ## Present only while a competitive match is running in this runtime.
 var match_director: MatchDirector = null
@@ -40,9 +41,11 @@ func _ready() -> void:
 	hud.practice_match_requested.connect(_on_practice_match_requested)
 	hud.sandbox_weapons_chosen.connect(set_sandbox_weapons)
 	match_session.local_body = player
+	match_session.local_effects = effects
 	var own_look := CharacterAvatar.player_look()
 	match_session.local_appearance = own_look.to_dict() if own_look != null else {}
 	match_session.session_ended.connect(_on_session_ended)
+	preload("res://src/characters/ink.gd").attach(player.camera)
 	effects.bind(player.weapons, player.camera)
 	player.weapons.shot_fired.connect(_on_shot_fired)
 	player.weapons.target_hit.connect(_on_target_hit)
@@ -50,6 +53,7 @@ func _ready() -> void:
 	# The environment is a shared scene resource; map lighting must not leak into the next map.
 	world_environment.environment = world_environment.environment.duplicate() as Environment
 	_load_level()
+	graphics.install(hud, world_environment.environment, player.camera)
 	resume()
 
 
@@ -176,6 +180,10 @@ func _on_practice_match_requested() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_paused and graphics.visible and event.is_action_pressed(InputActions.PAUSE_MENU):
+		graphics.close()
+		get_viewport().set_input_as_handled()
+		return
 	if match_director == null and training_director == null and not is_paused:
 		var shop_open := _sandbox_shop != null and _sandbox_shop.is_buy_menu_open()
 		if shop_open and (event.is_action_pressed(InputActions.PAUSE_MENU) or event.is_action_pressed(InputActions.BUY_MENU)):

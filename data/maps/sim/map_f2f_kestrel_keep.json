@@ -3,7 +3,7 @@
 	"format_version": 1,
 	"map_id": "map_f2f_kestrel_keep",
 	"map_name": "Kestrel Keep",
-	"content_hash": "77a4324b8d619a4b90399a9b58f7620c35f1ccbc008026dadc5095d5c32ee4dd",
+	"content_hash": "dbced8083eab8533321504a5e68d03f351cdb6f44763c7cca755cb8ffc830dd3",
 	"nodes": [
 		{
 			"id": "spawn_attack",

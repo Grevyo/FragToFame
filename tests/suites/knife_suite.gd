@@ -414,6 +414,8 @@ func _test_first_person() -> void:
 	var twist_at := 0.2
 	effects.set("_inspect_left", InspectLibrary.seconds(&"knf_combat") * (1.0 - twist_at))
 	await wait_frames(1)
+	# Pose the exact moment: a long frame must not move the clock past it.
+	effects.call("_apply_inspect_pose", twist_at)
 	var pose := InspectLibrary.sample(&"knf_combat", twist_at)
 	var hand_root := effects.get("_hand_root") as Node3D
 	var apart := rad_to_deg(hand.global_basis.get_rotation_quaternion().angle_to(view.global_basis.get_rotation_quaternion()))
@@ -433,6 +435,7 @@ func _test_first_person() -> void:
 	effects.inspect()
 	effects.set("_inspect_left", InspectLibrary.seconds(&"knf_nomad") * (1.0 - 0.35))
 	await wait_frames(1)
+	effects.call("_apply_inspect_pose", 0.35)
 	check((view.global_transform * grip).distance_to(rest_grip) > 0.15
 		and (hand.global_transform * grip).distance_to(effects.viewmodel.global_transform * (view.transform * grip)) < WeaponEffects.HAND_FOLLOW + 0.01,
 		"a tossed knife flies up out of the hand; the hand only flicks after it")

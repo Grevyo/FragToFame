@@ -111,7 +111,9 @@ static func apply_atmosphere(lighting: Dictionary, sun: DirectionalLight3D, envi
 	environment.ssil_enabled = false
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.35
-	environment.glow_bloom = 0.04
+	# No bloom: it spreads a blurred copy of the whole frame over everything. Only lamps and
+	# other bright highlights glow.
+	environment.glow_bloom = 0.0
 	environment.glow_hdr_threshold = 1.2
 	var haze := float(settings["haze"])
 	environment.fog_enabled = haze > 0.0
@@ -123,7 +125,8 @@ static func apply_atmosphere(lighting: Dictionary, sun: DirectionalLight3D, envi
 	environment.fog_depth_end = lerpf(420.0, 170.0, haze)
 	environment.fog_depth_curve = 1.4
 	environment.fog_sky_affect = 0.0
-	environment.fog_aerial_perspective = 0.5 * haze
+	# No aerial perspective: it blends distant walls with the blurred sky and makes them hard to read.
+	environment.fog_aerial_perspective = 0.0
 	environment.adjustment_enabled = true
 	environment.adjustment_contrast = 1.06
 	environment.adjustment_saturation = 1.0 + 0.08 * elevation

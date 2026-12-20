@@ -1,6 +1,12 @@
 extends CenterContainer
 ## Match presentation. Keep authored map resources and the menu viewport unchanged.
 const FILE := "user://fps_video.cfg"
+## Settings saved before this version kept FXAA and softened textures; they are reset once.
+const SETTINGS_VERSION: int = 2
+## Options a settings file older than [constant SETTINGS_VERSION] does not keep.
+const RESET_OPTIONS: Array[String] = ["aa", "distance"]
+## Mipmap bias per "Distant textures" choice (negative is sharper).
+const MIPMAP_BIAS: Array[float] = [-0.4, 0.0, 0.5]
 const DEFAULTS := {"aa": 3, "distance": 1, "exposure": 110, "shadow": 1, "players": 1,
 	"ink": 1, "ao": 1, "bounce": 1}
 var options := DEFAULTS.duplicate()
@@ -25,12 +31,14 @@ func install(hud: SandboxHud, env: Environment, camera: Camera3D) -> void:
 	_energy = env.ambient_light_energy
 	_ink = camera.get_node("Ink") as MeshInstance3D
 	_viewport = camera.get_viewport()
-	_original = [_viewport.msaa_3d, _viewport.screen_space_aa, _viewport.use_taa, _viewport.texture_mipmap_bias]
+	_original = [_viewport.msaa_3d, _viewport.screen_space_aa, _viewport.use_taa, _viewport.texture_mipmap_bias,
+		_viewport.anisotropic_filtering_level]
 	var cfg := ConfigFile.new()
 	if cfg.load(config_path) == OK:
+		var current := int(cfg.get_value("video", "version", 1)) >= SETTINGS_VERSION
 		for key: String in options:
 			var value: Variant = cfg.get_value("video", key, options[key])
-			if value is int:
+			if value is int and (current or key not in RESET_OPTIONS):
 				options[key] = value
 	_menu = hud.pause_overlay.get_child(0) as Control
 	hud.pause_overlay.add_child(self)
@@ -57,8 +65,8 @@ func install(hud: SandboxHud, env: Environment, camera: Camera3D) -> void:
 	list.custom_minimum_size.x = 440
 	panel.add_child(list)
 	list.add_child(UIFactory.label("GRAPHICS", &"HeaderLabel"))
-	_choice(list, "aa", "Anti-aliasing", ["Off", "FXAA", "MSAA 2×", "MSAA 4× + FXAA", "TAA"])
-	_choice(list, "distance", "Distant textures", ["Sharp", "Balanced", "Smooth"])
+	_choice(list, "aa", "Anti-aliasing", ["Off", "FXAA (soft)", "MSAA 2×", "MSAA 4× + SMAA", "TAA (soft)"])
+	_choice(list, "distance", "Distant textures", ["Extra sharp", "Sharp", "Smooth"])
 	_choice(list, "shadow", "Shadow detail", ["Map lighting", "Lift shadows", "Extra fill"])
 	var line := _line(list, "Brightness")
 	var slider := HSlider.new()
@@ -138,6 +146,7 @@ func _set_option(key: String, value: int) -> void:
 	_readout.text = "%d%%" % options.exposure
 	apply_options()
 	var cfg := ConfigFile.new()
+	cfg.set_value("video", "version", SETTINGS_VERSION)
 	for id: String in options:
 		cfg.set_value("video", id, options[id])
 	if cfg.save(config_path) != OK:
@@ -146,9 +155,12 @@ func _set_option(key: String, value: int) -> void:
 
 func apply_options() -> void:
 	_viewport.msaa_3d = Viewport.MSAA_4X if options.aa == 3 else (Viewport.MSAA_2X if options.aa == 2 else Viewport.MSAA_DISABLED)
-	_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if options.aa in [1, 3] else Viewport.SCREEN_SPACE_AA_DISABLED
+	# SMAA keeps texture detail that FXAA smears; FXAA and TAA stay available as soft options.
+	_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if options.aa == 3 \
+		else (Viewport.SCREEN_SPACE_AA_FXAA if options.aa == 1 else Viewport.SCREEN_SPACE_AA_DISABLED)
 	_viewport.use_taa = options.aa == 4
-	_viewport.texture_mipmap_bias = [0.0, 0.35, 0.8][options.distance]
+	_viewport.texture_mipmap_bias = MIPMAP_BIAS[options.distance]
+	_viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_16X
 	_ink.visible = options.ink != 0
 	(_ink.mesh.material as ShaderMaterial).set_shader_parameter("fade_distance", options.ink == 1)
 	var fill: float = [0.0, 0.4, 0.62][options.shadow]
@@ -173,4 +185,5 @@ func _exit_tree() -> void:
 		_viewport.screen_space_aa = _original[1]
 		_viewport.use_taa = _original[2]
 		_viewport.texture_mipmap_bias = _original[3]
+		_viewport.anisotropic_filtering_level = _original[4]
 

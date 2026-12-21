@@ -303,6 +303,9 @@ func _start_utility(lane: Lane) -> void:
 	lane.phase_time = 0.0
 	if lane.style == Style.EXECUTE_TOGETHER:
 		# Everyone not throwing pushes straight away; throwers go as their grenade leaves the hand.
+		# Somebody has to be pushing: when every one of them has a throw, the fire stays in the pocket.
+		if lane.throws.size() >= lane.living().size():
+			lane.throws = lane.throws.filter(func(throw: Dictionary) -> bool: return throw["utility"] != EquipmentCatalog.FIRE)
 		var throwers := _plan_throwers(lane)
 		for bot: BotController in lane.living():
 			if not throwers.has(bot.bot_id):

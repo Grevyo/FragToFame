@@ -99,10 +99,11 @@ func _test_skill(map: SimMap) -> void:
 		strong += score.x
 		total += score.x + score.y
 	check(float(strong) / total > 0.7, "a far better team wins most rounds (%d of %d)" % [strong, total])
-	# Headshots per kill over three maps (one map is too few kills to tell).
+	# Headshots per kill over ten maps (the weak side gets about 13 kills a map: fewer maps are too
+	# few to tell).
 	var heads := [0, 0]
 	var kills := [0, 0]
-	for seed_value: int in 3:
+	for seed_value: int in 10:
 		var sides: Array[MatchEngine.SimTeam] = [_team("Aim", 60.0, {"aim": 90, "crosshair_placement": 90}),
 			_team("Low", 60.0, {"aim": 30, "crosshair_placement": 30})]
 		_play(map, sides[0], sides[1], 9 + seed_value)

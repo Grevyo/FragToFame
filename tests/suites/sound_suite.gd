@@ -225,11 +225,23 @@ func _test_hearing() -> void:
 	await wait_seconds(0.4)
 	check(listener.heard_left == 0.0, "a reload 12 m away is too quiet; a teammate's shot is no enemy")
 
-	# The player runs, then walks, near the listener.
+	# The player runs, then walks, away from the listener down the longest clear line.
 	var counted := func(kind: StringName) -> int:
 		return squad.noises.filter(func(noise: Dictionary) -> bool:
 			return noise["kind"] == kind and noise["source"] == enemy).size()
-	player.set_spawn(listener.global_position + Vector3(0, 0, 6), 0.0)
+	var run_from := listener.global_position
+	var clear := Vector3.RIGHT
+	var furthest := 0.0
+	for turn: int in 16:
+		var along := Vector3.RIGHT.rotated(Vector3.UP, TAU * turn / 16.0)
+		var eye := run_from + Vector3(0, 0.6, 0)
+		var hit := player.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(eye, eye + along * 40.0, Hitscan.LAYER_WORLD))
+		var distance := 40.0 if hit.is_empty() else eye.distance_to(hit["position"] as Vector3)
+		if distance > furthest:
+			furthest = distance
+			clear = along
+	player.set_spawn(run_from + clear * 1.5, atan2(-clear.z, clear.x))
 	player.scripted_move = Vector2(1, 0)
 	var running := 0
 	for i: int in 8:

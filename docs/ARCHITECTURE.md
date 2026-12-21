@@ -69,6 +69,7 @@ src/core/input_actions.gd       InputActions: action names + default bindings, r
                               MapEditController, MapSnapping, MapClipboard, MapPrefabs, MapLighting, MapSkies,
                               MapZones, MapTactical, OfficialMaps
   ai/map_analysis.gd          MapAnalysis: navmesh reachability, islands, route timings
+  ai/map_space.gd             MapSpace: how tight a map plays (lane widths, open ground, sightlines)
   tactics/                    TacticDocument (f2f.tactic v2), TacticStorage, TacticPreview,
                               TacticCompatibility
 data/maps/official/           Official maps: ordinary saved map documents
@@ -331,6 +332,11 @@ fixtures, the career host choosing a match host, spectating, NAT traversal / Ste
 - **Bot slopes.** `MapAnalysis.bot_slope_limit()` is the steepest stair or ramp the bot navmesh
   can follow: atan(climb / cell size), less a margin for rasterisation. Steeper pieces get a
   `steep_slope` warning that gives the length needed.
+- **Tightness.** `MapSpace` stands on every metre of bot-walkable floor and casts rays at eye height:
+  the narrowest clear span through a spot is its width, the furthest visible floor its sightline.
+  Official maps are held to a median width of 7.5 m, a quarter of the floor wider than 10 m, 45 m
+  sightlines from nine spots in ten and 62 m at most (`official_map_suite`). `tools/measure_maps.gd`
+  prints each map's numbers and its longest lines.
 - **Authoring sessions.** `tools/map_author_base.gd` holds the shared steps for official map
   scripts (`tools/author_*.gd`): open the studio, place and edit pieces, validate, save, then
   publish. `slab_with_holes` lays a floor as several slabs around rectangular openings (shafts,
@@ -348,6 +354,8 @@ fixtures, the career host choosing a match host, spectating, NAT traversal / Ste
   that are not roads are cut by the roads before they are drawn, houses keep clear of the fence
   line (a house facing the network leaves its front open, with side fences), and street furniture is placed by walking the road lines and kept only where its footprint
   lies wholly on a road.
+  The shipped map files are the source of truth: all seven were edited after their sessions, so
+  publishing refuses to replace a newer shipped version.
 - **Floor support.** When the analysis asks what a navmesh region stands on, a drawn surface counts
   only inside its drawn outline (`PolygonSurface.footprint_has_point`), not its bounding box, so the
   ground beside an angled road is not reported as unreachable floor.
@@ -482,7 +490,7 @@ reported per slot. The same route data can be consumed by future M7 play executi
   reachable from a spawn, neighbours (places walked straight between, at most 6 m of unnamed
   floor apart; longer crossings only where needed to keep everything connected), walking
   distance for every pair, and the walked route from every spawn and site to every place.
-- `tools/bake_sim_maps.gd` writes `data/maps/sim/<map_id>.json` (`f2f.sim_map` v1, with the
+- `tools/bake_sim_maps.gd` (`--only=<map_id>` for one map) writes `data/maps/sim/<map_id>.json` (`f2f.sim_map` v1, with the
   map's content hash) for every official map; `-- --map=<path>` bakes a local map into
   `user://maps/sim/` instead, never into the project.
 - The Creation Studio bakes too, so a map made in the editor is complete without the tool: saving
@@ -1500,6 +1508,7 @@ keycodes so WASD works on non-QWERTY layouts.
 | 2026-11-21 | Hats built into modular heads are split off by material at import; hats over hair hide the hair surfaces instead of reshaping meshes | Gives real extra hats from the pack without inventing items; the pack's hats were modelled for bald heads, so hiding the hair is the only clean fit without editing meshes |
 | 2026-11-16 | The ten modelled weapons replace the development roster | Sandbox, match shop and bots use the modelled roster; names of retired weapon IDs stay readable in career history |
 | 2026-11-15 | **Career database = SQLite from day one** (owner's decision; supersedes "defer SQLite") via `godot-sqlite` v4.9 (MIT, built for Godot 4.7.1, Windows supported) | The career world is a third of the game: thousands of players, years of history and match events need indexed queries, partial loading and crash-safe transactions. Building on JSON first would mean a rewrite. SQLite itself is public domain; both licences allow a closed commercial release (MIT notice to be shipped in credits). Access stays behind a typed repository so the add-on is isolated |
+| 2026-12-21 | Official maps are held to measured limits on lane width, open ground and sightlines (`MapSpace`) | The owner found the maps too wide and open next to Counter-Strike's. The limits come from general knowledge of competitive map proportions, not from measuring another game's files |
 
 ### Surface relief (2026-11-20)
 

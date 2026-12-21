@@ -6,6 +6,9 @@ extends SceneTree
 ## place it, edit it in the inspector, use layers and lighting, validate and save with the
 ## editor's Save. The last step copies the saved file into res://data/maps/official under the
 ## official map ID. A subclass implements [method _build] with explicit coordinates.
+##
+## The shipped files are the source of truth. All seven official maps have been edited since their
+## sessions, so publishing refuses to replace a shipped map with a higher content version.
 
 const STUDIO: String = "res://scenes/creation_studio/creation_studio.tscn"
 
@@ -78,6 +81,11 @@ func _run() -> void:
 
 ## Publishing step: the saved file is copied to the official folder under the official map ID.
 func _publish(saved_path: String, staging: String) -> void:
+	var shipped := OfficialMaps.load_map(_official_id())
+	if shipped != null and shipped.content_version > _revision():
+		printerr("not published: the shipped %s is version %d and this session only makes version %d" % [
+			_official_id(), shipped.content_version, _revision()])
+		return
 	var doc := MapStorage.new(staging).load_path(saved_path)
 	doc.map_id = _official_id()
 	doc.revision = _revision()

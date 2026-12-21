@@ -95,6 +95,9 @@ docs/          design + architecture + roadmap
 ## Git
 
 - Repo: `https://github.com/Grevyo/FragToFame`, branch `main`.
+- After every push to `main`, run `tools/build_local.ps1` so `builds/Windows/FragToFame.exe` is always the
+  latest version for the owner to try (owner, 2026-12-21). Never upload that build: it contains the
+  ithappy characters, which have no redistribution licence.
 - Focused commits with meaningful messages. Never force-push, rewrite history or delete others' work.
 - Never commit `.godot/`, builds, saves or local personal data.
 - No open-source licence: this is a commercial project.

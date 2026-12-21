@@ -242,8 +242,8 @@ func _test_saves() -> void:
 	var bad_file := FileAccess.open(corrupt_backup, FileAccess.WRITE)
 	bad_file.store_string("not SQLite")
 	bad_file.close()
-	check(not saves.restore_latest_backup(save_id).is_empty() and FileAccess.get_sha256(live_path) == original_hash,
-		"corrupt backup is refused before the live DB moves")
+	check(saves.restore_latest_backup(save_id).contains("not a database") and FileAccess.get_sha256(live_path) == original_hash,
+		"corrupt backup is refused before SQLite reads it and before the live DB moves")
 	DirAccess.remove_absolute(corrupt_backup)
 
 	# Corrupt the disposable live file, then restore the latest verified snapshot.

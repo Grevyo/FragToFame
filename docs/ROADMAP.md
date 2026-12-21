@@ -261,7 +261,8 @@ committed on its own:
       - Rush: straight in.
       - Default: move up together, one off-the-cuff flash at the entrance and a peek off it.
       - Execute: gather, parallel smokes, the flash once they bloom, then everyone goes.
-      - Execute together: everyone throws and pushes at once; hurried throws miss more.
+      - Execute together: everyone throws and pushes at once; hurried throws miss more. When every
+        attacker would be throwing, the fire is kept so that somebody pushes from the start.
       - Supported entry: the flash first, the entry pair goes while supports keep throwing.
       - Split: two groups, two lanes, one push.
       In every style the first two in double-peek the entrance as a pair, with the bomb carrier
@@ -805,6 +806,27 @@ Gaps against building a full competitive map:
       them added the pieces the editor could not make and a slope warning (below).
 - [ ] Remaining official maps (2–4 more). Barnwell (English estate, owner's drawing) added 2026-11-21. Saffra (desert old town) added 2026-11-21, the seventh. Rooftops (two-floor skyscraper top at dusk) finished 2026-11-22, the eighth.
 
+**Tightening pass (owner, 2026-12-21: lanes and sightlines far too wide next to CS:GO and CS2).**
+Every official map was narrowed; the paragraphs above and below describe each layout's idea, and
+their sizes and timings are from before this pass. Kilnmarket, Saffra and Kestrel Keep had their
+streets and yards drawn in; Rooftops, Switchyard, Cluts and Barnwell keep their outlines and gained
+buildings, plant rooms and hedges that carve lanes out of open ground. Bays now step out of the
+walls on the long straights. Barnwell's fence also had four holes that let players and bots out into
+the countryside; it is sealed (32,000 m² of walkable floor became 5,400), and its front gardens on
+the lanes are now behind hedges, which overrides revision 3's open fronts. `tools/measure_maps.gd`
+gives, before and after. In the simulator attackers win 42% of rounds on Switchyard, 49–58% on five of
+the others and 62% on Rooftops (60 matches each), so those two still lean to one side:
+
+| Map | Median lane width | Floor wider than 10 m | 9 in 10 sightlines under | Longest sightline | Rotation |
+|---|---|---|---|---|---|
+| Kilnmarket | 8.0 → 5.8 m | 33 → 18% | 71 → 33 m | 92 → 48 m | 13.2 s |
+| Switchyard | 15.9 → 7.4 m | 79 → 24% | 105 → 45 m | 158 → 60 m | 7.5 s |
+| Cluts | 9.2 → 6.7 m | 42 → 14% | 64 → 38 m | 96 → 60 m | 8.5 s |
+| Rooftops | 16.6 → 7.2 m | 79 → 23% | 105 → 44 m | 121 → 59 m | 14.3 s |
+| Kestrel Keep | 13.0 → 6.5 m | 67 → 16% | 103 → 44 m | 131 → 60 m | 11.5 s |
+| Barnwell | 18.5 → 6.0 m | 76 → 16% | 166 → 42 m | 200 → 55 m | 10.9 s |
+| Saffra | 8.0 → 6.0 m | 31 → 15% | 58 → 39 m | 78 → 52 m | 12.1 s |
+
 **Switchyard** (`map_f2f_switchyard`, `tools/author_switchyard.gd`, revision 5): a rail
 switching station over a turbine works, about 120 × 160 m inside an irregular fifteen-sided
 perimeter. Most of the play is on the surface; site B is 8 m underground. Site A is the Machine
@@ -1221,6 +1243,7 @@ Planned scope:
 | 2026-11-22 | Milestone 21 stage H (part 1): balance harness (`MatchBalance`, `tools/balance_harness.gd`) and a first tuning pass of the round simulation from its findings: fire burns once, holders' angle edge, dodgeable flashes. Attack round share 55% (maps 43–62%); round endings and per-map sides still to tune. |
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
+| 2026-12-21 | Tighter maps (owner request): lanes, open ground and sightlines on all seven official maps brought to competitive proportions, measured by the new `MapSpace` and held there by tests; Barnwell's leaking perimeter sealed. A backup that is not a database is refused before SQLite opens it (the add-on crashed on one). `tools/build_local.ps1` keeps a playable build ready. |
 | 2026-12-20 | Sharper image: SMAA replaces FXAA by default, textures are no longer softened at range, 16× anisotropic filtering, and full-frame bloom and aerial haze are gone. Saved graphics settings reset once to the sharp defaults. |
 | 2026-12-20 | Graphics pass (Astra): screen-space ink outlines, a match Graphics menu (anti-aliasing, shadows, ink, exposure, ambient occlusion), toon-lit map materials with weathering and about 40 new surfaces, all seven official maps reworked, career portraits, per-weapon draw and reload motion with detachable magazines (match protocol v3 shares them), and bots wait for their smokes and flashes to actually detonate before pushing. |
 | 2026-11-22 | Milestone 21 stage H, second tuning pass: post-plant wipes count as eliminations (sim and duel chain), putting round endings on target. Map side gaps remain and follow rotation distance (map layout). |

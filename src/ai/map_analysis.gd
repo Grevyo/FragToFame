@@ -114,6 +114,36 @@ func path_length(from: Vector3, to: Vector3) -> float:
 	return NavigationBuilder.path_length(_map, a as Vector3, b as Vector3, POINT_TOLERANCE)
 
 
+## Points every [param spacing] metres on a grid over all the floor bots can reach from a spawn.
+func floor_samples(spacing: float) -> PackedVector3Array:
+	var found := PackedVector3Array()
+	var taken: Dictionary[Vector3i, bool] = {}
+	for index: int in _polygons.size():
+		if not _reachable.has(_component[index]):
+			continue
+		var flat := PackedVector2Array()
+		var box := Rect2(_vertices[_polygons[index][0]].x, _vertices[_polygons[index][0]].z, 0, 0)
+		for vertex: int in _polygons[index]:
+			flat.append(Vector2(_vertices[vertex].x, _vertices[vertex].z))
+			box = box.expand(flat[flat.size() - 1])
+		var a := _vertices[_polygons[index][0]]
+		var plane := Plane(a, _vertices[_polygons[index][1]], _vertices[_polygons[index][2]])
+		for x: int in range(ceili(box.position.x / spacing), floori(box.end.x / spacing) + 1):
+			for z: int in range(ceili(box.position.y / spacing), floori(box.end.y / spacing) + 1):
+				var at := Vector2(x, z) * spacing
+				if not Geometry2D.is_point_in_polygon(at, flat):
+					continue
+				var height := a.y
+				if absf(plane.normal.y) > 0.01:
+					height = (plane.d - plane.normal.x * at.x - plane.normal.z * at.y) / plane.normal.y
+				var key := Vector3i(x, roundi(height), z)
+				if taken.has(key):
+					continue
+				taken[key] = true
+				found.append(Vector3(at.x, height, at.y))
+	return found
+
+
 ## The shortest bot path between two points (empty when there is none).
 func path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if path_length(from, to) < 0.0:

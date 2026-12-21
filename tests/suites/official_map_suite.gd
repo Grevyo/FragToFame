@@ -1,6 +1,6 @@
 extends TestSuite
 ## Milestone 16: the official maps. Every one must load as an ordinary map document, validate
-## with no errors or warnings, bake a navmesh, give defenders the first contact at each site and
+## with no errors or warnings, bake a navmesh, play as tight as [MapSpace]'s limits, give defenders the first contact at each site and
 ## let bots from every spawn reach both sites. Kilnmarket, the default, also hosts a full bot
 ## round (plant and defuse), previews an authored tactic and keeps its tuned route timings.
 
@@ -26,6 +26,8 @@ func run() -> void:
 		var analysis: MapAnalysis = await _test_document(official)
 		if analysis != null and map_id == OfficialMaps.DEFAULT_ID:
 			await _test_kilnmarket_timings(analysis)
+		if analysis != null:
+			await _test_tightness(official, analysis)
 		await _test_bots_reach_sites(official)
 	var doc := OfficialMaps.load_map(OfficialMaps.DEFAULT_ID)
 	if doc == null:
@@ -104,6 +106,12 @@ func _test_document(doc: MapDocument) -> MapAnalysis:
 
 
 ## Kilnmarket's tuned layout: the long and short A routes, even sides, rotations and mid.
+## Lanes, squares and sightlines stay the size of a competitive map's.
+func _test_tightness(doc: MapDocument, analysis: MapAnalysis) -> void:
+	var space := await MapSpace.measure(doc, analysis, tree.root)
+	check(space.within_limits(), "its lanes and sightlines stay within the limits (%s)" % space.summary())
+
+
 func _test_kilnmarket_timings(analysis: MapAnalysis) -> void:
 	section("Kilnmarket: route timings")
 	var site_a := float(analysis.timing("Site A", DEFENCE)["seconds"])

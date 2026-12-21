@@ -6,6 +6,9 @@ extends RefCounted
 ## Connections run with foreign keys on, WAL journalling (crash-safe, readers don't block the
 ## writer) and every multi-row change inside [method transaction].
 
+## What every SQLite file starts with.
+const SQLITE_HEADER: String = "SQLite format 3"
+
 var path: String = ""
 ## Last SQLite error message ("" when the last statement succeeded).
 var last_error: String = ""
@@ -26,6 +29,9 @@ var _transaction_failed: bool = false
 func open(db_path: String, read_only: bool = false, wal: bool = true) -> bool:
 	close()
 	path = db_path
+	if not _looks_like_sqlite(db_path):
+		last_error = "%s is not a database file" % db_path
+		return false
 	_db = SQLite.new()
 	_db.path = db_path
 	_db.read_only = read_only
@@ -46,6 +52,15 @@ func open(db_path: String, read_only: bool = false, wal: bool = true) -> bool:
 			_open_writers[_writer_path] = []
 		_open_writers[_writer_path].append(get_instance_id())
 	return true
+
+
+## False for a file with other content than a database. The add-on has crashed on such a file, so it
+## is never handed one. A missing or empty file is fine: SQLite creates the database there.
+static func _looks_like_sqlite(db_path: String) -> bool:
+	var file := FileAccess.open(db_path, FileAccess.READ)
+	if file == null or file.get_length() == 0:
+		return true
+	return file.get_buffer(SQLITE_HEADER.length()).get_string_from_ascii() == SQLITE_HEADER
 
 
 static func has_open_writer(db_path: String) -> bool:

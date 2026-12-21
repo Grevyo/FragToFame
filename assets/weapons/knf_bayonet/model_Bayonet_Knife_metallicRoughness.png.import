@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://du8ej4s4qimd4"
-path="res://.godot/imported/model_Bayonet_Knife_metallicRoughness.png-3393acbc27cc74e6b41eba7ed1ae8e42.ctex"
+path.bptc="res://.godot/imported/model_Bayonet_Knife_metallicRoughness.png-3393acbc27cc74e6b41eba7ed1ae8e42.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fbc7d8d9f748fa02ab1a2fc23fb1830c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/weapons/knf_bayonet/model_Bayonet_Knife_metallicRoughness.png"
-dest_files=["res://.godot/imported/model_Bayonet_Knife_metallicRoughness.png-3393acbc27cc74e6b41eba7ed1ae8e42.ctex"]
+dest_files=["res://.godot/imported/model_Bayonet_Knife_metallicRoughness.png-3393acbc27cc74e6b41eba7ed1ae8e42.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

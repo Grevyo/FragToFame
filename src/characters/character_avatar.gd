@@ -43,6 +43,10 @@ const HAND_BONE: StringName = &"RightHand"
 ## knees-bent crouch with the upper body leaning brings the head down that far with this drop.
 const CROUCH_HIP_DROP: float = 0.46
 
+## Bodies nearer than this are posed every frame, and how far outside the view still counts as in
+## it (metres; see [method pose_interval]).
+const POSE_NEAR: float = 24.0
+const POSE_MARGIN: float = 2.0
 const Motion := preload("res://src/cosmetics/weapon_motion.gd")
 enum Action { REST, DRAW, RELOAD, INSPECT }
 var action: Action = Action.REST
@@ -64,6 +68,7 @@ var held_transform: Transform3D = Transform3D.IDENTITY
 
 var _dead: bool = false
 var _last_position: Vector3 = Vector3.ZERO
+var _pose_wait: float = 0.0
 var _has_last: bool = false
 var _stride_speed: float = 1.0
 var _measured_velocity: Vector3 = Vector3.ZERO
@@ -143,7 +148,35 @@ func hand_position() -> Vector3:
 	return skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
 
 
+## Poses the body less often when it matters less: every frame in view nearby, 60 times a second
+## further off, 20 times a second out of view (its shadow may still show). Working a body's
+## pose out is the dearest thing a character does; where it stands is never affected.
+func _pace_pose(delta: float) -> void:
+	var skeleton := rig.skeleton
+	if skeleton == null:
+		return
+	_pose_wait -= delta
+	var due := _pose_wait <= 0.0
+	if due:
+		_pose_wait = pose_interval(get_viewport().get_camera_3d(), global_position)
+	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_IDLE if due \
+		else Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+
+
+## Seconds between poses for a body with its feet at [param feet] (0 = every frame).
+static func pose_interval(camera: Camera3D, feet: Vector3) -> float:
+	if camera == null:
+		return 0.0
+	var middle := feet + Vector3(0, 0.9, 0)
+	if camera.global_position.distance_to(middle) > POSE_NEAR * 0.25:
+		for plane: Plane in camera.get_frustum():
+			if plane.distance_to(middle) > POSE_MARGIN:
+				return 1.0 / 20.0
+	return 0.0 if camera.global_position.distance_to(middle) <= POSE_NEAR else 1.0 / 60.0
+
+
 func _process(delta: float) -> void:
+	_pace_pose(delta)
 	_measure_velocity(delta)
 	_read_body()
 	if rig.retargeter != null:
@@ -206,6 +239,7 @@ func set_action(kind: int, progress: float) -> void:
 		kind = Action.REST
 	if action != kind:
 		weapon_visual.pose_reload(-1.0)
+		weapon_visual.pose_props(-1.0)
 		for part: StringName in weapon_visual.part_names():
 			weapon_visual.set_part_angle(part, 0.0)
 	action = kind as Action
@@ -261,6 +295,7 @@ func _place_held() -> void:
 	var frames := WeaponModels.hand_frames(weapon_visual.weapon_id)
 	retargeter.hand_frames.clear()
 	retargeter.finger_curls.clear()
+	var released := 0.0
 	var palm_transform := held_transform
 	if action != Action.REST:
 		var pose := Transform3D.IDENTITY
@@ -300,12 +335,20 @@ func _place_held() -> void:
 				retargeter.finger_curls[&"Right"] = amounts
 			elif not InspectLibrary.for_item(weapon_id).get("support", true):
 				var let_go := smoothstep(0.0, 0.15, action_phase) * (1.0 - smoothstep(0.82, 1.0, action_phase))
+				released = let_go
 				var rest := held_transform * points[&"Left"] + facing * Vector3(-0.18, -0.23, 0.23)
 				var about_grip := Transform3D(pose.basis, pose.origin + pivot - pose.basis * pivot)
 				points[&"Left"] = points[&"Left"].lerp((held_transform * about_grip).affine_inverse() * rest, let_go)
 		pose.origin += pivot - pose.basis * pivot
 		held_transform = held_transform * pose
 		palm_transform = palm_transform * hand_pose if action == Action.INSPECT and WeaponModels.is_knife(weapon_id) else held_transform
+	if weapon_visual.suppressor != null:
+		weapon_visual.suppressor.transform = Motion.silencer_pose(action_phase) if action == Action.INSPECT else Transform3D.IDENTITY
+	if action == Action.INSPECT:
+		weapon_visual.pose_props(action_phase)
+		held_transform = held_transform * Motion.flourish(weapon_id, action_phase)
+		Motion.inspect_hands(weapon_id, action_phase, weapon_visual.size, retargeter, points, frames)
+	WeaponModels.seat_fingers(weapon_id, retargeter.finger_curls)
 	for side: StringName in points:
 		retargeter.reach[side] = palm_transform * points[side]
 		if frames.has(side):
@@ -313,6 +356,7 @@ func _place_held() -> void:
 		retargeter.finger_curl[side] = GRIP_CURL if side == &"Right" else SUPPORT_CURL
 		var hint := ELBOW_HINT * Vector3(1.0 if side == &"Right" else -1.0, 1.0, 1.0)
 		retargeter.elbow_hints[side] = facing * hint
+	retargeter.support_wrist(facing, released)
 	if action == Action.INSPECT:
 		var support := bool(InspectLibrary.for_item(weapon_id).get("support", true))
 		held_transform.origin += retargeter.fit_inspection(support or action_phase < 0.06 or action_phase > 0.94)

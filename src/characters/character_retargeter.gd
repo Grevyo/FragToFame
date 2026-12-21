@@ -66,6 +66,10 @@ var _order: PackedInt32Array = PackedInt32Array()
 var _source_of: PackedInt32Array = PackedInt32Array()
 ## Per target bone: rotation applied after the source's model-space pose (see [method bind]).
 var _after: Array[Quaternion] = []
+## Per target bone: its parent and its rest, kept because the pose needs them every frame.
+var _parents: PackedInt32Array = PackedInt32Array()
+var _rest_origins: PackedVector3Array = PackedVector3Array()
+var _rest_turns: Array[Quaternion] = []
 var _hips_target: int = -1
 var _hips_source: int = -1
 var _hips_scale: float = 1.0
@@ -87,9 +91,17 @@ var _twist_share: Dictionary[int, float] = {}
 ## Per side: the hand's own frame in hand-bone space, from its rest finger positions
 ## (Basis x = wrist to knuckles, y = out of the palm), or absent when the hand has no fingers.
 var _hand_rest_frame: Dictionary[StringName, Basis] = {}
+## The firing hand's index finger in its hand frame, from the grip point: knuckle, then first segment.
+var _index_base: Vector3 = Vector3.ZERO
+var _index_segment: Vector3 = Vector3.ZERO
+## How far the index finger has hooked a spinning item, and whether it balances one on its tip.
+var _spin_weight: float = 0.0
+var _balancing: bool = false
 ## Per side: the middle of the closed grip in hand-bone space (part way to the knuckles, out
 ## toward the palm by a share of the hand's length).
 var _grip_point: Dictionary[StringName, Vector3] = {}
+## First curling joint of a finger -> its parent bone's rest rotation in hand space.
+var _finger_parents: Dictionary[int, Quaternion] = {}
 ## Per side: finger bones, each finger's chain base first.
 var _finger_chains: Dictionary[StringName, Array] = {}
 ## Per side: the finger each chain in [member _finger_chains] belongs to.
@@ -133,6 +145,13 @@ func bind(source_skeleton: Skeleton3D) -> bool:
 	_order = _parent_first(target, _anchor_of)
 	_source_of.resize(count)
 	_after.resize(count)
+	_parents.resize(count)
+	_rest_origins.resize(count)
+	_rest_turns.resize(count)
+	for bone: int in count:
+		_parents[bone] = target.get_bone_parent(bone)
+		_rest_origins[bone] = target.get_bone_rest(bone).origin
+		_rest_turns[bone] = target.get_bone_rest(bone).basis.get_rotation_quaternion()
 	var deltas: Array[Quaternion] = []
 	deltas.resize(count)
 	var matched := 0
@@ -208,10 +227,9 @@ func _process_modification() -> void:
 	if layered:
 		upper_hips = (to_target * upper_source.get_bone_global_pose(_hips_source).basis.get_rotation_quaternion() * _after[_hips_target]).inverse()
 	for bone: int in _order:
-		var parent := target.get_bone_parent(bone)
+		var parent := _parents[bone]
 		var parent_global: Quaternion = globals[parent] if parent >= 0 else Quaternion.IDENTITY
 		var parent_position: Vector3 = positions[parent] if parent >= 0 else Vector3.ZERO
-		var rest := target.get_bone_rest(bone)
 		var from := _source_of[bone]
 		var global: Quaternion
 		if from >= 0:
@@ -231,10 +249,10 @@ func _process_modification() -> void:
 					global = lean_turn * global
 			target.set_bone_pose_rotation(bone, (parent_global.inverse() * global).normalized())
 		else:
-			global = parent_global * rest.basis.get_rotation_quaternion()
-			target.set_bone_pose_rotation(bone, rest.basis.get_rotation_quaternion())
+			global = parent_global * _rest_turns[bone]
+			target.set_bone_pose_rotation(bone, _rest_turns[bone])
 		globals[bone] = global
-		var wanted_position := parent_position + parent_global * rest.origin
+		var wanted_position := parent_position + parent_global * _rest_origins[bone]
 		if bone == _hips_target:
 			wanted_position = hips_position
 		elif _anchor_of.has(bone):
@@ -246,6 +264,7 @@ func _process_modification() -> void:
 		target.set_bone_pose_position(bone, parent_global.inverse() * (wanted_position - parent_position))
 		positions[bone] = wanted_position
 	_posed = positions
+	_spin_weight = 0.0
 	if before_reach.is_valid():
 		before_reach.call()
 	var to_model := target.global_transform.affine_inverse()
@@ -284,6 +303,27 @@ func posed_position(bone_name: StringName) -> Vector3:
 	if bone < 0 or bone >= _posed.size():
 		return target.global_position if target != null else Vector3.ZERO
 	return target.global_transform * _posed[bone]
+
+
+## Keep the support wrist facing along the reach, including when the off hand
+## is empty. Rotate the entire frame together so its grip centre stays fixed.
+func support_wrist(facing: Basis, released: float) -> void:
+	if not reach.has(&"Left") or not hand_frames.has(&"Left"):
+		return
+	var frame := hand_frames[&"Left"]
+	if released > 0.0:
+		var rest := facing * WeaponModels.hand_basis(Vector3(0.3, -0.65, -1), Vector3.RIGHT)
+		frame = frame.slerp(rest, released).orthonormalized()
+		var relaxed := {}
+		for finger: String in ["Index", "Middle", "Ring", "Little", "Thumb"]:
+			relaxed[finger] = lerpf(0.7 if finger == "Thumb" else 1.0, 0.26, released)
+		finger_curls[&"Left"] = relaxed
+	var line := (reach[&"Left"] - posed_position(&"LeftUpperArm")).normalized()
+	if not line.is_zero_approx():
+		var angle := frame.x.angle_to(line)
+		var share := smoothstep(0.26, 1.75, angle) * 0.72
+		frame = Basis(Quaternion.IDENTITY.slerp(Quaternion(frame.x, line), share)) * frame
+	hand_frames[&"Left"] = frame.orthonormalized()
 
 
 ## Project an inspection pose into the intersection of the arms' reach.
@@ -375,9 +415,16 @@ func _reach_with(target: Skeleton3D, side: StringName, goal: Vector3, hint: Vect
 		# Distribute roll between the forearm and wrist. Twisting about the
 		# elbow-to-wrist axis leaves both endpoints and the final palm unchanged.
 		var axis := (new_wrist - new_elbow).normalized()
-		var twist := hand_global * globals[hand].inverse()
-		var roll := wrapf(2.0 * atan2(Vector3(twist.x, twist.y, twist.z).dot(axis), twist.w), -PI, PI)
-		lower_global = Quaternion(axis, clampf(roll * 0.48, -0.95, 0.95)) * lower_global
+		if side == &"Left":
+			# Build from the palm back to the elbow. The shortest swing from the
+			# rest wrist to the solved forearm preserves roll without an angle wrap.
+			var aligned := hand_global * target.get_bone_rest(hand).basis.get_rotation_quaternion().inverse()
+			var along := aligned * target.get_bone_rest(hand).origin.normalized()
+			lower_global = (Quaternion(along, axis) * aligned).normalized()
+		else:
+			var twist := hand_global * globals[hand].inverse()
+			var roll := wrapf(2.0 * atan2(Vector3(twist.x, twist.y, twist.z).dot(axis), twist.w), -PI, PI)
+			lower_global = Quaternion(axis, clampf(roll * 0.48, -0.95, 0.95)) * lower_global
 		target.set_bone_pose_rotation(lower, (upper_global.inverse() * lower_global).normalized())
 		globals[lower] = lower_global
 		target.set_bone_pose_rotation(hand, (lower_global.inverse() * hand_global).normalized())
@@ -397,11 +444,18 @@ func _curl(target: Skeleton3D, side: StringName, hand_global: Quaternion, frame:
 		var finger_amount := amount
 		if index < names.size() and single.has(names[index]):
 			finger_amount = clampf(float(single[names[index]]), 0.0, 1.0)
-		var parent_global := hand_global
+		# Modular hands have an extra palm bone before the first curling joint.
+		var parent_global := hand_global * _finger_parents[chain[0]]
 		var joint := 0
 		for bone: int in chain:
-			var rest := target.get_bone_rest(bone).basis.get_rotation_quaternion()
+			var rest := _rest_turns[bone]
 			var angle: float = CURL_ANGLES[mini(joint, CURL_ANGLES.size() - 1)] * finger_amount
+			if side == &"Right" and _spin_weight > 0.0:
+				# Keep the fingertip straight through the hole and fan the other digits away.
+				if names[index] == "Index" and joint > 0:
+					angle *= 1.0 - _spin_weight
+				elif names[index] != "Index" and joint == 0 and not _balancing:
+					angle -= 0.32 * _spin_weight
 			var local := (Quaternion(parent_global.inverse() * axis, angle) * rest).normalized()
 			target.set_bone_pose_rotation(bone, local)
 			parent_global = parent_global * local
@@ -451,8 +505,10 @@ static func _frame(frame: Basis) -> Basis:
 ## [constant KNUCKLE_SHARE] of the way out to its last joint; the hand's direction, its sideways
 ## line and the grip come from those knuckles, and only the joints from the knuckle out curl.
 func _find_hands(target: Skeleton3D) -> void:
+	_index_segment = Vector3.ZERO
 	_hand_rest_frame.clear()
 	_grip_point.clear()
+	_finger_parents.clear()
 	_finger_chains.clear()
 	_finger_names.clear()
 	_thumb_chains.clear()
@@ -482,6 +538,8 @@ func _find_hands(target: Skeleton3D) -> void:
 					knuckles[finger] = at
 				chain.append(bone)
 			if not chain.is_empty():
+				var parent := target.get_bone_parent(chain[0])
+				_finger_parents[chain[0]] = (to_hand * target.get_bone_global_rest(parent)).basis.orthonormalized().get_rotation_quaternion()
 				chains.append(chain)
 				names.append(finger)
 		_finger_chains[StringName(side)] = chains
@@ -505,6 +563,31 @@ func _find_hands(target: Skeleton3D) -> void:
 		palm = (palm - forward * palm.dot(forward)).normalized()
 		_hand_rest_frame[StringName(side)] = Basis(forward, palm, forward.cross(palm))
 		_grip_point[StringName(side)] = middle * GRIP_ALONG + palm * middle.length() * GRIP_OUT
+		if side == "Right":
+			var index_chain := chains[names.find("Index")]
+			if index_chain.size() >= 2:
+				var tip := to_hand * target.get_bone_global_rest(index_chain[1]).origin
+				var local := _hand_rest_frame[&"Right"].inverse()
+				_index_base = local * (knuckles["Index"] - _grip_point[&"Right"])
+				_index_segment = local * (tip - knuckles["Index"])
+
+
+## Seat the spinning item along the curled index segment, accounting for each rig's proportions.
+func hook_index(points: Dictionary[StringName, Vector3], frames: Dictionary[StringName, Basis],
+		pivot: Vector3, weight: float, curl: float, balance: bool = false) -> void:
+	if weight <= 0.0 or _index_segment.is_zero_approx():
+		return
+	_spin_weight = weight
+	_balancing = balance
+	var frame := frames[&"Right"]
+	var segment := Basis(Vector3.BACK, CURL_ANGLES[0] * curl) * _index_segment
+	var hooked := frame * Basis(Quaternion(segment.normalized(), Vector3.UP))
+	if balance:
+		# The pistol lies on its side. Point the index up at the underside of the slide.
+		hooked = WeaponModels.hand_basis(Vector3.RIGHT, Vector3.FORWARD) * Basis(Quaternion(segment.normalized(), Vector3.RIGHT))
+	var offset := hooked * (_index_base + segment * (1.72 if balance else 0.82)) * get_skeleton().global_basis.get_scale().abs().x
+	points[&"Right"] = points[&"Right"].lerp(pivot - offset, weight)
+	frames[&"Right"] = frame.slerp(hooked, weight).orthonormalized()
 
 
 ## The bones the upper-body layer poses: the spine and everything above it.

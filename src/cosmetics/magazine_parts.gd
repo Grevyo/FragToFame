@@ -9,6 +9,8 @@ const JOINTS := {
 	&"wpn_desert_eagle": "MAG_02", &"wpn_g17": "mag_Armature",
 	&"wpn_m1911": "mag_03", &"wpn_l118a1": "mag_01",
 }
+## Hand-made parts' materials by colour, shared by every copy.
+static var _finishes: Dictionary[Color, StandardMaterial3D] = {}
 static var _splits: Dictionary[String, Array] = {}
 
 
@@ -20,6 +22,7 @@ static func build(id: StringName, model: Node3D, gun: Node3D) -> Node3D:
 		var part := model.find_child(ROOTS[id], true, false) as Node3D
 		if part != null:
 			var at := WeaponVisual._local_transform(part, gun)
+			part.owner = null
 			part.reparent(group, false)
 			part.transform = at
 	elif JOINTS.has(id):
@@ -55,11 +58,13 @@ static func build(id: StringName, model: Node3D, gun: Node3D) -> Node3D:
 static func _box(group: Node3D, at: Vector3, size: Vector3, colour: Color) -> void:
 	var box := BoxMesh.new()
 	box.size = size
-	var finish := StandardMaterial3D.new()
-	finish.albedo_color = colour
-	finish.metallic = 0.45
-	finish.roughness = 0.6
-	box.material = finish
+	if not _finishes.has(colour):
+		var finish := StandardMaterial3D.new()
+		finish.albedo_color = colour
+		finish.metallic = 0.45
+		finish.roughness = 0.6
+		_finishes[colour] = finish
+	box.material = _finishes[colour]
 	var part := MeshInstance3D.new()
 	part.mesh = box
 	part.position = at

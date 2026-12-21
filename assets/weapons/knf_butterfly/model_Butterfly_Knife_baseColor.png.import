@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdokhuvgj7qha"
-path="res://.godot/imported/model_Butterfly_Knife_baseColor.png-2de53e1bba761c0f3fa88d4bffdc1e5d.ctex"
+path.bptc="res://.godot/imported/model_Butterfly_Knife_baseColor.png-2de53e1bba761c0f3fa88d4bffdc1e5d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b12296d06a316bb95210404a135eab55"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/weapons/knf_butterfly/model_Butterfly_Knife_baseColor.png"
-dest_files=["res://.godot/imported/model_Butterfly_Knife_baseColor.png-2de53e1bba761c0f3fa88d4bffdc1e5d.ctex"]
+dest_files=["res://.godot/imported/model_Butterfly_Knife_baseColor.png-2de53e1bba761c0f3fa88d4bffdc1e5d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

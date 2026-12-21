@@ -50,6 +50,9 @@ enum Strafe { HOLD, MOVE, STOP }
 ## A line-up is thrown once the view is this close to it (degrees) and the bot nearly still.
 const THROW_ANGLE: float = 0.4
 const THROW_STILL_SPEED: float = 0.4
+## Trial flights per second while working out a throw, and how long to wait for the bot to stop.
+const PLAN_FLIGHTS: float = 300.0
+const PLAN_STOP_LIMIT: float = 0.6
 ## A throw not made within this many seconds is given up.
 const THROW_GIVE_UP: float = 4.0
 ## Teammates' flashes within this range are looked away from.
@@ -130,6 +133,11 @@ var _throw_left: float = 0.0
 ## (from [method BotSkill.throw_timing]).
 var _throw_settle: float = 0.0
 var _throw_spread: float = 0.0
+## A throw being worked out ([method plan_throw]; empty = none), its search once the bot stands
+## still, and how long it has taken.
+var _plan: Dictionary = {}
+var _search: UtilityLineup.Search = null
+var _plan_time: float = 0.0
 
 
 ## Configures identity before the bot enters the tree.
@@ -282,6 +290,7 @@ func respawn_at(feet_position: Vector3, yaw: float) -> void:
 	_jiggle_out = 0.0
 	_jiggle_back = 0.0
 	_throw = null
+	_drop_plan()
 
 
 func view_angles() -> Vector2:
@@ -309,13 +318,16 @@ func _physics_process(delta: float) -> void:
 	if frozen:
 		_look_idle(delta)
 	elif target != null:
-		if _throw != null or weapons.current().definition.is_utility():
+		if is_throwing() or weapons.current().definition.is_utility():
 			_cancel_throw()
 		want_fire = _engage(delta)
 		move_dir = _engage_movement(delta, want_fire)
 	elif _throw != null:
 		_strafe_state = Strafe.HOLD
 		_throw_step(delta)
+	elif not _plan.is_empty():
+		_strafe_state = Strafe.HOLD
+		_plan_step(delta)
 	else:
 		_strafe_state = Strafe.HOLD
 		move_dir = _navigate(delta)
@@ -348,8 +360,48 @@ func throw_utility(lineup: UtilityLineup, hurry: float = 1.0) -> bool:
 	return true
 
 
+## Works out how to throw [param utility] to go off at [param target] and throws it, standing
+## still meanwhile. The working-out is spread over ticks and comes out of the line-up time.
+## [param failed] is called when the map allows no such throw from here. False when the bot
+## carries none of it.
+func plan_throw(utility: StringName, target_point: Vector3, tolerance: float, hurry: float = 1.0,
+		failed: Callable = Callable()) -> bool:
+	if weapons.utility_count(utility) <= 0:
+		return false
+	_plan = {"utility": utility, "target": target_point, "tolerance": tolerance, "hurry": hurry, "failed": failed}
+	_search = null
+	_plan_time = 0.0
+	return true
+
+
 func is_throwing() -> bool:
-	return _throw != null
+	return _throw != null or not _plan.is_empty()
+
+
+## Plans from where the bot has come to a stop (a moving eye would spoil the line-up).
+func _plan_step(delta: float) -> void:
+	if _search == null:
+		_plan_time += delta
+		if Vector2(velocity.x, velocity.z).length() > THROW_STILL_SPEED and _plan_time < PLAN_STOP_LIMIT:
+			return
+		_plan_time = 0.0
+		_search = UtilityLineup.Search.new(_plan["utility"] as StringName, head.global_position,
+			_plan["target"] as Vector3, float(_plan["tolerance"]), weapons.exclude)
+	_plan_time += delta
+	if not _search.advance(get_world_3d().direct_space_state, ceili(PLAN_FLIGHTS * delta)):
+		return
+	var lineup := _search.result
+	var plan := _plan
+	_drop_plan()
+	if lineup != null and throw_utility(lineup, float(plan["hurry"])):
+		_throw_settle = maxf(_throw_settle - _plan_time, 0.0)
+	elif (plan["failed"] as Callable).is_valid():
+		(plan["failed"] as Callable).call()
+
+
+func _drop_plan() -> void:
+	_plan = {}
+	_search = null
 
 
 func _throw_step(delta: float) -> void:
@@ -378,8 +430,9 @@ func _throw_step(delta: float) -> void:
 
 
 func _cancel_throw() -> void:
-	var id := _throw.utility_id if _throw != null else &""
+	var id := _throw.utility_id if _throw != null else StringName(str(_plan.get("utility", "")))
 	_throw = null
+	_drop_plan()
 	_back_to_gun()
 	if id != &"":
 		utility_finished.emit(id, false)

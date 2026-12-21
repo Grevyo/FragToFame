@@ -239,7 +239,7 @@ func handle_escape() -> bool:
 # --- Buying ----------------------------------------------------------------------------------
 
 func can_open_buy_menu() -> bool:
-	return state.can_buy(local_player_id) and MapZones.is_in_buy_zone(document, String(human_side()), feet_position())
+	return state.can_buy(local_player_id) and MapZones.is_in_buy_zone(level.gameplay, String(human_side()), feet_position())
 
 
 func is_buy_menu_open() -> bool:
@@ -265,7 +265,7 @@ func close_buy_menu() -> void:
 ## Returns "" on success or the reason it failed.
 func try_buy(item_id: StringName) -> String:
 	var error := ""
-	if not MapZones.is_in_buy_zone(document, String(human_side()), feet_position()):
+	if not MapZones.is_in_buy_zone(level.gameplay, String(human_side()), feet_position()):
 		error = "you are not in your buy zone"
 	else:
 		error = state.buy(local_player_id, item_id)
@@ -326,7 +326,7 @@ func _refresh_buy_menu() -> void:
 # --- Bomb ------------------------------------------------------------------------------------
 
 func _update_plant(delta: float) -> void:
-	var site := MapZones.bombsite_at(document, feet_position())
+	var site := MapZones.bombsite_at(level.gameplay, feet_position())
 	var can_plant := state.phase == MatchState.Phase.LIVE and not state.is_bomb_planted \
 		and state.bomb_carrier_id == local_player_id and not player.health.is_dead \
 		and not site.is_empty() and player.is_on_floor()
@@ -556,7 +556,7 @@ func _context_hint() -> String:
 		return ""
 	if plant_progress > 0.0 or defuse_progress > 0.0:
 		return ""
-	var site := MapZones.bombsite_at(document, feet_position())
+	var site := MapZones.bombsite_at(level.gameplay, feet_position())
 	if state.phase == MatchState.Phase.LIVE and state.bomb_carrier_id == local_player_id and not site.is_empty():
 		return "Hold E to plant the bomb (site %s)" % site
 	if state.phase == MatchState.Phase.LIVE and state.is_bomb_planted and human_side() == MatchRules.SIDE_DEFENCE \

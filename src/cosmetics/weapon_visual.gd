@@ -21,6 +21,9 @@ var coat_id: String = ""
 var magnets: Array[String] = ["", "", "", "", ""]
 
 var _weapon_root: Node3D
+## Parts inspections take off and refit (null when the weapon has none).
+var suppressor: Node3D
+var optic: Node3D
 var _model: Node3D
 var magazine: Node3D
 var _spent: Node3D
@@ -36,6 +39,57 @@ var _parts: Dictionary[StringName, Array] = {}
 ## switches cheap.
 static var _fit_cache: Dictionary[StringName, Array] = {}
 static var _orm: Texture2D = null
+## Loaded models and prepared finishes, kept for the whole session. Without a lasting reference
+## every weapon switch read the model from disk and compiled its surface shader again.
+static var _scenes: Dictionary[StringName, PackedScene] = {}
+static var _finishes: Dictionary[Material, BaseMaterial3D] = {}
+static var _requested: Dictionary[StringName, bool] = {}
+
+
+## Starts loading every weapon model in the background (at launch), so the first match and the
+## first switch to each weapon find them in memory.
+static func preload_models() -> void:
+	for id: StringName in WeaponModels.all_ids():
+		if not _scenes.has(id) and not _requested.has(id) \
+				and ResourceLoader.load_threaded_request(WeaponModels.model_path(id)) == OK:
+			_requested[id] = true
+
+
+## Builds each of [param ids] once and throws the copies away: models, split magazines and
+## surface shaders are then ready before play starts.
+static func warm_up(ids: Array[StringName]) -> void:
+	for id: StringName in ids:
+		var copy := WeaponVisual.new()
+		copy.setup(id)
+		copy.free()
+
+
+static func _scene_for(id: StringName) -> PackedScene:
+	if not _scenes.has(id):
+		if not WeaponModels.has_model(id):
+			return null
+		var path := WeaponModels.model_path(id)
+		var loaded := (ResourceLoader.load_threaded_get(path) if _requested.erase(id) else load(path)) as PackedScene
+		if loaded == null:
+			return null
+		_scenes[id] = loaded
+	return _scenes[id]
+
+
+## The in-game version of an imported material, shared by every copy of the weapon.
+static func _finish_for(material: BaseMaterial3D) -> BaseMaterial3D:
+	if _finishes.has(material):
+		return _finishes[material]
+	var factory := material.duplicate() as BaseMaterial3D
+	factory.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	factory.rim_enabled = false
+	factory.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	# Decals only draw on opaque surfaces; blended factory materials become cut-outs.
+	if factory.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
+		factory.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		factory.alpha_scissor_threshold = 0.5
+	_finishes[material] = factory
+	return factory
 
 
 ## The outgoing magazine is its own rigid object after release. Only the
@@ -78,6 +132,8 @@ func setup(id: StringName) -> bool:
 		remove_child(_weapon_root)
 		_weapon_root.queue_free()
 	_weapon_root = null
+	suppressor = null
+	optic = null
 	_model = null
 	_markers = null
 	_factory.clear()
@@ -91,7 +147,7 @@ func setup(id: StringName) -> bool:
 	size = Vector3.ZERO
 	weapon_id = id
 
-	var scene := load(WeaponModels.model_path(id)) as PackedScene if WeaponModels.has_model(id) else null
+	var scene := _scene_for(id)
 	if scene == null:
 		return false
 	_weapon_root = Node3D.new()
@@ -120,6 +176,36 @@ func setup(id: StringName) -> bool:
 	pivot.basis = _fit_cache[id][0]
 	pivot.position = _fit_cache[id][1]
 	size = _fit_cache[id][2]
+	if id == &"wpn_mk23":
+		# Move both fitted pieces together in weapon space, preserving the original finish.
+		suppressor = Node3D.new()
+		suppressor.name = "Suppressor"
+		_weapon_root.add_child(suppressor)
+		for piece: String in ["suppressor_base_2", "suppressor_body_3"]:
+			var section := _model.find_child(piece, true, false) as Node3D
+			if section != null:
+				var fitted := _local_transform(section, _weapon_root)
+				section.owner = null
+				section.reparent(suppressor, false)
+				section.transform = fitted
+	if id == &"wpn_l118a1":
+		optic = Node3D.new()
+		_weapon_root.add_child(optic)
+		# All eight optic surfaces share a parent with the chassis in the imported asset.
+		for i: int in [18, 19, 20, 21, 22, 23, 24, 26]:
+			var piece := _model.find_child("Cylinder_000_Material_%03d_0" % i, true, false) as MeshInstance3D
+			if piece != null:
+				var fitted := _local_transform(piece, _weapon_root)
+				piece.owner = null
+				piece.reparent(optic, false)
+				piece.transform = fitted
+	elif id == &"wpn_m24":
+		var donor := WeaponVisual.new()
+		if donor.setup(&"wpn_l118a1") and donor.optic != null:
+			optic = donor.optic
+			optic.reparent(_weapon_root, false)
+			optic.visible = false
+		donor.free()
 	if not WeaponModels.is_knife(id):
 		magazine = preload("res://src/cosmetics/magazine_parts.gd").build(id, _model, _weapon_root)
 	for node: Node in _weapon_root.find_children("*", "MeshInstance3D", true, false):
@@ -129,21 +215,7 @@ func setup(id: StringName) -> bool:
 		for surface: int in instance.mesh.get_surface_count():
 			var material := instance.get_active_material(surface)
 			if material is BaseMaterial3D:
-				var factory := (material as BaseMaterial3D).duplicate() as BaseMaterial3D
-				factory.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-				factory.rim_enabled = true
-				factory.rim = 0.34
-				# Retain the imported finish in shade, including weapon details
-				# that sit in the shadow of the character's own head.
-				if not factory.emission_enabled and factory.albedo_texture != null:
-					factory.emission_enabled = true
-					factory.emission = factory.albedo_color
-					factory.emission_texture = factory.albedo_texture
-					factory.emission_energy_multiplier = 0.16
-				# Decals only draw on opaque surfaces; blended factory materials become cut-outs.
-				if factory.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
-					factory.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-					factory.alpha_scissor_threshold = 0.5
+				var factory := _finish_for(material as BaseMaterial3D)
 				instance.set_surface_override_material(surface, factory)
 				_factory.append([instance, surface, factory])
 	_build_decals()
@@ -444,3 +516,13 @@ static func _slot_transform(slot: Dictionary) -> Transform3D:
 	var z := -(up - normal * up.dot(normal)).normalized()
 	var x := normal.cross(z).normalized()
 	return Transform3D(Basis(x, normal, z), slot["position"] as Vector3)
+
+
+## Inspection-only props return to their original state on interrupt, including reload.
+func pose_props(t: float) -> void:
+	const Motion := preload("res://src/cosmetics/weapon_motion.gd")
+	if optic != null:
+		optic.visible = weapon_id == &"wpn_l118a1" or (t > 0.1 and t < 0.82)
+		optic.transform = Motion.optic_pose(weapon_id, t)
+	if weapon_id == &"wpn_ak47" and magazine != null:
+		magazine.transform = Motion.mag_pose(t)

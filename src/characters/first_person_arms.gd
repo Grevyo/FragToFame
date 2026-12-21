@@ -19,9 +19,9 @@ const LONG_GUN_TWIST: float = 1.0
 ## Where the elbows point (camera space; x toward that arm's side).
 const ELBOW_HINT := Vector3(0.7, -1.0, 0.2)
 ## Where a released support hand goes (camera space): down and out of view.
-const SUPPORT_REST := Vector3(-0.22, -0.55, -0.05)
+const SUPPORT_REST := Vector3(-0.21, -0.65, -0.24)
 ## How fast (per second) the support hand lets go and takes hold again.
-const SUPPORT_SPEED: float = 5.0
+const SUPPORT_SPEED: float = 3.8
 
 var rig: CharacterRig
 ## The item in the hands (a [WeaponVisual] or a utility model) and the model it shows.
@@ -34,6 +34,8 @@ var support_released: bool = false
 ## 0..1: how far the support hand has let go.
 var _release: float = 0.0
 var reload_phase: float = -1.0
+## Progress of the current inspection (0..1), or -1 when none is playing.
+var inspect_phase: float = -1.0
 ## The firing hand's fingers during an inspection: finger name -> share of the usual grip
 ## (see [InspectLibrary]); fingers not named hold as usual.
 var finger_grip: Dictionary = {}
@@ -42,6 +44,7 @@ var finger_grip: Dictionary = {}
 func _init() -> void:
 	name = "FirstPersonArms"
 	rig = CharacterRig.new()
+	rig.first_person = true
 	rig.name = "Rig"
 	rig.rotation.y = PI
 	add_child(rig)
@@ -63,6 +66,7 @@ func apply(look: CharacterAppearance) -> bool:
 ## Holds [param item] ([param model_id] / [param size] give its grips, see
 ## [method WeaponModels.hand_points]); null leaves the hands empty and hides the arms.
 func hold(item: Node3D, model_id: StringName, size: Vector3) -> void:
+	_release = 0.0
 	held = item
 	held_model = model_id
 	held_size = size
@@ -101,6 +105,19 @@ func _reach_for_held() -> void:
 	if reload_phase >= 0.0:
 		preload("res://src/cosmetics/weapon_motion.gd").grasp(held_model, reload_phase, points, frames, retargeter.finger_curls)
 		_release = 0.0
+	if WeaponModels.UTILITY_GRIPS.has(held_model):
+		var airborne := 0.0
+		if held_model == EquipmentCatalog.FRAG:
+			airborne = smoothstep(0.08, 0.15, inspect_phase) - smoothstep(0.44, 0.52, inspect_phase)
+		retargeter.finger_curls[&"Right"] = WeaponModels.utility_curls(held_model, airborne)
+	elif inspect_phase >= 0.0:
+		var single := {}
+		for finger: Variant in finger_grip:
+			var usual := CharacterAvatar.GRIP_CURL * (CharacterRetargeter.THUMB_SHARE if str(finger) == "Thumb" else 1.0)
+			single[str(finger)] = usual * float(finger_grip[finger])
+		retargeter.finger_curls[&"Right"] = single
+		preload("res://src/cosmetics/weapon_motion.gd").inspect_hands(held_model, inspect_phase, held_size, retargeter, points, frames)
+	WeaponModels.seat_fingers(held_model, retargeter.finger_curls)
 	var facing := global_transform.basis.orthonormalized()
 	var long_gun := held_size.z > CharacterAvatar.LONG_GUN and not WeaponModels.is_knife(held_model)
 	retargeter.upper_twist = LONG_GUN_TWIST if long_gun else 0.0
@@ -112,13 +129,8 @@ func _reach_for_held() -> void:
 		if frames.has(side):
 			retargeter.hand_frames[side] = at.basis.orthonormalized() * frames[side]
 		retargeter.finger_curl[side] = CharacterAvatar.GRIP_CURL if side == &"Right" else CharacterAvatar.SUPPORT_CURL
-		var single: Dictionary = retargeter.finger_curls.get(side, {})
-		if side == &"Right":
-			for finger: Variant in finger_grip:
-				var usual := CharacterAvatar.GRIP_CURL * (CharacterRetargeter.THUMB_SHARE if str(finger) == "Thumb" else 1.0)
-				single[str(finger)] = usual * float(finger_grip[finger])
-		retargeter.finger_curls[side] = single
 		retargeter.elbow_hints[side] = facing * (ELBOW_HINT * Vector3(1.0 if side == &"Right" else -1.0, 1.0, 1.0))
+	retargeter.support_wrist(facing, released)
 	if is_instance_valid(grip_root):
 		var correction := retargeter.fit_inspection(_release < 0.08)
 		grip_root.global_position += correction

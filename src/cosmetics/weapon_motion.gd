@@ -23,7 +23,7 @@ const DRAWS: Dictionary[StringName, Array] = {
 
 ## Working angle, insertion time, final wrist action, loading point relative to firing grip.
 const LOADS: Dictionary[StringName, Array] = {
-	&"wpn_ak47": [Vector3(17, 29, -38), 0.61, Vector3(-6, 15, 31), Vector3(0, -0.06, -0.185)],
+	&"wpn_ak47": [Vector3(13, 29, -12), 0.61, Vector3(-3, 15, -4), Vector3(0, -0.06, -0.185)],
 	&"wpn_m4a1": [Vector3(12, 21, -26), 0.55, Vector3(6, 8, -12), Vector3(0, -0.05, -0.16)],
 	&"wpn_desert_eagle": [Vector3(35, 15, -29), 0.66, Vector3(16, 13, 13), Vector3(0, -0.09, 0)],
 	&"wpn_g17": [Vector3(21, 6, -18), 0.52, Vector3(7, -5, -9), Vector3(0, -0.075, 0)],
@@ -38,9 +38,9 @@ const LOADS: Dictionary[StringName, Array] = {
 
 static func draw(id: StringName, t: float) -> Transform3D:
 	var curve := DRAWS[id]
-	var catch_time: float = curve[3]
+	var catch_time := minf(float(curve[3]), 0.72)
 	var rise := smoothstep(0.0, catch_time, t)
-	var settle := 1.0 - smoothstep(catch_time, 1.0, t)
+	var settle := 1.0 - smoothstep(catch_time, 0.915, t)
 	var arc := sin(PI * rise)
 	var turn := (curve[0] as Vector3).lerp(curve[1], smoothstep(0.0, 0.45, t))
 	turn = turn.lerp(Vector3(2, 0, -2), smoothstep(0.45, catch_time, t)) * settle
@@ -109,6 +109,8 @@ static func grasp(id: StringName, t: float, grips: Dictionary[StringName, Vector
 	var w := grip_weight(id, t)
 	grips[&"Left"] = support(id, t, grips)
 	var pinch := WeaponModels.hand_basis(Vector3(0.32, 0.47, -1), Vector3(1, 0.08, 0.25))
+	if id == &"wpn_ak47":
+		pinch = ak_mag_grip()
 	frames[&"Left"] = frames[&"Left"].slerp(pinch, w).orthonormalized()
 	var seat: float = LOADS[id][1]
 	var fingers := {}
@@ -124,4 +126,206 @@ static func grasp(id: StringName, t: float, grips: Dictionary[StringName, Vector
 		fingers[finger] = lerpf(rest, lerpf(0.14, full, hold), smoothstep(0.01, 0.09, t) * (1.0 - smoothstep(seat + 0.11, 0.96, t)))
 		delay += 0.003
 	curls[&"Left"] = fingers
-	curls[&"Right"] = {"Index": lerpf(0.85, 0.17, w)}
+	curls[&"Right"] = {"Index": lerpf(0.29, 0.17, w)}
+
+
+const GUARD := Vector3(0, 0.011, 0.014)
+const BALANCE := Vector3(-0.015, 0.045, 0.0)
+const SCOPE := Vector3(-0.012, 0.081, 0.13)
+const CAN_CENTER := Vector3(0, 0.055, -0.125)
+
+
+## Relative motion only during release. The base pose still drives the wrists.
+static func flourish(id: StringName, t: float) -> Transform3D:
+	if id == &"wpn_desert_eagle" and t > 0.385 and t < 0.605:
+		var turn := Basis(Vector3.RIGHT, TAU * smoothstep(0.385, 0.605, t))
+		return Transform3D(turn, GUARD - turn * GUARD)
+	if id == &"wpn_g17" and t > 0.475 and t < 0.77:
+		# Accelerate under the left fingers, coast, then lose speed before the fall.
+		var u := (t - 0.475) / 0.295
+		var turns := 3.0 * u * u - 2.0 * u * u * u
+		var turn := Basis(Vector3.RIGHT, -2.0 * TAU * turns)
+		return Transform3D(turn, BALANCE - turn * BALANCE)
+	if id == &"wpn_l118a1" or id == &"wpn_m4a1":
+		var carbine := id == &"wpn_m4a1"
+		var u := clampf((t - 0.36) / 0.13 if carbine else (t - 0.71) / 0.08, 0.0, 1.0)
+		var height := 4.0 * u * (1.0 - u)
+		var roll := TAU * smoothstep(0.05, 0.95, u) if carbine else -0.29 * height
+		return Transform3D(Basis(Vector3.BACK, roll), Vector3(0, 0.205, -0.036) * height)
+	return Transform3D.IDENTITY
+
+
+static func optic_pose(id: StringName, t: float) -> Transform3D:
+	if id == &"wpn_m24":
+		var out := 1.0 - smoothstep(0.1, 0.3, t) + smoothstep(0.64, 0.82, t)
+		var push := smoothstep(0.32, 0.395, t) - smoothstep(0.4, 0.46, t)
+		push += smoothstep(0.48, 0.55, t) - smoothstep(0.55, 0.64, t)
+		var twist := 0.22 - 0.41 * smoothstep(0.4, 0.49, t) + 0.52 * smoothstep(0.56, 0.68, t)
+		var turn := Basis(Vector3.UP, twist)
+		return Transform3D(turn, SCOPE - turn * SCOPE + Vector3(-0.51 * out, 0.112 - 0.078 * push - 0.42 * out, 0.0))
+	var lift := smoothstep(0.23, 0.34, t) - smoothstep(0.44, 0.53, t)
+	var twist := Basis(Vector3.UP, 0.55 * lift)
+	return Transform3D(twist, SCOPE - twist * SCOPE + Vector3(-0.08, 0.126, 0.024) * lift)
+
+
+static func mag_pose(t: float) -> Transform3D:
+	var pull := smoothstep(0.26, 0.35, t) - smoothstep(0.53, 0.62, t)
+	var shake := sin((t - 0.35) * TAU * 12.0) * (smoothstep(0.33, 0.38, t) - smoothstep(0.49, 0.54, t))
+	var turn := Basis(Vector3.FORWARD, 0.48 * shake)
+	var center := CONTACT[&"wpn_ak47"]
+	return Transform3D(turn, center - turn * center + Vector3(-0.047, -0.134, -0.038) * pull + Vector3.RIGHT * 0.032 * shake)
+
+
+static func silencer_pose(t: float) -> Transform3D:
+	var twist := smoothstep(0.26, 0.37, t) - smoothstep(0.49, 0.61, t)
+	var pull := smoothstep(0.36, 0.47, t) - smoothstep(0.56, 0.625, t)
+	var turn := Basis(Vector3.BACK, 0.78 * twist)
+	return Transform3D(turn, CAN_CENTER - turn * CAN_CENTER + Vector3(0, 0.024, -0.089) * pull)
+
+
+## Same contact and release timing on the viewmodel and spectators' rigs.
+static func inspect_hands(id: StringName, t: float, size: Vector3, rig: CharacterRetargeter,
+		points: Dictionary[StringName, Vector3], frames: Dictionary[StringName, Basis]) -> void:
+	if t < 0.0:
+		return
+	var right := &"Right"
+	var left := &"Left"
+	# Rest the trigger finger alongside the slide while turning the pistol.
+	if id in [&"wpn_m1911", &"wpn_desert_eagle", &"wpn_g17", &"wpn_mk23"]:
+		var extend := smoothstep(0.0, 0.12, t) - smoothstep(0.87, 1.0, t)
+		rig.finger_curls[right] = {"Index": lerpf(0.29, 0.1, extend)}
+	if id == &"wpn_g17":
+		glock_handoff(t, rig, points, frames)
+	elif id in [&"knf_karambit", &"knf_skeleton", &"wpn_desert_eagle"]:
+		var start := 0.1 if id == &"knf_karambit" else 0.12
+		var end := 0.55 if id == &"knf_karambit" else 0.6
+		var pivot := (InspectLibrary.sample(id, t)["pivot"] as Vector3) * size
+		if id == &"wpn_desert_eagle":
+			start = 0.385
+			end = 0.605
+			pivot = GUARD
+		var hook := smoothstep(start - 0.095, start, t) - smoothstep(end, end + 0.09, t)
+		rig.hook_index(points, frames, pivot, hook, 1.0)
+		var fingers: Dictionary = rig.finger_curls.get(right, {})
+		for digit: String in ["Index", "Middle", "Ring", "Little", "Thumb"]:
+			var usual := 0.595 if digit == "Thumb" else 0.85
+			var open := 1.0 if digit == "Index" else 0.04
+			fingers[digit] = lerpf(float(fingers.get(digit, usual)), open, hook)
+		rig.finger_curls[right] = fingers
+	elif id == &"wpn_m4a1" or (id == &"wpn_l118a1" and t >= 0.65):
+		var start := 0.36 if id == &"wpn_m4a1" else 0.71
+		var end := 0.49 if id == &"wpn_m4a1" else 0.79
+		var release := smoothstep(start - 0.034, start, t) - smoothstep(end, end + 0.043, t)
+		WeaponModels.seat_fingers(id, rig.finger_curls)
+		for side: StringName in [right, left]:
+			var digits: Dictionary = rig.finger_curls.get(side, {})
+			for name: String in ["Thumb", "Index", "Middle", "Ring", "Little"]:
+				digits[name] = lerpf(float(digits.get(name, 0.7 if name == "Thumb" else 1.0)), 0.1, release)
+			rig.finger_curls[side] = digits
+	elif id == &"wpn_mk23":
+		var reach := smoothstep(0.06, 0.25, t) - smoothstep(0.67, 0.84, t)
+		var hold := smoothstep(0.21, 0.26, t) - smoothstep(0.63, 0.69, t)
+		var can := silencer_pose(t)
+		var seat := can * (CAN_CENTER + Vector3(-0.012, -0.009, 0.049))
+		points[left] = points[left].lerp(seat, reach) + Vector3(-0.08, -0.11, 0) * sin(PI * reach)
+		var grasp_frame := WeaponModels.hand_basis(Vector3(1, 0.12, 0), Vector3(-0.12, 1, 0))
+		frames[left] = frames[left].slerp(can.basis * grasp_frame, reach).orthonormalized()
+		var close := 1.0 - 0.84 * (smoothstep(0.04, 0.14, t) - smoothstep(0.77, 0.89, t)) + 0.64 * hold
+		rig.finger_curls[left] = {"Thumb": close * 0.7, "Index": close, "Middle": close, "Ring": close, "Little": close}
+
+	elif id in [&"wpn_l118a1", &"wpn_m24", &"wpn_m14_ebr", &"wpn_ak47"]:
+		var mag := id == &"wpn_ak47"
+		var wind := id == &"wpn_m14_ebr"
+		var borrowed := id == &"wpn_m24"
+		var start := 0.13 if borrowed else 0.23
+		var end := 0.79 if borrowed else (0.63 if mag else 0.54)
+		var approach_time := 0.13 if borrowed else 0.18
+		var return_time := 0.17 if borrowed or mag or wind else 0.11
+		var reach := smoothstep(start - approach_time, start, t) - smoothstep(end, end + return_time, t)
+		var move := mag_pose(t) if mag else optic_pose(id, t)
+		var seat := CONTACT[id] if mag else SCOPE
+		if wind:
+			var ratchet := sin((t - 0.23) * TAU * 7.0) * (smoothstep(0.23, 0.26, t) - smoothstep(0.49, 0.54, t))
+			seat = Vector3(-0.01, 0.105, 0.069)
+			var twist := Basis(Vector3.UP, ratchet * 0.38)
+			move = Transform3D(twist, seat - twist * seat)
+		points[left] = points[left].lerp(move * seat, reach) + Vector3(-0.124, 0, 0) * sin(PI * reach)
+		var grip := WeaponModels.hand_basis(Vector3(0.17, 0.4, -1), Vector3.RIGHT) if mag else WeaponModels.hand_basis(Vector3(1, 0.1, 0), Vector3.DOWN)
+		# Turn the palm to the side before reaching over the top. Interpolating
+		# directly to a moving, opposing palm can switch arcs at 180 degrees.
+		var side := WeaponModels.hand_basis(Vector3(0.61, 0.05, -0.78), Vector3.RIGHT)
+		var approach := frames[left].slerp(side, reach)
+		frames[left] = approach.slerp(grip, reach).orthonormalized()
+		if mag:
+			# Keep the thumb on the same side throughout the return.
+			frames[left] = WeaponModels.hand_frames(id)[left].slerp(ak_mag_grip(), reach)
+		frames[left] = Basis.IDENTITY.slerp(move.basis, reach) * frames[left]
+		var curl := 1.0 - 0.75 * sin(PI * reach) - 0.21 * reach
+		rig.finger_curls[left] = {"Thumb": curl * 0.7, "Index": curl, "Middle": curl, "Ring": curl, "Little": curl}
+	elif id == &"wpn_sks":
+		var play := smoothstep(0.21, 0.33, t) - smoothstep(0.64, 0.76, t)
+		points[left].z -= play * (0.065 + 0.065 * sin((t - 0.27) * TAU * 6.0))
+		rig.finger_curls[left] = {"Index": 1.0 - 0.65 * play, "Middle": 1.0 - 0.36 * play}
+
+
+static func ak_mag_grip() -> Basis:
+	return WeaponModels.hand_basis(Vector3(0.62, 0.24, -0.78), Vector3(0.24, 0.92, 0.42))
+
+
+## The unspun Glock pose measured from the original firing grip.
+static func glock_pose(t: float, grip: Vector3) -> Transform3D:
+	var key := InspectLibrary.sample(&"wpn_g17", t)
+	var turn := Basis.from_euler((key["rot"] as Vector3) * PI / 180.0)
+	return Transform3D(turn, (key["pos"] as Vector3) - turn * grip)
+
+
+static func glock_handoff(t: float, rig: CharacterRetargeter, points: Dictionary[StringName, Vector3],
+		frames: Dictionary[StringName, Basis]) -> void:
+	var r := &"Right"
+	var l := &"Left"
+	var grip := points[r]
+	var pose := glock_pose(t, grip)
+	var inverse := pose.affine_inverse()
+	# Catch the nose of the slide. Stay with it through the placement and push,
+	# then clear the rotating pistol to the left.
+	var take := smoothstep(0.015, 0.14, t)
+	var leave := smoothstep(0.512, 0.578, t)
+	var return_grip := smoothstep(0.86, 0.975, t)
+	var receiver := glock_pose(clampf(t, 0.215, 0.512), grip)
+	var push := flourish(&"wpn_g17", minf(t, 0.512))
+	var nose := Vector3(0, 0.04, -0.064)
+	var seat := receiver * (push * nose)
+	var away := Vector3(-0.295, -0.065, 0.04)
+	seat = seat.lerp(away, leave) + Vector3(-0.078, 0.016, -0.085) * sin(PI * leave)
+	var catch_frame := WeaponModels.hand_basis(Vector3(0.9, 0.12, -0.5), Vector3(0.25, 1, 0))
+	var carry := receiver.basis * push.basis * glock_pose(0.215, grip).basis.inverse() * catch_frame
+	var reach := take * (1.0 - return_grip)
+	points[l] = points[l].lerp(inverse * seat, reach)
+	var free := WeaponModels.hand_basis(Vector3(0.55, -0.5, -1), Vector3.RIGHT)
+	frames[l] = frames[l].slerp(inverse.basis * carry.slerp(free, leave), reach).orthonormalized()
+	var squeeze := smoothstep(0.19, 0.225, t) - smoothstep(0.51, 0.55, t)
+	var curl := lerpf(1.0, 0.16 + 0.63 * squeeze, reach)
+	rig.finger_curls[l] = {"Thumb": curl * 0.68, "Index": curl, "Middle": curl, "Ring": curl, "Little": curl}
+
+	# The right palm stays at launch while the gun travels. Set the finger upright
+	# before the left hand lowers the slide. Hold that point still through the spin.
+	var launch := glock_pose(0.115, grip)
+	var catch_pose := glock_pose(0.855, grip)
+	var release := smoothstep(0.106, 0.116, t) - smoothstep(0.848, 0.856, t)
+	var point := smoothstep(0.172, 0.328, t) - smoothstep(0.767, 0.837, t)
+	var normal := frames[r]
+	var spin := glock_pose(0.46, grip)
+	rig.hook_index(points, frames, BALANCE, point, 0.0, true)
+	var upright := spin * points[r]
+	var finger := spin.basis * frames[r]
+	var waiting := launch if t < 0.6 else catch_pose
+	var palm := (waiting * grip).lerp(upright, point)
+	palm += Vector3(0.035, -0.07, 0) * sin(PI * point)
+	var orientation := (waiting.basis * normal).slerp(finger, point)
+	points[r] = grip.lerp(inverse * palm, release)
+	frames[r] = normal.slerp(inverse.basis * orientation, release).orthonormalized()
+	var open := smoothstep(0.093, 0.125, t) - smoothstep(0.835, 0.875, t)
+	var fold := smoothstep(0.175, 0.32, t) - smoothstep(0.77, 0.82, t)
+	var bend := lerpf(0.90, 0.12, open - fold)
+	rig.finger_curls[r] = {"Index": lerpf(0.29, 0.0, open), "Middle": bend,
+		"Ring": bend + 0.03, "Little": bend + 0.05, "Thumb": lerpf(0.67, 0.2, open - fold)}

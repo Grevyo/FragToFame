@@ -70,6 +70,8 @@ var utility_model: Node3D = null
 ## The player's own arms holding the viewmodel (hidden when the player has no character look).
 var arms: FirstPersonArms = null
 var _impacts: Array[Node3D] = []
+## One metre box every tracer and bullet mark is scaled from.
+var _tracer_mesh := BoxMesh.new()
 var _tracer_material := StandardMaterial3D.new()
 var _impact_material := StandardMaterial3D.new()
 
@@ -84,6 +86,7 @@ func _ready() -> void:
 
 func bind(controller: WeaponController, camera: Camera3D) -> void:
 	weapons = controller
+	_warm_up()
 	_walker = controller.get_parent() as CharacterBody3D
 	viewmodel = Node3D.new()
 	viewmodel.name = "Viewmodel"
@@ -97,6 +100,18 @@ func bind(controller: WeaponController, camera: Camera3D) -> void:
 	weapons.melee_swung.connect(_on_melee_swung)
 	weapons.utility_thrown.connect(func(_id: StringName) -> void: _start_swing(&"throw", THROW_TIME))
 	_build_gun()
+
+
+## Loads and prepares everything that can appear in hand or in the air while the match is still
+## loading, so no weapon switch or grenade has to stop the game for it. Later matches find it done.
+static func _warm_up() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var ids := WeaponModels.ids()
+	ids.append(CosmeticProfile.current().model_for(EquipmentCatalog.KNIFE))
+	WeaponVisual.warm_up(ids)
+	UtilityModels.warm_up()
+	UtilityVisuals.warm_up()
 
 
 func _process(delta: float) -> void:
@@ -126,13 +141,15 @@ func _process(delta: float) -> void:
 		if weapon_visual != null and Motion.DRAWS.has(weapon_visual.weapon_id):
 			_handle_weapon(state, weapon_visual.weapon_id)
 		else:
+			lower = smoothstep(0.0, 1.0, lower)
 			viewmodel.position.y -= 0.18 * lower
 			viewmodel.rotation_degrees.x -= 35.0 * lower
 	_walk_sway(delta, lower > 0.0 or is_inspecting() or _swing_left > 0.0)
 	_ready_pose = move_toward(_ready_pose, 1.0 if weapons.is_throw_readied() else 0.0, delta * 6.0)
 	if _ready_pose > 0.0:
-		viewmodel.position += Vector3(0.02, 0.09, 0.1) * _ready_pose
-		viewmodel.rotation_degrees += Vector3(-30.0, 0, 8.0) * _ready_pose
+		var ready_weight := smoothstep(0.0, 1.0, _ready_pose)
+		viewmodel.position += Vector3(0.02, 0.09, 0.1) * ready_weight
+		viewmodel.rotation_degrees += Vector3(-30.0, 0, 8.0) * ready_weight
 	if _swing_left > 0.0:
 		_swing_left = maxf(_swing_left - delta, 0.0)
 		_apply_swing_pose()
@@ -146,7 +163,7 @@ func _process(delta: float) -> void:
 		# Start each frame from the authored hold, never the preceding IK correction.
 		_gun_root.position = Vector3.ZERO
 		_hand_root.position = Vector3.ZERO
-		arms.grip_root = _gun_root if weapon_visual != null and lower == 0.0 and _swing_left <= 0.0 else null
+		arms.grip_root = _gun_root if _swing_left <= 0.0 else null
 	var item: Node3D = weapon_visual if weapon_visual != null else utility_model
 	if item != null and _hand_item != null:
 		_hand_item.transform = item.transform
@@ -240,10 +257,19 @@ func _apply_inspect_pose(progress: float) -> void:
 	var hand_rot := Vector3(_hand_angle(rot.x, limit.x), _hand_angle(rot.y, limit.y), _hand_angle(rot.z, limit.z))
 	var hand_turn := axes * Basis.from_euler(hand_rot * (PI / 180.0)) * axes.inverse()
 	if bool(entry.get("grip_pivot", false)):
-		# A gun is turned by the hand holding it, never spun in the fingers: the hands follow it
-		# exactly, so they never lag behind the gun.
+		# Follow the base turn exactly. Only the explicit flourish below leaves the grip.
 		hand_turn = turn
 	var grip := _grip_point()
+	if utility_model != null:
+		# Centre spins and throws on the actual body rather than the model origin.
+		pivot = grip
+		if _inspect_id != EquipmentCatalog.FRAG:
+			hand_turn = turn
+		elif progress >= 0.12 and progress <= 0.46:
+			# Only the grenade turns end over end. Lift the open palm for the catch.
+			var flight := (progress - 0.12) / 0.34
+			var pitch := lerpf(-10.0, 0.0, flight) + 10.0 * sin(PI * flight)
+			hand_turn = Basis.from_euler(Vector3(pitch, rot.y, 0) * (PI / 180.0))
 	if knife:
 		var wrist := grip + axes * WRIST_FROM_FIST
 		var wrist_turn := Transform3D(hand_turn, wrist - hand_turn * wrist)
@@ -260,9 +286,17 @@ func _apply_inspect_pose(progress: float) -> void:
 		var follow := _gun_root.transform * grip - grip
 		follow = follow.limit_length(lerpf(follow.length(), HAND_FOLLOW, airborne))
 		_hand_root.transform = Transform3D(hand_turn, grip + follow - hand_turn * grip)
+	if weapon_visual != null:
+		var item := weapon_visual.transform
+		weapon_visual.pose_props(progress)
+		if _inspect_id in [&"wpn_g17", &"wpn_desert_eagle", &"wpn_m4a1", &"wpn_l118a1"]:
+			_gun_root.transform = _hand_root.transform * item * Motion.flourish(_inspect_id, progress) * item.affine_inverse()
+		if weapon_visual.suppressor != null:
+			weapon_visual.suppressor.transform = Motion.silencer_pose(progress)
 	if arms != null:
-		arms.grip_root = _gun_root if weapon_visual != null else null
-		arms.support_released = not bool(entry.get("support", true)) and progress < 0.89
+		arms.inspect_phase = progress
+		arms.grip_root = _gun_root
+		arms.support_released = not bool(entry.get("support", true)) and progress < 0.86
 		arms.finger_grip = pose["fingers"]
 	var parts: Dictionary = pose["parts"]
 	if weapon_visual != null:
@@ -275,11 +309,15 @@ func _end_inspect() -> void:
 	if arms != null:
 		arms.grip_root = null
 		arms.support_released = false
+		arms.inspect_phase = -1.0
 		arms.finger_grip = {}
 	if _gun_root != null:
 		_gun_root.transform = Transform3D.IDENTITY
 		_hand_root.transform = Transform3D.IDENTITY
 	if weapon_visual != null:
+		weapon_visual.pose_props(-1.0)
+		if weapon_visual.suppressor != null:
+			weapon_visual.suppressor.transform = Transform3D.IDENTITY
 		for part: StringName in weapon_visual.part_names():
 			weapon_visual.set_part_angle(part, 0.0)
 
@@ -297,7 +335,9 @@ func _turn_axes() -> Basis:
 func _grip_point() -> Vector3:
 	if weapon_visual != null:
 		return weapon_visual.transform * WeaponModels.hand_points(weapon_visual.weapon_id, weapon_visual.size)[&"Right"]
-	return utility_model.position if utility_model != null else Vector3.ZERO
+	if utility_model != null:
+		return utility_model.transform * WeaponModels.hand_points(weapons.current().definition.id, Vector3.ZERO)[&"Right"]
+	return Vector3.ZERO
 
 
 ## How far the hands turn (degrees) when an inspected item has turned [param degrees] about one
@@ -338,16 +378,18 @@ func _apply_swing_pose() -> void:
 	match _swing_kind:
 		&"slash":
 			var arc := sin(t * PI)
-			viewmodel.position += Vector3(-0.12 * _swing_side * (t - 0.5) * 2.0, 0.02 * arc, -0.06 * arc)
-			viewmodel.rotation_degrees += Vector3(-10.0 * arc, 55.0 * _swing_side * (t - 0.5), -35.0 * _swing_side * arc)
+			var sweep := (t - 0.5) * (smoothstep(0.0, 0.18, t) - smoothstep(0.79, 1.0, t))
+			viewmodel.position += Vector3(-0.12 * _swing_side * sweep * 2.0, 0.02 * arc, -0.06 * arc)
+			viewmodel.rotation_degrees += Vector3(-10.0 * arc, 55.0 * _swing_side * sweep, -35.0 * _swing_side * arc)
 		&"stab":
 			var back := smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.3, 0.45, t))
 			var thrust := smoothstep(0.3, 0.45, t) * (1.0 - smoothstep(0.6, 1.0, t))
 			viewmodel.position += Vector3(-0.05 * thrust, 0.03 * back, 0.08 * back - 0.2 * thrust)
 			viewmodel.rotation_degrees += Vector3(20.0 * back - 15.0 * thrust, 0, 0)
 		&"throw":
-			var follow := sin(t * PI)
-			viewmodel.position += Vector3(-0.03, -0.15 * t, -0.18 * follow)
+			var follow := smoothstep(0.0, 0.39, t) - smoothstep(0.39, 1.0, t)
+			var dip := smoothstep(0.14, 0.62, t) - smoothstep(0.62, 1.0, t)
+			viewmodel.position += Vector3(-0.03 * follow, -0.15 * dip, -0.18 * follow)
 			viewmodel.rotation_degrees += Vector3(-50.0 * follow, 0, 0)
 
 
@@ -395,7 +437,7 @@ func _build_gun() -> void:
 	if state.definition.is_utility():
 		utility_model = UtilityModels.build(id)
 		utility_model.position = Vector3(-0.02, -0.05, -0.02)
-		utility_model.rotation_degrees = Vector3(-10, 25, -8)
+		utility_model.rotation_degrees = Vector3(-8, 43, -6)
 		_gun_root.add_child(utility_model)
 		_hold_in_arms()
 		return
@@ -432,7 +474,7 @@ func _hold_in_arms() -> void:
 	if weapon_visual != null:
 		arms.hold(_hand_item, weapon_visual.weapon_id, weapon_visual.size)
 	elif utility_model != null:
-		arms.hold(_hand_item, &"", Vector3.ZERO)
+		arms.hold(_hand_item, weapons.current().definition.id, Vector3.ZERO)
 	else:
 		arms.hold(null, &"", Vector3.ZERO)
 
@@ -473,29 +515,27 @@ func _spawn_tracer(from: Vector3, to: Vector3) -> void:
 	var length := from.distance_to(to)
 	if length < 0.5:
 		return
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.012, 0.012, length)
 	var tracer := MeshInstance3D.new()
-	tracer.mesh = mesh
+	tracer.mesh = _tracer_mesh
 	tracer.material_override = _tracer_material
 	tracer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(tracer)
 	tracer.global_position = from.lerp(to, 0.5)
 	tracer.look_at(to, Vector3.UP if absf((to - from).normalized().y) < 0.99 else Vector3.RIGHT)
+	tracer.scale = Vector3(0.012, 0.012, length)
 	get_tree().create_timer(TRACER_LIFETIME).timeout.connect(tracer.queue_free)
 
 
 func _spawn_impact(at: Vector3, normal: Vector3) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.07, 0.07, 0.01)
 	var mark := MeshInstance3D.new()
-	mark.mesh = mesh
+	mark.mesh = _tracer_mesh
 	mark.material_override = _impact_material
 	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mark)
 	mark.global_position = at + normal * 0.006
 	var up := Vector3.UP if absf(normal.y) < 0.99 else Vector3.FORWARD
 	mark.look_at(at + normal, up)
+	mark.scale = Vector3(0.07, 0.07, 0.01)
 	_impacts.append(mark)
 	impact_count += 1
 	if _impacts.size() > MAX_IMPACTS:

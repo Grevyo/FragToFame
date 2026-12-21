@@ -59,6 +59,10 @@ var _upper_clip: StringName = &""
 static var _shared_upper: Dictionary[StringName, Node3D] = {}
 
 
+## True on the player's own arms: no rim light or contrast lift.
+var first_person: bool = false
+
+
 func _ready() -> void:
 	_bind()
 	add_to_group(&"fps_character_rigs")
@@ -406,7 +410,7 @@ func _prepare_materials(mesh: MeshInstance3D) -> void:
 		var copy := original.duplicate() as BaseMaterial3D
 		copy.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		copy.specular_mode = BaseMaterial3D.SPECULAR_TOON
-		copy.rim_enabled = true
+		copy.rim_enabled = not first_person
 		copy.rim = 0.5
 		copy.rim_tint = 0.35
 		copy.set_meta(META_FACTORY_COLOUR, original.albedo_color)
@@ -602,6 +606,8 @@ func _refresh_contrast() -> void:
 ## Give the fabric a little colour in deep shade. This uses the original
 ## depth-tested material, so walls, smoke and the player's dyes still work.
 func apply_contrast(level: int) -> void:
+	if first_person:
+		return
 	for node: Node in find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		for i: int in mesh.get_surface_override_material_count():

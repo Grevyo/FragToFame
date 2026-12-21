@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7xp3yeqhqa7m"
-path="res://.godot/imported/model_Krambit_Knife_normal.png-6a9156fcd0c2abacd33399354191e2a2.ctex"
+path.bptc="res://.godot/imported/model_Krambit_Knife_normal.png-6a9156fcd0c2abacd33399354191e2a2.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7cdd1b9b7bdd7cf1f16da58a3e306bf4"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/weapons/knf_karambit/model_Krambit_Knife_normal.png"
-dest_files=["res://.godot/imported/model_Krambit_Knife_normal.png-6a9156fcd0c2abacd33399354191e2a2.ctex"]
+dest_files=["res://.godot/imported/model_Krambit_Knife_normal.png-6a9156fcd0c2abacd33399354191e2a2.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,21 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://csmd8i3p6t5hi"
-path="res://.godot/imported/T_Superhero_Female_Roughness.png-890df8b6fac54a9e8cba5a3be363a303.ctex"
+path.bptc="res://.godot/imported/T_Superhero_Female_Roughness.png-890df8b6fac54a9e8cba5a3be363a303.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={}
 
 [deps]
 
 source_file="res://assets/characters/quaternius_universal_base/textures/T_Superhero_Female_Roughness.png"
-dest_files=["res://.godot/imported/T_Superhero_Female_Roughness.png-890df8b6fac54a9e8cba5a3be363a303.ctex"]
+dest_files=["res://.godot/imported/T_Superhero_Female_Roughness.png-890df8b6fac54a9e8cba5a3be363a303.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

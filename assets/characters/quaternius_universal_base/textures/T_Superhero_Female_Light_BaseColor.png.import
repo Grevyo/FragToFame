@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://pqiiiy1lba0k"
-path="res://.godot/imported/T_Superhero_Female_Light_BaseColor.png-9497779e999cb69cea3544b0f19fd75a.ctex"
+path.bptc="res://.godot/imported/T_Superhero_Female_Light_BaseColor.png-9497779e999cb69cea3544b0f19fd75a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/quaternius_universal_base/textures/T_Superhero_Female_Light_BaseColor.png"
-dest_files=["res://.godot/imported/T_Superhero_Female_Light_BaseColor.png-9497779e999cb69cea3544b0f19fd75a.ctex"]
+dest_files=["res://.godot/imported/T_Superhero_Female_Light_BaseColor.png-9497779e999cb69cea3544b0f19fd75a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

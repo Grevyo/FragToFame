@@ -164,25 +164,25 @@ const DEFAULT_KNIFE: StringName = &"knf_combat"
 
 ## Where the hands hold each gun: the palm's contact point in weapon space (metres), measured from
 ## side-on renders of the models. "right" is the firing grip; "left" the support hand on the
-## handguard (pistols: none, the support hand cups the firing hand, see [constant PISTOL_SUPPORT]).
+## handguard, rake of the knuckles and grip strength (pistols: none, the support hand cups the firing hand, see [constant PISTOL_SUPPORT]).
 const GRIPS: Dictionary[StringName, Dictionary] = {
-	&"wpn_ak47": {"right": Vector3(0, -0.005, 0.18), "left": Vector3(0, 0.085, -0.11)},
-	&"wpn_m4a1": {"right": Vector3(0, -0.02, 0.143), "left": Vector3(0, 0.08, -0.12)},
-	&"wpn_desert_eagle": {"right": Vector3(0, -0.037, 0.081)},
-	&"wpn_g17": {"right": Vector3(0, -0.032, 0.06)},
-	&"wpn_m1911": {"right": Vector3(0, -0.023, 0.076)},
-	&"wpn_mk23": {"right": Vector3(0, -0.029, 0.178)},
-	&"wpn_l118a1": {"right": Vector3(0, -0.027, 0.337), "left": Vector3(0, 0.01, 0.047)},
-	&"wpn_m24": {"right": Vector3(0, -0.005, 0.30), "left": Vector3(-0.012, 0.03, 0.01)},
-	&"wpn_sks": {"right": Vector3(0, -0.01, 0.258), "left": Vector3(-0.01, 0.035, -0.03)},
-	&"wpn_m14_ebr": {"right": Vector3(0, -0.06, 0.276), "left": Vector3(0, 0.03, -0.014)},
+	&"wpn_ak47": {"right": Vector3(-0.014, 0.002, 0.184), "rake": -0.13, "curl": 0.91, "thumb": 0.7, "left": Vector3(0, 0.085, -0.11)},
+	&"wpn_m4a1": {"right": Vector3(-0.014, -0.018, 0.144), "rake": -0.16, "curl": 0.91, "thumb": 0.69, "left": Vector3(0, 0.08, -0.12)},
+	&"wpn_desert_eagle": {"right": Vector3(-0.003, -0.022, 0.083), "rake": 0.02, "curl": 0.87, "thumb": 0.64},
+	&"wpn_g17": {"right": Vector3(-0.004, -0.02, 0.071), "rake": -0.03, "curl": 0.9, "thumb": 0.67},
+	&"wpn_m1911": {"right": Vector3(-0.003, -0.013, 0.079), "rake": -0.03, "curl": 0.86, "thumb": 0.65},
+	&"wpn_mk23": {"right": Vector3(-0.004, -0.022, 0.164), "rake": -0.02, "curl": 0.87, "thumb": 0.65},
+	&"wpn_l118a1": {"right": Vector3(-0.023, -0.032, 0.282), "rake": -0.18, "curl": 0.86, "thumb": 0.64, "left": Vector3(0, 0.01, 0.047)},
+	&"wpn_m24": {"right": Vector3(-0.018, -0.002, 0.302), "rake": -0.35, "curl": 0.8, "thumb": 0.61, "left": Vector3(-0.012, 0.03, 0.01)},
+	&"wpn_sks": {"right": Vector3(-0.018, 0.011, 0.311), "rake": -0.79, "curl": 0.79, "thumb": 0.6, "left": Vector3(-0.01, 0.035, -0.03)},
+	&"wpn_m14_ebr": {"right": Vector3(-0.017, -0.053, 0.272), "rake": -0.15, "curl": 0.91, "thumb": 0.69, "left": Vector3(0, 0.03, -0.014)},
 }
 ## Where the firing hand closes on an item with no grip data, as a share of its length from the
 ## centre toward the back.
 const KNIFE_GRIP_SHARE: float = 0.36
 ## The support hand of a two-handed pistol grip, from the firing grip (weapon space, metres): it
 ## wraps the firing hand from below and the left.
-const PISTOL_SUPPORT := Vector3(0.02, -0.03, -0.015)
+const PISTOL_SUPPORT := Vector3(-0.021, -0.012, -0.02)
 ## How far a pistol's firing hand closes in from its grip point toward the support hand (weapon
 ## space, metres), so the two hands meet around the grip.
 const PISTOL_FIRING_SHIFT := Vector3(-0.008, 0, 0)
@@ -192,7 +192,7 @@ const PISTOL_FIRING_SHIFT := Vector3(-0.008, 0, 0)
 ## Support hand on a handguard: palm up under it, fingers wrapping up its right side. Support hand
 ## on a pistol: palm cupping the firing hand from the left.
 const RIGHT_GRIP_FRAME: Array[Vector3] = [Vector3(0, 0.3, -1), Vector3(-1, 0, 0)]
-const LEFT_HANDGUARD_FRAME: Array[Vector3] = [Vector3(0.75, 0.6, -0.25), Vector3(-0.6, 0.75, 0)]
+const LEFT_HANDGUARD_FRAME: Array[Vector3] = [Vector3(0.72, 0.34, -0.62), Vector3(-0.3, 0.94, 0.04)]
 const LEFT_PISTOL_FRAME: Array[Vector3] = [Vector3(0.2, -0.2, -1), Vector3(1, 0.3, 0)]
 
 ## How the fist holds each knife (knife space: blade toward -Z, spine up): "grip" is the middle of
@@ -221,6 +221,39 @@ const KNIFE_SEAT := Vector3(0, 0.016, 0)
 static var _slot_cache: Dictionary = {}
 
 
+## Utility bodies start at the base. Grip centres and curls are fitted to the
+## barrel or bottle, below the lever, neck and safety ring.
+const UTILITY_GRIPS := {
+	EquipmentCatalog.FRAG: [Vector3(-0.008, 0.043, 0.01), [0.82, 0.74, 0.8, 0.94, 0.68]],
+	EquipmentCatalog.FLASH: [Vector3(-0.013, 0.05, 0.011), [0.87, 0.91, 0.89, 0.84, 0.68]],
+	EquipmentCatalog.SMOKE: [Vector3(-0.011, 0.053, 0.01), [0.84, 0.85, 0.85, 0.82, 0.69]],
+	EquipmentCatalog.FIRE: [Vector3(-0.01, 0.046, 0.009), [0.86, 0.8, 0.82, 0.82, 0.7]],
+}
+
+
+static func utility_curls(id: StringName, open: float) -> Dictionary:
+	var amounts: Array = UTILITY_GRIPS[id][1]
+	var result := {}
+	var i := 0
+	for digit: String in ["Index", "Middle", "Ring", "Little", "Thumb"]:
+		result[digit] = lerpf(amounts[i], 0.08, open)
+		i += 1
+	return result
+
+
+## Individual fingers wrap progressively lower along the backstrap. Action-specific
+## overrides (release, magazine changes and spins) take priority.
+static func seat_fingers(id: StringName, curls: Dictionary[StringName, Dictionary]) -> void:
+	if not GRIPS.has(id):
+		return
+	var grip := GRIPS[id]
+	var bend: float = grip["curl"]
+	var fingers: Dictionary = curls.get(&"Right", {})
+	fingers.merge({"Index": 0.29, "Middle": bend, "Ring": bend + 0.03,
+		"Little": bend + 0.05, "Thumb": grip["thumb"]})
+	curls[&"Right"] = fingers
+
+
 ## Where each hand closes to hold [param model_id] (weapon space, metres; [param size] is the
 ## model's size from [WeaponVisual]): &"Right" always for a modelled item, &"Left" for guns.
 ## Knives and items without grip data are held in the right hand at the handle. The retargeter
@@ -229,7 +262,9 @@ static func hand_points(model_id: StringName, size: Vector3) -> Dictionary[Strin
 	var points: Dictionary[StringName, Vector3] = {}
 	var grips: Dictionary = GRIPS.get(model_id, {})
 	var right := Vector3(0, 0, size.z * KNIFE_GRIP_SHARE)
-	if KNIFE_GRIPS.has(model_id):
+	if UTILITY_GRIPS.has(model_id):
+		right = UTILITY_GRIPS[model_id][0]
+	elif KNIFE_GRIPS.has(model_id):
 		var hold := knife_hold(model_id)
 		right = hold.origin + hold.basis * KNIFE_SEAT
 	elif grips.has("right"):
@@ -248,9 +283,13 @@ static func hand_points(model_id: StringName, size: Vector3) -> Dictionary[Strin
 static func hand_frames(model_id: StringName) -> Dictionary[StringName, Basis]:
 	var frames: Dictionary[StringName, Basis] = {}
 	frames[&"Right"] = _frame_basis(RIGHT_GRIP_FRAME)
-	if KNIFE_GRIPS.has(model_id):
+	if UTILITY_GRIPS.has(model_id):
+		frames[&"Right"] = hand_basis(Vector3(0, 0.04, -1), Vector3.LEFT)
+	elif KNIFE_GRIPS.has(model_id):
 		frames[&"Right"] = knife_hold(model_id).basis
 	var grips: Dictionary = GRIPS.get(model_id, {})
+	if grips.has("right"):
+		frames[&"Right"] = hand_basis(Vector3(0, float(grips["rake"]), -1), Vector3.LEFT)
 	if grips.has("left"):
 		frames[&"Left"] = _frame_basis(LEFT_HANDGUARD_FRAME)
 	elif not grips.is_empty():

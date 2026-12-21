@@ -72,50 +72,60 @@ const INSPECTS: Dictionary[StringName, Dictionary] = {
 			{"t": 0.0},
 			{"t": 0.14, "pos": Vector3(-0.04, 0.04, -0.02), "rot": Vector3(6, 12, -9)},
 			{"t": 0.35, "pos": Vector3(-0.05, 0.06, 0.01), "rot": Vector3(5, 56, 9)},
-			{"t": 0.48, "pos": Vector3(-0.06, 0.07, 0.0), "rot": Vector3(14, 49, 27)},
-			{"t": 0.68, "pos": Vector3(-0.04, 0.07, -0.02), "rot": Vector3(10, 35, -65)},
-			{"t": 0.84, "pos": Vector3(-0.03, 0.04, -0.03), "rot": Vector3(4, 21, -55)},
+			{"t": 0.48, "pos": Vector3(-0.06, 0.07, 0.0), "rot": Vector3(9, 49, 8)},
+			{"t": 0.68, "pos": Vector3(-0.04, 0.07, -0.02), "rot": Vector3(6, 35, 4)},
+			{"t": 0.84, "pos": Vector3(-0.03, 0.04, -0.03), "rot": Vector3(4, 21, 0)},
 			{"t": 1.0},
 		],
 	},
-	# Quick receiver check followed by a level sight-line pause.
+	# Throw the carbine into a barrel roll.
 	&"wpn_m4a1": {
-		"seconds": 2.85, "grip_pivot": true,
+		"seconds": 3.45, "grip_pivot": true,
 		"keys": [
 			{"t": 0.0},
-			{"t": 0.12, "pos": Vector3(-0.03, 0.03, -0.04), "rot": Vector3(7, 6, 3)},
-			{"t": 0.29, "pos": Vector3(-0.06, 0.05, -0.01), "rot": Vector3(4, 50, 18)},
-			{"t": 0.46, "pos": Vector3(-0.06, 0.06, -0.01), "rot": Vector3(2, 54, 12)},
-			{"t": 0.65, "pos": Vector3(-0.05, 0.07, -0.02), "rot": Vector3(7, 28, -56)},
-			{"t": 0.83, "pos": Vector3(-0.08, 0.04, -0.04), "rot": Vector3(1, 4, -4)},
+			{"t": 0.15, "pos": Vector3(-0.043, 0.067, -0.045), "rot": Vector3(9, 32, 21)},
+			{"t": 0.28, "pos": Vector3(-0.052, -0.027, -0.035), "rot": Vector3(-8, 41, 14)},
+			{"t": 0.36, "pos": Vector3(-0.061, 0.043, -0.048), "rot": Vector3(3, 40, 0)},
+			{"t": 0.49, "pos": Vector3(-0.061, 0.043, -0.048), "rot": Vector3(3, 40, 0)},
+			{"t": 0.55, "pos": Vector3(-0.066, -0.021, -0.032), "rot": Vector3(-6, 37, -9)},
+			{"t": 0.68, "pos": Vector3(-0.052, 0.067, -0.048), "rot": Vector3(6, 47, -42)},
+			{"t": 0.83, "pos": Vector3(-0.064, 0.039, -0.047), "rot": Vector3(2, 11, -9)},
 			{"t": 1.0},
 		],
 	},
-	# Short snap, slide turn and a quick reset.
+	# Pass across the body, seat the slide on the index, tip and catch.
 	&"wpn_g17": {
-		"seconds": 2.65, "grip_pivot": true,
+		"seconds": 4.6, "grip_pivot": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.07, "pos": Vector3(0.04, -0.028, -0.025), "rot": Vector3(-9, 20, -8)},
+			{"t": 0.115, "pos": Vector3(0.035, 0.068, -0.054), "rot": Vector3(12, 31, 5)},
+			{"t": 0.215, "pos": Vector3(-0.205, 0.086, -0.052), "rot": Vector3(3, 52, 22)},
+			{"t": 0.245, "pos": Vector3(-0.208, 0.056, -0.05), "rot": Vector3(-6, 54, 25)},
+			{"t": 0.35, "pos": Vector3(-0.115, 0.224, -0.092), "rot": Vector3(0, 74, 75)},
+			{"t": 0.405, "pos": Vector3(0.018, 0.228, -0.114), "rot": Vector3(0, 74, 90)},
+			{"t": 0.46, "pos": Vector3(0.018, 0.172, -0.114), "rot": Vector3(0, 74, 90)},
+			{"t": 0.77, "pos": Vector3(0.018, 0.172, -0.114), "rot": Vector3(0, 74, 90)},
+			{"t": 0.805, "pos": Vector3(0.088, 0.132, -0.093), "rot": Vector3(4, 70, 55)},
+			{"t": 0.855, "pos": Vector3(0.08, 0.024, -0.065), "rot": Vector3(8, 52, 8)},
+			{"t": 0.884, "pos": Vector3(0.073, -0.006, -0.051), "rot": Vector3(-6, 46, 3)},
+			{"t": 0.935, "pos": Vector3(-0.01, 0.046, -0.04), "rot": Vector3(10, 29, 4)},
+			{"t": 1.0},
+		],
+	},
+	# Flick the trigger guard onto the index finger for a heavy flip.
+	&"wpn_desert_eagle": {
+		"seconds": 3.1, "grip_pivot": true,
 		"support": false,
 		"keys": [
 			{"t": 0.0},
 			{"t": 0.13, "pos": Vector3(-0.05, 0.06, -0.03), "rot": Vector3(14, 15, 4)},
-			{"t": 0.31, "pos": Vector3(-0.06, 0.06, 0.0), "rot": Vector3(6, 71, 12)},
-			{"t": 0.44, "pos": Vector3(-0.06, 0.05, 0.0), "rot": Vector3(3, 68, 9)},
-			{"t": 0.68, "pos": Vector3(-0.05, 0.06, 0.0), "rot": Vector3(6, 55, 103)},
-			{"t": 0.8, "pos": Vector3(-0.05, 0.05, -0.01), "rot": Vector3(9, 52, 99)},
-			{"t": 1.0},
-		],
-	},
-	# Lift against the weight, dwell on the barrel and let it drop.
-	&"wpn_desert_eagle": {
-		"seconds": 3.55, "grip_pivot": true,
-		"support": false,
-		"keys": [
-			{"t": 0.0},
-			{"t": 0.23, "pos": Vector3(-0.06, 0.07, -0.02), "rot": Vector3(30, 24, -12)},
-			{"t": 0.39, "pos": Vector3(-0.07, 0.08, 0.0), "rot": Vector3(17, 65, 7)},
-			{"t": 0.53, "pos": Vector3(-0.07, 0.06, 0.0), "rot": Vector3(12, 65, 9)},
-			{"t": 0.74, "pos": Vector3(-0.06, 0.07, -0.02), "rot": Vector3(20, 48, -85)},
-			{"t": 0.91, "pos": Vector3(-0.03, 0.01, -0.02), "rot": Vector3(-3, 12, -14)},
+			{"t": 0.31, "pos": Vector3(-0.06, 0.095, 0.0), "rot": Vector3(6, 71, 12)},
+			{"t": 0.38, "pos": Vector3(-0.055, 0.11, -0.016), "rot": Vector3(-10, 71, 3)},
+			{"t": 0.51, "pos": Vector3(-0.065, 0.176, -0.05), "rot": Vector3(9, 79, 2)},
+			{"t": 0.61, "pos": Vector3(-0.055, 0.127, -0.02), "rot": Vector3(-6, 70, 10)},
+			{"t": 0.72, "pos": Vector3(-0.05, 0.06, 0.0), "rot": Vector3(6, 55, 103)},
+			{"t": 0.83, "pos": Vector3(-0.05, 0.05, -0.01), "rot": Vector3(9, 52, 99)},
 			{"t": 1.0},
 		],
 	},
@@ -133,43 +143,52 @@ const INSPECTS: Dictionary[StringName, Dictionary] = {
 			{"t": 1.0},
 		],
 	},
-	# Trace the long muzzle before tilting to the underside.
+	# Twist off the suppressor, punch it back on and absorb the impact.
 	&"wpn_mk23": {
 		"seconds": 3.35, "grip_pivot": true,
-		"support": false,
 		"keys": [
 			{"t": 0.0},
-			{"t": 0.16, "pos": Vector3(-0.04, 0.04, -0.03), "rot": Vector3(5, 28, 6)},
-			{"t": 0.32, "pos": Vector3(-0.04, 0.07, -0.03), "rot": Vector3(2, 51, 17)},
-			{"t": 0.56, "pos": Vector3(-0.06, 0.05, -0.01), "rot": Vector3(13, 62, 9)},
-			{"t": 0.71, "pos": Vector3(-0.06, 0.06, -0.02), "rot": Vector3(14, 44, -79)},
+			{"t": 0.22, "pos": Vector3(0.018, 0.055, 0.015), "rot": Vector3(5, 45, 5)},
+			{"t": 0.39, "pos": Vector3(0.046, 0.065, 0.04), "rot": Vector3(7, 66, -6)},
+			{"t": 0.52, "pos": Vector3(0.065, 0.048, 0.05), "rot": Vector3(3, 66, -4)},
+			{"t": 0.61, "pos": Vector3(0.04, 0.053, 0.03), "rot": Vector3(4, 64, -2)},
+			{"t": 0.65, "pos": Vector3(0.073, 0.043, 0.055), "rot": Vector3(15, 61, 4)},
+			{"t": 0.74, "pos": Vector3(-0.01, 0.051, 0.0), "rot": Vector3(4, 39, -10)},
 			{"t": 0.87, "pos": Vector3(-0.04, 0.05, -0.02), "rot": Vector3(9, 37, -75)},
 			{"t": 1.0},
 		],
 	},
-	# Slow stock sweep and a short glance along the optic.
+	# Pop the optic off, reseat it, then toss the whole rifle.
 	&"wpn_l118a1": {
-		"seconds": 4.05, "grip_pivot": true,
+		"seconds": 5.3, "grip_pivot": true,
 		"keys": [
 			{"t": 0.0},
-			{"t": 0.19, "pos": Vector3(-0.06, 0.03, -0.04), "rot": Vector3(4, 13, -15)},
-			{"t": 0.38, "pos": Vector3(-0.04, 0.04, -0.02), "rot": Vector3(5, 41, -21)},
-			{"t": 0.51, "pos": Vector3(-0.05, 0.04, -0.03), "rot": Vector3(4, 39, -30)},
-			{"t": 0.73, "pos": Vector3(-0.08, 0.04, -0.04), "rot": Vector3(0, 10, 34)},
-			{"t": 0.88, "pos": Vector3(-0.09, 0.03, -0.04), "rot": Vector3(0, 3, 6)},
+			{"t": 0.12, "pos": Vector3(-0.046, 0.021, -0.057), "rot": Vector3(2, 33, 7)},
+			{"t": 0.23, "pos": Vector3(-0.036, 0.019, -0.065), "rot": Vector3(1, 43, 12)},
+			{"t": 0.38, "pos": Vector3(-0.03, 0.011, -0.065), "rot": Vector3(-4, 42, 9)},
+			{"t": 0.51, "pos": Vector3(-0.03, 0.023, -0.062), "rot": Vector3(2, 44, 7)},
+			{"t": 0.58, "pos": Vector3(-0.042, 0.004, -0.058), "rot": Vector3(-4, 43, 7)},
+			{"t": 0.66, "pos": Vector3(-0.064, -0.029, -0.025), "rot": Vector3(-6, 35, -7)},
+			{"t": 0.71, "pos": Vector3(-0.065, 0.045, -0.045), "rot": Vector3(3, 35, 0)},
+			{"t": 0.79, "pos": Vector3(-0.065, 0.045, -0.045), "rot": Vector3(3, 35, 0)},
+			{"t": 0.835, "pos": Vector3(-0.07, -0.026, -0.022), "rot": Vector3(-5, 28, 8)},
+			{"t": 0.91, "pos": Vector3(-0.08, 0.032, -0.035), "rot": Vector3(1, 16, 12)},
 			{"t": 1.0},
 		],
 	},
-	# Inspect the bolt side first, then shoulder the stock.
+	# Try a borrowed optic twice, give up and pull it away.
 	&"wpn_m24": {
-		"seconds": 3.7, "grip_pivot": true,
+		"seconds": 4.3, "grip_pivot": true,
 		"keys": [
 			{"t": 0.0},
-			{"t": 0.16, "pos": Vector3(-0.03, 0.05, -0.02), "rot": Vector3(3, 15, 9)},
-			{"t": 0.36, "pos": Vector3(-0.04, 0.05, -0.03), "rot": Vector3(2, 43, 28)},
-			{"t": 0.5, "pos": Vector3(-0.05, 0.06, -0.02), "rot": Vector3(7, 38, 42)},
-			{"t": 0.73, "pos": Vector3(-0.05, 0.05, -0.04), "rot": Vector3(4, 30, -52)},
-			{"t": 0.82, "pos": Vector3(-0.04, 0.05, -0.04), "rot": Vector3(2, 32, -50)},
+			{"t": 0.17, "pos": Vector3(-0.03, 0.023, -0.063), "rot": Vector3(2, 38, 6)},
+			{"t": 0.33, "pos": Vector3(-0.048, 0.028, -0.067), "rot": Vector3(1, 46, 3)},
+			{"t": 0.4, "pos": Vector3(-0.044, 0.002, -0.061), "rot": Vector3(-4, 45, 5)},
+			{"t": 0.47, "pos": Vector3(-0.044, 0.031, -0.062), "rot": Vector3(3, 39, 2)},
+			{"t": 0.55, "pos": Vector3(-0.044, -0.004, -0.06), "rot": Vector3(-6, 43, 6)},
+			{"t": 0.66, "pos": Vector3(-0.04, 0.028, -0.06), "rot": Vector3(2, 37, -8)},
+			{"t": 0.79, "pos": Vector3(-0.052, 0.052, -0.048), "rot": Vector3(8, 48, 25)},
+			{"t": 0.87, "pos": Vector3(-0.054, 0.039, -0.044), "rot": Vector3(5, 27, -12)},
 			{"t": 1.0},
 		],
 	},
@@ -213,16 +232,16 @@ const INSPECTS: Dictionary[StringName, Dictionary] = {
 			{"t": 1.0, "rot": Vector3(-360, 360, 0)},
 		],
 	},
-	# Flashbang: turned round to read the side, held up to the light, back.
+	# Roll the flashbang outwards to read it without crossing the wrist over the can.
 	EquipmentCatalog.FLASH: {
 		"seconds": 2.6,
 		"keys": [
 			{"t": 0.0},
-			{"t": 0.2, "pos": Vector3(-0.1, 0.06, -0.08), "rot": Vector3(0, 0, 70)},
-			{"t": 0.45, "pos": Vector3(-0.1, 0.06, -0.08), "rot": Vector3(0, 180, 70)},
-			{"t": 0.65, "pos": Vector3(-0.08, 0.12, -0.12), "rot": Vector3(-25, 180, 10)},
-			{"t": 0.85, "pos": Vector3(-0.06, 0.04, -0.06), "rot": Vector3(0, 360, 0)},
-			{"t": 1.0, "rot": Vector3(0, 360, 0)},
+			{"t": 0.2, "pos": Vector3(-0.1, 0.09, -0.08), "rot": Vector3(8, -18, -32)},
+			{"t": 0.45, "pos": Vector3(-0.1, 0.1, -0.08), "rot": Vector3(4, -43, -40)},
+			{"t": 0.65, "pos": Vector3(-0.08, 0.14, -0.12), "rot": Vector3(-22, -20, -14)},
+			{"t": 0.85, "pos": Vector3(-0.06, 0.06, -0.06), "rot": Vector3(6, 9, 8)},
+			{"t": 1.0},
 		],
 	},
 	# Smoke: shaken like a can, then a quick look at the top.
@@ -236,7 +255,7 @@ const INSPECTS: Dictionary[StringName, Dictionary] = {
 			{"t": 0.36, "pos": Vector3(-0.06, 0.12, -0.06), "rot": Vector3(0, 0, -10)},
 			{"t": 0.44, "pos": Vector3(-0.06, 0.04, -0.06), "rot": Vector3(0, 0, 20)},
 			{"t": 0.52, "pos": Vector3(-0.06, 0.12, -0.06), "rot": Vector3(0, 0, -10)},
-			{"t": 0.75, "pos": Vector3(-0.08, 0.06, -0.1), "rot": Vector3(-55, 30, 0)},
+			{"t": 0.75, "pos": Vector3(-0.08, 0.06, -0.1), "rot": Vector3(-38, 12, -12)},
 			{"t": 1.0},
 		],
 	},
@@ -391,6 +410,32 @@ static func sample(id: StringName, progress: float) -> Dictionary:
 	var blend := smoothstep(0.0, 1.0, (t - float(before["t"])) / span) if span > 0.0 else 1.0
 	var pos := (before.get("pos", Vector3.ZERO) as Vector3).lerp(after.get("pos", Vector3.ZERO), blend)
 	var rot := (before.get("rot", Vector3.ZERO) as Vector3).lerp(after.get("rot", Vector3.ZERO), blend)
+	if id == &"wpn_g17" and t > 0.115 and t < 0.215:
+		var flight := (t - 0.115) / 0.1
+		pos = (before["pos"] as Vector3).lerp(after["pos"], flight)
+		pos.y += 0.18 * 4.0 * flight * (1.0 - flight)
+	if id == &"wpn_ak47":
+		pos += Vector3(-0.02, 0.11, -0.038) * (smoothstep(0.12, 0.3, t) - smoothstep(0.6, 0.75, t))
+	elif id == &"wpn_sks":
+		var beat := sin((t - 0.27) * TAU * 6.0) * (smoothstep(0.21, 0.33, t) - smoothstep(0.64, 0.76, t))
+		rot.x += 7.0 * beat
+		pos.y += 0.024 * beat
+	elif id == &"wpn_m14_ebr":
+		# Wind up the scope like a clock and let it kick three times.
+		for kick: float in [0.61, 0.69, 0.77]:
+			var recoil := smoothstep(kick, kick + 0.021, t) - smoothstep(kick + 0.021, kick + 0.076, t)
+			rot.x += 9.0 * recoil
+			pos.z += 0.046 * recoil
+	elif id == &"wpn_mk23":
+		pos += Vector3(-0.012, 0.116, -0.056) * (smoothstep(0.1, 0.34, t) - smoothstep(0.65, 0.84, t))
+	if id == EquipmentCatalog.FRAG and t >= 0.12 and t <= 0.46:
+		var u := (t - 0.12) / 0.34
+		pos = Vector3(-0.08, lerpf(0.02, 0.03, u), -0.08) + Vector3(0, 0.175, -0.024) * (4.0 * u * (1.0 - u))
+		rot = Vector3(-10.0 - 350.0 * u, 30.0 * smoothstep(0.0, 1.0, u), 0)
+	elif id == EquipmentCatalog.FIRE and t >= 0.12 and t <= 0.6:
+		var angle := TAU * (t - 0.12) / 0.48
+		pos = Vector3(-0.08 + 0.04 * sin(angle), 0.05, -0.12 + 0.04 * cos(angle))
+		rot = Vector3(10.0 * cos(angle), 0, 10.0 * sin(angle))
 	if WeaponModels.is_knife(id):
 		# The wrist traces a shallow arc between catches. Keep all authored contact keys.
 		pos.y += sin(PI * blend) * (0.014 if id == &"knf_bayonet" else 0.008)

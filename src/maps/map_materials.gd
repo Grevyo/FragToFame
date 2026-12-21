@@ -4,7 +4,7 @@ extends RefCounted
 ## editor and the FPS runtime. World-space mapping aligns neighbouring pieces. Pieces store a
 ## palette ID; "" uses the piece type's default.
 
-const TEXTURE_SIZE: int = 128
+const TEXTURE_SIZE: int = 256
 const SWATCH_SIZE: int = 32
 
 ## "repeat" is metres per tile. Each pattern describes a surface and its relief.
@@ -278,7 +278,7 @@ static func _textures(id: String, base: Color, pattern: String) -> Array[Image]:
 				shade = snappedf(low * 0.125 + grain * 0.028, 0.04)
 				if low + grain * 0.23 < -0.23:
 					shade -= 0.055
-			if shade < -0.05 and grain < 0.08 and (x + y + roundi(low * 3.0)) % 8 == 0:
+			if shade < -0.05 and grain < 0.08 and (x + y + roundi(low * 6.0)) % 16 == 0:
 				shade -= 0.13
 			if shade < -0.23:
 				shade = maxf(-0.83, shade * 1.65)
@@ -308,7 +308,7 @@ static func _occlusion_map(height: PackedFloat32Array) -> Image:
 static func _tile_noise(seed_value: int, frequency: float) -> PackedByteArray:
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_value
-	noise.frequency = frequency
+	noise.frequency = frequency * 128.0 / TEXTURE_SIZE
 	noise.fractal_octaves = 3
 	var tile := noise.get_seamless_image(TEXTURE_SIZE, TEXTURE_SIZE, false, false, 0.18)
 	tile.convert(Image.FORMAT_L8)

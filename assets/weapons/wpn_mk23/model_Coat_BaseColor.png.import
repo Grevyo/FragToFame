@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgc2rwgxt700l"
-path="res://.godot/imported/model_Coat_BaseColor.png-14332a05495a007ef676612651b17058.ctex"
+path.bptc="res://.godot/imported/model_Coat_BaseColor.png-14332a05495a007ef676612651b17058.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d3f3cda25273923f64fa3c71404e1075"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/weapons/wpn_mk23/model_Coat_BaseColor.png"
-dest_files=["res://.godot/imported/model_Coat_BaseColor.png-14332a05495a007ef676612651b17058.ctex"]
+dest_files=["res://.godot/imported/model_Coat_BaseColor.png-14332a05495a007ef676612651b17058.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

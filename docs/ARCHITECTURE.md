@@ -89,6 +89,7 @@ tests/run_tests.gd            Headless test runner (SceneTree script) over tests
 tests/test_suite.gd           TestSuite base: check(), wait_until(), scene helpers
 tools/validate.ps1            Import + test runner for Windows
 tools/capture_screens.gd      Non-headless screenshot capture of key screens (developer aid)
+tools/measure_performance.gd  Frame rate, slowest frames and weapon-swap cost on every map (needs a window)
 ```
 
 ### Scene routing
@@ -403,6 +404,17 @@ reported per slot. The same route data can be consumed by future M7 play executi
         └─ signals: shot_fired, target_hit, reload_*, weapon_switched ──► HUD, WeaponEffects, CombatTally
 ```
 
+- **Frame cost.** Nothing may stop a frame during play. `WeaponVisual` keeps every loaded model and
+  finish for the session (`preload_models()` starts loading at launch, `warm_up()` builds each one
+  while a match loads): an unreferenced model is read from disk again and its shader compiled again
+  at every switch. `UtilityModels` and `UtilityVisuals` warm up the same way. `MapBatcher` joins a
+  runtime map's opaque meshes by material and 24 m area (the editor keeps one mesh per piece).
+  `SandboxLevel.gameplay` holds only the map's markers, zones, hints and anchors for the rules and
+  bots to search. `BotController.plan_throw` spreads a line-up search over ticks at a fixed number of
+  trial flights per second of game time, so results do not depend on the computer. Characters are
+  posed every frame only in view and nearby (`CharacterAvatar.pose_interval`). The Graphics menu has
+  Low / Medium / High, render resolution, shadow quality and a frame limit; graphics built into the
+  processor start on Low. Check with `tools/measure_performance.gd`; `frame_cost_suite` holds the rules.
 - **Data vs state.** `WeaponDefinition` (from `WeaponCatalog.DATA`) is immutable stats; each
   carried weapon has a `WeaponState`. All randomness comes from a caller-supplied
   `RandomNumberGenerator`, so a seeded run is reproducible (needed later for server checks).
@@ -464,7 +476,9 @@ reported per slot. The same route data can be consumed by future M7 play executi
   runtime, so `src/combat` does not depend on `src/cosmetics`.
 - **Inspections as data.** `InspectLibrary` holds each item's inspection as a short list of
   eased pose keys (offset, rotation, optional pivot as a share of the item's size, e.g. a knife's
-  finger ring, and optional angles for moving parts). `WeaponEffects` plays it on the item's own
+  finger ring, and optional angles for moving parts). Motion that leaves the hand or moves a part
+  (throws, spins, the magazine, optic and suppressor) and the hands that follow it live in
+  `weapon_motion.gd`, shared by the viewmodel and the full character. `WeaponEffects` plays it on the item's own
   root, so recoil, draw and swing poses on the viewmodel are untouched. Entries are keyed by the
   model in hand (each grenade, each knife look). Guns without an entry use the rifle default
   (the barrel swung across the view to show the left side, then canted over to show the right,
@@ -1488,6 +1502,7 @@ keycodes so WASD works on non-QWERTY layouts.
 | 2026-11-22 | The Creation Studio bakes a map's simulation graph on save and with a button, through the same `SimGraphBuilder.bake_to` as `tools/bake_sim_maps.gd` | Official content must be creatable with the shipped editors; a map without its graph could not be played by the career engine. One code path keeps the Studio's and the tool's graphs identical |
 | 2026-11-22 | Match bots read the map's places from its simulation graph (`SimMap`) through a pure per-team `TeamKnowledge` | The graph is map data already baked for every official and editor map; the FPS runtime still never touches the career database, and bots share only what a teammate saw |
 | 2026-11-22 | Bots hear through `BotSquad` noises raised from movement and weapon signals, not from the audio players | Hearing must work headless, muted and at any volume, and the same signals drive both, so what bots hear always matches what the player could hear |
+| 2026-12-21 | Match image defaults to native fullscreen, MSAA 4× without screen-space smoothing, −0.4 mipmap bias and one-pixel ink on the nearer face only; the window returns to its earlier mode on leaving the match (settings version 3). Replaces the 2026-12-20 defaults | Owner: still blurry. A 1600×900 window is scaled on most screens, and SMAA and thick ink at every depth step still softened distant detail |
 | 2026-12-20 | Match image defaults to MSAA 4× + SMAA, no texture mipmap bias, 16× anisotropic filtering, no glow bloom and no aerial perspective; FXAA and TAA stay as "soft" options and older saved settings are reset once (settings version 2) | Owner: everything looked blurred and hard to see. FXAA, a positive mipmap bias, full-frame bloom and aerial perspective each softened the whole image; side-by-side captures showed SMAA keeps the ink outlines smooth without smearing texture detail |
 | 2026-11-22 | Sound effects are synthesised by a project tool from code recipes, committed as WAVs and replaceable per slot by supplied files | Owner: original effects, replaceable later. No paid or third-party audio; deterministic, so regenerating changes nothing unless a recipe does; a missing file falls back to rendering the recipe |
 | 2026-11-22 | Match bots buy through the sim's own `SimEconomy`, carried out by `MatchState.buy` / `buy_for` | One economy brain for simulated and played matches; the match shop still enforces prices, sides and carry limits. A drop is a purchase for a teammate (no weapon dropping in the FPS yet) |
@@ -1509,6 +1524,7 @@ keycodes so WASD works on non-QWERTY layouts.
 | 2026-11-16 | The ten modelled weapons replace the development roster | Sandbox, match shop and bots use the modelled roster; names of retired weapon IDs stay readable in career history |
 | 2026-11-15 | **Career database = SQLite from day one** (owner's decision; supersedes "defer SQLite") via `godot-sqlite` v4.9 (MIT, built for Godot 4.7.1, Windows supported) | The career world is a third of the game: thousands of players, years of history and match events need indexed queries, partial loading and crash-safe transactions. Building on JSON first would mean a rewrite. SQLite itself is public domain; both licences allow a closed commercial release (MIT notice to be shipped in credits). Access stays behind a typed repository so the add-on is isolated |
 | 2026-12-21 | Official maps are held to measured limits on lane width, open ground and sightlines (`MapSpace`) | The owner found the maps too wide and open next to Counter-Strike's. The limits come from general knowledge of competitive map proportions, not from measuring another game's files |
+| 2026-12-21 | Weapon and character textures are compressed for the graphics card (BC7) and weapon models stay in memory for the session | Uncompressed they took four times the video memory, which weaker cards lack; keeping them is what makes a weapon switch free |
 
 ### Surface relief (2026-11-20)
 

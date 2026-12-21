@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://uq4rd0sjj8ov"
-path="res://.godot/imported/model_T_handle_dagger_Knife_metallicRoughness.png-fbae71d2793afd578e05b738870975e6.ctex"
+path.bptc="res://.godot/imported/model_T_handle_dagger_Knife_metallicRoughness.png-fbae71d2793afd578e05b738870975e6.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3b2be92c81a4bc4e6c64367a1351bc2b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/weapons/knf_t_dagger/model_T_handle_dagger_Knife_metallicRoughness.png"
-dest_files=["res://.godot/imported/model_T_handle_dagger_Knife_metallicRoughness.png-fbae71d2793afd578e05b738870975e6.ctex"]
+dest_files=["res://.godot/imported/model_T_handle_dagger_Knife_metallicRoughness.png-fbae71d2793afd578e05b738870975e6.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

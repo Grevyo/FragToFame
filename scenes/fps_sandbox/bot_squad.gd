@@ -355,7 +355,7 @@ func _decide() -> void:
 				bot.set_goal(_on_navmesh(_site_positions[attack_site] + (Vector3.ZERO if id == state.bomb_carrier_id else spread)))
 				bot.set_watch_point(defence_spawn + Vector3(0, 1.5, 0))
 			bot.interact_held = id == state.bomb_carrier_id and state.phase == MatchState.Phase.LIVE \
-				and not MapZones.bombsite_at(director.document, bot.global_position).is_empty() \
+				and not MapZones.bombsite_at(director.level.gameplay, bot.global_position).is_empty() \
 				and bot.is_on_floor() and not bot.sees_enemy()
 		else:
 			if saving:
@@ -504,7 +504,7 @@ func plan_attack() -> void:
 	if forced_style >= 0:
 		style = forced_style as AttackPlay.Style
 	attack = AttackPlay.create(style, _sim_map, attack_site, _hold_points.get(attack_site, []), attackers,
-		director.level.get_world_3d().direct_space_state, rng, director.state.bomb_carrier_id, details)
+		rng, director.state.bomb_carrier_id, details)
 
 
 ## Moves the play on. Contact with the enemy, a dropped or planted bomb or the clock running
@@ -553,7 +553,7 @@ func _attack_read(leader: BotTactics, team_knowledge: TeamKnowledge, attackers: 
 	for site: String in _sim_map.sites():
 		metres[site] = _sim_map.distance(from, site)
 	var outside := attackers.all(func(bot: BotController) -> bool:
-		return MapZones.bombsite_at(director.document, bot.global_position).is_empty())
+		return MapZones.bombsite_at(director.level.gameplay, bot.global_position).is_empty())
 	var lost := 0
 	if _push_started >= 0.0 and state.live_elapsed - _push_started <= BotTactics.PUSH_WINDOW:
 		lost = _alive_at_push - attackers.size()
@@ -569,7 +569,7 @@ func _call_hit(leader: BotTactics, team_knowledge: TeamKnowledge) -> void:
 		attack_site = letter
 		var details := _attack_details(leader, false)
 		var moved := AttackPlay.create(AttackPlay.Style.DEFAULT, _sim_map, attack_site, _hold_points.get(attack_site, []),
-			_living_attackers(), director.level.get_world_3d().direct_space_state, rng, director.state.bomb_carrier_id, details)
+			_living_attackers(), rng, director.state.bomb_carrier_id, details)
 		if moved != null:
 			attack = moved
 	attack.start_approach()
@@ -757,7 +757,7 @@ func _call_retake(leader: BotTactics, team_index: int, forced: bool = false) -> 
 	var letter := _site_letter_at(state.bomb_position)
 	var style := AttackPlay.Style.EXECUTE_TOGETHER if leader.team.coordination < 55.0 else AttackPlay.Style.EXECUTE
 	retake = AttackPlay.create(style, _sim_map, letter, _hold_points.get(letter, []), defenders,
-		director.level.get_world_3d().direct_space_state, rng, "", {"from": _sim_map.spawn("defence")})
+		rng, "", {"from": _sim_map.spawn("defence")})
 
 
 # --- Mid-round calls ---------------------------------------------------------------------------
@@ -848,7 +848,7 @@ func _replan_attack(style: AttackPlay.Style, from_here: bool) -> void:
 		details["from"] = leader.place_near(middle)
 	details.erase("fake_site")
 	attack = AttackPlay.create(style, _sim_map, attack_site, _hold_points.get(attack_site, []), attackers,
-		director.level.get_world_3d().direct_space_state, rng, director.state.bomb_carrier_id, details)
+		rng, director.state.bomb_carrier_id, details)
 	if attack == null and from_here:
 		# Already at (or past) the way in from here: the usual way in.
 		_replan_attack(style, false)
@@ -1030,15 +1030,6 @@ func _living_attackers() -> Array[BotController]:
 	return list
 
 
-## [param bot] throws [param utility] at [param target] if the map allows a line-up from where it
-## stands. Returns true when the throw started.
-func _throw_now(bot: BotController, utility: StringName, target: Vector3) -> bool:
-	var space := director.level.get_world_3d().direct_space_state
-	var lineup := UtilityLineup.solve(space, utility, bot.head.global_position, target, LINEUP_TOLERANCE,
-		bot.weapons.exclude)
-	return lineup != null and bot.throw_utility(lineup)
-
-
 ## A grenade left a bot's hand (or a throw was given up): the attack's timing hangs on it.
 func _on_utility_finished(utility: StringName, thrown: bool, bot: BotController) -> void:
 	if attack != null:
@@ -1048,7 +1039,7 @@ func _on_utility_finished(utility: StringName, thrown: bool, bot: BotController)
 
 
 ## Defenders throw delay utility (fire, then frag, then smoke) at attackers a teammate has just
-## seen pushing near them, once a round each (one solve per decision at most).
+## seen pushing near them, once a round each (one thrower per decision at most).
 func _defender_delay() -> void:
 	var state := director.state
 	if state.phase != MatchState.Phase.LIVE or state.is_bomb_planted:
@@ -1069,7 +1060,7 @@ func _defender_delay() -> void:
 		_delayed[id] = true
 		for utility: StringName in [EquipmentCatalog.FIRE, EquipmentCatalog.FRAG, EquipmentCatalog.SMOKE]:
 			if bot.weapons.utility_count(utility) > 0:
-				_throw_now(bot, utility, push)
+				bot.plan_throw(utility, push, LINEUP_TOLERANCE)
 				break
 		return
 

@@ -36,6 +36,7 @@ var last_normal: Vector3 = Vector3.ZERO
 var exclude: Array[RID] = []
 
 var _accumulator: float = 0.0
+var _query: PhysicsRayQueryParameters3D = null
 
 
 func _init(start: Vector3, start_velocity: Vector3, excluded: Array[RID] = []) -> void:
@@ -77,14 +78,37 @@ func step(space: PhysicsDirectSpaceState3D) -> void:
 	if length <= 0.000001:
 		return
 	var direction := motion / length
-	var query := PhysicsRayQueryParameters3D.create(position, position + direction * (length + RADIUS), MASK, exclude)
-	var hit := space.intersect_ray(query)
+	var hit := _ray(space, position + direction * (length + RADIUS))
 	if hit.is_empty():
 		position += motion
 		return
 	var normal: Vector3 = hit["normal"]
 	position = (hit["position"] as Vector3) + normal * RADIUS
 	_bounce(normal)
+
+
+## Takes [param steps] fixed steps at once when the way is clear (one ray along the chord, which
+## the arc leaves by about two centimetres over eight steps). Returns false, having moved
+## nothing, when something is in the way. For trying out many throws; live grenades never skip.
+func skip(space: PhysicsDirectSpaceState3D, steps: int) -> bool:
+	var fall := GRAVITY * STEP * STEP * 0.5 * steps * (steps + 1)
+	var end := position + velocity * (STEP * steps) - Vector3(0, fall, 0)
+	var way := end - position
+	if resting or not _ray(space, end + way.normalized() * RADIUS).is_empty():
+		return false
+	position = end
+	velocity.y -= GRAVITY * STEP * steps
+	time += STEP * steps
+	touched_floor = false
+	return true
+
+
+func _ray(space: PhysicsDirectSpaceState3D, to: Vector3) -> Dictionary:
+	if _query == null:
+		_query = PhysicsRayQueryParameters3D.create(position, to, MASK, exclude)
+	_query.from = position
+	_query.to = to
+	return space.intersect_ray(_query)
 
 
 func _bounce(normal: Vector3) -> void:

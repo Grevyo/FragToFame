@@ -9,6 +9,24 @@ const PUFF_SIZE: float = 2.3
 
 static var _puff_texture: Texture2D = null
 static var _flame_texture: Texture2D = null
+## One material of each kind is kept for the session: the engine drops a surface shader with its
+## last material, and compiling it again would freeze the game at every blast.
+static var _kept: Array[Material] = []
+
+
+## Prepares every effect's shader and texture before play starts.
+static func warm_up() -> void:
+	if not _kept.is_empty():
+		return
+	var cloud := smoke_cloud(1.0, 1.0, Color.WHITE)
+	_kept.append(cloud.get_meta("material") as Material)
+	cloud.free()
+	var fire := fire_patches(PackedVector3Array([Vector3.ZERO]), 1.0)
+	for node: Node in fire.get_children():
+		if node is MeshInstance3D and not _kept.has((node as MeshInstance3D).material_override):
+			_kept.append((node as MeshInstance3D).material_override)
+	fire.free()
+	_kept.append(_burst_material(Color.WHITE))
 
 
 ## A smoke cloud filling an upright ellipsoid of [param radius] × [param height] (origin at its
@@ -138,10 +156,7 @@ static func burst(parent: Node, at: Vector3, colour: Color, energy: float, light
 	light.omni_range = light_range
 	root.add_child(light)
 	if ball_radius > 0.0:
-		var material := StandardMaterial3D.new()
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.albedo_color = Color(colour, 0.85)
+		var material := _burst_material(colour)
 		var sphere := SphereMesh.new()
 		sphere.radius = ball_radius
 		sphere.height = ball_radius * 2.0
@@ -156,6 +171,14 @@ static func burst(parent: Node, at: Vector3, colour: Color, energy: float, light
 	var fade := root.create_tween()
 	fade.tween_property(light, "light_energy", 0.0, seconds)
 	fade.tween_callback(root.queue_free)
+
+
+static func _burst_material(colour: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(colour, 0.85)
+	return material
 
 
 static func _puff() -> Texture2D:

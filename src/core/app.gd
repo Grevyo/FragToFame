@@ -73,6 +73,8 @@ func _ready() -> void:
 	InputActions.register_defaults()
 	InputBindings.load_file()  # The player's saved key bindings replace the defaults.
 	AudioSettings.apply()  # The audio buses and the player's saved volumes.
+	if DisplayServer.get_name() != "headless":
+		WeaponVisual.preload_models()  # In the background, ready for the first match.
 	var theme := F2FTheme.build()
 	get_tree().root.theme = theme
 	# Controls under a CanvasLayer do not inherit the Window theme; they fall back to the default

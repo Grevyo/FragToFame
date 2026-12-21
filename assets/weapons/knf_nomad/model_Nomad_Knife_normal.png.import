@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bea8e685hdjg2"
-path="res://.godot/imported/model_Nomad_Knife_normal.png-39756350c3545f3c7e024d6943576476.ctex"
+path.bptc="res://.godot/imported/model_Nomad_Knife_normal.png-39756350c3545f3c7e024d6943576476.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "40721f79f26ba5e547b7886bc9f531e7"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/weapons/knf_nomad/model_Nomad_Knife_normal.png"
-dest_files=["res://.godot/imported/model_Nomad_Knife_normal.png-39756350c3545f3c7e024d6943576476.ctex"]
+dest_files=["res://.godot/imported/model_Nomad_Knife_normal.png-39756350c3545f3c7e024d6943576476.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

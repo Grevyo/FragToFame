@@ -1,0 +1,200 @@
+class_name FrameCostSuite
+extends TestSuite
+## What keeps play smooth: weapons stay ready in memory, map meshes are joined, bodies out of view
+## are posed less often, throws are worked out over several ticks and the quality levels apply.
+## Behaviour only; frame times are measured with tools/measure_performance.gd.
+
+
+func suite_name() -> String:
+	return "Frame cost"
+
+
+func run() -> void:
+	_test_weapons_kept()
+	_test_map_batches()
+	_test_gameplay_pieces()
+	await _test_pose_pace()
+	_test_quality_levels()
+	await _test_planned_throw()
+	await _test_quality_in_play()
+
+
+func _test_weapons_kept() -> void:
+	section("Weapons stay ready")
+	WeaponVisual.warm_up(WeaponModels.all_ids())
+	for id: StringName in WeaponModels.all_ids():
+		var one := WeaponVisual.new()
+		var two := WeaponVisual.new()
+		var built := one.setup(id) and two.setup(id)
+		var shared := _materials(one)
+		check(built and not shared.is_empty() and shared == _materials(two),
+			"%s: every copy shares its finish, so a switch compiles nothing" % id)
+		one.free()
+		two.free()
+
+
+func _materials(visual: WeaponVisual) -> Array[Material]:
+	var list: Array[Material] = []
+	for node: Node in visual.find_children("*", "MeshInstance3D", true, false):
+		var instance := node as MeshInstance3D
+		for surface: int in instance.mesh.get_surface_count():
+			var material := instance.get_active_material(surface)
+			if material is BaseMaterial3D and not list.has(material):
+				list.append(material)
+	return list
+
+
+func _test_map_batches() -> void:
+	section("Joined map meshes")
+	var doc := OfficialMaps.load_map(OfficialMaps.ids()[0])
+	var plain := MapBuilder.build(doc, MapBuilder.Mode.RUNTIME)
+	var joined := MapBuilder.build(doc, MapBuilder.Mode.RUNTIME)
+	var made := MapBatcher.batch(joined)
+	var before := plain.find_children("*", "MeshInstance3D", true, false)
+	var after := joined.find_children("*", "MeshInstance3D", true, false)
+	check(made > 0 and after.size() * 2 < before.size(), "%d meshes are drawn as %d" % [before.size(), after.size()])
+	check(_triangles(before) == _triangles(after), "no triangle is lost or added (%d)" % _triangles(after))
+	check(_bounds(plain).is_equal_approx(_bounds(joined)), "everything is where it was")
+	check(plain.find_children("*", "CollisionShape3D", true, false).size()
+		== joined.find_children("*", "CollisionShape3D", true, false).size(), "colliders are untouched")
+	var clear := func(node: Node) -> bool:
+		var material := (node as MeshInstance3D).material_override as BaseMaterial3D
+		return material != null and material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
+	check(before.filter(clear).size() == after.filter(clear).size(), "see-through pieces stay separate")
+	plain.free()
+	joined.free()
+
+
+func _triangles(nodes: Array[Node]) -> int:
+	var total := 0
+	for node: Node in nodes:
+		@warning_ignore("integer_division")
+		total += (node as MeshInstance3D).mesh.get_faces().size() / 3
+	return total
+
+
+func _bounds(root: Node3D) -> AABB:
+	var bounds := AABB()
+	var first := true
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var at := (node as MeshInstance3D).transform
+		var parent := (node as Node3D).get_parent_node_3d()
+		while parent != null and parent != root:
+			at = parent.transform * at
+			parent = parent.get_parent_node_3d()
+		var box := at * (node as MeshInstance3D).mesh.get_aabb()
+		bounds = box if first else bounds.merge(box)
+		first = false
+	return bounds
+
+
+func _test_gameplay_pieces() -> void:
+	section("Spawns and zones")
+	var doc := OfficialMaps.load_map(OfficialMaps.ids()[0])
+	var level := SandboxLevel.new()
+	tree.root.add_child(level)
+	level.load_map(doc, false)
+	check(level.gameplay.pieces.size() * 3 < doc.pieces.size(), "the match searches %d pieces, not %d" % [
+		level.gameplay.pieces.size(), doc.pieces.size()])
+	for team: String in ["attack", "defence"]:
+		check(level.spawn_points(team) == MapBuilder.spawn_points(doc, team), "%s spawns are the map's own" % team)
+	var same := true
+	for site: Dictionary in doc.pieces_of_type("bombsite"):
+		var at := site["position"] as Vector3
+		same = same and MapZones.bombsite_at(level.gameplay, at) == MapZones.bombsite_at(doc, at)
+	check(same, "bombsites are found the same way")
+	level.free()
+
+
+func _test_pose_pace() -> void:
+	section("Posing bodies")
+	var camera := Camera3D.new()
+	tree.root.add_child(camera)
+	camera.global_position = Vector3(0, 1.6, 0)
+	await wait_frames(1)
+	check(CharacterAvatar.pose_interval(null, Vector3.ZERO) == 0.0, "with no camera a body is posed every frame")
+	check(CharacterAvatar.pose_interval(camera, Vector3(0, 0, -10)) == 0.0, "so is one in view nearby")
+	check(CharacterAvatar.pose_interval(camera, Vector3(0, 0, 2)) == 0.0, "and one at the player's shoulder")
+	var far := CharacterAvatar.pose_interval(camera, Vector3(0, 0, -45))
+	var behind := CharacterAvatar.pose_interval(camera, Vector3(0, 0, 20))
+	check(far > 0.0 and far < behind and behind <= 0.05, "further off less often, behind the player least")
+	camera.free()
+
+
+func _test_quality_levels() -> void:
+	section("Quality levels")
+	var graphics: GDScript = load("res://scenes/fps_sandbox/fps_graphics.gd")
+	var defaults: Dictionary = graphics.get("DEFAULTS")
+	var levels: Array = graphics.get("QUALITY")
+	for level: int in levels.size():
+		var chosen := defaults.duplicate()
+		chosen.merge(levels[level] as Dictionary, true)
+		check(int(graphics.call("quality_of", chosen)) == level, "level %d is recognised from its options" % level)
+	var mixed := defaults.duplicate()
+	mixed["bounce"] = 0
+	check(int(graphics.call("quality_of", mixed)) == levels.size(), "a mix of options is Custom")
+	check(int(graphics.call("quality_of", graphics.call("first_options", RenderingDevice.DEVICE_TYPE_DISCRETE_GPU))) == levels.size() - 1
+		and int(graphics.call("quality_of", graphics.call("first_options", RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU))) == 0,
+		"a graphics card starts on High, graphics built into the processor on Low")
+
+
+func _test_planned_throw() -> void:
+	section("Throws worked out over several ticks")
+	var level := SandboxLevel.new()
+	tree.root.add_child(level)
+	level.load_map(MapTemplates.sandbox_arena(), false)
+	await wait_physics_frames(5)
+	var bot := BotController.new()
+	bot.setup("bot_planner", "bot_planner", &"away", BotSkill.preset(&"hard"), Color("8a3c3c"))
+	level.add_child(bot)
+	bot.respawn_at(Vector3(2, 0.1, 10), 0.0)
+	await wait_physics_frames(10)
+	var space := level.get_world_3d().direct_space_state
+	var target := Vector3(-6, 0.0, 4)
+	var whole := UtilityLineup.solve(space, EquipmentCatalog.SMOKE, bot.head.global_position, target, 2.5, bot.weapons.exclude)
+	var search := UtilityLineup.Search.new(EquipmentCatalog.SMOKE, bot.head.global_position, target, 2.5, bot.weapons.exclude)
+	var ticks := 0
+	while not search.advance(space, 5):
+		ticks += 1
+	check(ticks > 3 and whole != null and search.result != null and is_equal_approx(search.result.error, whole.error)
+		and is_equal_approx(search.result.yaw, whole.yaw) and is_equal_approx(search.result.pitch, whole.pitch),
+		"a search spread over %d ticks finds the same throw as one done at once" % ticks)
+	var failed: Array[int] = [0]
+	var count_failure := func() -> void: failed[0] += 1
+	check(not bot.plan_throw(EquipmentCatalog.SMOKE, target, 2.5, 1.0, count_failure), "a bot without the grenade plans nothing")
+	bot.weapons.give_utility(EquipmentCatalog.SMOKE)
+	check(bot.plan_throw(EquipmentCatalog.SMOKE, Vector3(0, 0, -400), 2.5, 1.0, count_failure) and bot.is_throwing(),
+		"while it works a throw out the bot counts as throwing")
+	await wait_until(func() -> bool: return not bot.is_throwing(), 8.0)
+	check(failed[0] == 1 and bot.weapons.utility_count(EquipmentCatalog.SMOKE) == 1, "a throw the map does not allow is reported and the grenade kept")
+	bot.plan_throw(EquipmentCatalog.SMOKE, target, 2.5, 1.0, count_failure)
+	var bloomed := await wait_until(func() -> bool:
+		return level.utility.smokes.any(func(smoke: UtilityField.Smoke) -> bool: return smoke.centre.distance_to(target) <= 3.0), 12.0)
+	check(bloomed and failed[0] == 1, "a possible one is thrown and lands on the spot")
+	await despawn(level)
+
+
+func _test_quality_in_play() -> void:
+	section("Quality in play")
+	var sandbox := spawn_scene("res://scenes/fps_sandbox/fps_sandbox.tscn")
+	if sandbox == null:
+		return
+	await wait_frames(3)
+	var graphics: Variant = sandbox.get("graphics")
+	graphics.config_path = "user://test_fps_video.cfg"
+	var sun := sandbox.get_node("Sun") as DirectionalLight3D
+	var env := (sandbox.get_node("WorldEnvironment") as WorldEnvironment).environment
+	graphics.set_quality(2)
+	var high_shadows := sun.directional_shadow_mode
+	graphics.set_quality(0)
+	check(tree.root.scaling_3d_scale < 1.0 and not env.sdfgi_enabled and not env.ssao_enabled
+		and sun.shadow_enabled and sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
+		"Low draws fewer pixels, no bounced light and cheaper shadows, but keeps the shadows")
+	var saved := ConfigFile.new()
+	check(saved.load("user://test_fps_video.cfg") == OK and int(saved.get_value("video", "scale", 0)) > 0, "the choice is saved")
+	graphics.set_quality(2)
+	check(tree.root.scaling_3d_scale == 1.0 and env.sdfgi_enabled and sun.directional_shadow_mode == high_shadows, "High puts it all back")
+	graphics.set_quality(0)
+	await despawn(sandbox)
+	check(tree.root.scaling_3d_scale == 1.0 and Engine.max_fps == 0, "leaving the match leaves the menus at full resolution")
+	DirAccess.remove_absolute("user://test_fps_video.cfg")

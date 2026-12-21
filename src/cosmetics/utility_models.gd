@@ -7,6 +7,12 @@ extends RefCounted
 static var _materials: Dictionary[String, StandardMaterial3D] = {}
 
 
+## Prepares every kind's materials before play starts.
+static func warm_up() -> void:
+	for id: StringName in [EquipmentCatalog.FRAG, EquipmentCatalog.FLASH, EquipmentCatalog.SMOKE, EquipmentCatalog.FIRE]:
+		build(id).free()
+
+
 ## A new model for [param id], or null for anything that is not utility.
 static func build(id: StringName) -> Node3D:
 	var root := Node3D.new()

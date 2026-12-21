@@ -89,7 +89,6 @@ var lanes: Array[Lane] = []
 var site: String = ""
 ## Bot ID of the bomb carrier (kept off the entry: the bomb goes in behind the first two).
 var carrier_id: String = ""
-var space: PhysicsDirectSpaceState3D = null
 var rng: RandomNumberGenerator = null
 ## Planned jobs (bot ID -> RoundPlan job), lurkers (bot ID -> [spot, watch]) and default-round
 ## map-control spots (bot ID -> position).
@@ -127,7 +126,7 @@ static func choose_style(dice: RandomNumberGenerator, attackers: int, utility: i
 ## "fake_holds" for a fake, and "from" (the place the attack starts from; default attack spawn,
 ## a retake starts from the defence spawn).
 static func create(chosen: Style, map: SimMap, letter: String, holds: Array, attackers: Array[BotController],
-		world: PhysicsDirectSpaceState3D, dice: RandomNumberGenerator, bomb_carrier: String = "",
+		dice: RandomNumberGenerator, bomb_carrier: String = "",
 		details: Dictionary = {}) -> AttackPlay:
 	var from := str(details.get("from", ""))
 	var main := SiteExecute.plan(map, letter, holds, "", from)
@@ -136,7 +135,6 @@ static func create(chosen: Style, map: SimMap, letter: String, holds: Array, att
 	var play := AttackPlay.new()
 	play.style = chosen
 	play.site = letter
-	play.space = world
 	play.rng = dice
 	play.carrier_id = bomb_carrier
 	play.jobs.assign(details.get("jobs", {}))
@@ -421,10 +419,12 @@ func _hand_out(lane: Lane) -> void:
 		# Reserve time once, when the final throw is assigned. A late smoke
 		# detonation removes its deadline but must not cut off the flash.
 		lane.flash_ready_by = lane.phase_time + thrower.skill.lineup_time + 2.0
-	if not throw_now(thrower, utility, next["target"] as Vector3, HURRY[lane.style]):
+	throw_now(thrower, utility, next["target"] as Vector3, HURRY[lane.style], func() -> void:
+		if lane.phase != Phase.UTILITY:
+			return
 		next["since"] = lane.phase_time
 		next["distance"] = _flat(thrower.global_position, lane.plan.throw_spot)
-		lane.walkers[thrower.bot_id] = next
+		lane.walkers[thrower.bot_id] = next)
 
 
 ## The free carrier of [param utility] nearest the gathering spot (a straggler is no thrower).
@@ -461,18 +461,24 @@ func _walk_and_throw(lane: Lane, bot_id: String) -> void:
 	lane.walkers.erase(bot_id)
 	# Even if the exact spot was blocked, solve once more from where
 	# the carrier got to. The usual trajectory and miss limits still apply.
-	if not alive or not throw_now(bot, throw["utility"] as StringName, throw["target"] as Vector3, HURRY[lane.style]):
-		if throw["utility"] == EquipmentCatalog.FLASH:
+	var is_flash: bool = throw["utility"] == EquipmentCatalog.FLASH
+	var give_up := func() -> void:
+		if is_flash:
 			lane.flasher_id = ""
-	elif throw["utility"] == EquipmentCatalog.FLASH:
+	if not alive:
+		give_up.call()
+	elif throw_now(bot, throw["utility"] as StringName, throw["target"] as Vector3, HURRY[lane.style], give_up) and throw["utility"] == EquipmentCatalog.FLASH:
 		lane.flash_ready_by = lane.phase_time + bot.skill.lineup_time + 2.0
 
 
-## [param bot] throws [param utility] at [param target] if a line-up exists from where it stands,
-## at this lane.style's pace. Returns true when the throw started.
-func throw_now(bot: BotController, utility: StringName, target: Vector3, hurry: float = -1.0) -> bool:
-	var lineup := UtilityLineup.solve(space, utility, bot.head.global_position, target, LINEUP_TOLERANCE, bot.weapons.exclude)
-	return lineup != null and bot.throw_utility(lineup, HURRY[style] if hurry < 0.0 else hurry)
+## [param bot] works out and throws [param utility] at [param target] from where it stands, at
+## [param hurry]'s pace. [param failed] is called when it cannot be thrown from there (at once,
+## returning false, when the bot carries none).
+func throw_now(bot: BotController, utility: StringName, target: Vector3, hurry: float, failed: Callable) -> bool:
+	if bot.plan_throw(utility, target, LINEUP_TOLERANCE, hurry, failed):
+		return true
+	failed.call()
+	return false
 
 
 ## Off the cuff: once the lead nears the entrance, a teammate with a flash pops it and the lead
@@ -494,8 +500,7 @@ func _update_default(lane: Lane) -> void:
 			_go(lane)
 			return
 		lane.flasher_id = flasher.bot_id
-		if not throw_now(flasher, EquipmentCatalog.FLASH, lane.plan.flash, HURRY[lane.style]):
-			_go(lane)
+		throw_now(flasher, EquipmentCatalog.FLASH, lane.plan.flash, HURRY[lane.style], _go.bind(lane))
 		return
 	if (lane.flashed_at >= 0.0 and _flash_clear(lane)) or (lane.phase_time > DEFAULT_PEEK_LIMIT and lane.flashed_at < 0.0) \
 			or (lane.flasher_id != "" and lane.flashed_at < 0.0 and not _bot(lane, lane.flasher_id).is_throwing()):

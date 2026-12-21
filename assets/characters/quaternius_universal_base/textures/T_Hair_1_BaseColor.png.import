@@ -3,21 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://psfsqyjeq852"
-path="res://.godot/imported/T_Hair_1_BaseColor.png-7f8ce60bcc00012c23e758911c9c2222.ctex"
+path.bptc="res://.godot/imported/T_Hair_1_BaseColor.png-7f8ce60bcc00012c23e758911c9c2222.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={}
 
 [deps]
 
 source_file="res://assets/characters/quaternius_universal_base/textures/T_Hair_1_BaseColor.png"
-dest_files=["res://.godot/imported/T_Hair_1_BaseColor.png-7f8ce60bcc00012c23e758911c9c2222.ctex"]
+dest_files=["res://.godot/imported/T_Hair_1_BaseColor.png-7f8ce60bcc00012c23e758911c9c2222.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

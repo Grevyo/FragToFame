@@ -259,6 +259,51 @@ func _test_profile() -> void:
 
 func _test_inspects() -> void:
 	const Motion := preload("res://src/cosmetics/weapon_motion.gd")
+	var flip := Motion.flourish(&"wpn_desert_eagle", 0.495)
+	check((flip * Motion.GUARD).is_equal_approx(Motion.GUARD) and flip.basis.y.y < -0.99,
+		"Desert Eagle turns upside down around the trigger guard")
+	var ball := Motion.flourish(&"wpn_g17", 0.57)
+	check((ball * Motion.BALANCE).is_equal_approx(Motion.BALANCE) and ball.basis.y.y < 0.0,
+		"G17 spins on its side at one contact point")
+	check(Motion.optic_pose(&"wpn_l118a1", 0.38).origin.y > 0.1 and Motion.optic_pose(&"wpn_l118a1", 0.58).is_equal_approx(Transform3D.IDENTITY),
+		"sniper optic lifts and returns")
+	check(Motion.mag_pose(0.42).origin.y < -0.1 and Motion.mag_pose(0.7).is_equal_approx(Transform3D.IDENTITY),
+		"AK magazine comes out and returns")
+	check(Motion.flourish(&"wpn_l118a1", 0.75).origin.y > 0.19
+		and Motion.flourish(&"wpn_l118a1", 0.79).is_equal_approx(Transform3D.IDENTITY),
+		"the rifle clears both hands and returns to its grips")
+	check(Motion.silencer_pose(0.5).origin.z < -0.08 and Motion.silencer_pose(0.63).is_equal_approx(Transform3D.IDENTITY),
+		"the MK23 suppressor clears the barrel and seats before the recoil")
+	var sniper := WeaponVisual.new()
+	sniper.setup(&"wpn_l118a1")
+	check(sniper.optic != null and sniper.optic.get_child_count() == 8, "the optic lifts with both rings and all adjustment knobs")
+	sniper.pose_props(0.38)
+	sniper.pose_props(-1.0)
+	check(sniper.optic.transform.is_equal_approx(Transform3D.IDENTITY), "an interrupted scope inspection reseats the optic")
+	sniper.setup(&"wpn_m24")
+	sniper.pose_props(0.4)
+	check(sniper.optic.visible, "M24 produces a borrowed scope")
+	sniper.pose_props(-1.0)
+	check(not sniper.optic.visible, "M24 puts the borrowed scope away on cancel")
+	sniper.free()
+	for utility: StringName in [EquipmentCatalog.FRAG, EquipmentCatalog.FLASH, EquipmentCatalog.SMOKE, EquipmentCatalog.FIRE]:
+		var grip := WeaponModels.hand_points(utility, Vector3.ZERO)[&"Right"]
+		var closed := WeaponModels.utility_curls(utility, 0.0)
+		var open := WeaponModels.utility_curls(utility, 1.0)
+		check(grip.y > 0.03 and grip.y < 0.065 and closed.size() == 5 and closed["Middle"] > open["Middle"],
+			"%s has a body grip and five articulated digits" % utility)
+	for gun: StringName in [&"wpn_m14_ebr", &"wpn_m24", &"wpn_l118a1", &"wpn_ak47"]:
+		var rig := CharacterRetargeter.new()
+		var previous := WeaponModels.hand_frames(gun)[&"Left"]
+		var peak := 0.0
+		for frame: int in 121:
+			var pose := WeaponModels.hand_frames(gun)
+			Motion.inspect_hands(gun, frame / 120.0, Vector3.ZERO, rig, WeaponModels.hand_points(gun, Vector3.ZERO), pose)
+			var current := pose[&"Left"]
+			peak = maxf(peak, previous.get_rotation_quaternion().angle_to(current.get_rotation_quaternion()))
+			previous = current
+		check(peak < deg_to_rad(37.0), "%s support hand approaches and returns without flipping" % gun)
+		rig.free()
 	var draws := {}
 	var reloads := {}
 	var inspections := {}
@@ -307,9 +352,9 @@ func _test_inspects() -> void:
 	var pistol_side := InspectLibrary.sample(&"wpn_g17", 0.35)["rot"] as Vector3
 	check(left_side.y >= 50.0 and pistol_side.y >= 60.0 and absf((InspectLibrary.sample(&"wpn_g17", 0.7)["rot"] as Vector3).z) >= 90.0,
 		"gun inspections turn the barrel across the view to show the side, then turn the gun over to show the other")
-	check(not bool(InspectLibrary.for_item(&"wpn_g17").get("support", true))
+	check(bool(InspectLibrary.for_item(&"wpn_g17").get("support", true))
 		and bool(InspectLibrary.for_item(&"wpn_ak47").get("grip_pivot", false)),
-		"pistols let the support hand go for their inspection; rifles turn about the firing hand with both hands on")
+		"the Glock uses both hands for the handoff and rifles turn about the firing grip")
 	check(is_equal_approx(WeaponEffects._hand_angle(-80.0, 90.0), -80.0) and is_zero_approx(WeaponEffects._hand_angle(720.0, 50.0))
 		and absf(WeaponEffects._hand_angle(170.0, 50.0)) < 10.0,
 		"the hand turns with a held pose but not through a spin (the item turns on in the fingers)")
@@ -458,13 +503,27 @@ func _test_first_person() -> void:
 	var gun_apart := rad_to_deg(gun_hand.global_basis.get_rotation_quaternion().angle_to(gun.global_basis.get_rotation_quaternion()))
 	check(gun_apart < 0.5 and gun_hand.global_position.distance_to(gun.global_position) < 0.001,
 		"mid-inspection the hands turn exactly with the gun (%.1f degrees apart)" % gun_apart)
-	effects.set("_inspect_left", 1.0)
+	var g17_time := InspectLibrary.seconds(&"wpn_g17")
+	effects.set("_inspect_left", g17_time * (1.0 - 0.162))
 	await wait_frames(1)
-	var released := effects.arms.support_released
+	var targets := effects.arms.rig.retargeter
+	check(targets.reach[&"Right"].distance_to(gun.global_transform * pistol_anchor) > 0.12,
+		"the Glock leaves the right palm in flight")
+	effects.set("_inspect_left", g17_time * (1.0 - 0.286))
+	await wait_frames(1)
+	check(targets.reach[&"Left"].distance_to(gun.global_transform * Vector3(0, 0.04, -0.064)) < 0.004,
+		"the left hand catches the slide before placing it")
+	effects.set("_inspect_left", g17_time * (1.0 - 0.6))
+	await wait_frames(1)
+	check(float(targets.finger_curls[&"Right"]["Index"]) < 0.01 and float(targets.finger_curls[&"Right"]["Middle"]) > 0.8,
+		"the pointing index stays straight while the other fingers fold")
+	effects.set("_inspect_left", g17_time * (1.0 - 0.901))
+	await wait_frames(1)
+	check(targets.reach[&"Right"].distance_to(gun.global_transform * pistol_anchor) < 0.004,
+		"the right hand catches the falling Glock by the grip")
 	effects.set("_inspect_left", 0.0001)
 	await wait_frames(2)
-	check(WeaponModels.GRIPS.has(player.weapons.current().definition.id) and released and not effects.arms.support_released,
-		"a pistol inspection lets the support hand go, and it takes hold again after")
+	check(not effects.arms.support_released and not effects.is_inspecting(), "the support hand resets after the catch")
 	player.weapons.select_slot(1)
 	await wait_frames(1)
 	check(effects.weapon_visual != null and effects.weapon_visual.weapon_id == player.weapons.current().definition.id,

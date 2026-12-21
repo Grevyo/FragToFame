@@ -46,21 +46,26 @@ func _materials(visual: WeaponVisual) -> Array[Material]:
 
 func _test_map_batches() -> void:
 	section("Joined map meshes")
-	var doc := OfficialMaps.load_map(OfficialMaps.ids()[0])
+	for map_id: String in OfficialMaps.ids():
+		_check_batches(map_id)
+
+
+func _check_batches(map_id: String) -> void:
+	var doc := OfficialMaps.load_map(map_id)
 	var plain := MapBuilder.build(doc, MapBuilder.Mode.RUNTIME)
 	var joined := MapBuilder.build(doc, MapBuilder.Mode.RUNTIME)
 	var made := MapBatcher.batch(joined)
 	var before := plain.find_children("*", "MeshInstance3D", true, false)
 	var after := joined.find_children("*", "MeshInstance3D", true, false)
-	check(made > 0 and after.size() * 2 < before.size(), "%d meshes are drawn as %d" % [before.size(), after.size()])
-	check(_triangles(before) == _triangles(after), "no triangle is lost or added (%d)" % _triangles(after))
-	check(_bounds(plain).is_equal_approx(_bounds(joined)), "everything is where it was")
+	check(made > 0 and after.size() * 2 < before.size(), "%s: %d meshes are drawn as %d" % [map_id, before.size(), after.size()])
+	check(_triangles(before) == _triangles(after), "%s: no triangle is lost or added (%d)" % [map_id, _triangles(after)])
+	check(_bounds(plain).is_equal_approx(_bounds(joined)), "%s: everything is where it was" % map_id)
 	check(plain.find_children("*", "CollisionShape3D", true, false).size()
-		== joined.find_children("*", "CollisionShape3D", true, false).size(), "colliders are untouched")
+		== joined.find_children("*", "CollisionShape3D", true, false).size(), "%s: colliders are untouched" % map_id)
 	var clear := func(node: Node) -> bool:
 		var material := (node as MeshInstance3D).material_override as BaseMaterial3D
 		return material != null and material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
-	check(before.filter(clear).size() == after.filter(clear).size(), "see-through pieces stay separate")
+	check(before.filter(clear).size() == after.filter(clear).size(), "%s: see-through pieces stay separate" % map_id)
 	plain.free()
 	joined.free()
 
@@ -184,6 +189,7 @@ func _test_quality_in_play() -> void:
 	graphics.config_path = "user://test_fps_video.cfg"
 	var sun := sandbox.get_node("Sun") as DirectionalLight3D
 	var env := (sandbox.get_node("WorldEnvironment") as WorldEnvironment).environment
+	check(int((graphics.get("DEFAULTS") as Dictionary)["display"]) == 0, "a match leaves the window as it is unless asked")
 	graphics.set_quality(2)
 	var high_shadows := sun.directional_shadow_mode
 	graphics.set_quality(0)

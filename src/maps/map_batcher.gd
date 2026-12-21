@@ -40,7 +40,7 @@ static func _join(members: Array, material: Material, shadow: int) -> MeshInstan
 	for member: Array in members:
 		var instance := member[0] as MeshInstance3D
 		for surface: int in instance.mesh.get_surface_count():
-			tool.append_from(instance.mesh, surface, member[1] as Transform3D)
+			tool.append_from(_indexed(instance.mesh, surface), 0, member[1] as Transform3D)
 		instance.get_parent().remove_child(instance)
 		instance.free()
 	var joined := MeshInstance3D.new()
@@ -49,6 +49,15 @@ static func _join(members: Array, material: Material, shadow: int) -> MeshInstan
 	joined.material_override = material
 	joined.cast_shadow = shadow as GeometryInstance3D.ShadowCastingSetting
 	return joined
+
+
+## One surface of [param mesh] on its own, with an index list. Drawn surfaces (floors, brushes) have
+## none, and once a joined mesh has any indices, vertices nothing points at are never drawn.
+static func _indexed(mesh: Mesh, surface: int) -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.create_from(mesh, surface)
+	tool.index()
+	return tool.commit()
 
 
 ## See-through pieces are drawn back to front one by one, so they stay apart; so does anything

@@ -2,13 +2,13 @@ extends CenterContainer
 ## Match presentation. Keep authored map resources and the menu viewport unchanged.
 const FILE := "user://fps_video.cfg"
 ## Settings saved before this version kept softer image options; they are reset once.
-const SETTINGS_VERSION: int = 3
+const SETTINGS_VERSION: int = 4
 ## Options a settings file older than [constant SETTINGS_VERSION] does not keep.
-const RESET_OPTIONS: Array[String] = ["aa", "distance", "ink"]
+const RESET_OPTIONS: Array[String] = ["aa", "distance", "ink", "display"]
 ## Mipmap bias per "Distant textures" choice (negative is sharper).
 const MIPMAP_BIAS: Array[float] = [-0.4, 0.0, 0.5]
 const DEFAULTS := {"aa": 5, "distance": 0, "exposure": 110, "shadow": 1, "players": 1,
-	"display": 1, "ink": 3, "ao": 1, "bounce": 1, "sun": 2, "scale": 0, "limit": 0}
+	"display": 0, "ink": 3, "ao": 1, "bounce": 1, "sun": 2, "scale": 0, "limit": 0}
 ## What each quality level sets; everything else (brightness, outlines…) is the player's taste.
 const QUALITY: Array[Dictionary] = [
 	{"aa": 1, "ao": 0, "bounce": 0, "sun": 0, "scale": 2},
@@ -36,6 +36,8 @@ var _original: Array = []
 var _controls: Dictionary = {}
 var _readout: Label
 var _quality: OptionButton
+## Whether the Display option put the window in fullscreen for this match.
+var _forced_full: bool = false
 var _sun: DirectionalLight3D
 var _sun_mode: DirectionalLight3D.ShadowMode
 var _sun_split: float = 0.1
@@ -98,7 +100,7 @@ func install(hud: SandboxHud, env: Environment, camera: Camera3D) -> void:
 	_line(list, "Quality").add_child(_quality)
 	_choice(list, "scale", "Render resolution", ["100%", "85%", "75%", "67%", "50%"])
 	_choice(list, "limit", "Frame limit", ["VSync", "Unlimited", "60", "120", "144", "240"])
-	_choice(list, "display", "Display", ["Windowed", "Native fullscreen"])
+	_choice(list, "display", "Display", ["Same as menus", "Fullscreen in matches"])
 	_choice(list, "aa", "Anti-aliasing", ["Off", "FXAA (soft)", "MSAA 2×", "MSAA 4× + SMAA", "TAA (soft)", "MSAA 4× (native)"])
 	_choice(list, "distance", "Distant textures", ["Extra sharp", "Sharp", "Smooth"])
 	_choice(list, "sun", "Shadow quality", ["Low", "Medium", "High"])
@@ -218,10 +220,13 @@ func apply_options() -> void:
 	_quality.select(quality_of(options))
 	if DisplayServer.get_name() != "headless":
 		var window := get_window()
-		var full := window.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
-		# "Windowed" leaves a maximised window as the player had it.
-		if full != (options.display == 1):
-			window.mode = Window.MODE_FULLSCREEN if options.display == 1 else Window.MODE_WINDOWED
+		# Only the player's own choice changes the window; otherwise it stays as it was in the menus.
+		if options.display == 1:
+			_forced_full = true
+			window.mode = Window.MODE_FULLSCREEN
+		elif _forced_full:
+			_forced_full = false
+			window.mode = _original[5]
 	_viewport.msaa_3d = Viewport.MSAA_4X if options.aa in [3, 5] else (Viewport.MSAA_2X if options.aa == 2 else Viewport.MSAA_DISABLED)
 	# SMAA keeps texture detail that FXAA smears; FXAA and TAA stay available as soft options.
 	_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if options.aa == 3 \
@@ -284,6 +289,6 @@ func _exit_tree() -> void:
 		_viewport.anisotropic_filtering_level = _original[4]
 		_viewport.scaling_3d_scale = 1.0
 		_viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-		if _viewport is Window and (_viewport as Window).mode != _original[5]:
+		if _viewport is Window and _forced_full:
 			(_viewport as Window).mode = _original[5]
 

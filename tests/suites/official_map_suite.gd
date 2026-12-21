@@ -100,6 +100,10 @@ func _test_document(doc: MapDocument) -> MapAnalysis:
 	check(site_a > 0.0 and site_b > 0.0 and site_a + 2.0 < first_a and site_b + 2.0 < first_b,
 		"defenders reach both sites at least 2 s before attackers reach any entrance (A %.1f vs %.1f, B %.1f vs %.1f)" % [site_a, first_a, site_b, first_b])
 	check(absf(site_a - site_b) < 1.5, "defenders reach the two sites evenly (%.1f s vs %.1f s)" % [site_a, site_b])
+	if doc.map_id == "map_f2f_barnwell":
+		# A hedge once ran across the end of this path.
+		var out := analysis.path_length(Vector3(54, 0.2, 61), Vector3(62, 0.2, 67))
+		check(out > 0.0 and out < 14.0, "the Field Gate path opens onto School Lane (%.1f m)" % out)
 	host.queue_free()
 	await wait_frames(1)
 	return analysis

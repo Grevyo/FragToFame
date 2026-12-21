@@ -813,7 +813,10 @@ streets and yards drawn in; Rooftops, Switchyard, Cluts and Barnwell keep their 
 buildings, plant rooms and hedges that carve lanes out of open ground. Bays now step out of the
 walls on the long straights. Barnwell's fence also had four holes that let players and bots out into
 the countryside; it is sealed (32,000 m² of walkable floor became 5,400), and its front gardens on
-the lanes are now behind hedges, which overrides revision 3's open fronts. `tools/measure_maps.gd`
+the lanes are now behind hedges, which overrides revision 3's open fronts. Its streets are broken up by
+lorries parked at the kerb, never by walls (owner: brick garages standing in the road made no sense),
+and none stands at the mouth of a path. The Field Gate path, closed by a hedge since the map was
+first built, opens onto School Lane. `tools/measure_maps.gd`
 gives, before and after. In the simulator attackers win 42% of rounds on Switchyard, 49–58% on five of
 the others and 62% on Rooftops (60 matches each), so those two still lean to one side:
 
@@ -824,7 +827,7 @@ the others and 62% on Rooftops (60 matches each), so those two still lean to one
 | Cluts | 9.2 → 6.7 m | 42 → 14% | 64 → 38 m | 96 → 60 m | 8.5 s |
 | Rooftops | 16.6 → 7.2 m | 79 → 23% | 105 → 44 m | 121 → 59 m | 14.3 s |
 | Kestrel Keep | 13.0 → 6.5 m | 67 → 16% | 103 → 44 m | 131 → 60 m | 11.5 s |
-| Barnwell | 18.5 → 6.0 m | 76 → 16% | 166 → 42 m | 200 → 55 m | 10.9 s |
+| Barnwell | 18.5 → 6.0 m | 76 → 18% | 166 → 42 m | 200 → 60 m | 11.1 s |
 | Saffra | 8.0 → 6.0 m | 31 → 15% | 58 → 39 m | 78 → 52 m | 12.1 s |
 
 **Switchyard** (`map_f2f_switchyard`, `tools/author_switchyard.gd`, revision 5): a rail

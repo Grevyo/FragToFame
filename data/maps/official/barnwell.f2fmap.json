@@ -1,7 +1,7 @@
 {
 	"author": "F2F official",
-	"content_hash": "7889d05c67c99a0451caf9eb4da5d1a267ba0a2d7ec2bc71cf1fb6a8eaa48114",
-	"content_version": 5,
+	"content_hash": "db15721ae3fc2342bc20db219b3617ba3d62799d582a379f88ea3c4296825c8b",
+	"content_version": 6,
 	"description": "A 1950s council estate on the edge of the fens, traced from a real place. Defenders hold the top of Edinburgh Avenue; attackers start outside their house on Barnwell Road. A: the Green, by the Avenue Gap, the Green Gate up the garden paths or the SE Alley. B: the garage court, by the North Path, the West Path, the Avenue Path or the Back Gate from the ginnels.",
 	"format": "f2f.map",
 	"format_version": 2,
@@ -111,7 +111,7 @@
 	"name": "Barnwell",
 	"next_group_number": 1,
 	"next_layer_number": 15,
-	"next_piece_number": 2780,
+	"next_piece_number": 2764,
 	"next_prefab_number": 1,
 	"pieces": [
 		{
@@ -44210,14 +44210,14 @@
 			"layer": "layer_7",
 			"material": "hedge",
 			"position": [
-				57.9976959228516,
+				53.1080017089844,
 				0.0,
-				65.5798034667969
+				71.9079971313477
 			],
 			"props": {},
 			"rotation_y": 52.253,
 			"size": [
-				30.1904792785645,
+				14.1999998092651,
 				1.79999995231628,
 				0.899999976158142
 			],
@@ -50210,25 +50210,6 @@
 		},
 		{
 			"group": "",
-			"id": "pc_2301",
-			"layer": "layer_7",
-			"material": "hedge",
-			"position": [
-				59.2877311706543,
-				0.0,
-				65.2322158813477
-			],
-			"props": {},
-			"rotation_y": 234.324,
-			"size": [
-				4.50000238418579,
-				1.89999997615814,
-				1.0
-			],
-			"type": "block"
-		},
-		{
-			"group": "",
 			"id": "pc_2302",
 			"layer": "layer_7",
 			"material": "wood_dark",
@@ -51337,6 +51318,25 @@
 		},
 		{
 			"group": "",
+			"id": "pc_2360",
+			"layer": "layer_10",
+			"material": "weathered_wood",
+			"position": [
+				15.3997001647949,
+				0.0599999986588955,
+				-43.0346336364746
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				0.259999990463257,
+				8.39999961853027,
+				0.259999990463257
+			],
+			"type": "pillar"
+		},
+		{
+			"group": "",
 			"id": "pc_2361",
 			"layer": "layer_10",
 			"material": "weathered_wood",
@@ -51505,6 +51505,29 @@
 		},
 		{
 			"group": "",
+			"id": "pc_2369",
+			"layer": "layer_10",
+			"material": "",
+			"position": [
+				25.2884330749512,
+				0.0599999986588955,
+				-48.8331642150879
+			],
+			"props": {
+				"color": "ffcf8a",
+				"energy": 2.2,
+				"range": 11.0
+			},
+			"rotation_y": 0.0,
+			"size": [
+				0.400000005960464,
+				6.0,
+				0.400000005960464
+			],
+			"type": "lamp_post"
+		},
+		{
+			"group": "",
 			"id": "pc_2370",
 			"layer": "layer_10",
 			"material": "",
@@ -51563,6 +51586,25 @@
 				0.140000000596046
 			],
 			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2373",
+			"layer": "layer_10",
+			"material": "weathered_wood",
+			"position": [
+				4.55353498458862,
+				0.0599999986588955,
+				-9.1181755065918
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				0.259999990463257,
+				8.39999961853027,
+				0.259999990463257
+			],
+			"type": "pillar"
 		},
 		{
 			"group": "",
@@ -52016,63 +52058,6 @@
 		},
 		{
 			"group": "",
-			"id": "pc_2396",
-			"layer": "layer_10",
-			"material": "metal_painted",
-			"position": [
-				-38.9285621643066,
-				0.0599999986588955,
-				-51.6511611938477
-			],
-			"props": {},
-			"rotation_y": 88.977,
-			"size": [
-				1.89999997615814,
-				1.5,
-				4.19999980926514
-			],
-			"type": "vehicle_car"
-		},
-		{
-			"group": "",
-			"id": "pc_2397",
-			"layer": "layer_10",
-			"material": "cloth_blue",
-			"position": [
-				9.20647621154785,
-				0.0599999986588955,
-				-49.3436737060547
-			],
-			"props": {},
-			"rotation_y": 82.117,
-			"size": [
-				1.89999997615814,
-				1.5,
-				4.19999980926514
-			],
-			"type": "vehicle_car"
-		},
-		{
-			"group": "",
-			"id": "pc_2398",
-			"layer": "layer_10",
-			"material": "metal_painted",
-			"position": [
-				33.0160331726074,
-				0.0599999986588955,
-				-45.6034317016602
-			],
-			"props": {},
-			"rotation_y": 78.69,
-			"size": [
-				1.89999997615814,
-				1.5,
-				4.19999980926514
-			],
-			"type": "vehicle_car"
-		},
-		{
-			"group": "",
 			"id": "pc_2399",
 			"layer": "layer_10",
 			"material": "metal_painted",
@@ -52184,6 +52169,25 @@
 				3.59999990463257
 			],
 			"type": "shipping_container"
+		},
+		{
+			"group": "",
+			"id": "pc_2405",
+			"layer": "layer_10",
+			"material": "metal_painted",
+			"position": [
+				-2.78018593788147,
+				0.0599999986588955,
+				-18.6270694732666
+			],
+			"props": {},
+			"rotation_y": 356.186,
+			"size": [
+				0.600000023841858,
+				1.10000002384186,
+				0.699999988079071
+			],
+			"type": "block"
 		},
 		{
 			"group": "",
@@ -58679,348 +58683,6 @@
 			"group": "",
 			"id": "pc_2717",
 			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				-14.75,
-				0.0,
-				-50.5999984741211
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.5,
-				2.59999990463257,
-				5.59999990463257
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2718",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				-14.75,
-				2.59999990463257,
-				-50.5999984741211
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.79999995231628,
-				0.180000007152557,
-				5.90000009536743
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2719",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				-39.75,
-				0.0,
-				-47.7000007629395
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.5,
-				2.59999990463257,
-				4.59999990463257
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2720",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				-39.75,
-				2.59999990463257,
-				-47.7000007629395
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.79999995231628,
-				0.180000007152557,
-				4.90000009536743
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2721",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				15.75,
-				0.0,
-				-45.4000015258789
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.5,
-				2.59999990463257,
-				5.59999990463257
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2722",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				15.75,
-				2.59999990463257,
-				-45.4000015258789
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.79999995231628,
-				0.180000007152557,
-				5.90000009536743
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2723",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				24.75,
-				0.0,
-				-48.0
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.5,
-				2.59999990463257,
-				4.40000009536743
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2724",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				24.75,
-				2.59999990463257,
-				-48.0
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.79999995231628,
-				0.180000007152557,
-				4.69999980926514
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2725",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				-1.20000004768372,
-				0.0,
-				-20.25
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				4.80000019073486,
-				2.59999990463257,
-				3.5
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2726",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				-1.20000004768372,
-				2.59999990463257,
-				-20.25
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				5.09999990463257,
-				0.180000007152557,
-				3.79999995231628
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2727",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				3.0,
-				0.0,
-				-7.90000009536743
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				4.80000019073486,
-				2.59999990463257,
-				3.40000009536743
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2728",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				3.0,
-				2.59999990463257,
-				-7.90000009536743
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				5.09999990463257,
-				0.180000007152557,
-				3.70000004768372
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2729",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				-2.09999990463257,
-				0.0,
-				5.69999980926514
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				4.59999990463257,
-				2.59999990463257,
-				3.40000009536743
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2730",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				-2.09999990463257,
-				2.59999990463257,
-				5.69999980926514
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				4.90000009536743,
-				0.180000007152557,
-				3.70000004768372
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2731",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				0.400000005960464,
-				0.0,
-				21.25
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				4.40000009536743,
-				2.59999990463257,
-				3.5
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2732",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				0.400000005960464,
-				2.59999990463257,
-				21.25
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				4.69999980926514,
-				0.180000007152557,
-				3.79999995231628
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2733",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				-5.19999980926514,
-				0.0,
-				29.7000007629395
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.59999990463257,
-				2.59999990463257,
-				3.40000009536743
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2734",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				-5.19999980926514,
-				2.59999990463257,
-				29.7000007629395
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.90000009536743,
-				0.180000007152557,
-				3.70000004768372
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2735",
-			"layer": "layer_14",
 			"material": "hedge",
 			"position": [
 				39.7999992370605,
@@ -59035,6 +58697,348 @@
 				0.899999976158142
 			],
 			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2718",
+			"layer": "layer_14",
+			"material": "hedge",
+			"position": [
+				58.0,
+				0.0,
+				-41.5
+			],
+			"props": {},
+			"rotation_y": 337.38,
+			"size": [
+				13.0,
+				1.95000004768372,
+				0.899999976158142
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2719",
+			"layer": "layer_14",
+			"material": "hedge",
+			"position": [
+				68.8000030517578,
+				0.0,
+				-34.2999992370605
+			],
+			"props": {},
+			"rotation_y": 315.603,
+			"size": [
+				13.435772895813,
+				1.95000004768372,
+				0.899999976158142
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2720",
+			"layer": "layer_14",
+			"material": "hedge",
+			"position": [
+				76.5,
+				0.0,
+				-6.19999980926514
+			],
+			"props": {},
+			"rotation_y": 251.313,
+			"size": [
+				14.3568801879883,
+				1.95000004768372,
+				0.899999976158142
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2721",
+			"layer": "layer_14",
+			"material": "hedge",
+			"position": [
+				70.0,
+				0.0,
+				6.15000009536743
+			],
+			"props": {},
+			"rotation_y": 232.883,
+			"size": [
+				13.920129776001,
+				1.95000004768372,
+				0.899999976158142
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2722",
+			"layer": "layer_14",
+			"material": "hedge",
+			"position": [
+				50.6500015258789,
+				0.0,
+				-45.5
+			],
+			"props": {},
+			"rotation_y": 311.987,
+			"size": [
+				4.03608703613281,
+				1.95000004768372,
+				0.899999976158142
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2723",
+			"layer": "layer_14",
+			"material": "hedge",
+			"position": [
+				-9.0,
+				0.0,
+				48.0499992370605
+			],
+			"props": {},
+			"rotation_y": 351.469,
+			"size": [
+				6.06712436676025,
+				1.95000004768372,
+				0.899999976158142
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2724",
+			"layer": "layer_14",
+			"material": "hedge",
+			"position": [
+				4.75,
+				0.0,
+				56.0
+			],
+			"props": {},
+			"rotation_y": 325.098,
+			"size": [
+				26.2154541015625,
+				1.95000004768372,
+				0.899999976158142
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2725",
+			"layer": "layer_14",
+			"material": "hedge",
+			"position": [
+				20.5,
+				0.0,
+				69.75
+			],
+			"props": {},
+			"rotation_y": 320.599,
+			"size": [
+				18.1176700592041,
+				1.95000004768372,
+				0.899999976158142
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2726",
+			"layer": "layer_14",
+			"material": "hedge",
+			"position": [
+				28.75,
+				0.0,
+				79.0
+			],
+			"props": {},
+			"rotation_y": 289.654,
+			"size": [
+				7.43303442001343,
+				1.95000004768372,
+				0.899999976158142
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2727",
+			"layer": "layer_14",
+			"material": "hedge",
+			"position": [
+				38.5,
+				0.0,
+				68.9000015258789
+			],
+			"props": {},
+			"rotation_y": 283.707,
+			"size": [
+				8.44037914276123,
+				1.95000004768372,
+				0.899999976158142
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2728",
+			"layer": "layer_14",
+			"material": "hedge",
+			"position": [
+				41.8499984741211,
+				0.0,
+				74.4000015258789
+			],
+			"props": {},
+			"rotation_y": 329.216,
+			"size": [
+				5.47083187103271,
+				1.95000004768372,
+				0.899999976158142
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2729",
+			"layer": "layer_14",
+			"material": "hedge",
+			"position": [
+				25.5499992370605,
+				0.0,
+				60.2000007629395
+			],
+			"props": {},
+			"rotation_y": 343.202,
+			"size": [
+				16.6087322235107,
+				1.95000004768372,
+				0.899999976158142
+			],
+			"type": "block"
+		},
+		{
+			"group": "",
+			"id": "pc_2730",
+			"layer": "layer_14",
+			"material": "red_brick",
+			"position": [
+				-39.1500015258789,
+				0.0,
+				-4.80000019073486
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				5.5,
+				2.59999990463257,
+				6.40000009536743
+			],
+			"type": "building"
+		},
+		{
+			"group": "",
+			"id": "pc_2731",
+			"layer": "layer_14",
+			"material": "concrete",
+			"position": [
+				-39.1500015258789,
+				2.59999990463257,
+				-4.80000019073486
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				5.80000019073486,
+				0.180000007152557,
+				6.69999980926514
+			],
+			"type": "roof"
+		},
+		{
+			"group": "",
+			"id": "pc_2732",
+			"layer": "layer_14",
+			"material": "red_brick",
+			"position": [
+				-29.1000003814697,
+				0.0,
+				-9.5
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				4.59999990463257,
+				2.59999990463257,
+				4.59999990463257
+			],
+			"type": "building"
+		},
+		{
+			"group": "",
+			"id": "pc_2733",
+			"layer": "layer_14",
+			"material": "concrete",
+			"position": [
+				-29.1000003814697,
+				2.59999990463257,
+				-9.5
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				4.90000009536743,
+				0.180000007152557,
+				4.90000009536743
+			],
+			"type": "roof"
+		},
+		{
+			"group": "",
+			"id": "pc_2734",
+			"layer": "layer_14",
+			"material": "red_brick",
+			"position": [
+				-32.0,
+				0.0,
+				-28.5
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				3.59999990463257,
+				2.59999990463257,
+				4.19999980926514
+			],
+			"type": "building"
+		},
+		{
+			"group": "",
+			"id": "pc_2735",
+			"layer": "layer_14",
+			"material": "concrete",
+			"position": [
+				-32.0,
+				2.59999990463257,
+				-28.5
+			],
+			"props": {},
+			"rotation_y": 0.0,
+			"size": [
+				3.90000009536743,
+				0.180000007152557,
+				4.5
+			],
+			"type": "roof"
 		},
 		{
 			"group": "",
@@ -59080,15 +59084,15 @@
 			"layer": "layer_14",
 			"material": "hedge",
 			"position": [
-				58.0,
+				63.5340766906738,
 				0.0,
-				-41.5
+				58.4214515686035
 			],
 			"props": {},
-			"rotation_y": 337.38,
+			"rotation_y": 52.253,
 			"size": [
-				13.0,
-				1.95000004768372,
+				12.1000003814697,
+				1.79999995231628,
 				0.899999976158142
 			],
 			"type": "block"
@@ -59099,14 +59103,14 @@
 			"layer": "layer_14",
 			"material": "hedge",
 			"position": [
-				68.8000030517578,
+				-35.5999984741211,
 				0.0,
-				-34.2999992370605
+				-45.7000007629395
 			],
 			"props": {},
-			"rotation_y": 315.603,
+			"rotation_y": 270.0,
 			"size": [
-				13.435772895813,
+				3.0,
 				1.95000004768372,
 				0.899999976158142
 			],
@@ -59116,651 +59120,347 @@
 			"group": "",
 			"id": "pc_2740",
 			"layer": "layer_14",
-			"material": "hedge",
+			"material": "rail_safety",
 			"position": [
-				76.5,
-				0.0,
-				-6.19999980926514
+				-46.0,
+				0.0599999986588955,
+				-49.4000015258789
 			],
 			"props": {},
-			"rotation_y": 251.313,
+			"rotation_y": 84.2,
 			"size": [
-				14.3568801879883,
-				1.95000004768372,
-				0.899999976158142
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "block"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2741",
 			"layer": "layer_14",
-			"material": "hedge",
+			"material": "estate_cream",
 			"position": [
-				70.0,
-				0.0,
-				6.15000009536743
+				-38.7999992370605,
+				0.0599999986588955,
+				-51.4000015258789
 			],
 			"props": {},
-			"rotation_y": 232.883,
+			"rotation_y": 70.5,
 			"size": [
-				13.920129776001,
-				1.95000004768372,
-				0.899999976158142
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "block"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2742",
 			"layer": "layer_14",
-			"material": "hedge",
+			"material": "cloth_blue",
 			"position": [
-				50.6500015258789,
-				0.0,
-				-45.5
+				10.3000001907349,
+				0.0599999986588955,
+				-49.2999992370605
 			],
 			"props": {},
-			"rotation_y": 311.987,
+			"rotation_y": 69.7,
 			"size": [
-				4.03608703613281,
-				1.95000004768372,
-				0.899999976158142
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "block"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2743",
 			"layer": "layer_14",
-			"material": "hedge",
+			"material": "",
 			"position": [
-				-9.0,
-				0.0,
-				48.0499992370605
+				19.3999996185303,
+				0.0599999986588955,
+				-44.5999984741211
 			],
 			"props": {},
-			"rotation_y": 351.469,
+			"rotation_y": 60.0,
 			"size": [
-				6.06712436676025,
-				1.95000004768372,
-				0.899999976158142
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "block"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2744",
 			"layer": "layer_14",
-			"material": "hedge",
+			"material": "cloth_red",
 			"position": [
-				4.75,
-				0.0,
-				56.0
+				33.5,
+				0.0599999986588955,
+				-41.5
 			],
 			"props": {},
-			"rotation_y": 325.098,
+			"rotation_y": 67.3,
 			"size": [
-				26.2154541015625,
-				1.95000004768372,
-				0.899999976158142
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "block"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2745",
 			"layer": "layer_14",
-			"material": "hedge",
+			"material": "slate",
 			"position": [
-				20.5,
-				0.0,
-				69.75
+				55.5,
+				0.0599999986588955,
+				-37.0
 			],
 			"props": {},
-			"rotation_y": 320.599,
+			"rotation_y": 65.2,
 			"size": [
-				18.1176700592041,
-				1.95000004768372,
-				0.899999976158142
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "block"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2746",
 			"layer": "layer_14",
-			"material": "hedge",
+			"material": "rail_safety",
 			"position": [
-				28.75,
-				0.0,
-				79.0
+				-1.10000002384186,
+				0.0599999986588955,
+				-25.0
 			],
 			"props": {},
-			"rotation_y": 289.654,
+			"rotation_y": 12.0,
 			"size": [
-				7.43303442001343,
-				1.95000004768372,
-				0.899999976158142
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "block"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2747",
 			"layer": "layer_14",
-			"material": "hedge",
+			"material": "estate_cream",
 			"position": [
-				38.5,
-				0.0,
-				68.9000015258789
+				2.90000009536743,
+				0.0599999986588955,
+				-15.5
 			],
 			"props": {},
-			"rotation_y": 283.707,
+			"rotation_y": 12.0,
 			"size": [
-				8.44037914276123,
-				1.95000004768372,
-				0.899999976158142
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "block"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2748",
 			"layer": "layer_14",
-			"material": "hedge",
+			"material": "cloth_blue",
 			"position": [
-				41.8499984741211,
-				0.0,
-				74.4000015258789
+				2.09999990463257,
+				0.0599999986588955,
+				-7.0
 			],
 			"props": {},
-			"rotation_y": 329.216,
+			"rotation_y": 346.0,
 			"size": [
-				5.47083187103271,
-				1.95000004768372,
-				0.899999976158142
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "block"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2749",
 			"layer": "layer_14",
-			"material": "hedge",
+			"material": "",
 			"position": [
-				25.5499992370605,
-				0.0,
-				60.2000007629395
+				-1.89999997615814,
+				0.0599999986588955,
+				3.59999990463257
 			],
 			"props": {},
-			"rotation_y": 343.202,
+			"rotation_y": 14.0,
 			"size": [
-				16.6087322235107,
-				1.95000004768372,
-				0.899999976158142
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "block"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2750",
 			"layer": "layer_14",
-			"material": "red_brick",
+			"material": "cloth_red",
 			"position": [
-				70.3000030517578,
-				0.0,
-				51.2000007629395
+				-3.70000004768372,
+				0.0599999986588955,
+				23.0
 			],
 			"props": {},
-			"rotation_y": 52.0,
+			"rotation_y": 12.0,
 			"size": [
-				3.40000009536743,
+				2.40000009536743,
 				2.59999990463257,
-				3.40000009536743
+				6.0
 			],
-			"type": "building"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2751",
 			"layer": "layer_14",
-			"material": "concrete",
+			"material": "slate",
 			"position": [
-				70.3000030517578,
-				2.59999990463257,
-				51.2000007629395
+				-0.300000011920929,
+				0.0599999986588955,
+				33.5
 			],
 			"props": {},
-			"rotation_y": 52.0,
+			"rotation_y": 12.0,
 			"size": [
-				3.70000004768372,
-				0.180000007152557,
-				3.70000004768372
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "roof"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2752",
 			"layer": "layer_14",
-			"material": "red_brick",
+			"material": "rail_safety",
 			"position": [
-				78.6999969482422,
-				0.0,
-				46.2000007629395
+				6.5,
+				0.0599999986588955,
+				54.7999992370605
 			],
 			"props": {},
-			"rotation_y": 52.0,
+			"rotation_y": 70.3,
 			"size": [
-				3.40000009536743,
+				2.40000009536743,
 				2.59999990463257,
-				3.40000009536743
+				6.0
 			],
-			"type": "building"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2753",
 			"layer": "layer_14",
-			"material": "concrete",
+			"material": "estate_cream",
 			"position": [
-				78.6999969482422,
-				2.59999990463257,
-				46.2000007629395
+				15.3999996185303,
+				0.0599999986588955,
+				58.0999984741211
 			],
 			"props": {},
-			"rotation_y": 52.0,
+			"rotation_y": 59.3,
 			"size": [
-				3.70000004768372,
-				0.180000007152557,
-				3.70000004768372
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "roof"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2754",
 			"layer": "layer_14",
-			"material": "red_brick",
+			"material": "cloth_blue",
 			"position": [
-				59.2000007629395,
-				0.0,
-				72.8000030517578
+				56.2038993835449,
+				0.0599999986588955,
+				74.1751022338867
 			],
 			"props": {},
-			"rotation_y": 52.0,
+			"rotation_y": 152.0,
 			"size": [
-				3.40000009536743,
+				2.40000009536743,
 				2.59999990463257,
-				3.40000009536743
+				6.0
 			],
-			"type": "building"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2755",
 			"layer": "layer_14",
-			"material": "concrete",
+			"material": "",
 			"position": [
-				59.2000007629395,
-				2.59999990463257,
-				72.8000030517578
+				67.2900009155273,
+				0.0599999986588955,
+				59.9982490539551
 			],
 			"props": {},
-			"rotation_y": 52.0,
+			"rotation_y": 152.0,
 			"size": [
-				3.70000004768372,
-				0.180000007152557,
-				3.70000004768372
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "roof"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2756",
 			"layer": "layer_14",
-			"material": "red_brick",
+			"material": "cloth_red",
 			"position": [
-				6.59999990463257,
-				0.0,
-				54.7999992370605
+				70.1147537231445,
+				0.0599999986588955,
+				51.4402503967285
 			],
 			"props": {},
-			"rotation_y": 325.0,
+			"rotation_y": 152.0,
 			"size": [
-				3.40000009536743,
+				2.40000009536743,
 				2.59999990463257,
-				3.40000009536743
+				6.0
 			],
-			"type": "building"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2757",
 			"layer": "layer_14",
-			"material": "concrete",
+			"material": "slate",
 			"position": [
-				6.59999990463257,
-				2.59999990463257,
-				54.7999992370605
+				79.5199966430664,
+				0.0599999986588955,
+				44.1782493591309
 			],
 			"props": {},
-			"rotation_y": 325.0,
+			"rotation_y": 152.0,
 			"size": [
-				3.70000004768372,
-				0.180000007152557,
-				3.70000004768372
+				2.40000009536743,
+				2.59999990463257,
+				6.0
 			],
-			"type": "roof"
+			"type": "vehicle_truck"
 		},
 		{
 			"group": "",
 			"id": "pc_2758",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				15.6000003814697,
-				0.0,
-				58.0999984741211
-			],
-			"props": {},
-			"rotation_y": 325.0,
-			"size": [
-				3.40000009536743,
-				2.59999990463257,
-				3.40000009536743
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2759",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				15.6000003814697,
-				2.59999990463257,
-				58.0999984741211
-			],
-			"props": {},
-			"rotation_y": 325.0,
-			"size": [
-				3.70000004768372,
-				0.180000007152557,
-				3.70000004768372
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2760",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				45.7999992370605,
-				0.0,
-				-4.30000019073486
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.59999990463257,
-				2.59999990463257,
-				3.40000009536743
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2761",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				45.7999992370605,
-				2.59999990463257,
-				-4.30000019073486
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.90000009536743,
-				0.180000007152557,
-				3.70000004768372
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2762",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				37.5999984741211,
-				0.0,
-				-17.2000007629395
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.20000004768372,
-				2.59999990463257,
-				2.79999995231628
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2763",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				37.5999984741211,
-				2.59999990463257,
-				-17.2000007629395
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.5,
-				0.180000007152557,
-				3.09999990463257
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2764",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				-39.1500015258789,
-				0.0,
-				-4.80000019073486
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				5.5,
-				2.59999990463257,
-				6.40000009536743
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2765",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				-39.1500015258789,
-				2.59999990463257,
-				-4.80000019073486
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				5.80000019073486,
-				0.180000007152557,
-				6.69999980926514
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2766",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				-29.1000003814697,
-				0.0,
-				-9.5
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				4.59999990463257,
-				2.59999990463257,
-				4.59999990463257
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2767",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				-29.1000003814697,
-				2.59999990463257,
-				-9.5
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				4.90000009536743,
-				0.180000007152557,
-				4.90000009536743
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2768",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				-32.0,
-				0.0,
-				-28.5
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.59999990463257,
-				2.59999990463257,
-				4.19999980926514
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2769",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				-32.0,
-				2.59999990463257,
-				-28.5
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.90000009536743,
-				0.180000007152557,
-				4.5
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2770",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				-51.6500015258789,
-				0.0,
-				-28.2999992370605
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.29999995231628,
-				2.59999990463257,
-				3.40000009536743
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2771",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				-51.6500015258789,
-				2.59999990463257,
-				-28.2999992370605
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.59999990463257,
-				0.180000007152557,
-				3.70000004768372
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2772",
-			"layer": "layer_14",
-			"material": "red_brick",
-			"position": [
-				-73.4000015258789,
-				0.0,
-				-8.80000019073486
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.20000004768372,
-				2.59999990463257,
-				3.59999990463257
-			],
-			"type": "building"
-		},
-		{
-			"group": "",
-			"id": "pc_2773",
-			"layer": "layer_14",
-			"material": "concrete",
-			"position": [
-				-73.4000015258789,
-				2.59999990463257,
-				-8.80000019073486
-			],
-			"props": {},
-			"rotation_y": 0.0,
-			"size": [
-				3.5,
-				0.180000007152557,
-				3.90000009536743
-			],
-			"type": "roof"
-		},
-		{
-			"group": "",
-			"id": "pc_2774",
 			"layer": "layer_14",
 			"material": "grass_worn",
 			"position": [
@@ -59779,7 +59479,7 @@
 		},
 		{
 			"group": "",
-			"id": "pc_2775",
+			"id": "pc_2759",
 			"layer": "layer_14",
 			"material": "grass_worn",
 			"position": [
@@ -59798,7 +59498,7 @@
 		},
 		{
 			"group": "",
-			"id": "pc_2776",
+			"id": "pc_2760",
 			"layer": "layer_14",
 			"material": "grass_worn",
 			"position": [
@@ -59817,7 +59517,7 @@
 		},
 		{
 			"group": "",
-			"id": "pc_2777",
+			"id": "pc_2761",
 			"layer": "layer_14",
 			"material": "grass_worn",
 			"position": [
@@ -59836,7 +59536,7 @@
 		},
 		{
 			"group": "",
-			"id": "pc_2778",
+			"id": "pc_2762",
 			"layer": "layer_14",
 			"material": "grass_worn",
 			"position": [
@@ -59855,7 +59555,7 @@
 		},
 		{
 			"group": "",
-			"id": "pc_2779",
+			"id": "pc_2763",
 			"layer": "layer_14",
 			"material": "grass_worn",
 			"position": [
@@ -59874,5 +59574,5 @@
 		}
 	],
 	"prefabs": [],
-	"revision": 5
+	"revision": 6
 }

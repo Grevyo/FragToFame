@@ -42,7 +42,7 @@ static func plan(map: SimMap, letter: String, holds: Array = [], via: String = "
 	var start := map.spawn("attack") if from.is_empty() else from
 	var route := map.route(start, site_id)
 	if not via.is_empty():
-		route = map.route(start, via)
+		route = map.route(start, via).duplicate()
 		if route.is_empty() or not map.entrances(site_id).has(via):
 			return null
 		# A way in that is only reached through the site itself is no other way in.

@@ -14,7 +14,6 @@ const FAKE: StringName = &"fake"         ## show at one site, then hit the other
 const STANDARD: StringName = &"standard" ## players spread over both sites, a rotator between
 const STACK: StringName = &"stack"       ## most of the team on one site
 const AGGRESSIVE: StringName = &"aggressive"  ## early fights forward for information
-const SAVE_SETUP: StringName = &"save"   ## on an eco: few, careful positions, guns kept for later
 
 ## Jobs.
 const ENTRY: StringName = &"entry"       ## first through the door

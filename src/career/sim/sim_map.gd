@@ -31,7 +31,9 @@ var walked: Dictionary[String, Dictionary] = {}
 ## Scratch answers other career code works out once per map (the graph never changes after
 ## loading), keyed by that code.
 var memo: Dictionary = {}
-# Answers worked out once (the graph never changes after loading).
+# Answers worked out once (the graph never changes after loading). They are handed out as they
+# are, not copied (a season asks millions of times), and are read-only so no caller can spoil them.
+var _kinds: Dictionary[String, Array] = {}
 var _clusters: Dictionary[String, Array] = {}
 var _entrances: Dictionary[String, Array] = {}
 var _routes: Dictionary[String, Array] = {}
@@ -91,12 +93,14 @@ static func from_json(text: String) -> SimMap:
 
 
 func ids_of_kind(kind: String) -> Array[String]:
+	if _kinds.has(kind):
+		return _kinds[kind]
 	var list: Array[String] = []
 	for id: String in nodes:
 		if nodes[id]["kind"] == kind:
 			list.append(id)
 	list.sort()
-	return list
+	return _keep(_kinds, kind, list)
 
 
 ## Site node IDs ("site_A", "site_B", …).
@@ -115,13 +119,17 @@ func name_of(id: String) -> String:
 
 
 func neighbours(id: String) -> Array[String]:
-	var list: Array[String] = []
 	if _neighbours.has(id):
-		list.assign(_neighbours[id])
-		return list
+		return _neighbours[id]
+	var list: Array[String] = []
 	list.assign((links.get(id, {}) as Dictionary).keys())
 	list.sort()
-	_neighbours[id] = list.duplicate()
+	return _keep(_neighbours, id, list)
+
+
+static func _keep(answers: Dictionary[String, Array], key: String, list: Array[String]) -> Array[String]:
+	list.make_read_only()
+	answers[key] = list
 	return list
 
 
@@ -138,10 +146,8 @@ func seconds(a: String, b: String, speed: float) -> float:
 
 ## The places on a site and its surrounding areas (areas whose measuring point lies on the site).
 func site_cluster(site_id: String) -> Array[String]:
-	var cached: Array[String] = []
 	if _clusters.has(site_id):
-		cached.assign(_clusters[site_id])
-		return cached
+		return _clusters[site_id]
 	var letter := str(nodes.get(site_id, {}).get("site", ""))
 	var cluster: Array[String] = [site_id]
 	var index := 0
@@ -150,17 +156,14 @@ func site_cluster(site_id: String) -> Array[String]:
 			if not cluster.has(next) and not letter.is_empty() and str(nodes[next].get("site", "")) == letter:
 				cluster.append(next)
 		index += 1
-	_clusters[site_id] = cluster.duplicate()
-	return cluster
+	return _keep(_clusters, site_id, cluster)
 
 
 ## The places a site is entered from: neighbours of the site (and of the areas on it) that are
 ## not on the site themselves.
 func entrances(site_id: String) -> Array[String]:
-	var cached: Array[String] = []
 	if _entrances.has(site_id):
-		cached.assign(_entrances[site_id])
-		return cached
+		return _entrances[site_id]
 	var cluster := site_cluster(site_id)
 	var list: Array[String] = []
 	for id: String in cluster:
@@ -168,8 +171,7 @@ func entrances(site_id: String) -> Array[String]:
 			if not cluster.has(next) and not list.has(next):
 				list.append(next)
 	list.sort()
-	_entrances[site_id] = list.duplicate()
-	return list
+	return _keep(_entrances, site_id, list)
 
 
 ## The places along the way from [param from] to [param to], both ends included (empty when
@@ -180,14 +182,12 @@ func route(from: String, to: String) -> Array[String]:
 		return []
 	var key := from + "|" + to
 	if _routes.has(key):
-		var known: Array[String] = []
-		known.assign(_routes[key])
-		return known
+		return _routes[key]
 	var baked := (walked.get(from, {}) as Dictionary).get(to, []) as Array
 	if not baked.is_empty():
 		var list: Array[String] = []
 		list.assign(baked)
-		return list
+		return _keep(_routes, key, list)
 	var best: Dictionary[String, float] = {from: 0.0}
 	var previous: Dictionary[String, String] = {}
 	var open: Array[String] = [from]
@@ -208,8 +208,7 @@ func route(from: String, to: String) -> Array[String]:
 	var path: Array[String] = [to]
 	while path[0] != from:
 		path.push_front(previous[path[0]])
-	_routes[key] = path.duplicate()
-	return path
+	return _keep(_routes, key, path)
 
 
 ## True when every place can be reached from every other over connected places.

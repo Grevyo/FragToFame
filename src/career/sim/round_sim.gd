@@ -84,6 +84,9 @@ class Body extends RefCounted:
 	var busy: bool = false
 	var rotated: bool = false
 	var last_kill_time: float = -INF
+	## [method RoundSim._form] and the players alive (own side × 8 + other side) it was worked out for.
+	var form: float = 0.0
+	var form_for: int = -1
 
 	func alive() -> bool:
 		return hp > 0
@@ -124,7 +127,9 @@ var fires: Dictionary[String, Dictionary] = {}
 ## Place -> last time a flash or frag went into it.
 var _cleared: Dictionary[String, float] = {}
 var _defuser_kit: bool = false
-var _form_cache: Dictionary[String, float] = {}
+## Living players of each side, or null after a death until asked for again. The lists are
+## replaced, never changed, so going through one while players die is safe.
+var _alive_lists: Array = [null, null]
 ## Whether the last killing bullet [method _shoot] fired was a headshot.
 var _headshot_kill: bool = false
 ## Per-map answers (kept on the map: they do not change between rounds).
@@ -307,10 +312,15 @@ func _think_defence() -> void:
 					_send(body, site)
 		return
 	_think_personal_save()
-	var seen := _attack_seen()
+	var seen: Dictionary[String, int] = {}
+	var looked := false
 	for body: Body in _alive(defence):
-		if body.rotated or body.moving():
+		if body.rotated or not body.path.is_empty():
 			continue
+		# Only worked out when somebody is free to act on it.
+		if not looked:
+			looked = true
+			seen = _attack_seen()
 		var destination := planners[defence].rotation_for(plan, body.player, seen, "")
 		if not destination.is_empty():
 			body.rotated = true
@@ -337,14 +347,19 @@ func _think_personal_save() -> void:
 func _attack_seen() -> Dictionary[String, int]:
 	var seen: Dictionary[String, int] = {}
 	var attack_plan := plans[attackers]
+	var defenders := _alive(1 - attackers)
 	for body: Body in _alive(attackers):
 		if body.hidden:
 			continue
 		var near := _site_near(body.place)
 		if near.is_empty():
 			continue
-		var watched := _alive(1 - attackers).any(func(d: Body) -> bool:
-			return d.place == body.place or map.neighbours(d.place).has(body.place))
+		var beside := map.neighbours(body.place)
+		var watched := false
+		for defender: Body in defenders:
+			if defender.place == body.place or beside.has(defender.place):
+				watched = true
+				break
 		if not watched:
 			continue
 		var noise := 1
@@ -404,7 +419,7 @@ func _walk(from: String, to: String) -> Array[String]:
 func _fight() -> void:
 	var places: Dictionary[String, bool] = {}
 	for body: Body in bodies:
-		if body.alive() and not body.hidden:
+		if body.hp > 0 and not body.hidden:
 			places[body.place] = true
 	for place: String in places:
 		var duels := 0
@@ -423,23 +438,31 @@ func _contact(place: String) -> Array[Body]:
 	var here: Array[Body] = []
 	var peekers: Array[Body] = []
 	var open := _open_ground(place)
+	var sides := 0
 	for body: Body in bodies:
-		if not body.alive() or body.hidden:
+		if body.hp <= 0 or body.hidden:
 			continue
 		if body.place == place:
 			here.append(body)
+			sides |= 1 << body.team
 		elif not body.path.is_empty() and body.path[0] == place and body.progress > 0.0 \
 				and map.distance(body.place, place) - body.progress <= 10.0:
 			peekers.append(body)
-		elif open.has(body.place) and body.team == attackers and not _smoked(body.place) and not _smoked(place):
+			sides |= 1 << body.team
+		elif body.team == attackers and open.has(body.place) and not _smoked(body.place) and not _smoked(place):
 			# Across a site, unless a smoke stands between.
 			peekers.append(body)
-	var everyone := here + peekers
+			sides |= 1 << body.team
 	var best: Array[Body] = []
+	if sides != 3:
+		return best
+	var everyone := here + peekers
 	var best_score := -INF
 	for a: Body in everyone:
+		if a.team != attackers:
+			continue
 		for b: Body in everyone:
-			if a.team != attackers or b.team == attackers:
+			if b.team == attackers:
 				continue
 			# Two players each only walking into the place have not met yet.
 			if not here.has(a) and not here.has(b):
@@ -456,17 +479,17 @@ func _contact(place: String) -> Array[Body]:
 
 ## The other places of the site [param place] is on that border it ([] off the sites).
 func _open_ground(place: String) -> Array[String]:
-	var list: Array[String] = []
 	if _open_cache.has(place):
-		list.assign(_open_cache[place] as Array)
-		return list
+		return _open_cache[place]
+	var list: Array[String] = []
 	var near := _site_near(place)
 	if not near.is_empty() and map.site_cluster(near).has(place):
 		var cluster := map.site_cluster(near)
 		for other: String in map.neighbours(place):
 			if cluster.has(other):
 				list.append(other)
-	_open_cache[place] = list.duplicate()
+	list.make_read_only()
+	_open_cache[place] = list
 	return list
 
 
@@ -598,6 +621,8 @@ func _hurt(attacker: Body, target: Body, amount: int, penetration: float, zone: 
 	target.armour = maxi(target.armour - split[1], 0)
 	var dealt := mini(split[0], target.hp)
 	target.hp -= dealt
+	if target.hp <= 0:
+		_alive_lists[target.team] = null
 	if attacker.team != target.team and dealt > 0:
 		var data := {"player": attacker.player.id, "victim": target.player.id, "hp": dealt, "weapon": String(weapon),
 			"headshot": zone == DamageModel.ZONE_HEAD}
@@ -621,10 +646,12 @@ func _distance(place: String, a: Body, b: Body) -> float:
 
 ## Ability points from the day (form, the team's map and round, momentum, tilt, big rounds).
 func _form(body: Body) -> float:
-	var key := "%s|%d|%d" % [body.player.id, _alive_count(body.team), _alive_count(1 - body.team)]
-	if not _form_cache.has(key):
-		_form_cache[key] = engine.form_points(body.player, teams[body.team], _alive_count(body.team), _alive_count(1 - body.team), decisive)
-	return _form_cache[key]
+	var own := _alive(body.team).size()
+	var other := _alive(1 - body.team).size()
+	if body.form_for != own * 8 + other:
+		body.form_for = own * 8 + other
+		body.form = engine.form_points(body.player, teams[body.team], own, other, decisive)
+	return body.form
 
 
 ## A kill, logged as the runtime logs one; [MatchStatistics] works out openings, trades, assists
@@ -669,7 +696,7 @@ func _utility() -> void:
 	if hit_called and not planted:
 		_hit_utility()
 	for body: Body in bodies:
-		if body.alive() and not body.hidden and body.moving() and body.blind_until <= time:
+		if body.hp > 0 and not body.hidden and not body.path.is_empty() and body.blind_until <= time:
 			_clear_ahead(body)
 	if not planted:
 		_delay_utility()
@@ -744,7 +771,8 @@ func _clear_ahead(body: Body) -> void:
 ## Defenders on a site burn or smoke the way in attackers are gathering at, to hold the push up.
 func _delay_utility() -> void:
 	for body: Body in _alive(1 - attackers):
-		if body.hidden or body.moving() or body.threw.has("delay"):
+		if body.hidden or not body.path.is_empty() or body.threw.has("delay") \
+				or not (body.grenades.has(EquipmentCatalog.FIRE) or body.grenades.has(EquipmentCatalog.SMOKE)):
 			continue
 		var near := _site_near(body.place)
 		if near.is_empty() or not map.site_cluster(near).has(body.place):
@@ -852,7 +880,7 @@ func _enemies_in(place: String, team: int) -> Array[Body]:
 	var open := _open_ground(place)
 	var list: Array[Body] = []
 	for other: Body in bodies:
-		if other.team != team and other.alive() and not other.hidden and (other.place == place or (open.has(other.place)
+		if other.team != team and other.hp > 0 and not other.hidden and (other.place == place or (open.has(other.place)
 				and not _smoked(other.place))):
 			list.append(other)
 	return list
@@ -922,7 +950,7 @@ func _bomb() -> void:
 
 func _move() -> void:
 	for body: Body in bodies:
-		if not body.alive() or body.busy or body.hidden or body.path.is_empty():
+		if body.path.is_empty() or body.busy or body.hidden or body.hp <= 0:
 			continue
 		# Nobody walks into fire unless the round will not wait: a rush, or a retake on the clock.
 		if _burning(body.path[0]) and not (body.team == attackers and plans[attackers].kind == RoundPlan.RUSH) \
@@ -940,7 +968,7 @@ func _move() -> void:
 				body.place = body.path.pop_front()
 				body.progress = 0.0
 				# Stop on arrival where someone is waiting: the fight happens next step.
-				if not _enemies_at(body).is_empty():
+				if _meets_enemy(body):
 					break
 
 
@@ -967,28 +995,23 @@ func _ended() -> String:
 
 # --- Helpers ------------------------------------------------------------------------------------
 
-func _alive_count(team: int) -> int:
-	var count := 0
+## Living players of [param team] (shared: read it, do not change it).
+func _alive(team: int) -> Array[Body]:
+	if _alive_lists[team] != null:
+		return _alive_lists[team]
+	var list: Array[Body] = []
 	for body: Body in bodies:
 		if body.team == team and body.hp > 0:
-			count += 1
-	return count
-
-
-func _alive(team: int) -> Array[Body]:
-	var list: Array[Body] = []
-	for body: Body in bodies:
-		if body.team == team and body.alive():
 			list.append(body)
+	_alive_lists[team] = list
 	return list
 
 
-func _enemies_at(body: Body) -> Array[Body]:
-	var list: Array[Body] = []
+func _meets_enemy(body: Body) -> bool:
 	for other: Body in bodies:
-		if other.team != body.team and other.alive() and not other.hidden and other.place == body.place:
-			list.append(other)
-	return list
+		if other.team != body.team and other.hp > 0 and not other.hidden and other.place == body.place:
+			return true
+	return false
 
 
 func _anyone_has_bomb() -> bool:
@@ -996,4 +1019,7 @@ func _anyone_has_bomb() -> bool:
 
 
 func _anyone_planting() -> bool:
-	return bodies.any(func(b: Body) -> bool: return b.alive() and b.has_bomb and b.busy)
+	for body: Body in bodies:
+		if body.has_bomb and body.busy and body.hp > 0:
+			return true
+	return false

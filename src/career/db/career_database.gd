@@ -117,7 +117,9 @@ func rows(sql: String, bindings: Array = []) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if not execute(sql, bindings):
 		return result
-	for row: Variant in _db.query_result:
+	# By reference: query_result would deep-copy every row first. The next query empties
+	# that list, so the rows are moved to one of our own; they are not touched again.
+	for row: Variant in _db.query_result_by_reference:
 		result.append(row as Dictionary)
 	return result
 
@@ -183,10 +185,6 @@ func end_transaction(ok: bool) -> bool:
 	execute("ROLLBACK;")
 	last_error = error
 	return false
-
-
-func in_transaction() -> bool:
-	return _transaction_depth > 0
 
 
 ## Schema version stored in the database header (PRAGMA user_version).

@@ -12,8 +12,6 @@ extends RefCounted
 
 ## Metres per second players cover between places (about a rifle's running pace with stops).
 const RUN_SPEED: float = 5.0
-const ATTACK_KINDS: Array[StringName] = [RoundPlan.DEFAULT, RoundPlan.EXECUTE, RoundPlan.SPLIT, RoundPlan.RUSH, RoundPlan.FAKE]
-const DEFENCE_KINDS: Array[StringName] = [RoundPlan.STANDARD, RoundPlan.STACK, RoundPlan.AGGRESSIVE]
 
 
 ## What the leader knows when calling a round.
@@ -247,10 +245,8 @@ func learn_defence(attacked_site: String) -> void:
 ## The places a site is approached from by the attackers: entrances the map marks as this site's
 ## (callout role "entrance_<letter>") plus the last place before the site on the attackers' walk.
 func approaches(site: String) -> Array[String]:
-	var cached: Array[String] = []
 	if _approaches.has(site):
-		cached.assign(_approaches[site])
-		return cached
+		return _approaches[site]
 	var letter := str(map.nodes.get(site, {}).get("site", ""))
 	var list: Array[String] = []
 	for place: String in map.entrances(site):
@@ -265,26 +261,29 @@ func approaches(site: String) -> Array[String]:
 			break
 	list.sort_custom(func(a: String, b: String) -> bool:
 		return map.distance(map.spawn("attack"), a) < map.distance(map.spawn("attack"), b))
-	_approaches[site] = list.duplicate()
+	list.make_read_only()
+	_approaches[site] = list
 	return list
 
 
 ## Where defenders hold a site: the site and the areas on it, biggest floor first.
 func holds(site: String) -> Array[String]:
-	var list: Array[String] = []
 	if _holds.has(site):
-		list.assign(_holds[site])
-		return list
-	list = map.site_cluster(site)
+		return _holds[site]
+	var list: Array[String] = []
+	list.assign(map.site_cluster(site))
 	list.sort_custom(func(a: String, b: String) -> bool:
 		return float(map.nodes[a].get("floor", 0.0)) > float(map.nodes[b].get("floor", 0.0)))
-	_holds[site] = list.duplicate()
+	list.make_read_only()
+	_holds[site] = list
 	return list
 
 
 ## The place between the sites a rotator waits at: off both sites, the shortest worst-case walk
 ## to either.
 func rotator_spot() -> String:
+	if map.memo.has("rotator_spot"):
+		return map.memo["rotator_spot"]
 	var best := ""
 	var best_walk := INF
 	var on_site: Array[String] = []
@@ -302,6 +301,7 @@ func rotator_spot() -> String:
 		if worst < best_walk:
 			best_walk = worst
 			best = place
+	map.memo["rotator_spot"] = best
 	return best
 
 

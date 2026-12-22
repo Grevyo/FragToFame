@@ -181,6 +181,12 @@ func _run_fixture_flow() -> void:
 	check(int(counts["matches"]) == 1 and int(counts["rounds"]) == 6 and int(counts["kills"]) == 30
 		and recorded_players == 10 and raw_events.contains("round_ended"),
 		"raw events and calculated counts persist for both lineups")
+	var months := WorldDevelopment.gather_months(session.repo, session.repo.current_day() + 1, session.repo.all_abilities(), session.repo.all_perceived())
+	var others := session.repo.db.rows("SELECT player_id FROM career_match_stat WHERE fixture_id = ? AND player_id <> ?;", [id, player_id])
+	var simulated := session.repo.maps_since(0)
+	check(others.size() == 9 and others.all(func(row: Dictionary) -> bool:
+		return months[str(row["player_id"])].maps == simulated.get(str(row["player_id"]), 0) + 1),
+		"the nine AI players in your match learn from it too, once each")
 	var history := session.repo.recent_performance(player_id)
 	check(history.size() == 1 and float(history[0]["rating"]) > 0.0
 		and int(history[0]["rating_version"]) == MatchStatistics.RATING_VERSION,

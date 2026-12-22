@@ -306,6 +306,14 @@ func traits(player_id: String) -> Dictionary[StringName, int]:
 	return result
 
 
+## Every active player's traits: {player_id: {trait id: strength}}.
+func all_traits() -> Dictionary[String, Dictionary]:
+	var all: Dictionary[String, Dictionary] = {}
+	for found: Dictionary in db.rows("SELECT t.player_id, t.trait_id, t.strength FROM player_trait t JOIN player p ON p.id = t.player_id WHERE p.status = 'active';"):
+		(all.get_or_add(str(found["player_id"]), {}) as Dictionary)[StringName(str(found["trait_id"]))] = int(found["strength"])
+	return all
+
+
 # --- Contracts --------------------------------------------------------------------------------
 
 ## Signs a contract. Fails (and changes nothing) if the player already has an active contract.
@@ -654,6 +662,53 @@ func all_perceived() -> Dictionary[String, Dictionary]:
 func record_ability_history(player_id: String, day: int, overall: int) -> bool:
 	return db.execute("INSERT OR REPLACE INTO player_ability_history VALUES (?, ?, ?);",
 		[player_id, day, clampi(overall, 1, 100)])
+
+
+## Keeps what a player's month was like (the public reasons behind their development).
+func record_growth_month(player_id: String, day: int, maps: int, rating: float, note: String) -> bool:
+	return db.execute("INSERT OR REPLACE INTO player_month VALUES (?, ?, ?, ?, ?);",
+		[player_id, day, maps, rating if maps > 0 else 0.0, note])
+
+
+## A player's latest months, newest first: day, maps, rating, note.
+func growth_months(player_id: String, limit: int = 12) -> Array[Dictionary]:
+	return db.rows("SELECT * FROM player_month WHERE player_id = ? ORDER BY day DESC LIMIT ?;", [player_id, limit])
+
+
+## How many points an AI player's overall level has moved since [param since_day] (0 when nothing is kept).
+func ability_trend(player_id: String, since_day: int) -> int:
+	return int(db.scalar("""SELECT COALESCE((SELECT overall FROM player_ability_history WHERE player_id = ? ORDER BY day DESC LIMIT 1)
+		- (SELECT overall FROM player_ability_history WHERE player_id = ? AND day >= ? ORDER BY day LIMIT 1), 0);""",
+		[player_id, player_id, since_day], 0))
+
+
+## Signed AI players at least [param points] better than [param days] ago who have not made that story
+## within a year: id, nickname, birth_day, tier, organisation_id, org_name.
+func fast_risers(day: int, days: int, points: int) -> Array[Dictionary]:
+	return db.rows("""SELECT p.id, p.nickname, p.birth_day, o.tier, o.id AS organisation_id, o.name AS org_name
+		FROM player p JOIN contract c ON c.player_id = p.id AND c.status = 'active' JOIN organisation o ON o.id = c.organisation_id
+		JOIN player_ability_history now ON now.player_id = p.id AND now.day = ?
+		WHERE p.is_human = 0 AND p.status = 'active' AND now.overall - (SELECT past.overall FROM player_ability_history past
+				WHERE past.player_id = p.id AND past.day >= ? ORDER BY past.day LIMIT 1) >= ?
+			AND NOT EXISTS (SELECT 1 FROM world_news w WHERE w.player_id = p.id AND w.kind = ? AND w.day > ?)
+		ORDER BY o.tier, p.id;""", [day, day - days, points, WorldSimulation.NEWS_BREAKTHROUGH, day - GameDate.DAYS_PER_YEAR])
+
+
+## Every player's line on every map since [param since_day], simulated or played: map_key, side
+## (the organisation), player_id, rounds, rating, assists, kast_rounds, opening_kills, clutch_wins.
+func lines_since(since_day: int) -> Array[Dictionary]:
+	return db.rows("""SELECT COALESCE('L' || s.league_fixture_id, 'C' || s.career_fixture_id) || ':' || s.map_number AS map_key,
+			COALESCE(s.organisation_id, '') AS side, s.player_id, s.rounds, s.rating, s.assists, s.kast_rounds, s.opening_kills, s.clutch_wins
+		FROM sim_player_map s WHERE s.day >= ?
+		UNION ALL SELECT 'P' || r.fixture_id, COALESCE(c.organisation_id, ''), r.player_id,
+			json_extract(t.counts_json, '$.rounds'), r.rating, json_extract(t.counts_json, '$.assists'),
+			json_extract(t.counts_json, '$.kast_rounds'), json_extract(t.counts_json, '$.opening_kills'),
+			json_extract(t.counts_json, '$.clutch_wins')
+		FROM career_match_rating r JOIN career_fixture f ON f.id = r.fixture_id
+		JOIN career_match_stat t ON t.fixture_id = r.fixture_id AND t.player_id = r.player_id
+		LEFT JOIN contract c ON c.player_id = r.player_id AND c.status = 'active'
+		WHERE f.scheduled_day >= ? AND NOT EXISTS (SELECT 1 FROM sim_player_map x
+			WHERE x.career_fixture_id = r.fixture_id AND x.player_id = r.player_id);""", [since_day, since_day])
 
 
 ## Active contracts ending on or before [param day], with what the market needs to decide.
@@ -1090,6 +1145,13 @@ func set_contract_end(contract_id: String, end_day: int) -> bool:
 
 
 # --- Match engine: morale and simulated maps ---------------------------------------------------
+
+func all_morale() -> Dictionary[String, int]:
+	var all: Dictionary[String, int] = {}
+	for found: Dictionary in db.rows("SELECT player_id, value FROM player_morale;"):
+		all[str(found["player_id"])] = int(found["value"])
+	return all
+
 
 func morale(player_id: String) -> int:
 	return int(db.scalar("SELECT value FROM player_morale WHERE player_id = ?;", [player_id], 0))

@@ -12,6 +12,7 @@ extends RefCounted
 ##   career_match_rating stores independent, versioned performance ratings.
 ##   organisation_form  recent results momentum (derived from series, never an ability)
 ##   player_ability_history  monthly overall of AI players after development (history only)
+##   player_month       what each month was like for an AI player: maps, rating, the main reason
 ##   world_news         what happened in the world, one row per story
 ##   career_offer       trial invitations and contract offers to human players
 ##   league_series_map  which career fixture plays which map of a human organisation's series
@@ -24,7 +25,7 @@ extends RefCounted
 ##   relationship       how two players get on (-100..100)
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 18
+const CURRENT_VERSION: int = 19
 
 const MIGRATIONS: Array[PackedStringArray] = [
 	# v1 — world, organisations, players, abilities, perception, reputation, traits, contracts.
@@ -516,6 +517,17 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	[
 		"ALTER TABLE league_fixture ADD COLUMN kick_off INTEGER NOT NULL DEFAULT 1080 CHECK (kick_off BETWEEN 0 AND 1439);",
 		"ALTER TABLE career_fixture ADD COLUMN kick_off INTEGER NOT NULL DEFAULT 1080 CHECK (kick_off BETWEEN 0 AND 1439);",
+	],
+	# v19 — what each month was like for an AI player: the reasons behind their development.
+	[
+		"""CREATE TABLE player_month (
+			player_id TEXT NOT NULL REFERENCES player(id) ON DELETE CASCADE,
+			day INTEGER NOT NULL,
+			maps INTEGER NOT NULL CHECK (maps >= 0),
+			rating REAL NOT NULL,
+			note TEXT NOT NULL,
+			PRIMARY KEY (player_id, day)
+		) WITHOUT ROWID;""",
 	],
 ]
 

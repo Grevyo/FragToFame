@@ -13,7 +13,8 @@ extends RefCounted
 ##              ([CareerCups]);
 ##              organisations may invite an unsigned human to a trial ([CareerOffers]); a
 ##              contracted human's due league series is booked to play ([CareerLeagueMatches]).
-## Each month:  AI players develop or decline, the world's opinion catches up with the truth,
+## Each month:  AI players develop or decline by what their month was like ([PlayerGrowth]), young
+##              substitutes who have outgrown a starter take their place, the world's opinion catches up with the truth,
 ##              reputations drift back towards what an organisation's level supports, and
 ##              money moves: income in, wages out, humans paid ([WorldFinance]); a struggling
 ##              human starter may be benched, a benched one recalled ([CareerHumanContracts]).
@@ -38,6 +39,8 @@ const NEWS_OFFER: String = "offer"
 const NEWS_TRANSFER: String = "transfer"
 ## Stories about people: moods, friendships, rivalries, goals, life events ([CareerPeople]).
 const NEWS_PEOPLE: String = "people"
+## A young player improving fast.
+const NEWS_BREAKTHROUGH: String = "breakthrough"
 ## Something a player said to the press.
 const NEWS_INTERVIEW: String = "interview"
 
@@ -78,13 +81,13 @@ static func day_phases(day: int) -> Array[Dictionary]:
 		return _season_openings(repo, today) and WorldSeasons.close_finished(repo, today, rng) and CareerCups.progress(repo, today)))
 	if GameDate.month_and_day(day).y == 1 and day > 0:
 		phases.append(_phase(8 * 60, "Monthly review", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-			return WorldDevelopment.monthly(repo, today, rng) and _reputation_drift(repo, today, rng) \
+			return WorldDevelopment.monthly(repo, today, rng) and WorldMarket.review_lineups(repo, today) and _reputation_drift(repo, today, rng) \
 				and WorldFinance.monthly(repo, today) and CareerHumanContracts.monthly(repo, today, rng) \
 				and CareerSeriesEngine.monthly(repo, today) and CareerPeople.monthly(repo, today, rng)))
 	phases.append(_phase(9 * 60, "Contracts", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return WorldMarket.process_contracts(repo, today, rng)))
 	phases.append(_phase(10 * 60 + 30, "Transfer market", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-		return WorldMarket.transfers(repo, today, rng)))
+		return WorldMarket.transfers(repo, today, rng) and WorldMarket.sign_prospects(repo, today, rng)))
 	phases.append(_phase(11 * 60 + 30, "Squads", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return WorldMarket.fill_rosters(repo, today, rng)))
 	phases.append(_phase(12 * 60, "Offers and invitations", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:

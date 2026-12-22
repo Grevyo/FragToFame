@@ -50,6 +50,20 @@ const DEBT_RENEWAL_PENALTY: float = 0.2
 const DEBT_SELL_BONUS: float = 0.3
 
 
+## Prospects: organisations with room bring young free agents onto the bench to train and wait for
+## a place. Weekly chance in a window and outside it, the oldest that still counts as one, the most
+## substitutes a squad carries for it, how far below the tier's typical level is still worth a try,
+## and what each year of youth is worth in rating points when choosing.
+const PROSPECT_CHANCE: float = 0.2
+const PROSPECT_CHANCE_OFF_WINDOW: float = 0.06
+const PROSPECT_AGE: int = 21
+const PROSPECT_BENCH: int = 2
+const PROSPECT_GAP: int = 14
+const PROSPECT_YOUTH: float = 1.5
+## How much better (perceived) a substitute must be to take a starter's place; nothing for a prospect.
+const TAKEOVER_MARGIN: int = 2
+
+
 ## Chance an organisation renews an expiring contract.
 static func renewal_chance(age: int, rating: int, tier: int, is_substitute: bool) -> float:
 	var chance := RENEW_SUBSTITUTE if is_substitute else RENEW_STARTER
@@ -302,6 +316,80 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 		if not repo.add_news(day, WorldSimulation.NEWS_SIGNING, WorldSimulation.NOTABLE if buyer.tier <= 2 else WorldSimulation.MINOR,
 				"%s sign free agent %s, and %s loses their place." % [buyer.name, signing["nickname"],
 				(weakest["player"] as CareerRecords.PlayerRecord).nickname], str(signing["id"]), buyer.id):
+			return false
+	return true
+
+
+## Index of the most promising free agent for the bench of a [param tier] organisation, or -1: young,
+## and judged only by what the world can see.
+static func best_prospect(pool: Array[Dictionary], tier: int, region: String, day: int) -> int:
+	var typical: int = WorldGenerator.TIER_PROFILE.get(tier, WorldGenerator.TIER_PROFILE[4])[0]
+	var best := -1
+	var best_score := -INF
+	for i: int in pool.size():
+		var age := GameDate.age(int(pool[i]["birth_day"]), day)
+		if age > PROSPECT_AGE or int(pool[i]["rating"]) < typical - PROSPECT_GAP:
+			continue
+		var score := float(pool[i]["rating"]) + (PROSPECT_AGE - age) * PROSPECT_YOUTH \
+			+ (SAME_REGION_BONUS if str(pool[i]["region_id"]) == region else 0.0)
+		if score > best_score:
+			best_score = score
+			best = i
+	return best
+
+
+## Weekly: organisations with a full five and room on the bench may take on a prospect.
+static func sign_prospects(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
+	if not is_market_day(day):
+		return true
+	var pool := repo.free_agent_pool()
+	for entry: Dictionary in repo.organisations():
+		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		if rng.randf() >= (PROSPECT_CHANCE if in_window(day) else PROSPECT_CHANCE_OFF_WINDOW) or repo.organisation_balance(org.id) <= 0:
+			continue
+		var bench := repo.roster(org.id).filter(func(member: Dictionary) -> bool:
+			return (member["contract"] as CareerRecords.ContractRecord).is_substitute).size()
+		if bench >= PROSPECT_BENCH:
+			continue
+		var pick := best_prospect(pool, org.tier, org.region_id, day)
+		if pick < 0:
+			continue
+		var prospect := pool[pick]
+		pool.remove_at(pick)
+		if not _sign(repo, rng, str(prospect["id"]), org.id, StringName(str(prospect["preferred_role"])), true, org.tier,
+				int(prospect["rating"]), day, rng.randi_range(MIN_YEARS, MAX_YEARS)):
+			return false
+		if not repo.add_news(day, WorldSimulation.NEWS_SIGNING, WorldSimulation.MINOR, "%s take on %d-year-old prospect %s." % [
+				org.name, GameDate.age(int(prospect["birth_day"]), day), prospect["nickname"]], str(prospect["id"]), org.id):
+			return false
+	return true
+
+
+## Monthly: a substitute who has outgrown the weakest starter takes their place. Humans' places are
+## decided by [CareerHumanContracts].
+static func review_lineups(repo: CareerRepository, day: int) -> bool:
+	for entry: Dictionary in repo.organisations():
+		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		var weakest: Dictionary = {}
+		var challenger: Dictionary = {}
+		for member: Dictionary in repo.roster(org.id):  # Starters first, best first in each group.
+			if (member["player"] as CareerRecords.PlayerRecord).is_human:
+				continue
+			if not (member["contract"] as CareerRecords.ContractRecord).is_substitute:
+				weakest = member
+			elif challenger.is_empty():
+				challenger = member
+		if weakest.is_empty() or challenger.is_empty():
+			continue
+		var newcomer := challenger["player"] as CareerRecords.PlayerRecord
+		var starter := weakest["player"] as CareerRecords.PlayerRecord
+		var margin := 0 if newcomer.age(day) <= PROSPECT_AGE and starter.age(day) > PROSPECT_AGE else TAKEOVER_MARGIN
+		if int(challenger["rating"]) < int(weakest["rating"]) + margin:
+			continue
+		if not repo.set_contract_substitute((weakest["contract"] as CareerRecords.ContractRecord).id, true) \
+				or not repo.set_contract_substitute((challenger["contract"] as CareerRecords.ContractRecord).id, false) \
+				or not repo.add_news(day, WorldSimulation.NEWS_SIGNING, WorldSimulation.NOTABLE if org.tier == 1 else WorldSimulation.MINOR,
+				"%s takes %s's place in %s's starting five." % [newcomer.nickname, starter.nickname, org.name], newcomer.id, org.id):
 			return false
 	return true
 

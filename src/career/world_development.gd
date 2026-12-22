@@ -1,8 +1,9 @@
 class_name WorldDevelopment
 extends RefCounted
-## How AI professionals change over time: monthly growth towards their hidden potential while
-## young, decline of the mechanical abilities with age, the world's opinion (perceived values)
-## slowly catching up with the truth, and retirement at the turn of the year.
+## How AI professionals change over time. Every month each player's matches, team, mood and
+## character are gathered into a [PlayerGrowth.Month], which decides what they learnt or lost; the
+## world's opinion (perceived values) slowly catches up with the truth; and at the turn of the year
+## some retire.
 ##
 ## The decisions are pure functions over plain dictionaries so they can be tested without a
 ## database; [method monthly] and [method retirements] apply them to a career.
@@ -10,12 +11,6 @@ extends RefCounted
 
 ## Mechanical abilities fade with age; the rest is experience and keeps longer.
 const MECHANICAL: Array[StringName] = [&"aim", &"reaction", &"spray_control", &"crosshair_placement", &"movement"]
-## Share of the gap to potential closed per year, by age (upper bound inclusive).
-const GROWTH_BY_AGE: Array[Vector2] = [Vector2(20, 0.35), Vector2(23, 0.25), Vector2(26, 0.15), Vector2(28, 0.05)]
-## Role-focus abilities grow faster.
-const FOCUS_BONUS: float = 1.3
-## Veterans still pick up experience (monthly chance per non-mechanical ability).
-const VETERAN_LEARNING: float = 0.03
 ## Monthly chance per mechanical ability to drop a point, per year of age past this.
 const DECLINE_START_AGE: int = 29
 const DECLINE_PER_YEAR: float = 0.06
@@ -27,6 +22,9 @@ const DRIFT_BASE: float = 0.2
 const DRIFT_CONFIDENCE: float = 0.5
 ## Maps in a month at which opinions drift and confidence grows at full pace.
 const FULL_EXPOSURE_MAPS: float = 8.0
+## A young player this much better than this long ago is a story.
+const BREAKTHROUGH_DAYS: int = 182
+const BREAKTHROUGH_POINTS: int = 5
 ## Retirement: chance per year of age past this, certainty-ish at the hard age, extra for
 ## unsigned players who are not good enough to keep going.
 const RETIREMENT_START_AGE: int = 28
@@ -47,43 +45,9 @@ static func overall(values: Dictionary) -> int:
 	return roundi(float(total) / count) if count > 0 else 0
 
 
-static func growth_rate(age: int) -> float:
-	for step: Vector2 in GROWTH_BY_AGE:
-		if age <= int(step.x):
-			return step.y
-	return 0.0
-
-
 ## Monthly chance that a mechanical ability drops a point.
 static func decline_chance(age: int) -> float:
 	return maxf(0.0, DECLINE_PER_YEAR * (age - DECLINE_START_AGE))
-
-
-## One month of development for a player. Returns only the abilities that changed.
-static func develop(truth: Dictionary, age: int, role: StringName, rng: RandomNumberGenerator) -> Dictionary:
-	var changes: Dictionary = {}
-	var potential := int(truth.get(CareerCatalog.POTENTIAL, 0))
-	var gap := potential - overall(truth)
-	var focus: Array = CareerCatalog.ROLE_FOCUS.get(role, [])
-	var grow := clampf(growth_rate(age) * gap / 12.0, 0.0, 0.9) if gap > 0 else 0.0
-	var decline := decline_chance(age)
-	for ability: StringName in CareerCatalog.ABILITIES:
-		if not truth.has(ability):
-			continue
-		var value := int(truth[ability])
-		var mechanical := MECHANICAL.has(ability)
-		var chance := grow * (FOCUS_BONUS if focus.has(ability) else 1.0)
-		if age > 28 and not mechanical and gap > -3:
-			chance = maxf(chance, VETERAN_LEARNING)
-		if rng.randf() < chance and value < 99:
-			value += 1
-		var fade := decline if mechanical else (decline * LATE_DECLINE_SHARE if age >= LATE_DECLINE_AGE else 0.0)
-		if rng.randf() < fade:
-			value -= 1
-		value = clampi(value, 1, 99)
-		if value != int(truth[ability]):
-			changes[ability] = value
-	return changes
 
 
 ## Opinion catching up with reality: each perceived ability may move a point towards the truth.
@@ -133,19 +97,23 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 	var truths := repo.all_abilities()
 	var opinions := repo.all_perceived()
 	var watched := repo.maps_since(day - 30)
+	var months := gather_months(repo, day, truths, opinions)
 	for found: Dictionary in repo.ai_players():
 		var id := str(found["id"])
 		var truth: Dictionary = truths.get(id, {})
 		if truth.is_empty():
 			continue
-		var age := GameDate.age(int(found["birth_day"]), day)
-		var changes := develop(truth, age, StringName(str(found["preferred_role"])), rng)
+		var month := months[id]
+		var own := overall(truth)
+		var changes := PlayerGrowth.develop(truth, StringName(str(found["preferred_role"])), month, rng)
 		if not changes.is_empty():
 			if not repo.set_abilities(id, changes):
 				return false
 			truth.merge(changes, true)
 			if not repo.record_ability_history(id, day, overall(truth)):
 				return false
+		if not repo.record_growth_month(id, day, month.maps, month.rating, PlayerGrowth.summary(month, own)):
+			return false
 		var seen: Dictionary = opinions.get(id, {})
 		if seen.is_empty():
 			continue
@@ -159,6 +127,108 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 			continue
 		seen.merge(revised, true)
 		if not repo.set_perceived(id, seen, new_confidence, day):
+			return false
+	return _breakthroughs(repo, day)
+
+
+## What every AI player went through in the month before [param day], by player id: simulated maps
+## and the human's played ones alike. Humans count as teammates and opponents (as the world sees them).
+static func gather_months(repo: CareerRepository, day: int, truths: Dictionary[String, Dictionary],
+		opinions: Dictionary[String, Dictionary]) -> Dictionary[String, PlayerGrowth.Month]:
+	var levels: Dictionary[String, int] = {}
+	for id: String in opinions:
+		levels[id] = overall(truths[id] if truths.has(id) else opinions[id])
+	var months: Dictionary[String, PlayerGrowth.Month] = {}
+	var people := repo.people()
+	var traits := repo.all_traits()
+	var morales := repo.all_morale()
+	for found: Dictionary in repo.ai_players():
+		var id := str(found["id"])
+		var month := PlayerGrowth.Month.new()
+		month.age = GameDate.age(int(found["birth_day"]), day)
+		month.person = people.get(id, {})
+		month.traits.assign(traits.get(id, {}) as Dictionary)
+		month.morale = morales.get(id, 0)
+		months[id] = month
+	_add_matches(months, repo.lines_since(day - 30), levels)
+	_add_squads(months, repo, truths, opinions, people)
+	return months
+
+
+static func _add_matches(months: Dictionary[String, PlayerGrowth.Month], lines: Array[Dictionary], levels: Dictionary[String, int]) -> void:
+	# The level of each side on each map: {map: {side: [total, players]}}.
+	var sides: Dictionary[String, Dictionary] = {}
+	for line: Dictionary in lines:
+		var on_map: Dictionary = sides.get_or_add(str(line["map_key"]), {})
+		var side: Array = on_map.get_or_add(str(line["side"]), [0, 0])
+		side[0] += levels.get(str(line["player_id"]), 50)
+		side[1] += 1
+	var rounds: Dictionary[String, int] = {}
+	for line: Dictionary in lines:
+		var id := str(line["player_id"])
+		if not months.has(id):
+			continue
+		var month := months[id]
+		month.rating = float(line["rating"]) if month.maps == 0 else month.rating + float(line["rating"])
+		month.maps += 1
+		month.openings += int(line["opening_kills"])
+		month.clutches += int(line["clutch_wins"])
+		month.assists += int(line["assists"])
+		month.kast += int(line["kast_rounds"])
+		rounds[id] = rounds.get(id, 0) + int(line["rounds"])
+		var faced := 0.0
+		var on_map := sides[str(line["map_key"])]
+		for side: String in on_map:
+			if side != str(line["side"]):
+				faced = float(on_map[side][0]) / int(on_map[side][1])
+		month.opposition += faced if faced > 0.0 else float(levels.get(id, 50))
+	for id: String in rounds:
+		var month := months[id]
+		month.rating /= month.maps
+		month.opposition /= month.maps
+		month.openings /= month.maps
+		month.clutches /= month.maps
+		month.assists /= month.maps
+		month.kast /= maxi(rounds[id], 1)
+
+
+static func _add_squads(months: Dictionary[String, PlayerGrowth.Month], repo: CareerRepository,
+		truths: Dictionary[String, Dictionary], opinions: Dictionary[String, Dictionary], people: Dictionary[String, Dictionary]) -> void:
+	var bonds := repo.relationships()
+	var squads: Dictionary[String, Array] = {}
+	for contract: Dictionary in repo.contracted_players():
+		(squads.get_or_add(str(contract["organisation_id"]), []) as Array).append(str(contract["player_id"]))
+	for org_id: String in squads:
+		for id: String in squads[org_id]:
+			if not months.has(id):
+				continue
+			var month := months[id]
+			month.has_team = true
+			var work := 0.0
+			var bond := 0.0
+			var others := 0
+			for other: String in squads[org_id]:
+				if other == id:
+					continue
+				others += 1
+				work += int((people.get(other, {}) as Dictionary).get("professionalism", 10))
+				bond += bonds.get("%s|%s" % [id, other] if id < other else "%s|%s" % [other, id], 0)
+				var skills: Dictionary = truths[other] if truths.has(other) else opinions.get(other, {})
+				for ability: StringName in CareerCatalog.ABILITIES:
+					month.teachers[ability] = maxi(month.teachers.get(ability, 0), int(skills.get(ability, 0)))
+			if others > 0:
+				month.squad_work = work / others
+				month.bond = bond / others
+
+
+## Reports young players whose last half-year was exceptional, at most once a year each.
+static func _breakthroughs(repo: CareerRepository, day: int) -> bool:
+	for found: Dictionary in repo.fast_risers(day, BREAKTHROUGH_DAYS, BREAKTHROUGH_POINTS):
+		if GameDate.age(int(found["birth_day"]), day) > PlayerGrowth.BREAKOUT_AGE:
+			continue
+		if not repo.add_news(day, WorldSimulation.NEWS_BREAKTHROUGH, WorldSimulation.NOTABLE if int(found["tier"]) <= 2 else WorldSimulation.MINOR,
+				"%s is one of the most improved young players around at %s." % [found["nickname"], found["org_name"]],
+				str(found["id"]), str(found["organisation_id"])):
 			return false
 	return true
 

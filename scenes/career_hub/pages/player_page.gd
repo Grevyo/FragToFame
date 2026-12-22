@@ -8,7 +8,15 @@ const TABS: Array[Array] = [["overview", "Overview"], ["stats", "Stats"], ["maps
 ## Form windows on the Stats tab (label, days back; 0 = all time).
 const FORM_WINDOWS: Array[Array] = [["Last 30 days", 30], ["Last 90 days", 90], ["Last year", 365], ["All time", 0]]
 
+## Development card: months listed, the period progress is judged over, and how well (scouting
+## confidence, %) the world must know a player before their progress is common knowledge.
+const SHOWN_MONTHS: int = 6
+const TREND_DAYS: int = 182
+const TREND_CONFIDENCE: int = 45
+
 var player: CareerRecords.PlayerRecord
+## Recent months and progress (Overview tab, AI professionals after their first month).
+var development_card: VBoxContainer
 ## The scouting card (Overview tab, AI professionals only).
 var scouting_card: VBoxContainer
 
@@ -78,8 +86,29 @@ func _overview() -> void:
 	var session := career()
 	if not player.is_human and player.status == "active":
 		_build_scouting(session)
+	_development(session.repo)
 	_person(session.repo)
 	PlayerView.build(self, session.repo, player.id, false, session.human_player_id)
+
+
+## What their latest months were like, and so why they are improving or not (AI professionals). Shows
+## what anyone could see; whether it is working is only known about players the world knows well.
+func _development(repo: CareerRepository) -> void:
+	var months := repo.growth_months(player.id, SHOWN_MONTHS)
+	if player.is_human or months.is_empty():
+		return
+	development_card = UIFactory.card(self, "Development")
+	var trend := repo.ability_trend(player.id, repo.current_day() - TREND_DAYS)
+	var read := "Not known well enough to judge their progress. Scout them to learn more."
+	if repo.perceived_confidence(player.id) >= TREND_CONFIDENCE:
+		read = "Improving quickly" if trend >= 4 else ("Improving" if trend >= 1 else ("Declining" if trend <= -1 else "Holding their level"))
+	development_card.add_child(UIFactory.label(read, &"AccentLabel", true))
+	var rows: Array[PackedStringArray] = []
+	for month: Dictionary in months:
+		var maps := int(month["maps"])
+		rows.append(PackedStringArray([GameDate.format(int(month["day"]) - 1).substr(3), str(maps),
+			"%.2f" % float(month["rating"]) if maps > 0 else "—", str(month["note"])]))
+	UIFactory.table(development_card, PackedStringArray(["Month", "Maps", "Rating", "What shaped it"]), rows)
 
 
 ## Who they are: personality, drive, goal, mood and relationships (AI professionals).

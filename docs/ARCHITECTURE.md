@@ -813,8 +813,18 @@ sit beside small appliers, so the maths is tested without a database:
   promote a substitute or sign a free agent, 35% chance per day. Decisions use
   perceived values (what the world believes), never the hidden truth. A human's contract just
   expires, as a headline.
-- **Monthly (`WorldDevelopment`):** growth towards potential by age, mechanical decline from 30,
-  experience decline from 33 (`player_ability_history` keeps the overall). Perceived values
+- **Prospects and places (`WorldMarket`):** weekly, organisations with room on the bench may sign a
+  young free agent (`sign_prospects`, judged on perceived level and age, never the hidden ceiling).
+  Monthly, a substitute who has outgrown the weakest AI starter takes the place (`review_lineups`).
+- **Monthly (`PlayerGrowth`, applied by `WorldDevelopment`):** no one improves just for being an age.
+  `gather_months` collects each AI player's month as a `PlayerGrowth.Month`: maps, rating, the
+  opposition's level and what they did (simulated lines and the human's played matches), their
+  squad's work ethic, bonds and best teammate at each ability, and their own personality, mood and
+  morale. The pure rules turn that into learning, the abilities it shows in, rust, and how much of
+  ageing is felt. Age sets only how easily things sink in, and decline from 30 (experience from 33).
+  The hidden ceiling moves: up for young players who shine against real opposition, down when talent
+  sits unused. `player_ability_history` keeps the overall and `player_month` (schema v19) the public
+  reasons, shown on the player page's Development card. Perceived values
   drift towards the truth, scaled by `exposure` (maps watched that month, from
   `sim_player_map`). `confidence_after` closes part of the room to the tier's visibility cap
   per map watched and lets an unseen player's read go stale. Reputation drifts towards the tier

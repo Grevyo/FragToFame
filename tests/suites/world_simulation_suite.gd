@@ -36,15 +36,25 @@ func _truth(value: int, potential: int) -> Dictionary:
 	return truth
 
 
-## Average overall after [param months] of development from a flat start.
+## Average overall after [param months] as a regular starter in an average team, from a flat start.
 func _grow(value: int, potential: int, age: int, months: int, rng: RandomNumberGenerator) -> float:
 	var total := 0.0
+	var played := _played_month(age, value)
 	for sample: int in 40:
 		var truth := _truth(value, potential)
 		for month: int in months:
-			truth.merge(WorldDevelopment.develop(truth, age, &"rifler", rng), true)
+			truth.merge(PlayerGrowth.develop(truth, &"rifler", played, rng), true)
 		total += WorldDevelopment.overall(truth)
 	return total / 40.0
+
+
+func _played_month(age: int, level: int) -> PlayerGrowth.Month:
+	var month := PlayerGrowth.Month.new()
+	month.age = age
+	month.maps = 8
+	month.opposition = level
+	month.has_team = true
+	return month
 
 
 func _test_development_rules() -> void:
@@ -55,14 +65,14 @@ func _test_development_rules() -> void:
 	var young := _grow(50, 75, 18, 12, rng)
 	check(young > 55.0 and young < 70.0, "an 18-year-old with room to grow gains several points a year (%.1f)" % young)
 	var capped := _grow(70, 70, 19, 12, rng)
-	check(capped <= 70.5, "nobody grows past their potential (%.1f)" % capped)
+	check(capped <= 71.0, "nobody drifts past their potential (%.1f)" % capped)
 	var prime := _grow(70, 74, 25, 12, rng)
 	check(prime >= 70.0 and prime < young - 50.0 + 70.0, "a 25-year-old grows more slowly (%.1f)" % prime)
 	var veteran := _grow(75, 75, 33, 12, rng)
 	check(veteran < 74.0, "a 33-year-old declines (%.1f)" % veteran)
 	var veteran_truth := _truth(75, 75)
 	for month: int in 24:
-		veteran_truth.merge(WorldDevelopment.develop(veteran_truth, 34, &"rifler", rng), true)
+		veteran_truth.merge(PlayerGrowth.develop(veteran_truth, &"rifler", _played_month(34, 75), rng), true)
 	check(int(veteran_truth[&"reaction"]) < int(veteran_truth[&"game_sense"]),
 		"age takes reaction before game sense (%d vs %d)" % [veteran_truth[&"reaction"], veteran_truth[&"game_sense"]])
 

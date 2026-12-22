@@ -158,6 +158,11 @@ func open_career(save_id: String) -> CareerSession:
 		return session
 	session.save_id = save_id
 	session.repo = repo
+	# Saves from before clubs, staff and amateurs were recorded get them now.
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	if not WorldFoundation.ensure(repo, repo.current_day(), rng):
+		session.warning = "The clubs and staff of this world could not be prepared."
 	if not CareerCompetitions.ensure_league_seasons(repo, GameDate.year_of(repo.current_day())):
 		session.warning = "The league calendar could not be prepared."
 	var humans := repo.human_players()

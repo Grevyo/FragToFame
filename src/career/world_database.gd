@@ -29,7 +29,7 @@ func open(path: String) -> String:
 	if not db.open(path, true, false):
 		return db.last_error
 	var error := ""
-	if db.user_version() != WorldDbSchema.CURRENT_VERSION:
+	if db.user_version() < 1 or db.user_version() > WorldDbSchema.CURRENT_VERSION:
 		error = "unsupported world database schema %d" % db.user_version()
 	elif meta_value("format") != WorldDbSchema.FORMAT:
 		error = "not a Frag to Fame world database (format '%s')" % meta_value("format")
@@ -181,6 +181,13 @@ func competition_rows() -> Array[Dictionary]:
 	return db.rows("SELECT * FROM competition ORDER BY tier, id;")
 
 
+## Rows of one of [constant FoundationStore.NAMES] (none in files made before they existed).
+func foundation_rows(table: String) -> Array[Dictionary]:
+	if db.user_version() < 2:
+		return []
+	return FoundationStore.new(db).table_rows(table)
+
+
 func ranges(player_id: String) -> Dictionary[StringName, Vector2i]:
 	var result: Dictionary[StringName, Vector2i] = {}
 	for found: Dictionary in db.rows("SELECT ability, min_value, max_value FROM player_range WHERE player_id = ?;", [player_id]):
@@ -206,8 +213,10 @@ func summary() -> Dictionary:
 func fingerprint() -> String:
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)
-	for table: Array[Dictionary] in [organisation_rows(), player_rows(), range_rows(), trait_rows(), roster_rows(),
-			competition_rows()]:
+	var tables: Array = [organisation_rows(), player_rows(), range_rows(), trait_rows(), roster_rows(), competition_rows()]
+	for name: String in FoundationStore.NAMES:
+		tables.append(foundation_rows(name))
+	for table: Array[Dictionary] in tables:
 		for found: Dictionary in table:
 			ctx.update(str(found).to_utf8_buffer())
 	return ctx.finish().hex_encode()
@@ -241,6 +250,21 @@ func validate() -> Array[String]:
 	for found: Dictionary in competition_rows():
 		if found["region_id"] != null and not CareerCatalog.REGIONS.has(str(found["region_id"])):
 			problems.append("competition %s: unknown region '%s'" % [found["id"], found["region_id"]])
+	for found: Dictionary in foundation_rows("staff"):
+		if not StaffCatalog.JOBS.has(StringName(str(found["job"]))) or not CareerCatalog.NATIONS.has(str(found["nation_id"])):
+			problems.append("staff %s: unknown job or nation" % found["id"])
+	for found: Dictionary in foundation_rows("staff_ability"):
+		if not StaffCatalog.ABILITIES.has(StringName(str(found["ability"]))):
+			problems.append("staff %s: unknown ability '%s'" % [found["staff_id"], found["ability"]])
+	for found: Dictionary in foundation_rows("staff_contract"):
+		if not StaffCatalog.JOBS.has(StringName(str(found["job"]))):
+			problems.append("staff contract %s: unknown job '%s'" % [found["id"], found["job"]])
+	for found: Dictionary in foundation_rows("amateur"):
+		if not CareerCatalog.NATIONS.has(str(found["nation_id"])) or not CareerCatalog.ROLES.has(StringName(str(found["role"]))):
+			problems.append("amateur %s: unknown nation or role" % found["id"])
+	for found: Dictionary in foundation_rows("city"):
+		if not CareerCatalog.NATIONS.has(str(found["nation_id"])):
+			problems.append("city %s: unknown nation '%s'" % [found["id"], found["nation_id"]])
 	if problems.size() > MAX_REPORTED_PROBLEMS:
 		var more := problems.size() - MAX_REPORTED_PROBLEMS
 		problems.resize(MAX_REPORTED_PROBLEMS)

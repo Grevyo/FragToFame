@@ -16,6 +16,8 @@ const START_FORM: int = 30
 const CONTRACT_SHIFT: Vector2i = Vector2i(-90, 150)
 const BREAKOUT_CHANCE: float = 0.08
 const BREAKOUT_MAX_AGE: int = 21
+const STAFF_VARIATION: int = 5
+const AMATEUR_VARIATION: int = 6
 ## Scouting confidence the world starts with, by organisation tier (0 = free agent).
 const TIER_CONFIDENCE: Dictionary[int, int] = {1: 82, 2: 66, 3: 46, 4: 30, 0: 22}
 
@@ -79,7 +81,8 @@ static func populate(repo: CareerRepository, world: WorldDatabase) -> String:
 				return false
 		if not vary_world(repo, rng, today):
 			return false
-		if repo.db.user_version() >= CareerSchema.CURRENT_VERSION and not CareerPeople.ensure(repo, today, rng):
+		if repo.db.user_version() >= CareerSchema.CURRENT_VERSION and not (CareerPeople.ensure(repo, today, rng)
+				and _copy_foundation(repo, rng, world) and WorldFoundation.ensure(repo, today, rng)):
 			return false
 		return repo.set_meta_value("database_id", world.database_id()) \
 			and repo.set_meta_value("database_name", world.display_name()))
@@ -116,6 +119,20 @@ static func vary_world(repo: CareerRepository, rng: RandomNumberGenerator, today
 			var end_day := maxi(contract.end_day + rng.randi_range(CONTRACT_SHIFT.x, CONTRACT_SHIFT.y),
 				maxi(contract.start_day, today) + 30)
 			if not repo.set_contract_end(contract.id, end_day):
+				return false
+	return true
+
+
+## Copies the database's clubs, staff, places, earlier careers and amateurs. How good staff really are,
+## and how far amateurs can go, differs a little in every career.
+static func _copy_foundation(repo: CareerRepository, rng: RandomNumberGenerator, world: WorldDatabase) -> bool:
+	for table: String in FoundationStore.NAMES:
+		for found: Dictionary in world.foundation_rows(table):
+			if table == "staff_ability":
+				found["value"] = clampi(int(found["value"]) + rng.randi_range(-STAFF_VARIATION, STAFF_VARIATION), 1, 99)
+			elif table == "amateur":
+				found["ceiling"] = clampi(int(found["ceiling"]) + rng.randi_range(-AMATEUR_VARIATION, AMATEUR_VARIATION), 1, 97)
+			if not repo.world.insert(table, found):
 				return false
 	return true
 

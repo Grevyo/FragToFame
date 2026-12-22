@@ -23,9 +23,11 @@ extends RefCounted
 ##   training_session   the human's played drills and scrims with measured results (bootcamp-marked)
 ##   person             an AI professional's personality, drive, goal and mood (never for humans)
 ##   relationship       how two players get on (-100..100)
+##   city, venue, club, staff, staff_ability, staff_contract, past_club, amateur: the world around
+##   the players, shared with world databases ([FoundationStore])
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 19
+const CURRENT_VERSION: int = 20
 
 const MIGRATIONS: Array[PackedStringArray] = [
 	# v1 — world, organisations, players, abilities, perception, reputation, traits, contracts.
@@ -529,6 +531,8 @@ const MIGRATIONS: Array[PackedStringArray] = [
 			PRIMARY KEY (player_id, day)
 		) WITHOUT ROWID;""",
 	],
+	# v20 — the world around the players: places, clubs, staff, earlier careers and amateurs.
+	FoundationStore.TABLES,
 ]
 
 

@@ -1,10 +1,10 @@
 class_name CareerTeamPage
 extends CareerPage
-## One organisation's pages: Overview, Squad, Matches, Finances and History. Opened from any
+## One organisation's pages: Overview, Squad, Club & staff, Matches, Finances and History. Opened from any
 ## team name ({org_id}), or as "My Team" (the human's organisation). Every player, opponent and
 ## series links onwards.
 
-const TABS: Array[Array] = [["overview", "Overview"], ["squad", "Squad"], ["matches", "Matches"],
+const TABS: Array[Array] = [["overview", "Overview"], ["squad", "Squad"], ["club", "Club & staff"], ["matches", "Matches"],
 	["finances", "Finances"], ["history", "History"]]
 
 var org: CareerRecords.OrganisationRecord
@@ -41,6 +41,8 @@ func build_page() -> void:
 	match tab:
 		"squad":
 			_squad(repo)
+		"club":
+			_club(repo)
 		"matches":
 			_matches(repo)
 		"finances":
@@ -130,6 +132,37 @@ func _dynamics(repo: CareerRepository, squad: Array[Dictionary]) -> void:
 	card.add_child(UIFactory.label("Good relationships help a line-up coordinate in matches; rivalries hurt it.", &"MutedLabel", true))
 
 
+## Who runs the club, who works there and what it has to offer.
+func _club(repo: CareerRepository) -> void:
+	var staff := UIFactory.card(self, "Staff")
+	var opinions := repo.world.staff_abilities(true)
+	var rows: Array[Array] = []
+	for person: Dictionary in repo.world.staff_at(org.id):
+		rows.append([CareerStaffPage.cell_staff(person), StaffCatalog.job_name(StringName(str(person["current_job"]))),
+			StaffCatalog.known_for(opinions[str(person["id"])]), str(int(person["reputation"])),
+			CareerCatalog.format_money(int(person["monthly_salary"])), GameDate.format(int(person["end_day"]))])
+	if rows.is_empty():
+		staff.add_child(UIFactory.label("Nobody at the moment.", &"MutedLabel"))
+	else:
+		link_table(staff, PackedStringArray(["Name", "Job", "Known for", "Reputation", "Salary", "Contract until"]), rows)
+	var club := repo.world.club(org.id)
+	if club.is_empty():
+		return
+	var row := add_row()
+	var about := UIFactory.card(row, "The club")
+	UIFactory.key_value_grid(about, [PackedStringArray(["Home", "%s, %s" % [club["city_name"], CareerCatalog.nation_name(str(club["nation_id"]))]]),
+		PackedStringArray(["Owned by", "%s (%s)" % [club["owner_name"], club["owner_kind"]]]),
+		PackedStringArray(["Supporters", "%d,%03d" % [floori(int(club["fans"]) / 1000.0), int(club["fans"]) % 1000]
+			if int(club["fans"]) >= 1000 else str(int(club["fans"]))]),
+		PackedStringArray(["Founded", GameDate.format_year(org.founded_day)])] as Array[PackedStringArray])
+	var facilities := UIFactory.card(row, "Facilities")
+	UIFactory.key_value_grid(facilities, [PackedStringArray(["Training", StaffCatalog.level_word(int(club["training_level"]))]),
+		PackedStringArray(["Match analysis", StaffCatalog.level_word(int(club["analysis_level"]))]),
+		PackedStringArray(["Player care", StaffCatalog.level_word(int(club["wellbeing_level"]))]),
+		PackedStringArray(["Youth", StaffCatalog.level_word(int(club["youth_level"]))])] as Array[PackedStringArray])
+	facilities.add_child(UIFactory.label("In development: staff and facilities do not affect training or results yet.", &"MutedLabel", true))
+
+
 func _matches(repo: CareerRepository) -> void:
 	var upcoming := UIFactory.card(self, "Upcoming")
 	_series_table(repo, upcoming, repo.organisation_series(org.id, 10, true), true)
@@ -142,7 +175,9 @@ func _finances(repo: CareerRepository) -> void:
 	UIFactory.stat_tile(row, "Balance", CareerCatalog.format_money(repo.organisation_balance(org.id)))
 	UIFactory.stat_tile(row, "Monthly income", CareerCatalog.format_money(WorldFinance.monthly_income(org.tier,
 		repo.organisation_reputation(org.id))))
-	UIFactory.stat_tile(row, "Monthly wages", CareerCatalog.format_money(repo.wage_bill(org.id)))
+	UIFactory.stat_tile(row, "Player wages", CareerCatalog.format_money(repo.wage_bill(org.id)))
+	var staff_wages: int = repo.world.staff_wages().get(org.id, 0)
+	UIFactory.stat_tile(row, "Staff wages", CareerCatalog.format_money(staff_wages))
 	var card := UIFactory.card(self, "Ledger")
 	var rows: Array[PackedStringArray] = []
 	for entry: Dictionary in repo.ledger(org.id, false, 30):

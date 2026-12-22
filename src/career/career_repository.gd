@@ -12,6 +12,8 @@ const ContractRecord := CareerRecords.ContractRecord
 const CompetitionRecord := CareerRecords.CompetitionRecord
 
 var db := CareerDatabase.new()
+## Clubs, staff, places, earlier careers and the amateur scene.
+var world := FoundationStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current
@@ -645,6 +647,16 @@ func ai_players() -> Array[Dictionary]:
 		LEFT JOIN organisation o ON o.id = c.organisation_id
 		LEFT JOIN player_reputation r ON r.player_id = p.id
 		WHERE p.status = 'active' AND p.is_human = 0 ORDER BY p.id;""")
+
+
+## AI players who were here when the world began, for drafting what they did before: id, birth_day,
+## role, tier (0 = free agent) and since (the first day of their known career).
+func starting_players() -> Array[Dictionary]:
+	return db.rows("""SELECT p.id, p.birth_day, p.preferred_role AS role, COALESCE(o.tier, 0) AS tier,
+			COALESCE((SELECT MIN(start_day) FROM contract f WHERE f.player_id = p.id), 0) AS since
+		FROM player p LEFT JOIN contract c ON c.player_id = p.id AND c.status = 'active'
+		LEFT JOIN organisation o ON o.id = c.organisation_id
+		WHERE p.is_human = 0 AND p.created_day = 0 ORDER BY p.id;""")
 
 
 ## Every AI player's true abilities in one query: {player_id: {ability: value}} (potential included).

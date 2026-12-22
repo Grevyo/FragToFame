@@ -107,10 +107,10 @@ func _test_development_rules() -> void:
 	check(WorldDevelopment.retirement_chance(27, 40, false) > WorldDevelopment.retirement_chance(27, 40, true),
 		"unsigned players who are not good enough give up sooner")
 
-	var rookie := WorldRookies.roll_abilities(rng, &"sniper")
+	var rookie := WorldRookies.roll_abilities(rng, &"sniper", 46.0, 66)
 	var rookie_overall := WorldDevelopment.overall(rookie)
-	check(rookie_overall > 25 and rookie_overall < 65 and int(rookie[CareerCatalog.POTENTIAL]) > rookie_overall,
-		"a rookie is raw with room to grow (%d → %d)" % [rookie_overall, rookie[CareerCatalog.POTENTIAL]])
+	check(absi(rookie_overall - 46) <= 6 and int(rookie[CareerCatalog.POTENTIAL]) == 66,
+		"a rookie is as good as they were as an amateur, with the same ceiling (%d → %d)" % [rookie_overall, rookie[CareerCatalog.POTENTIAL]])
 
 
 func _test_market_rules() -> void:

@@ -1,7 +1,7 @@
 class_name WorldFinance
 extends RefCounted
 ## Organisation money: an opening balance, monthly income (sponsors and audience, by tier and
-## reputation), monthly wages for every contracted player, prize money for series wins and
+## reputation), monthly wages for players and staff, prize money for series wins and
 ## transfer fees between organisations. Every movement is written to the ledger. Organisations
 ## in debt cannot buy and sell more readily ([WorldMarket]).
 ##
@@ -66,6 +66,7 @@ static func ensure(repo: CareerRepository, day: int) -> bool:
 ## Monthly: income in, wages out, and humans paid.
 static func monthly(repo: CareerRepository, day: int) -> bool:
 	var bills := repo.wage_bills()
+	var staff_bills := repo.world.staff_wages()
 	var month := GameDate.format(day).substr(3)
 	for entry: Dictionary in repo.organisations():
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
@@ -74,6 +75,9 @@ static func monthly(repo: CareerRepository, day: int) -> bool:
 			return false
 		var wages: int = bills.get(org.id, 0)
 		if wages > 0 and not repo.add_organisation_money(org.id, -wages, day, "wages", "Player wages · %s" % month):
+			return false
+		var staff: int = staff_bills.get(org.id, 0)
+		if staff > 0 and not repo.add_organisation_money(org.id, -staff, day, "wages", "Staff wages · %s" % month):
 			return false
 	for paid: Dictionary in repo.paid_humans():
 		var salary := int(paid["monthly_salary"])

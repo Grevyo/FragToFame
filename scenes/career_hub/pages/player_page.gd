@@ -73,6 +73,10 @@ func _header(repo: CareerRepository) -> void:
 				" (bench)" if contract.is_substitute else ""], &"MutedLabel"))
 	else:
 		row.add_child(UIFactory.label("Free agent" if player.status == "active" else player.status.capitalize(), &"MutedLabel"))
+	var second_career := repo.world.staff_of_player(player.id)
+	if not second_career.is_empty():
+		row.add_child(link("Now: %s" % StaffCatalog.job_name(StringName(str(second_career["job"]))).to_lower(), &"staff",
+			{"staff_id": str(second_career["id"])}))
 	row.add_child(UIFactory.expand_spacer())
 	row.add_child(UIFactory.label("Rating %d · Reputation %d" % [repo.perceived_rating(player.id), repo.reputation(player.id)],
 		&"AccentLabel"))
@@ -214,6 +218,9 @@ func _career(repo: CareerRepository) -> void:
 		clubs.add_child(UIFactory.label("Never signed for an organisation.", &"MutedLabel"))
 	else:
 		link_table(clubs, PackedStringArray(["From", "Until", "Organisation", "Role", "Salary", "Status"]), rows)
+	var past := CareerStaffPage.past_rows(repo, player.id)
+	if not past.is_empty():
+		link_table(UIFactory.card(self, "Earlier career"), PackedStringArray(["From", "Until", "Organisation", "Role"]), past)
 	var honours := UIFactory.card(self, "Honours")
 	var honour_rows: Array[Array] = []
 	for honour: Dictionary in repo.honours(player.id):

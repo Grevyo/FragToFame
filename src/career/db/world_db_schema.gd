@@ -1,7 +1,7 @@
 class_name WorldDbSchema
 extends RefCounted
 ## Versioned schema of a **world database** (`.f2fdb`): the starting content a career is created
-## from — organisations, professionals, rosters and competitions. It is content, not a save: a
+## from — organisations, professionals, rosters, competitions and the world around them. It is content, not a save: a
 ## career copies it once and then evolves on its own.
 ##
 ## Player values are **ranges** (`player_range`): every new career rolls each professional's
@@ -11,7 +11,7 @@ extends RefCounted
 ## [TraitLibrary] and are checked by [method WorldDatabase.validate].
 
 const FORMAT: String = "f2f.world_db"
-const CURRENT_VERSION: int = 1
+const CURRENT_VERSION: int = 2
 const FILE_EXTENSION: String = "f2fdb"
 
 const MIGRATIONS: Array[PackedStringArray] = [
@@ -81,6 +81,9 @@ const MIGRATIONS: Array[PackedStringArray] = [
 			start_month INTEGER NOT NULL CHECK (start_month BETWEEN 1 AND 12)
 		);""",
 	],
+	# v2 — the world around the players: places, clubs, staff, earlier careers and amateurs. Files
+	# made before it still open; a career drafts what they lack ([WorldFoundation]).
+	FoundationStore.TABLES,
 ]
 
 

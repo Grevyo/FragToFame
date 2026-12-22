@@ -6,7 +6,7 @@ extends RefCounted
 ## Database Editor; careers start from a database, never from the generator.
 ## Deterministic: the same seed and options produce the same database.
 
-const GENERATOR_VERSION: int = 2
+const GENERATOR_VERSION: int = 3
 
 ## Organisations per tier (1 = top) for the default world.
 const DEFAULT_TIER_COUNTS: Dictionary[int, int] = {1: 6, 2: 10, 3: 12, 4: 12}
@@ -85,7 +85,7 @@ func generate() -> String:
 			var region := _pick_region()
 			if _generate_player(0, _random_role(), region).is_empty():
 				return false
-		if not _generate_competitions():
+		if not _generate_competitions() or not _generate_foundation():
 			return false
 		return world.set_meta_value("generator_version", GENERATOR_VERSION))
 	return "" if ok else "world generation failed: %s" % world.db.last_error
@@ -196,6 +196,25 @@ func _generate_competitions() -> bool:
 		if not _add_competition("%s Open" % region_name, "cup", region_id, 4, 16, 6):
 			return false
 	return true
+
+
+## The world around the players ([WorldFoundation]).
+func _generate_foundation() -> bool:
+	var orgs: Array[Dictionary] = []
+	var tiers: Dictionary[String, int] = {}
+	for found: Dictionary in world.organisation_rows():
+		tiers[str(found["id"])] = int(found["tier"])
+		orgs.append({"id": str(found["id"]), "region_id": str(found["region_id"]), "tier": int(found["tier"]),
+			"founded_day": int(found["founded_day"]), "reputation": roundi((int(found["reputation_min"]) + int(found["reputation_max"])) / 2.0)})
+	var signed: Dictionary[String, Dictionary] = {}
+	for found: Dictionary in world.roster_rows():
+		signed[str(found["player_id"])] = found
+	var players: Array[Dictionary] = []
+	for found: Dictionary in world.player_rows():
+		var contract: Dictionary = signed.get(str(found["id"]), {})
+		players.append({"id": str(found["id"]), "birth_day": int(found["birth_day"]), "role": str(found["preferred_role"]),
+			"tier": tiers.get(str(contract.get("organisation_id", "")), 0), "since": int(contract.get("start_day", today))})
+	return WorldFoundation.draft(FoundationStore.new(world.db), orgs, players, today, rng)
 
 
 func _add_competition(name: String, kind: String, region_id: String, tier: int, teams: int, month: int) -> bool:

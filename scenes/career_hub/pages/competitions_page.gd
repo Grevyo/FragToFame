@@ -81,6 +81,9 @@ func _show_season() -> void:
 		PackedStringArray(["Tier", CareerCatalog.tier_name(competition.tier)]),
 		PackedStringArray(["Teams", str(competition.team_count)]),
 	]
+	var host := repo.world.host_venue(competition.id)
+	if not host.is_empty():
+		info.append(PackedStringArray(["Host venue", "%s, %s (%d seats)" % [host["name"], host["city_name"], int(host["capacity"])]]))
 	if season.is_empty():
 		info.append(PackedStringArray(["Start month", GameDate.MONTH_NAMES[competition.start_month - 1]]))
 	else:

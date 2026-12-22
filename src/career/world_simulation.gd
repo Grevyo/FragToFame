@@ -33,6 +33,8 @@ const NEWS_RELEASE: String = "release"
 const NEWS_SIGNING: String = "signing"
 const NEWS_RETIREMENT: String = "retirement"
 const NEWS_ROOKIES: String = "rookies"
+## A manager or other staff comes, goes, or starts a second career.
+const NEWS_STAFF: String = "staff"
 const NEWS_SEASON: String = "season"
 const NEWS_NEW_YEAR: String = "new_year"
 const NEWS_OFFER: String = "offer"
@@ -72,8 +74,8 @@ const NOTABLE_REPUTATION: int = 60
 ## do not apply that day (the new year, the monthly review) are left out. Series are played in
 ## the afternoon and evening, after these.
 static func day_phases(day: int) -> Array[Dictionary]:
-	var phases: Array[Dictionary] = [_phase(6 * 60, "Club finances", func(repo: CareerRepository, today: int, _rng: RandomNumberGenerator) -> bool:
-		return WorldFinance.ensure(repo, today))]
+	var phases: Array[Dictionary] = [_phase(6 * 60, "Club finances", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
+		return WorldFinance.ensure(repo, today) and WorldFoundation.ensure(repo, today, rng))]
 	if GameDate.day_of_year(day) == 0:
 		phases.append(_phase(6 * 60 + 30, "New year: new seasons", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 			return _new_year(repo, today, rng) and CareerCompetitions.ensure_league_seasons(repo, GameDate.year_of(today))))
@@ -83,7 +85,8 @@ static func day_phases(day: int) -> Array[Dictionary]:
 		phases.append(_phase(8 * 60, "Monthly review", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 			return WorldDevelopment.monthly(repo, today, rng) and WorldMarket.review_lineups(repo, today) and _reputation_drift(repo, today, rng) \
 				and WorldFinance.monthly(repo, today) and CareerHumanContracts.monthly(repo, today, rng) \
-				and CareerSeriesEngine.monthly(repo, today) and CareerPeople.monthly(repo, today, rng)))
+				and CareerSeriesEngine.monthly(repo, today) and CareerPeople.monthly(repo, today, rng) \
+				and WorldStaff.monthly(repo, today, rng) and WorldAmateurs.monthly(repo, today, rng)))
 	phases.append(_phase(9 * 60, "Contracts", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return WorldMarket.process_contracts(repo, today, rng)))
 	phases.append(_phase(10 * 60 + 30, "Transfer market", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
@@ -170,7 +173,9 @@ static func _new_year(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 	var rookies: Array[String] = []
 	if not WorldRookies.generate(repo, maxi(MIN_ROOKIES, retired.size() + EXTRA_ROOKIES), day, rng, rookies):
 		return false
-	if not repo.add_news(day, NEWS_ROOKIES, MINOR, "%d rookies enter the scene as free agents." % rookies.size()):
+	if not repo.add_news(day, NEWS_ROOKIES, MINOR, "%d amateurs turn professional as free agents." % rookies.size()):
+		return false
+	if not WorldStaff.new_year(repo, retired, day, rng) or not WorldAmateurs.new_year(repo, day, rng):
 		return false
 	return repo.add_news(day, NEWS_NEW_YEAR, HEADLINE, "%s begins: %d player%s retired over the break and %d rookies arrived."
 		% [GameDate.format_year(day), retired.size(), "" if retired.size() == 1 else "s", rookies.size()])

@@ -634,6 +634,14 @@ reported per slot. The same route data can be consumed by future M7 play executi
   identities, rosters and competition definitions into each new save. Template imports verify
   schema, allowed IDs, SQLite integrity and foreign keys. Replacement requires confirmation and
   keeps the previous template. Existing careers retain their own copies.
+- **The world around the players (save schema v20, world schema v2).** `FoundationStore` owns the
+  tables shared by saves and world databases: `city`, `venue`, `competition_venue`, `club` (home,
+  owner, ambition, patience, youth focus, facility levels, supporters), `staff`, `staff_ability`
+  (true value and what the world believes), `staff_contract`, `past_club` (careers before the save
+  began) and `amateur`. `WorldFoundation` drafts them into the shipped world, and completes any
+  world file or save that lacks them (`ensure`, when a career is created, opened or advanced).
+  `StaffCatalog` is the vocabulary: jobs, abilities, the jobs each tier fills and pay. True staff
+  abilities, amateur levels and ceilings are never shown.
 - **Safety.** Verified `VACUUM INTO` snapshots are kept after creation, before migrations and on
   demand (eight per save). Failed pre-migration snapshots stop the upgrade. Restore stages and
   checks a standalone snapshot before archiving the live database and journal files together.
@@ -813,6 +821,14 @@ sit beside small appliers, so the maths is tested without a database:
   promote a substitute or sign a free agent, 35% chance per day. Decisions use
   perceived values (what the world believes), never the hidden truth. A human's contract just
   expires, as a headline.
+- **Staff careers (`WorldStaff`):** monthly, contracts run out and are renewed unless someone clearly
+  better is available, the person has outgrown the club or its tier no longer has the job; empty
+  jobs go to the best believed candidate who would come and can be afforded. At New Year old staff
+  stop, and retiring players who read the game and lead may start a second career
+  (`staff.player_id`). Staff wages are paid. Staff do not yet affect training, tactics or signings.
+- **The amateur scene (`WorldAmateurs`):** 500 young players who learn by `PlayerGrowth`'s rules
+  without a team. At New Year the most promising for their age become the rookies (`WorldRookies`),
+  the oldest give up and new teenagers start.
 - **Prospects and places (`WorldMarket`):** weekly, organisations with room on the bench may sign a
   young free agent (`sign_prospects`, judged on perceived level and age, never the hidden ceiling).
   Monthly, a substitute who has outgrown the weakest AI starter takes the place (`review_lineups`).

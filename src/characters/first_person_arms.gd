@@ -70,6 +70,7 @@ func hold(item: Node3D, model_id: StringName, size: Vector3) -> void:
 	held = item
 	held_model = model_id
 	held_size = size
+	_set_stance()
 	visible = item != null and rig.skeleton != null
 
 
@@ -77,9 +78,19 @@ func _process(delta: float) -> void:
 	_release = move_toward(_release, 1.0 if support_released else 0.0, delta * SUPPORT_SPEED)
 
 
+## The spine is solved before the hand targets. Set the shoulders on equip
+## so the first draw frame never uses the previous weapon's stance.
+func _set_stance() -> void:
+	if rig.retargeter != null:
+		var long_gun := held != null and held_size.z > CharacterAvatar.LONG_GUN and not WeaponModels.is_knife(held_model)
+		rig.retargeter.upper_twist = LONG_GUN_TWIST if long_gun else 0.0
+
+
 func _prepare() -> void:
 	if rig.skeleton == null or rig.retargeter == null:
 		return
+	_set_stance()
+	rig.retargeter.first_person = true
 	rig.retargeter.collapsed = COLLAPSED
 	rig.retargeter.before_reach = _reach_for_held
 	for node: Node in rig.find_children("*", "MeshInstance3D", true, false):
@@ -102,8 +113,9 @@ func _reach_for_held() -> void:
 	var points := WeaponModels.hand_points(held_model, held_size)
 	var frames := WeaponModels.hand_frames(held_model)
 	retargeter.finger_curls.clear()
+	retargeter.hold_firearm(held_model, points, frames)
 	if reload_phase >= 0.0:
-		preload("res://src/cosmetics/weapon_motion.gd").grasp(held_model, reload_phase, points, frames, retargeter.finger_curls)
+		preload("res://src/cosmetics/weapon_motion.gd").grasp(held_model, reload_phase, points, frames, retargeter)
 		_release = 0.0
 	if WeaponModels.UTILITY_GRIPS.has(held_model):
 		var airborne := 0.0
@@ -119,8 +131,6 @@ func _reach_for_held() -> void:
 		preload("res://src/cosmetics/weapon_motion.gd").inspect_hands(held_model, inspect_phase, held_size, retargeter, points, frames)
 	WeaponModels.seat_fingers(held_model, retargeter.finger_curls)
 	var facing := global_transform.basis.orthonormalized()
-	var long_gun := held_size.z > CharacterAvatar.LONG_GUN and not WeaponModels.is_knife(held_model)
-	retargeter.upper_twist = LONG_GUN_TWIST if long_gun else 0.0
 	var released := smoothstep(0.0, 1.0, _release)
 	for side: StringName in points:
 		retargeter.reach[side] = at * points[side]

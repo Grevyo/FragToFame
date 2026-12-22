@@ -34,6 +34,74 @@ var upper_source: Skeleton3D = null
 ## spine bones; the neck turns back so the head still looks ahead. A rifle's support hand needs it
 ## to reach the handguard.
 var upper_twist: float = 0.0
+## Camera-mounted arms approach the handguard from a different shoulder position.
+var first_person: bool = false
+
+# Small weapon-local translations (mm) after rolling around the handguard.
+# Only the standard rig needs this roll. The modular palm has longer metacarpals.
+const VIEW_SUPPORT := {
+	&"wpn_ak47": Vector3(3, -4, -3),
+	&"wpn_m4a1": Vector3.ZERO,
+	&"wpn_l118a1": Vector3(4, -7, 0),
+	&"wpn_m24": Vector3(2, -3, 0),
+	&"wpn_sks": Vector3(3, -4, 0),
+	&"wpn_m14_ebr": Vector3(7, -3, 18),
+}
+# Left hand landmarks in rifle space, sampled from the standard grip.
+# Wrist (mm), then index through little finger and thumb. Each digit starts
+# with its knuckle offset from the wrist (mm), followed by segment directions.
+const SUPPORT_LANDMARKS := {
+	&"wpn_ak47": [
+		Vector3(-68, 11, -49),
+		[Vector3(67, 21, -103), Vector3(66, 26, -70), Vector3(42, 70, -57), Vector3(1, 79, -61)],
+		[Vector3(81, 12, -83), Vector3(56, 71, -43), Vector3(19, 94, -29), Vector3(-19, 80, -57)],
+		[Vector3(93, 5, -59), Vector3(34, 89, -29), Vector3(4, 97, -25), Vector3(-30, 82, -49)],
+		[Vector3(99, 1, -35), Vector3(24, 95, -20), Vector3(-4, 98, -20), Vector3(-36, 85, -38)],
+		[Vector3(20, 59, -75), Vector3(32, 57, -60), Vector3(31, 49, -67)],
+	],
+	&"wpn_m4a1": [
+		Vector3(-68, 25, -55),
+		[Vector3(67, 18, -103), Vector3(73, 23, -64), Vector3(48, 69, -55), Vector3(6, 72, -69)],
+		[Vector3(81, 9, -83), Vector3(58, 67, -47), Vector3(22, 91, -34), Vector3(-17, 88, -45)],
+		[Vector3(93, 2, -59), Vector3(33, 90, -30), Vector3(2, 96, -27), Vector3(-33, 86, -40)],
+		[Vector3(99, -2, -35), Vector3(26, 93, -24), Vector3(3, 99, -17), Vector3(-29, 84, -45)],
+		[Vector3(23, 60, -74), Vector3(32, 58, -61), Vector3(30, 47, -71)],
+	],
+	&"wpn_l118a1": [
+		Vector3(-78, -48, 82),
+		[Vector3(64, -1, -107), Vector3(70, 33, -63), Vector3(40, 75, -52), Vector3(-1, 77, -64)],
+		[Vector3(78, -9, -87), Vector3(52, 69, -51), Vector3(17, 94, -31), Vector3(-23, 86, -46)],
+		[Vector3(90, -15, -62), Vector3(33, 90, -30), Vector3(2, 97, -25), Vector3(-31, 81, -49)],
+		[Vector3(96, -17, -38), Vector3(21, 96, -17), Vector3(-8, 96, -27), Vector3(-36, 71, -60)],
+		[Vector3(24, 48, -82), Vector3(28, 50, -69), Vector3(24, 41, -77)],
+	],
+	&"wpn_m24": [
+		Vector3(-74, -25, 88),
+		[Vector3(67, 18, -103), Vector3(73, 21, -65), Vector3(50, 69, -52), Vector3(10, 80, -59)],
+		[Vector3(81, 9, -83), Vector3(54, 69, -49), Vector3(18, 93, -31), Vector3(-23, 88, -42)],
+		[Vector3(93, 2, -59), Vector3(32, 88, -34), Vector3(2, 98, -22), Vector3(-32, 84, -43)],
+		[Vector3(99, -2, -35), Vector3(23, 96, -18), Vector3(-8, 98, -18), Vector3(-39, 83, -40)],
+		[Vector3(22, 59, -75), Vector3(32, 57, -62), Vector3(31, 48, -70)],
+	],
+	&"wpn_sks": [
+		Vector3(-77, -23, 5),
+		[Vector3(67, 18, -103), Vector3(69, 22, -69), Vector3(46, 69, -56), Vector3(6, 78, -63)],
+		[Vector3(81, 9, -83), Vector3(53, 70, -48), Vector3(17, 96, -23), Vector3(-25, 92, -30)],
+		[Vector3(93, 2, -59), Vector3(33, 90, -29), Vector3(2, 97, -26), Vector3(-32, 84, -43)],
+		[Vector3(99, -2, -35), Vector3(21, 95, -21), Vector3(-9, 96, -27), Vector3(-41, 76, -50)],
+		[Vector3(23, 60, -74), Vector3(33, 57, -61), Vector3(32, 46, -71)],
+	],
+	&"wpn_m14_ebr": [
+		Vector3(-69, -55, 62),
+		[Vector3(67, 21, -103), Vector3(83, 39, -39), Vector3(44, 79, -44), Vector3(5, 76, -64)],
+		[Vector3(81, 12, -83), Vector3(52, 69, -50), Vector3(16, 93, -34), Vector3(-21, 80, -56)],
+		[Vector3(93, 5, -59), Vector3(33, 89, -31), Vector3(2, 97, -26), Vector3(-31, 81, -49)],
+		[Vector3(99, 1, -35), Vector3(21, 95, -21), Vector3(-10, 97, -23), Vector3(-40, 75, -53)],
+		[Vector3(20, 59, -75), Vector3(32, 55, -61), Vector3(31, 47, -68)],
+	],
+}
+var _palm_scales: Dictionary[int, float] = {}
+
 ## Points in world space for the hands to reach: &"Left" / &"Right" -> position. A hand with a
 ## frame in [member hand_frames] puts the middle of its closed grip there (measured from this
 ## rig's own hand, so big and small hands both close around it); otherwise the wrist goes there.
@@ -94,6 +162,12 @@ var _hand_rest_frame: Dictionary[StringName, Basis] = {}
 ## The firing hand's index finger in its hand frame, from the grip point: knuckle, then first segment.
 var _index_base: Vector3 = Vector3.ZERO
 var _index_segment: Vector3 = Vector3.ZERO
+## Modular gloves have an extra skinned joint beyond the humanoid distal bone.
+## The pad extends 35 mm past Index4 on the reference hand.
+var _index_end := -1
+var _index_reach := 0.0
+var _index_extended := Quaternion.IDENTITY
+var _pad_extended := Quaternion.IDENTITY
 ## How far the index finger has hooked a spinning item, and whether it balances one on its tip.
 var _spin_weight: float = 0.0
 var _balancing: bool = false
@@ -127,6 +201,14 @@ const THUMB_TOWARD_PALM: Array[float] = [0.6, 0.0, 0.0]
 ## How far the thumb closes, as a share of the fingers' curl, unless told otherwise.
 const THUMB_SHARE: float = 0.7
 const JOINTS: Array[String] = ["Proximal", "Intermediate", "Distal"]
+## Local joint rotations for the equipped firearm, rebuilt only on weapon changes.
+var _rest_gun: StringName = &""
+var _hold_turns: Dictionary[StringName, Dictionary] = {}
+var _left_grip := 0.0
+var _right_grip := 0.0
+var _ready_frames: Dictionary[StringName, Basis] = {}
+var _ready_offsets: Dictionary[StringName, Vector3] = {}
+
 ## The last pose built, in this skeleton's model space (for [method posed_position]).
 var _posed: PackedVector3Array = PackedVector3Array()
 
@@ -265,6 +347,8 @@ func _process_modification() -> void:
 		positions[bone] = wanted_position
 	_posed = positions
 	_spin_weight = 0.0
+	_left_grip = 0.0
+	_right_grip = 0.0
 	if before_reach.is_valid():
 		before_reach.call()
 	var to_model := target.global_transform.affine_inverse()
@@ -310,8 +394,13 @@ func posed_position(bone_name: StringName) -> Vector3:
 func support_wrist(facing: Basis, released: float) -> void:
 	if not reach.has(&"Left") or not hand_frames.has(&"Left"):
 		return
+	if first_person and _left_grip > 0.0 and VIEW_SUPPORT.has(_rest_gun):
+		# Use camera space so pitching up or down preserves the elbow bend.
+		var hint := elbow_hints[&"Left"]
+		elbow_hints[&"Left"] = hint.lerp(facing * Vector3(-2.2, -0.3, 0.2), _left_grip)
 	var frame := hand_frames[&"Left"]
 	if released > 0.0:
+		release_grip(&"Left", released)
 		var rest := facing * WeaponModels.hand_basis(Vector3(0.3, -0.65, -1), Vector3.RIGHT)
 		frame = frame.slerp(rest, released).orthonormalized()
 		var relaxed := {}
@@ -322,7 +411,7 @@ func support_wrist(facing: Basis, released: float) -> void:
 	if not line.is_zero_approx():
 		var angle := frame.x.angle_to(line)
 		var share := smoothstep(0.26, 1.75, angle) * 0.72
-		frame = Basis(Quaternion.IDENTITY.slerp(Quaternion(frame.x, line), share)) * frame
+		frame = Basis(Quaternion.IDENTITY.slerp(Quaternion(frame.x, line), share * (1.0 - _left_grip))) * frame
 	hand_frames[&"Left"] = frame.orthonormalized()
 
 
@@ -387,7 +476,16 @@ func _reach_with(target: Skeleton3D, side: StringName, goal: Vector3, hint: Vect
 	# Project onto the bend plane so wrist contact and arm length stay fixed.
 	if hand_frames.has(side) and _hand_rest_frame.has(side):
 		var palm_forward := target.global_basis.orthonormalized().inverse() * hand_frames[side].x
-		hint = hint.normalized().lerp(-palm_forward, 0.44)
+		# A downward angled stock can point straight into the elbow hint.
+		# Keep enough downward pull to prevent the elbow changing sides.
+		var pull := 0.35 if side == &"Right" else 0.44
+		var weight := _left_grip if side == &"Left" else _right_grip
+		if weight > 0.0 and _ready_frames.has(&"Right"):
+			var down := -hand_frames[side].y if side == &"Left" else -hand_frames[side].z
+			var tucked := target.global_basis.orthonormalized().inverse() * down
+			hint = hint.lerp(tucked, weight * 0.67)
+			pull = lerpf(pull, 0.18, weight)
+		hint = hint.normalized().lerp(-palm_forward, pull)
 	var bend := hint - direction * hint.dot(direction)
 	if bend.length() < 0.0001:
 		bend = (elbow - shoulder) - direction * (elbow - shoulder).dot(direction)
@@ -423,8 +521,10 @@ func _reach_with(target: Skeleton3D, side: StringName, goal: Vector3, hint: Vect
 			lower_global = (Quaternion(along, axis) * aligned).normalized()
 		else:
 			var twist := hand_global * globals[hand].inverse()
-			var roll := wrapf(2.0 * atan2(Vector3(twist.x, twist.y, twist.z).dot(axis), twist.w), -PI, PI)
-			lower_global = Quaternion(axis, clampf(roll * 0.48, -0.95, 0.95)) * lower_global
+			# Project only the continuous, signed component of the wrist twist.
+			# Opposite quaternion signs produce the same roll even past a half turn.
+			var sine := 2.0 * twist.w * Vector3(twist.x, twist.y, twist.z).dot(axis)
+			lower_global = Quaternion(axis, 0.62 * sine) * lower_global
 		target.set_bone_pose_rotation(lower, (upper_global.inverse() * lower_global).normalized())
 		globals[lower] = lower_global
 		target.set_bone_pose_rotation(hand, (lower_global.inverse() * hand_global).normalized())
@@ -436,6 +536,17 @@ func _reach_with(target: Skeleton3D, side: StringName, goal: Vector3, hint: Vect
 ## knuckles, y out of the palm, model space), from their straight rest.
 func _curl(target: Skeleton3D, side: StringName, hand_global: Quaternion, frame: Basis, amount: float,
 		single: Dictionary) -> void:
+	var weight := _left_grip if side == &"Left" else _right_grip
+	if side == &"Left" and weight > 0.0:
+		for bone: int in _palm_scales:
+			var ratio := _palm_scales[bone]
+			var scale := pow(ratio, weight)
+			target.set_bone_pose_scale(bone, Vector3.ONE * scale)
+	var hold: Dictionary = _hold_turns.get(side, {}) if weight > 0.0 else {}
+	if weight == 1.0 and not hold.is_empty():
+		for bone: int in hold:
+			target.set_bone_pose_rotation(bone, hold[bone])
+		return
 	var axis := frame.x.cross(frame.y).normalized()
 	var chains: Array = _finger_chains.get(side, [])
 	var names: PackedStringArray = _finger_names.get(side, PackedStringArray())
@@ -454,6 +565,11 @@ func _curl(target: Skeleton3D, side: StringName, hand_global: Quaternion, frame:
 				# Keep the fingertip straight through the hole and fan the other digits away.
 				if names[index] == "Index" and joint > 0:
 					angle *= 1.0 - _spin_weight
+					if _balancing and joint == 1:
+						rest = rest.slerp(_index_extended, _spin_weight)
+						if _index_end >= 0:
+							var tip := target.get_bone_pose_rotation(_index_end)
+							target.set_bone_pose_rotation(_index_end, tip.slerp(_pad_extended, _spin_weight))
 				elif names[index] != "Index" and joint == 0 and not _balancing:
 					angle -= 0.32 * _spin_weight
 			var local := (Quaternion(parent_global.inverse() * axis, angle) * rest).normalized()
@@ -463,6 +579,211 @@ func _curl(target: Skeleton3D, side: StringName, hand_global: Quaternion, frame:
 	var thumb_amount := clampf(float(single.get("Thumb", amount * THUMB_SHARE)), 0.0, 1.0)
 	var little_side := frame.z.normalized() * (-1.0 if side == &"Right" else 1.0)
 	_curl_thumb(target, side, hand_global, frame.y.normalized(), little_side, thumb_amount)
+	for bone: int in hold:
+		target.set_bone_pose_rotation(bone, target.get_bone_pose_rotation(bone).slerp(hold[bone], weight))
+
+
+## Seed the motion with the fitted grip. A hand stays on that grip until its
+## action explicitly reaches for something else, including during draw and recovery.
+func hold_firearm(id: StringName, points: Dictionary[StringName, Vector3],
+		frames: Dictionary[StringName, Basis]) -> void:
+	if not WeaponModels.GRIPS.has(id):
+		return
+	if _rest_gun != id:
+		_cache_grip(id, WeaponModels.GRIPS[id].has("left"))
+	_left_grip = 1.0
+	_right_grip = 1.0
+	points[&"Left"] += _ready_offsets[&"Left"]
+	points[&"Right"] += _ready_offsets[&"Right"]
+	for side: StringName in _ready_frames:
+		frames[side] = _ready_frames[side]
+
+
+## Release cues may overlap (e.g. letting go to inspect a pistol). The larger
+## release wins. A later frame always starts from the fitted pose again.
+func release_grip(side: StringName, amount: float) -> void:
+	var remaining := 1.0 - clampf(amount, 0.0, 1.0)
+	if side == &"Left":
+		_left_grip = minf(_left_grip, remaining)
+	else:
+		_right_grip = minf(_right_grip, remaining)
+
+
+## Keep the contact points on the weapon while turning each wrist about the
+## knuckles. Finger rotations and palm offsets only change on weapon switches.
+func _cache_grip(id: StringName, rifle: bool) -> void:
+	_palm_scales.clear()
+	_rest_gun = id
+	_hold_turns.clear()
+	_ready_frames.clear()
+	_ready_offsets.clear()
+	_ready_offsets[&"Left"] = WeaponModels.HOLD_OFFSETS[id] + WeaponModels.palm_clearance(id, &"Left", _index_end >= 0)
+	_ready_offsets[&"Right"] = WeaponModels.palm_clearance(id, &"Right", _index_end >= 0)
+	if rifle:
+		var slope := 0.17 if id == &"wpn_l118a1" else 0.36
+		var rake := 0.39 if id in [&"wpn_sks", &"wpn_m24"] else 0.29
+		_ready_frames[&"Left"] = WeaponModels.hand_basis(Vector3(0.72, slope, -0.82), Vector3.UP)
+		_ready_frames[&"Right"] = WeaponModels.hand_basis(Vector3(-0.07, rake, -1), Vector3.LEFT)
+	else:
+		_ready_frames[&"Left"] = WeaponModels.hand_basis(Vector3(0.04, 0.08, -1), Vector3.RIGHT)
+	var original := WeaponModels.hand_frames(id)
+	original[&"Left"] = WeaponModels.hand_basis(Vector3(1, 0.1, -0.36), Vector3.UP)
+	for side: StringName in [&"Right", &"Left"]:
+		if first_person and rifle and side == &"Left" and _has_modular_palm(id):
+			_modular_support(id)
+			continue
+		var correction := Transform3D.IDENTITY
+		if rifle:
+			var pivot := Vector3(0.034, -0.046, 0) if side == &"Left" else Vector3(0.032, -0.045, 0.014)
+			var shift := original[side] * pivot - _ready_frames[side] * pivot
+			_ready_offsets[side] += shift
+			correction.basis = _ready_frames[side].inverse() * original[side]
+			correction.origin = pivot - correction.basis * pivot
+		if _hand_rest_frame.has(side):
+			_hold_turns[side] = _finger_pose(side, WeaponModels.hold_angles(id, side), correction)
+	if first_person and _index_end < 0 and rifle and VIEW_SUPPORT.has(id):
+		# Roll the fitted hand as one piece before motion blends away from it.
+		var roll := Basis(Vector3.FORWARD, deg_to_rad(18.0 if id in [&"wpn_ak47", &"wpn_m14_ebr"] else 20.0))
+		var offset: Vector3 = _ready_offsets[&"Left"]
+		offset.x += WeaponModels.GRIPS[id].left.x
+		var shift_mm: Vector3 = VIEW_SUPPORT[id]
+		_ready_offsets[&"Left"] = roll * offset + shift_mm * 0.001 - Vector3.RIGHT * WeaponModels.GRIPS[id].left.x
+		_ready_frames[&"Left"] = roll * _ready_frames[&"Left"]
+
+
+func _has_modular_palm(id: StringName) -> bool:
+	if _index_end < 0 or not SUPPORT_LANDMARKS.has(id) or not _hand_rest_frame.has(&"Left"):
+		return false
+	if _thumb_chains[&"Left"].size() != 3 or _finger_names[&"Left"] != PackedStringArray(FINGERS):
+		return false
+	var target := get_skeleton()
+	for i in 4:
+		var chain: PackedInt32Array = _finger_chains[&"Left"][i]
+		var end := target.find_bone(("Pinky" if i == 3 else FINGERS[i]) + "4.L")
+		if chain.size() != 2 or end < 0 or _parents[end] != chain[1]:
+			return false
+	return true
+
+
+## Rebuild the glove from the wrist out. The modular rig has an extra bone
+## between the wrist and each knuckle. Shorten that span without shrinking
+## the finger or changing how the glove attaches to the sleeve.
+func _modular_support(id: StringName) -> void:
+	var target := get_skeleton()
+	var pose: Array = SUPPORT_LANDMARKS[id]
+	var wrist: Vector3 = pose[0] * 0.001
+	var middle: Vector3 = pose[2][0]
+	var across: Vector3 = pose[1][0] - pose[4][0]
+	var frame := WeaponModels.hand_basis(middle, middle.cross(across))
+	var hand := frame * _hand_rest_frame[&"Left"].inverse()
+	_ready_frames[&"Left"] = frame
+	_ready_offsets[&"Left"] = wrist + hand * _grip_point[&"Left"] - WeaponModels.GRIPS[id].left
+	var turns := {}
+	for i in 5:
+		var axes: Array = pose[i + 1]
+		var chain: PackedInt32Array = _thumb_chains[&"Left"].duplicate()
+		if i < 4:
+			chain = _finger_chains[&"Left"][i].duplicate()
+			chain.insert(0, _parents[chain[0]])
+			chain.append(target.find_bone(("Pinky" if i == 3 else FINGERS[i]) + "4.L"))
+		var parent := hand.get_rotation_quaternion()
+		for j in chain.size():
+			var bone := chain[j]
+			var along := _rest_origins[chain[j + 1]].normalized() if j + 1 < chain.size() else Vector3.UP
+			var rest := parent * _rest_turns[bone]
+			var direction: Vector3 = axes[j]
+			if j == 0:
+				direction = direction * 0.001 - hand * _rest_origins[bone]
+				var ratio := direction.length() / _rest_origins[chain[1]].length()
+				_palm_scales[bone] = ratio
+				_palm_scales[chain[1]] = 1.0 / ratio
+			var turn := (Quaternion(rest * along, direction.normalized()) * rest).normalized()
+			turns[bone] = (parent.inverse() * turn).normalized()
+			parent = turn
+	_hold_turns[&"Left"] = turns
+
+
+## Directions are absolute angles in the plane from knuckles toward the palm.
+## This keeps the pad tangent to the grip instead of curling back into the fist.
+func _finger_pose(side: StringName, angles: Dictionary, correction: Transform3D) -> Dictionary:
+	var turns := {}
+	var target := get_skeleton()
+	var rifle := WeaponModels.GRIPS[_rest_gun].has("left")
+	var hand_inverse := target.get_bone_global_rest(target.find_bone(String(side) + "Hand")).affine_inverse()
+	var fits := WeaponModels.MODULAR_FIT if _index_end >= 0 else WeaponModels.STANDARD_FIT
+	var adjustments: Dictionary = fits.get(_rest_gun, {})
+	var chains: Array = _finger_chains[side]
+	for i: int in chains.size():
+		var name_in_rig := _finger_names[side][i]
+		var chain: PackedInt32Array = chains[i].duplicate()
+		var end := target.find_bone(("Pinky" if name_in_rig == "Little" else name_in_rig) + ("4.R" if side == &"Right" else "4.L"))
+		if end >= 0 and _parents[end] == chain[-1]:
+			chain.append(end)
+		var parent := _hand_rest_frame[side].get_rotation_quaternion().inverse() * _finger_parents[chain[0]]
+		var bends: Vector3 = angles[name_in_rig]
+		var start := _hand_rest_frame[side].inverse() * (hand_inverse * target.get_bone_global_rest(chain[0]).origin - _grip_point[side])
+		var error := correction * start - start
+		for j: int in chain.size():
+			var bone := chain[j]
+			var along := _rest_origins[chain[j + 1]].normalized() if j + 1 < chain.size() else Vector3.UP
+			var rest := parent * _rest_turns[bone]
+			var angle := deg_to_rad(bends[mini(j, 2)])
+			var lift := 0.0
+			if side == &"Right" and name_in_rig == "Index":
+				lift = -float(WeaponModels.GRIPS[_rest_gun]["rake"]) * 0.96
+				if _index_end < 0:
+					angle -= 0.062
+				if _rest_gun == &"wpn_m24":
+					lift -= 0.13 if j == 0 else 0.21
+			elif side == &"Left" and not rifle:
+				# Fan the four fingers around the outside of the firing hand.
+				lift = 0.065 if name_in_rig == "Index" else -0.01 * i
+			elif side == &"Left":
+				# Lay the fingertips diagonally along the rail.
+				lift = -0.46 + i * 0.075 - (0.53 if j == 2 else 0.0)
+				angle += 0.3 * lift
+			var direction := Vector3(cos(angle), sin(angle), lift).normalized()
+			if rifle:
+				var length := _rest_origins[chain[j + 1]].length() if j + 1 < chain.size() else 0.03
+				# Carry any remaining contact error to the next joint, preserving bone lengths.
+				var intended := correction.basis * direction * length
+				direction = (intended + error * 0.82).normalized()
+				error += intended - direction * length
+			var turn := (Quaternion(rest * along, direction) * rest).normalized()
+			turns[bone] = (parent.inverse() * turn).normalized()
+			parent = turn
+		_fit_digit(turns, chain, adjustments.get(String(side) + name_in_rig, []))
+	# Oppose the thumb across the backstrap, or rest it lengthwise on the support side.
+	var thumb := _thumb_chains[side]
+	var axes := WeaponModels.thumb_directions(_rest_gun, side, _index_end >= 0)
+	var parent := _hand_rest_frame[side].get_rotation_quaternion().inverse()
+	if rifle and not thumb.is_empty():
+		var base := _hand_rest_frame[side].inverse() * (hand_inverse * target.get_bone_global_rest(thumb[0]).origin - _grip_point[side])
+		var error := correction * base - base
+		for j: int in thumb.size():
+			var length := _rest_origins[thumb[j + 1]].length() if j + 1 < thumb.size() else 0.03
+			var intended := correction.basis * axes[j].normalized() * length
+			axes[j] = (intended + error).normalized()
+			error += intended - axes[j] * length
+	for j: int in thumb.size():
+		var bone := thumb[j]
+		var along := _rest_origins[thumb[j + 1]].normalized() if j + 1 < thumb.size() else Vector3.UP
+		var rest := parent * _rest_turns[bone]
+		var turn := (Quaternion(rest * along, axes[j].normalized()) * rest).normalized()
+		turns[bone] = (parent.inverse() * turn).normalized()
+		parent = turn
+	_fit_digit(turns, thumb, adjustments.get(String(side) + "Thumb", []))
+	return turns
+
+
+static func _fit_digit(turns: Dictionary, chain: PackedInt32Array, angles: Array) -> void:
+	if angles.is_empty() or chain.size() != 3:
+		return
+	var across: Vector3 = angles[0] * PI / 180.0
+	var bend: Vector3 = angles[1] * PI / 180.0
+	for j: int in chain.size():
+		var local: Quaternion = turns[chain[j]]
+		turns[chain[j]] = (local * Quaternion(Vector3.RIGHT, across[j]) * Quaternion(Vector3.BACK, bend[j])).normalized()
 
 
 ## Bends a hand's thumb in by [param amount] (model space: [param palm] out of the palm,
@@ -508,6 +829,9 @@ func _find_hands(target: Skeleton3D) -> void:
 	_index_segment = Vector3.ZERO
 	_hand_rest_frame.clear()
 	_grip_point.clear()
+	_palm_scales.clear()
+	_rest_gun = &""
+	_hold_turns.clear()
 	_finger_parents.clear()
 	_finger_chains.clear()
 	_finger_names.clear()
@@ -570,6 +894,21 @@ func _find_hands(target: Skeleton3D) -> void:
 				var local := _hand_rest_frame[&"Right"].inverse()
 				_index_base = local * (knuckles["Index"] - _grip_point[&"Right"])
 				_index_segment = local * (tip - knuckles["Index"])
+				var distal := index_chain[1]
+				var axis := _rest_origins[distal].normalized()
+				var turn := _rest_turns[distal]
+				_index_end = target.find_bone("Index4.R")
+				if _index_end >= 0 and _parents[_index_end] == distal:
+					var next := _rest_origins[_index_end].normalized()
+					_index_extended = (Quaternion(turn * next, axis) * turn).normalized()
+					var pad := Vector3(-0.000994, 0.033414, 0.003605).normalized()
+					var rest := _rest_turns[_index_end]
+					_pad_extended = (Quaternion(rest * pad, next) * rest).normalized()
+					_index_reach = _index_segment.length() + _rest_origins[_index_end].length() + 1.07 * _index_segment.length()
+				else:
+					_index_end = -1
+					_index_extended = (Quaternion(turn * Vector3.UP, axis) * turn).normalized()
+					_index_reach = 1.96 * _index_segment.length()
 
 
 ## Seat the spinning item along the curled index segment, accounting for each rig's proportions.
@@ -585,7 +924,8 @@ func hook_index(points: Dictionary[StringName, Vector3], frames: Dictionary[Stri
 	if balance:
 		# The pistol lies on its side. Point the index up at the underside of the slide.
 		hooked = WeaponModels.hand_basis(Vector3.RIGHT, Vector3.FORWARD) * Basis(Quaternion(segment.normalized(), Vector3.RIGHT))
-	var offset := hooked * (_index_base + segment * (1.72 if balance else 0.82)) * get_skeleton().global_basis.get_scale().abs().x
+	var contact := segment.normalized() * _index_reach if balance else segment * 0.82
+	var offset := hooked * (_index_base + contact) * get_skeleton().global_basis.get_scale().abs().x
 	points[&"Right"] = points[&"Right"].lerp(pivot - offset, weight)
 	frames[&"Right"] = frame.slerp(hooked, weight).orthonormalized()
 

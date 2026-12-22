@@ -180,6 +180,9 @@ func _process(delta: float) -> void:
 	_measure_velocity(delta)
 	_read_body()
 	if rig.retargeter != null:
+		# The spine needs the new stance before the reach callback runs.
+		var long_gun := not _dead and weapon_visual != null and weapon_visual.size.z > LONG_GUN and not WeaponModels.is_knife(weapon_id)
+		rig.retargeter.upper_twist = LONG_GUN_TWIST if long_gun else 0.0
 		rig.retargeter.crouch_drop = 0.0 if _dead else CROUCH_HIP_DROP * crouch
 		if not rig.retargeter.before_reach.is_valid():
 			rig.retargeter.before_reach = _place_held
@@ -285,9 +288,7 @@ func _place_held() -> void:
 	var retargeter := rig.retargeter
 	retargeter.reach.clear()
 	if weapon_visual == null or _dead:
-		retargeter.upper_twist = 0.0
 		return
-	retargeter.upper_twist = LONG_GUN_TWIST if weapon_visual.size.z > LONG_GUN and not WeaponModels.is_knife(weapon_visual.weapon_id) else 0.0
 	held_transform = hold_transform(weapon_visual.weapon_id, weapon_visual.size,
 		retargeter.posed_position(&"RightUpperArm"), global_transform.basis.orthonormalized(), aim_pitch)
 	var facing := global_transform.basis.orthonormalized() * Basis(Vector3.RIGHT, aim_pitch)
@@ -295,6 +296,7 @@ func _place_held() -> void:
 	var frames := WeaponModels.hand_frames(weapon_visual.weapon_id)
 	retargeter.hand_frames.clear()
 	retargeter.finger_curls.clear()
+	retargeter.hold_firearm(weapon_id, points, frames)
 	var released := 0.0
 	var palm_transform := held_transform
 	if action != Action.REST:
@@ -303,7 +305,7 @@ func _place_held() -> void:
 		var hand_pose := Transform3D.IDENTITY
 		if action == Action.RELOAD:
 			pose = Motion.reload_pose(weapon_id, action_phase)
-			Motion.grasp(weapon_id, action_phase, points, frames, retargeter.finger_curls)
+			Motion.grasp(weapon_id, action_phase, points, frames, retargeter)
 		elif action == Action.DRAW:
 			pose = Motion.draw(weapon_id, action_phase)
 			pose.origin *= 0.6

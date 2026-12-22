@@ -304,6 +304,30 @@ func _test_inspects() -> void:
 			previous = current
 		check(peak < deg_to_rad(37.0), "%s support hand approaches and returns without flipping" % gun)
 		rig.free()
+	# A smooth series of small turns can still add up to a full spin.
+	for reload_action: bool in [false, true]:
+		var arm := CharacterRetargeter.new()
+		var last := Quaternion.IDENTITY
+		var travel := 0.0
+		var start := 0.665 if reload_action else 0.62
+		for step: int in 81:
+			var t := lerpf(start, 1.0, step / 80.0)
+			var points := WeaponModels.hand_points(&"wpn_ak47", Vector3.ZERO)
+			var frames := WeaponModels.hand_frames(&"wpn_ak47")
+			arm.hold_firearm(&"wpn_ak47", points, frames)
+			var turn := Basis.IDENTITY
+			if reload_action:
+				Motion.grasp(&"wpn_ak47", t, points, frames, arm)
+				turn = Motion.reload_pose(&"wpn_ak47", t).basis
+			else:
+				Motion.inspect_hands(&"wpn_ak47", t, Vector3.ZERO, arm, points, frames)
+				turn = Basis.from_euler((InspectLibrary.sample(&"wpn_ak47", t)["rot"] as Vector3) * PI / 180.0)
+			var now := (turn * frames[&"Left"]).get_rotation_quaternion()
+			if step > 0:
+				travel += last.angle_to(now)
+			last = now
+		check(rad_to_deg(travel) < 110.0, "AK support hand takes a short return after %s" % ("reload" if reload_action else "inspect"))
+		arm.free()
 	var draws := {}
 	var reloads := {}
 	var inspections := {}
@@ -392,6 +416,8 @@ func _test_first_person() -> void:
 	section("Knives in first person")
 	var profile := CosmeticProfile.current()
 	profile.set_knife(&"knf_karambit")
+	# The look comes from here, not from whatever presets this computer has saved.
+	profile.set_appearance(CharacterWardrobe.default_appearance(CharacterCatalog.shared(), "body_qm_modular_male"))
 	var sandbox := spawn_scene(FPS_SANDBOX_SCENE)
 	if sandbox == null:
 		return
@@ -503,6 +529,10 @@ func _test_first_person() -> void:
 	var gun_apart := rad_to_deg(gun_hand.global_basis.get_rotation_quaternion().angle_to(gun.global_basis.get_rotation_quaternion()))
 	check(gun_apart < 0.5 and gun_hand.global_position.distance_to(gun.global_position) < 0.001,
 		"mid-inspection the hands turn exactly with the gun (%.1f degrees apart)" % gun_apart)
+	# The balance test below measures the modular rig’s extra Index4.R joint.
+	# A player's most recent preset can be on a different skeleton.
+	var modular := CharacterWardrobe.default_appearance(CharacterCatalog.shared(), "body_qm_modular_male")
+	effects.arms.apply(modular)
 	var g17_time := InspectLibrary.seconds(&"wpn_g17")
 	effects.set("_inspect_left", g17_time * (1.0 - 0.162))
 	await wait_frames(1)
@@ -517,6 +547,20 @@ func _test_first_person() -> void:
 	await wait_frames(1)
 	check(float(targets.finger_curls[&"Right"]["Index"]) < 0.01 and float(targets.finger_curls[&"Right"]["Middle"]) > 0.8,
 		"the pointing index stays straight while the other fingers fold")
+	# Read the final pose before Godot restores the pre-modifier skeleton.
+	var sk := effects.arms.rig.skeleton
+	var alignment: Array[float] = []
+	sk.skeleton_updated.connect(func() -> void:
+		var base := sk.get_bone_global_pose(sk.find_bone("RightIndexIntermediate")).origin
+		var joint := sk.get_bone_global_pose(sk.find_bone("RightIndexDistal")).origin
+		var end := sk.get_bone_global_pose(sk.find_bone("Index4.R"))
+		var pad := end * Vector3(-0.001, 0.0334, 0.0036)
+		var axis := (joint - base).normalized()
+		alignment.append(axis.dot((end.origin - joint).normalized()))
+		alignment.append(axis.dot((pad - end.origin).normalized()))
+	, CONNECT_ONE_SHOT)
+	await wait_frames(2)
+	check(alignment.size() == 2 and alignment.min() > 0.999, "Glock balance extends both joints through the fingertip")
 	effects.set("_inspect_left", g17_time * (1.0 - 0.901))
 	await wait_frames(1)
 	check(targets.reach[&"Right"].distance_to(gun.global_transform * pistol_anchor) < 0.004,

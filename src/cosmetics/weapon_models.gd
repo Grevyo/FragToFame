@@ -241,6 +241,266 @@ static func utility_curls(id: StringName, open: float) -> Dictionary:
 	return result
 
 
+## Support palm offsets in metres, relative to the action anchors.
+const HOLD_OFFSETS: Dictionary[StringName, Vector3] = {
+	&"wpn_ak47": Vector3(-0.012, -0.001, -0.013),
+	&"wpn_m4a1": Vector3(-0.008, -0.002, -0.01),
+	&"wpn_l118a1": Vector3(-0.022, -0.015, -0.035),
+	&"wpn_m24": Vector3(-0.008, 0.006, 0),
+	&"wpn_sks": Vector3(-0.012, -0.003, -0.04),
+	&"wpn_m14_ebr": Vector3(-0.012, -0.013, -0.02),
+	&"wpn_g17": Vector3(0.017, -0.013, -0.004),
+	&"wpn_desert_eagle": Vector3(0.017, -0.013, -0.003),
+	&"wpn_m1911": Vector3(0.016, -0.012, -0.005),
+	&"wpn_mk23": Vector3(0.017, -0.013, -0.008),
+}
+
+
+## Palm clearance in weapon space. The standard hand has shorter palm bones,
+## so the thumb root sits farther inside the stock at the same grip point.
+static func palm_clearance(id: StringName, side: StringName, modular: bool) -> Vector3:
+	if modular:
+		return Vector3(0.003, -0.013, 0) if id == &"wpn_m14_ebr" and side == &"Left" else Vector3.ZERO
+	if side == &"Right":
+		match id:
+			&"wpn_m24", &"wpn_sks": return Vector3(0.013, -0.004, -0.004)
+			&"wpn_l118a1": return Vector3(0.006, 0, 0.002)
+		return Vector3(0.005, 0, 0.001)
+	match id:
+		&"wpn_m14_ebr": return Vector3(0.005, -0.016, 0)
+		&"wpn_ak47": return Vector3(0.004, -0.009, 0)
+		&"wpn_l118a1": return Vector3(0.004, -0.010, -0.005)
+		&"wpn_m24": return Vector3(0.002, -0.003, 0)
+	return Vector3.ZERO
+
+
+## Mesh clearance adjustments to the authored wrap, in local degrees.
+## Each finger has three joints, knuckle to pad. The first vector gives the
+## X adjustments and the second gives Z. Only applied when caching a new grip.
+const MODULAR_FIT: Dictionary[StringName, Dictionary] = {
+	&"wpn_ak47": {
+		"LeftIndex": [Vector3(4, -14, -14), Vector3(18, -4, -18)],
+		"LeftMiddle": [Vector3(5, -9, -18), Vector3(13, -9, -4)],
+		"LeftRing": [Vector3(18, -18, -24), Vector3(25, -25, -23)],
+		"LeftLittle": [Vector3(27, -39, -34), Vector3(22, -22, -1)],
+		"LeftThumb": [Vector3(0, -2, -6), Vector3(-6, 12, 4)],
+		"RightRing": [Vector3(1, 5, -3), Vector3(-1, 1, 0)],
+		"RightLittle": [Vector3(16, 7, -12), Vector3(-5, -6, 3)],
+		"RightThumb": [Vector3(-12, 26, 3), Vector3(-2, 26, 12)],
+	},
+	&"wpn_desert_eagle": {
+		"LeftThumb": [Vector3(2, 0, 0), Vector3(0, -13, -3)],
+		"RightMiddle": [Vector3(-1, 7, -3), Vector3(-1, 1, 0)],
+		"RightRing": [Vector3(3, 11, -6), Vector3(0, -1, 1)],
+		"RightLittle": [Vector3(24, 12, -1), Vector3(-3, 5, 0)],
+		"RightThumb": [Vector3(-2, 5, 6), Vector3(0, 15, 7)],
+	},
+	&"wpn_g17": {
+		"LeftThumb": [Vector3(2, 1, 0), Vector3(-1, -11, -3)],
+		"RightRing": [Vector3(2, 7, -4), Vector3(-1, 0, 1)],
+		"RightLittle": [Vector3(10, 10, -7), Vector3(-5, 4, 1)],
+		"RightThumb": [Vector3(4, -3, 2), Vector3(2, 8, 3)],
+	},
+	&"wpn_l118a1": {
+		"LeftIndex": [Vector3(2, -9, -13), Vector3(13, -7, -17)],
+		"LeftMiddle": [Vector3(5, -9, -19), Vector3(11, -12, -8)],
+		"LeftRing": [Vector3(11, -13, -23), Vector3(21, -29, -12)],
+		"LeftLittle": [Vector3(24, -39, -33), Vector3(23, -24, -1)],
+		"LeftThumb": [Vector3(-8, 1, -5), Vector3(-9, 12, 4)],
+		"RightIndex": [Vector3(15, -13, -7), Vector3(-9, 6, 5)],
+		"RightRing": [Vector3(0, 6, -3), Vector3(4, -6, 0)],
+		"RightLittle": [Vector3(6, 2, 4), Vector3(-2, -5, 2)],
+		"RightThumb": [Vector3(-21, 38, 27), Vector3(-5, 31, 21)],
+	},
+	&"wpn_m14_ebr": {
+		"LeftIndex": [Vector3(7, -9, -13), Vector3(2, 3, -14)],
+		"LeftMiddle": [Vector3(10, -11, -21), Vector3(14, -12, -13)],
+		"LeftRing": [Vector3(16, -19, -23), Vector3(22, -26, -18)],
+		"LeftLittle": [Vector3(25, -39, -33), Vector3(21, -22, 0)],
+		"LeftThumb": [Vector3(-1, -1, -5), Vector3(-6, 11, 5)],
+		"RightLittle": [Vector3(12, -2, -6), Vector3(-12, 6, 4)],
+		"RightThumb": [Vector3(0, 0, 4), Vector3(6, 4, 10)],
+	},
+	&"wpn_m1911": {
+		"LeftThumb": [Vector3(2, 1, 0), Vector3(-1, -11, -3)],
+		"RightMiddle": [Vector3(5, 3, -4), Vector3(0, 0, 0)],
+		"RightRing": [Vector3(1, 7, -2), Vector3(-3, 1, 1)],
+		"RightLittle": [Vector3(2, -2, 0), Vector3(-5, -5, 4)],
+		"RightThumb": [Vector3(0, 1, 8), Vector3(0, 16, 3)],
+	},
+	&"wpn_m24": {
+		"LeftIndex": [Vector3(-1, -9, -18), Vector3(21, -10, -10)],
+		"LeftMiddle": [Vector3(7, -8, -10), Vector3(12, -10, 6)],
+		"LeftRing": [Vector3(17, -22, -14), Vector3(20, -27, -4)],
+		"LeftLittle": [Vector3(26, -39, -28), Vector3(22, -21, 1)],
+		"LeftThumb": [Vector3(-1, 0, -7), Vector3(-6, 8, 8)],
+		"RightIndex": [Vector3(5, -5, -2), Vector3(0, 0, 0)],
+		"RightMiddle": [Vector3(7, 14, -7), Vector3(-9, 4, 3)],
+		"RightRing": [Vector3(22, -1, -10), Vector3(-5, -6, 7)],
+		"RightLittle": [Vector3(-8, 6, 3), Vector3(-8, 7, 3)],
+		"RightThumb": [Vector3(17, 3, -7), Vector3(-16, 22, 0)],
+	},
+	&"wpn_m4a1": {
+		"LeftIndex": [Vector3(-3, 1, -20), Vector3(11, 2, -9)],
+		"LeftMiddle": [Vector3(4, -8, -7), Vector3(5, -5, 9)],
+		"LeftRing": [Vector3(17, -23, -13), Vector3(19, -25, -1)],
+		"LeftLittle": [Vector3(25, -36, -29), Vector3(22, -21, 0)],
+		"LeftThumb": [Vector3(-1, -1, -5), Vector3(-9, 12, 6)],
+		"RightIndex": [Vector3(0, 1, 3), Vector3(0, -1, 0)],
+		"RightRing": [Vector3(1, 7, -4), Vector3(0, 0, 0)],
+		"RightLittle": [Vector3(8, -2, -2), Vector3(-2, -4, 4)],
+		"RightThumb": [Vector3(4, -4, 5), Vector3(0, 10, 7)],
+	},
+	&"wpn_mk23": {
+		"LeftThumb": [Vector3(2, 1, 0), Vector3(-1, -11, -3)],
+		"RightMiddle": [Vector3(-2, 4, -2), Vector3(-5, 3, 1)],
+		"RightRing": [Vector3(4, 4, -3), Vector3(0, 0, 0)],
+		"RightLittle": [Vector3(16, 0, -2), Vector3(-6, 0, 1)],
+		"RightThumb": [Vector3(0, 1, 7), Vector3(0, 15, 2)],
+	},
+	&"wpn_sks": {
+		"LeftIndex": [Vector3(-2, -1, -15), Vector3(12, -3, -9)],
+		"LeftMiddle": [Vector3(6, -4, -13), Vector3(12, -6, 2)],
+		"LeftRing": [Vector3(14, -19, -15), Vector3(26, -35, -2)],
+		"LeftLittle": [Vector3(24, -37, -27), Vector3(21, -21, 1)],
+		"LeftThumb": [Vector3(0, -3, -5), Vector3(-5, 11, 4)],
+		"RightMiddle": [Vector3(-2, 7, -2), Vector3(-12, 9, 2)],
+		"RightRing": [Vector3(1, 7, 0), Vector3(-11, -4, 12)],
+		"RightLittle": [Vector3(-4, -2, 0), Vector3(-2, -4, -9)],
+		"RightThumb": [Vector3(15, -8, -5), Vector3(-5, 12, 1)],
+	},
+}
+
+const STANDARD_FIT: Dictionary[StringName, Dictionary] = {
+	&"wpn_ak47": {
+		"LeftIndex": [Vector3(-10, 8, 3), Vector3(0, -1, -6)],
+		"LeftMiddle": [Vector3(0, -5, -5), Vector3(-6, -9, -1)],
+		"LeftRing": [Vector3(-4, -2, -6), Vector3(-6, -4, -12)],
+		"LeftLittle": [Vector3(-5, -1, 5), Vector3(-8, -3, -2)],
+		"LeftThumb": [Vector3(0, 4, 3), Vector3(6, 6, 4)],
+		"RightMiddle": [Vector3(-8, 5, 1), Vector3(2, -1, 0)],
+		"RightRing": [Vector3(-4, 3, 1), Vector3(6, -5, -1)],
+		"RightLittle": [Vector3(-36, 22, 9), Vector3(8, 2, -2)],
+		"RightThumb": [Vector3(16, -41, -12), Vector3(-6, 7, 13)],
+	},
+	&"wpn_desert_eagle": {
+		"LeftThumb": [Vector3(-6, -9, 0), Vector3(5, -5, -1)],
+		"RightMiddle": [Vector3(-7, 0, 2), Vector3(2, -1, 1)],
+		"RightRing": [Vector3(-16, 2, 5), Vector3(4, -2, -1)],
+		"RightLittle": [Vector3(-28, 24, -3), Vector3(33, -10, -2)],
+		"RightThumb": [Vector3(0, -17, -4), Vector3(4, -5, 1)],
+	},
+	&"wpn_g17": {
+		"LeftThumb": [Vector3(-7, -8, 1), Vector3(0, 1, 1)],
+		"RightMiddle": [Vector3(-10, 6, 1), Vector3(2, -1, 0)],
+		"RightRing": [Vector3(-11, 6, 2), Vector3(3, -2, -1)],
+		"RightLittle": [Vector3(-10, 9, 2), Vector3(26, -13, -5)],
+		"RightThumb": [Vector3(-6, -9, -1), Vector3(2, 0, 1)],
+	},
+	&"wpn_l118a1": {
+		"LeftMiddle": [Vector3(-1, 2, -3), Vector3(0, -5, -8)],
+		"LeftRing": [Vector3(0, -3, -3), Vector3(0, -7, -9)],
+		"LeftLittle": [Vector3(0, -8, -4), Vector3(-5, -4, -2)],
+		"LeftThumb": [Vector3(2, 0, 1), Vector3(8, 3, 3)],
+		"RightIndex": [Vector3(-22, 19, 7), Vector3(6, -5, -2)],
+		"RightMiddle": [Vector3(-1, -5, 1), Vector3(2, 1, -1)],
+		"RightRing": [Vector3(-2, -4, 3), Vector3(0, 0, 0)],
+		"RightLittle": [Vector3(-16, 4, 6), Vector3(14, -3, -5)],
+		"RightThumb": [Vector3(-7, -17, -1), Vector3(65, -41, -10)],
+	},
+	&"wpn_m14_ebr": {
+		"LeftIndex": [Vector3(-4, 5, 1), Vector3(-14, 10, 3)],
+		"LeftMiddle": [Vector3(-4, -1, -4), Vector3(-4, -6, -2)],
+		"LeftRing": [Vector3(-3, -3, -3), Vector3(-3, -7, -7)],
+		"LeftLittle": [Vector3(-3, -3, -3), Vector3(-3, -5, -1)],
+		"LeftThumb": [Vector3(0, 4, 3), Vector3(6, 6, 4)],
+		"RightMiddle": [Vector3(-1, 1, 0), Vector3(3, -2, -1)],
+		"RightRing": [Vector3(-4, 3, 1), Vector3(3, -2, 0)],
+		"RightLittle": [Vector3(-18, 14, 4), Vector3(22, -14, -5)],
+		"RightThumb": [Vector3(0, -15, -4), Vector3(-3, 1, 7)],
+	},
+	&"wpn_m1911": {
+		"LeftThumb": [Vector3(-5, -10, -2), Vector3(2, -2, -1)],
+		"RightMiddle": [Vector3(-6, -1, 2), Vector3(6, -2, -2)],
+		"RightRing": [Vector3(-7, 0, 1), Vector3(5, -4, -1)],
+		"RightLittle": [Vector3(-3, 1, -1), Vector3(9, -9, -2)],
+		"RightThumb": [Vector3(-14, 0, 9), Vector3(3, -2, -3)],
+	},
+	&"wpn_m24": {
+		"LeftIndex": [Vector3(-11, 10, 2), Vector3(-1, -2, -5)],
+		"LeftMiddle": [Vector3(-3, 1, -1), Vector3(-5, -4, -13)],
+		"LeftRing": [Vector3(-6, 3, -1), Vector3(-5, -5, 1)],
+		"LeftLittle": [Vector3(-6, -1, 5), Vector3(-12, 2, 8)],
+		"LeftThumb": [Vector3(0, 4, 3), Vector3(6, 6, 4)],
+		"RightMiddle": [Vector3(-12, -20, -7), Vector3(6, 9, -5)],
+		"RightRing": [Vector3(-14, -4, 4), Vector3(18, 8, 3)],
+		"RightLittle": [Vector3(4, -1, -3), Vector3(2, 0, -3)],
+		"RightThumb": [Vector3(6, -23, -8), Vector3(42, -19, -13)],
+	},
+	&"wpn_m4a1": {
+		"LeftIndex": [Vector3(-2, -2, -2), Vector3(-2, -6, -2)],
+		"LeftMiddle": [Vector3(-2, -2, 3), Vector3(-6, -4, -2)],
+		"LeftRing": [Vector3(-4, 1, 2), Vector3(-6, 1, -1)],
+		"LeftLittle": [Vector3(-10, 3, 3), Vector3(-12, -3, 8)],
+		"LeftThumb": [Vector3(1, 2, 2), Vector3(8, 5, 2)],
+		"RightMiddle": [Vector3(-10, 8, 0), Vector3(4, -3, 0)],
+		"RightLittle": [Vector3(-16, 1, 8), Vector3(5, 4, -3)],
+		"RightThumb": [Vector3(-4, -11, -2), Vector3(4, -4, 0)],
+	},
+	&"wpn_mk23": {
+		"LeftThumb": [Vector3(-2, -14, -3), Vector3(5, -5, -2)],
+		"RightMiddle": [Vector3(-6, 0, 2), Vector3(4, -2, -1)],
+		"RightRing": [Vector3(-6, 3, 1), Vector3(5, -3, -1)],
+		"RightLittle": [Vector3(-28, 8, 6), Vector3(10, -4, -1)],
+		"RightThumb": [Vector3(10, -29, -10), Vector3(7, -4, 4)],
+	},
+	&"wpn_sks": {
+		"LeftIndex": [Vector3(-11, 8, 2), Vector3(0, -2, -3)],
+		"LeftMiddle": [Vector3(0, 1, 0), Vector3(-2, -10, -18)],
+		"LeftRing": [Vector3(-3, -3, -1), Vector3(-6, -5, -5)],
+		"LeftLittle": [Vector3(-6, -4, 4), Vector3(-10, 0, 7)],
+		"LeftThumb": [Vector3(1, 2, 2), Vector3(8, 5, 2)],
+		"RightMiddle": [Vector3(-9, -6, 1), Vector3(4, 6, -2)],
+		"RightRing": [Vector3(-2, 0, 0), Vector3(20, -5, -4)],
+		"RightLittle": [Vector3(8, 6, 5), Vector3(-1, 0, -7)],
+		"RightThumb": [Vector3(4, -20, -14), Vector3(35, -12, -9)],
+	},
+}
+
+
+## Thumb segments in the same hand-local frame, with the third axis along the knuckles.
+static func thumb_directions(id: StringName, side: StringName, modular: bool) -> Array[Vector3]:
+	# The shorter metacarpal starts much closer to the handle on the standard rig.
+	if not modular:
+		if side == &"Right":
+			return [Vector3(0.58, 0.8, 0.1), Vector3(1, 0.04, -0.02), Vector3(1, -0.04, -0.1)]
+		if not GRIPS[id].has("left"):
+			return [Vector3(0.74, -0.49, -0.5), Vector3(1, 0.1, -0.03), Vector3(1, 0.22, 0.06)]
+	if side == &"Right":
+		return [Vector3(0.55, 0.76, 0.43), Vector3(1, 0.17, 0.08), Vector3(1, -0.08, -0.04)]
+	if GRIPS[id].has("left"):
+		return [Vector3(0.9, 0.64, -0.15), Vector3(0.43, 0.53, -0.87), Vector3(0.5, 0.07, -1)]
+	return [Vector3(0.76, 0.15, -0.64), Vector3(1, 0.18, -0.06), Vector3(1, 0.27, 0.16)]
+
+
+## Segment directions (degrees) for each digit, from the knuckle to the pad.
+static func hold_angles(id: StringName, side: StringName) -> Dictionary:
+	var rifle := GRIPS[id].has("left")
+	if side == &"Right":
+		var broad := id in [&"wpn_m24", &"wpn_sks", &"wpn_l118a1"]
+		var shift := -6.0 if broad else (3.0 if rifle else 0.0)
+		return {"Index": Vector3(11, 4, 5), "Middle": Vector3(66 + shift, 137 + shift, 176),
+			"Ring": Vector3(70 + shift, 134 + shift, 173), "Little": Vector3(76 + shift, 131 + shift, 168)}
+	if rifle:
+		if id in [&"wpn_m4a1", &"wpn_sks", &"wpn_m24"]:
+			return {"Index": Vector3(48, 82, 115), "Middle": Vector3(69, 91, 165),
+				"Ring": Vector3(79, 90, 144), "Little": Vector3(78, 90, 113)}
+		return {"Index": Vector3(49, 82, 107), "Middle": Vector3(69, 88, 133),
+			"Ring": Vector3(79, 92, 120), "Little": Vector3(79, 89, 103)}
+	return {"Index": Vector3(65, 93, 117), "Middle": Vector3(68, 99, 135),
+		"Ring": Vector3(72, 99, 129), "Little": Vector3(74, 97, 123)}
+
+
 ## Individual fingers wrap progressively lower along the backstrap. Action-specific
 ## overrides (release, magazine changes and spins) take priority.
 static func seat_fingers(id: StringName, curls: Dictionary[StringName, Dictionary]) -> void:

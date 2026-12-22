@@ -432,6 +432,69 @@ func _test_crouch_and_weapon() -> void:
 	await wait_frames(3)
 	check(misses[&"Right"] < 0.02 and misses[&"Left"] < 0.05, "and on a pistol, two-handed %s" % [misses])
 	avatar.rig.skeleton.skeleton_updated.disconnect(measure_hands)
+	# Compare the outer joints in weapon space. The modular rig starts its chain
+	# at the palm, so the knuckle and pad are one joint farther down.
+	for body: String in [QU_MALE, QM]:
+		avatar.apply(CharacterWardrobe.default_appearance(catalog, body))
+		var sk := avatar.rig.skeleton
+		var labels := ["RightIndexProximal", "RightIndexDistal", "RightMiddleProximal",
+			"RightMiddleDistal", "LeftThumbDistal", "LeftMiddleDistal"]
+		if sk.find_bone("Index4.R") >= 0:
+			labels = ["RightIndexIntermediate", "Index4.R", "RightMiddleIntermediate",
+				"Middle4.R", "LeftThumbDistal", "Middle4.L"]
+		var joints: Array[Vector3] = []
+		var bends: Array[float] = []
+		var sample_grip := func() -> void:
+			bends.clear()
+			for side: StringName in [&"Left", &"Right"]:
+				if not avatar.rig.retargeter.hand_frames.has(side):
+					continue
+				var elbow := sk.get_bone_global_pose(sk.find_bone(String(side) + "LowerArm")).origin
+				var wrist := sk.get_bone_global_pose(sk.find_bone(String(side) + "Hand")).origin
+				var along := sk.global_basis * (wrist - elbow)
+				bends.append(rad_to_deg(along.angle_to(avatar.rig.retargeter.hand_frames[side].x)))
+			joints.clear()
+			var local := avatar.held_transform.affine_inverse() * sk.global_transform
+			for label: String in labels:
+				joints.append(local * sk.get_bone_global_pose(sk.find_bone(label)).origin)
+		sk.skeleton_updated.connect(sample_grip)
+		for id: StringName in WeaponModels.ids():
+			avatar.set_weapon(id)
+			joints.clear()
+			await wait_frames(3)
+			if WeaponModels.GRIPS[id].has("left"):
+				check(bends.size() == 2 and bends.max() < 42.0,
+					"%s %s rifle wrists follow the forearms %s" % [body, id, bends])
+			check(joints.size() == 6 and joints[0].z - joints[1].z > 0.05
+				and joints[2].x - joints[3].x > 0.045 and joints[5].x - joints[4].x > 0.035,
+				"%s %s ready grip extends the index and wraps both hands around the weapon" % [body, id])
+			# Compare finger directions in weapon space to the actual resting pose.
+			# Check inside the transition too, where an idle-only pose used to fade.
+			var ready := joints.duplicate()
+			for kind: int in [CharacterAvatar.Action.DRAW, CharacterAvatar.Action.INSPECT, CharacterAvatar.Action.RELOAD]:
+				var deviation := 0.0
+				var phases := [0.0, 0.085, 0.915, 1.0]
+				if kind != CharacterAvatar.Action.INSPECT:
+					phases.append(0.5)
+				for phase: float in phases:
+					avatar.set_action(kind, phase)
+					joints.clear()
+					await wait_frames(2)
+					if ready.size() != 6 or joints.size() != 6:
+						deviation = INF
+						break
+					for i: int in [0, 2, 4]:
+						if i == 4 and phase > 0.0 and phase < 1.0 and kind != CharacterAvatar.Action.DRAW:
+							continue # The support hand can be reaching for a part.
+						var rest: Vector3 = ready[i + 1] - ready[i]
+						deviation = maxf(deviation, rest.distance_to(joints[i + 1] - joints[i]))
+				check(deviation < 0.002, "%s %s maintains grip through %s (%.2f mm)" % [
+					body, id, CharacterAvatar.Action.keys()[kind], deviation * 1000.0])
+			avatar.set_action(CharacterAvatar.Action.REST, 0.0)
+		sk.skeleton_updated.disconnect(sample_grip)
+	avatar.apply(CharacterWardrobe.default_appearance(catalog, QU_MALE))
+	avatar.set_weapon(&"wpn_desert_eagle")
+	await wait_frames(3)
 	var still := avatar.weapon_visual.global_transform.basis.z
 	avatar.rig.play(CharacterRig.ANIM_RUN)
 	await wait_frames(4)
@@ -467,13 +530,35 @@ func _test_first_person_arms() -> void:
 	# Where the viewmodel holds a long gun (WeaponEffects): butt just behind the view.
 	gun.position = Vector3(0.17, -0.17 - gun.size.y * 0.22, -0.3 + 0.36 - gun.size.z / 2.0)
 	arms.hold(gun, gun.weapon_id, gun.size)
+	check(arms.rig.retargeter.upper_twist == FirstPersonArms.LONG_GUN_TWIST, "rifle stance is ready before the first draw frame")
 	check(arms.visible, "shown while something is held")
 	var misses: Dictionary[StringName, float] = {}
 	var head_scale := [1.0]
+	var curl_ok := [false]
+	var palm_fit := [false]
 	var measure := func() -> void:
 		var skeleton := arms.rig.skeleton
 		for side: StringName in arms.rig.retargeter.reach:
 			misses[side] = arms.rig.retargeter.grip_position(side).distance_to(arms.rig.retargeter.reach[side])
+		# Project each segment into the cross section of the handguard.
+		var local := gun.global_basis.inverse() * skeleton.global_basis
+		var wrist := skeleton.get_bone_global_pose(skeleton.find_bone("LeftHand")).origin
+		var middle := skeleton.get_bone_global_pose(skeleton.find_bone("LeftMiddleIntermediate"))
+		var index := skeleton.get_bone_global_pose(skeleton.find_bone("LeftIndexIntermediate")).origin
+		var little := skeleton.get_bone_global_pose(skeleton.find_bone("LeftLittleIntermediate")).origin
+		var span := local * (middle.origin - wrist)
+		var normal := span.cross(local * (index - little)).normalized()
+		palm_fit[0] = span.length() > 0.108 and span.length() < 0.126 and normal.y > 0.83 \
+			and normal.x > 0.0 and is_equal_approx(middle.basis.determinant(), 1.0)
+		curl_ok[0] = true
+		for finger: String in ["Index", "Middle", "Ring", "Little"]:
+			var previous := Vector3.ZERO
+			var tip := ("Pinky" if finger == "Little" else finger) + "4.L"
+			for label: String in ["Left" + finger + "Intermediate", "Left" + finger + "Distal", tip]:
+				var axis := local * skeleton.get_bone_global_pose(skeleton.find_bone(label)).basis.y
+				if previous.cross(axis).z < 0.0:
+					curl_ok[0] = false
+				previous = axis
 		head_scale[0] = skeleton.get_bone_global_pose(skeleton.find_bone(&"Head")).basis.get_scale().x
 	arms.rig.skeleton.skeleton_updated.connect(measure)
 	await wait_frames(3)
@@ -483,7 +568,30 @@ func _test_first_person_arms() -> void:
 	gun.rotation_degrees = Vector3(8, -25, 10)
 	await wait_frames(3)
 	check(misses.get(&"Right", 1.0) < 0.03, "and follow it through an inspection %s" % [misses])
+	gun.rotation = Vector3.ZERO
+	for id: StringName in WeaponModels.ids():
+		if not WeaponModels.GRIPS[id].has("left"):
+			continue
+		gun.setup(id)
+		gun.position = Vector3(0.17, -0.17 - gun.size.y * 0.22, 0.06 - gun.size.z / 2.0)
+		arms.hold(gun, id, gun.size)
+		await wait_frames(3)
+		check(arms.rig.retargeter.hand_frames[&"Left"].y.y > 0.8 and misses[&"Left"] < 0.05,
+			"%s modular support palm stays under the handguard" % id)
+		check(palm_fit[0], "%s glove knuckles match the standard palm span and face the rail" % id)
+		check(curl_ok[0], "%s modular finger joints curl in the same direction" % id)
 	arms.rig.skeleton.skeleton_updated.disconnect(measure)
+	check(arms.apply(CharacterWardrobe.default_appearance(catalog, QU_MALE)), "standard viewmodel arms")
+	for id: StringName in WeaponModels.ids():
+		if not WeaponModels.GRIPS[id].has("left"):
+			continue
+		gun.setup(id)
+		gun.position = Vector3(0.17, -0.17 - gun.size.y * 0.22, 0.06 - gun.size.z / 2.0)
+		arms.hold(gun, id, gun.size)
+		await wait_frames(3)
+		var palm := arms.rig.retargeter.hand_frames[&"Left"].y
+		check(palm.x > 0.05 and palm.y > 0.8,
+			"%s standard support palm faces up and into the handguard" % id)
 	arms.hold(null, &"", Vector3.ZERO)
 	check(not arms.visible, "empty hands hide the arms")
 	camera.queue_free()

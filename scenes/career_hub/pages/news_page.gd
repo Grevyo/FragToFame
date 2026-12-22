@@ -48,15 +48,3 @@ static func form_label(form: int) -> String:
 	elif form <= -12:
 		word = "Shaky"
 	return "%s (%+d)" % [word, form]
-
-
-## Adds a date / story table to [param card] (shared with the Calendar and Home pages).
-static func add_stories(card: VBoxContainer, stories: Array[Dictionary], empty_text: String) -> void:
-	if stories.is_empty():
-		card.add_child(UIFactory.label(empty_text, &"MutedLabel", true))
-		return
-	var rows: Array[PackedStringArray] = []
-	for story: Dictionary in stories:
-		var marker := "★ " if int(story["importance"]) >= WorldSimulation.HEADLINE else ""
-		rows.append(PackedStringArray([GameDate.format(int(story["day"])), marker + str(story["headline"])]))
-	UIFactory.table(card, PackedStringArray(["Date", "Story"]), rows)

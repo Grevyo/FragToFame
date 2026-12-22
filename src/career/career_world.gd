@@ -41,10 +41,6 @@ func add_fixture(fixture: Dictionary) -> void:
 	revision += 1
 
 
-func has_fixture(fixture_id: String) -> bool:
-	return _fixtures.has(fixture_id)
-
-
 func fixture_count() -> int:
 	return _fixture_order.size()
 

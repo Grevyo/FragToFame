@@ -18,10 +18,6 @@ static func piece_base_y(type: String, plane_y: float, height: float) -> float:
 	return plane_y - height if type in PieceCatalog.FLOOR_SLAB_TYPES else plane_y
 
 
-static func snap_angle(degrees: float, step: float) -> float:
-	return MapDocument.normalise_rotation(snappedf(degrees, step) if step > 0.0 else degrees)
-
-
 ## World box around [param pieces] (zero-size AABB at the origin when empty).
 static func bounds(pieces: Array[Dictionary]) -> AABB:
 	var box := AABB()
@@ -68,19 +64,6 @@ static func relative_to(pieces: Array[Dictionary], origin: Vector3) -> Array[Dic
 	for piece: Dictionary in list:
 		piece["id"] = ""
 	return list
-
-
-## Top of the highest solid piece under (x, z) that is not in [param exclude]; [param fallback]
-## when nothing is there. Ramps and stairs report their full height.
-static func surface_height(doc: MapDocument, x: float, z: float, exclude: Array[String], fallback: float) -> float:
-	var best := -INF
-	for piece: Dictionary in doc.pieces:
-		if exclude.has(str(piece["id"])) or not PieceCatalog.is_solid(str(piece["type"])):
-			continue
-		var top := (piece["position"] as Vector3).y + (piece["size"] as Vector3).y
-		if top > best and MapDocument.piece_contains(piece, Vector3(x, top - 0.01, z)):
-			best = top
-	return best if best > -INF else fallback
 
 
 ## Offset that brings a face of [param box] flush with the nearest parallel face of another solid

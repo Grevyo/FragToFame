@@ -404,17 +404,10 @@ func _test_building_dressing() -> void:
 func _test_snapping() -> void:
 	section("Snapping and measuring")
 	check(MapSnapping.snap_position(Vector3(1.3, 0.7, -2.6), 0.5) == Vector3(1.5, 0.7, -2.5), "grid snap keeps height")
-	check(is_equal_approx(MapSnapping.snap_angle(52.0, 15.0), 45.0) and is_equal_approx(MapSnapping.snap_angle(-10.0, 45.0), 0.0)
-		and is_equal_approx(MapSnapping.snap_angle(350.0, 45.0), 0.0), "angle snap rounds to the step and wraps")
 	var doc := MapDocument.create("Snap")
 	doc.add_piece(_piece("floor", Vector3(0, -0.2, 0), Vector3(20, 0.2, 20)))
-	var block := doc.add_piece(_piece("block", Vector3(4, 0, 0), Vector3(2, 2, 2)))
+	doc.add_piece(_piece("block", Vector3(4, 0, 0), Vector3(2, 2, 2)))
 	var none: Array[String] = []
-	check(is_equal_approx(MapSnapping.surface_height(doc, 4, 0, none, -5.0), 2.0)
-		and is_equal_approx(MapSnapping.surface_height(doc, -4, 0, none, -5.0), 0.0)
-		and is_equal_approx(MapSnapping.surface_height(doc, 40, 0, none, -5.0), -5.0),
-		"snap-to-surface finds the top of the piece under a point")
-	check(is_equal_approx(MapSnapping.surface_height(doc, 4, 0, [block], -5.0), 0.0), "the moved piece itself is ignored")
 	var moving := AABB(Vector3(1.2, 0, -1), Vector3(1.6, 1, 2))  # Right face at 2.8, block face at 3.0.
 	var offset := MapSnapping.edge_offset(doc, moving, none)
 	check(is_equal_approx(offset.x, 0.2), "snap-to-edge closes a 0.2 m gap to the nearest face")

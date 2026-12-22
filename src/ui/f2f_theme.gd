@@ -16,8 +16,6 @@ const TEXT_DISABLED: Color = Color("4d5866")
 const ACCENT: Color = Color("ff6a2a")
 const ACCENT_DIM: Color = Color("3a2117")
 const ACCENT_ALT: Color = Color("2ec4d6")
-const SUCCESS: Color = Color("3fb950")
-const DANGER: Color = Color("f85149")
 const WARNING: Color = Color("e3b341")
 const WARNING_BG: Color = Color("2b2410")
 

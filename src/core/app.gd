@@ -230,22 +230,6 @@ func advance_career_day() -> String:
 	return problem
 
 
-## FM-style Continue: runs days until something needs the player (see
-## [method CareerCalendar.continue_until_event]). Returns {days, reason, ok}.
-func continue_career() -> Dictionary:
-	var run := begin_continue()
-	run.run_all()
-	return finish_calendar_run(run)
-
-
-## Holiday ([method CareerCalendar.holiday]): a set number of days, 0 = until the next inbox
-## message, -1 = to the end of the year. Returns {days, reason, ok, simulated}.
-func holiday_career(days: int, simulate_matches: bool = false) -> Dictionary:
-	var run := begin_holiday(days, simulate_matches)
-	run.run_all()
-	return finish_calendar_run(run)
-
-
 ## A Continue to run a day at a time ([CalendarRun]); finished already when it cannot start.
 ## Pass it to [method finish_calendar_run] once it is over.
 func begin_continue() -> CalendarRun:
@@ -255,7 +239,8 @@ func begin_continue() -> CalendarRun:
 	return CalendarRun.continue_run(career.repo, career.human_player_id)
 
 
-## A holiday to run a day at a time (see [method holiday_career]).
+## A holiday to run a day at a time ([method CalendarRun.holiday_run]): a set number of days, 0 = until
+## the next inbox message, -1 = to the end of the year.
 func begin_holiday(days: int, simulate_matches: bool = false) -> CalendarRun:
 	var problem := _calendar_blocker()
 	if not problem.is_empty():

@@ -187,11 +187,6 @@ func group_members(piece_id: String) -> Array[String]:
 	return list
 
 
-## World-space box around the selection (empty AABB when nothing is selected).
-func selection_bounds() -> AABB:
-	return MapSnapping.bounds(selected_pieces())
-
-
 ## Bottom centre of the selection's bounds: the pivot for group rotation, copy and prefabs.
 func selection_pivot() -> Vector3:
 	return MapSnapping.pivot(selected_pieces())
@@ -478,7 +473,7 @@ func set_state(key: String, value: Variant, action_name: String) -> void:
 # --- live previews (drags and gizmos) -----------------------------------------------------------
 
 ## Live preview during a drag: changes the document WITHOUT recording history.
-## Finish with [method commit_preview] (one undo step) or [method cancel_preview].
+## Finish with [method commit_previews] (one undo step) or [method cancel_previews].
 func preview_piece(state: Dictionary) -> void:
 	if document.replace_piece(state):
 		piece_changed.emit(str(state["id"]))
@@ -487,12 +482,6 @@ func preview_piece(state: Dictionary) -> void:
 func preview_pieces(states: Array[Dictionary]) -> void:
 	for state: Dictionary in states:
 		preview_piece(state)
-
-
-func commit_preview(before: Dictionary, after: Dictionary, action_name: String) -> void:
-	commit_previews([before], action_name)
-	if after.is_empty():
-		return
 
 
 ## Records the current document state of the previewed pieces against [param befores].
@@ -513,10 +502,6 @@ func commit_previews(befores: Array[Dictionary], action_name: String) -> void:
 	_undo.commit_action(false)  # Document already shows "after".
 	version += 1
 	history_changed.emit()
-
-
-func cancel_preview(before: Dictionary) -> void:
-	preview_piece(before)
 
 
 func cancel_previews(befores: Array[Dictionary]) -> void:

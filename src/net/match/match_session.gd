@@ -186,21 +186,6 @@ func local_state() -> Array:
 	return [local_body.global_position, local_body.global_rotation.y, crouch, pitch, weapon, action, phase]
 
 
-## The character look a peer sent (empty when none arrived).
-func appearance_of(peer_id: int) -> Dictionary:
-	return _appearances.get(peer_id, {})
-
-
-## Changes the local look mid-session (e.g. after the Character Creator) and shares it.
-func set_local_appearance(look: Dictionary) -> void:
-	local_appearance = look.duplicate(true)
-	if role == Role.HOST:
-		_store_appearance(1, local_appearance)
-		_rpc_appearances.rpc(_appearances)
-	elif is_connected_to_match():
-		_rpc_appearance.rpc_id(1, local_appearance)
-
-
 # --- connection events ---------------------------------------------------------------------------
 
 func _on_peer_connected(peer_id: int) -> void:

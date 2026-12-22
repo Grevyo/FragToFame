@@ -17,7 +17,6 @@ const PATH: String = "res://data/characters/character_catalog.json"
 const FORMAT: String = "f2f.character_catalog"
 const FORMAT_VERSION: int = 1
 const ITEM_PREFIX: String = "chr_"
-const BODY_PREFIX: String = "body_"
 const FIT_SKINNED: String = "skinned"
 const FIT_HEAD: String = "head"
 
@@ -275,8 +274,3 @@ func skeleton_model(body_id: String) -> String:
 		if is_available(part):
 			return str(items[part]["model"])
 	return ""
-
-
-## Forgets cached availability (tests that add or remove files).
-func refresh_availability() -> void:
-	_available.clear()

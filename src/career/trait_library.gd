@@ -8,8 +8,6 @@ extends RefCounted
 ## and shown; the decision systems that consume them (tactics, transfers, interviews,
 ## development) read them as they are built (M7, M12, M14).
 
-const CATEGORIES: Array[StringName] = [&"mechanics", &"aggression", &"tactics", &"teamwork",
-	&"mentality", &"career"]
 
 const TRAITS: Dictionary[StringName, Dictionary] = {
 	&"tr_flick_specialist": {"category": &"mechanics", "name": "Flick specialist",

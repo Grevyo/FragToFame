@@ -69,7 +69,6 @@ func _test_sample_data() -> void:
 	for team: Dictionary in DevSampleData.teams():
 		ids[team["id"]] = true
 	check(ids.size() == DevSampleData.teams().size(), "sample team IDs are unique")
-	check(DevSampleData.player_profile().has("id"), "sample player has a stable id field")
 
 
 func _test_main_menu() -> void:

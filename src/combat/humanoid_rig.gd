@@ -13,7 +13,6 @@ const PARTS: Array[Dictionary] = [
 	{"zone": DamageModel.ZONE_ARMS, "size": Vector3(0.11, 0.6, 0.12), "at": Vector3(-0.3, 1.18, 0)},
 	{"zone": DamageModel.ZONE_ARMS, "size": Vector3(0.11, 0.6, 0.12), "at": Vector3(0.3, 1.18, 0)},
 ]
-const STANDING_HEIGHT: float = 1.8
 
 
 class Built extends RefCounted:

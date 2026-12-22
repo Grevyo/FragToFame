@@ -627,11 +627,6 @@ func news_on(day: int, min_importance: int = 1) -> Array[Dictionary]:
 	return db.rows("SELECT * FROM world_news WHERE day = ? AND importance >= ? ORDER BY id;", [day, min_importance])
 
 
-func player_news(player_id: String, limit: int = 10) -> Array[Dictionary]:
-	return db.rows("SELECT * FROM world_news WHERE player_id = ? ORDER BY day DESC, id DESC LIMIT ?;",
-		[player_id, limit])
-
-
 ## Active AI players with simulated abilities: id, nickname, birth_day, preferred_role,
 ## organisation_id (or null), tier (of their organisation, or null), reputation.
 func ai_players() -> Array[Dictionary]:
@@ -659,11 +654,6 @@ func all_perceived() -> Dictionary[String, Dictionary]:
 func record_ability_history(player_id: String, day: int, overall: int) -> bool:
 	return db.execute("INSERT OR REPLACE INTO player_ability_history VALUES (?, ?, ?);",
 		[player_id, day, clampi(overall, 1, 100)])
-
-
-## {day, overall} rows, oldest first.
-func ability_history(player_id: String) -> Array[Dictionary]:
-	return db.rows("SELECT day, overall FROM player_ability_history WHERE player_id = ? ORDER BY day;", [player_id])
 
 
 ## Active contracts ending on or before [param day], with what the market needs to decide.
@@ -839,10 +829,6 @@ func due_series_for(org_id: String, day: int) -> Array[Dictionary]:
 ## An organisation's balance (0 when it has no finance record yet).
 func organisation_balance(org_id: String) -> int:
 	return int(db.scalar("SELECT balance FROM organisation_finance WHERE organisation_id = ?;", [org_id], 0))
-
-
-func has_finances(org_id: String) -> bool:
-	return int(db.scalar("SELECT COUNT(*) FROM organisation_finance WHERE organisation_id = ?;", [org_id], 0)) > 0
 
 
 ## Active organisations without a finance record: id, tier, reputation.

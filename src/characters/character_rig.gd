@@ -19,7 +19,6 @@ const ANIM_RUN: StringName = &"Run"
 const ANIM_RUN_BACK: StringName = &"Run_Back"
 const ANIM_RUN_LEFT: StringName = &"Run_Left"
 const ANIM_RUN_RIGHT: StringName = &"Run_Right"
-const ANIM_SHOOT: StringName = &"Gun_Shoot"
 const ANIM_AIM: StringName = &"Idle_Gun_Pointing"
 const ANIM_DEATH: StringName = &"Death"
 ## Clips that repeat; everything else plays once and holds its last frame.
@@ -167,10 +166,6 @@ func item_meshes(item_id: String) -> Array[MeshInstance3D]:
 	var meshes: Array[MeshInstance3D] = []
 	meshes.assign(_item_meshes.get(item_id, []))
 	return meshes
-
-
-func base_meshes() -> Array[MeshInstance3D]:
-	return _base_meshes.duplicate()
 
 
 ## The colour a worn item's channel shows now (its model's own colour when not overridden).

@@ -278,15 +278,6 @@ func _update_outline() -> void:
 	_outline.mesh = mesh
 
 
-## Line mesh of an AABB's 12 edges.
-static func wire_box(aabb: AABB) -> ImmediateMesh:
-	var mesh := ImmediateMesh.new()
-	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	_add_box_lines(mesh, aabb, Transform3D.IDENTITY)
-	mesh.surface_end()
-	return mesh
-
-
 static func _add_box_lines(mesh: ImmediateMesh, aabb: AABB, xform: Transform3D) -> void:
 	var corners: Array[Vector3] = []
 	for i: int in 8:

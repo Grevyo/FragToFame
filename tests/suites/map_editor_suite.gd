@@ -139,7 +139,7 @@ func _test_controller() -> void:
 		var state := before.duplicate(true)
 		state["position"] = Vector3(x, 0, 0)
 		ctl.preview_piece(state)
-	ctl.commit_preview(before, ctl.document.get_piece(other), "Move")
+	ctl.commit_previews([before] as Array[Dictionary], "Move")
 	check(ctl.document.get_piece(other)["position"] == Vector3(3, 0, 0), "drag preview ends at final position")
 	ctl.undo()
 	check(ctl.document.get_piece(other)["position"] == Vector3.ZERO, "a whole drag is a single undo step")

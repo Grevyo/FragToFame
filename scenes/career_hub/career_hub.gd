@@ -102,13 +102,6 @@ static func is_player_save(database_path: String) -> bool:
 	return not database_path.is_empty() and ProjectSettings.globalize_path(database_path).simplify_path() 		.begins_with(ProjectSettings.globalize_path(CareerSaves.ROOT).simplify_path() + "/")
 
 
-static func page_ids() -> Array[StringName]:
-	var ids: Array[StringName] = []
-	for entry: Dictionary in PAGES:
-		ids.append(entry["id"] as StringName)
-	return ids
-
-
 ## Displays the page with [param page_id] (no arguments). Returns false if no such page exists.
 func show_page(page_id: StringName) -> bool:
 	return navigate(page_id, {})

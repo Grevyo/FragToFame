@@ -64,15 +64,6 @@ const EXTRA_ROOKIES: int = 2
 const NOTABLE_REPUTATION: int = 60
 
 
-## Runs everything that happens on [param day] apart from resolving series (the calendar does
-## that first so today's world sees yesterday's results).
-static func simulate_day(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
-	for phase: Dictionary in day_phases(day):
-		if not (phase["work"] as Callable).call(repo, day, rng):
-			return false
-	return true
-
-
 ## The world's morning on [param day], in order, as timed phases ({minute, label, work}) the
 ## calendar runs one at a time ([CalendarDay]); work is func(repo, day, rng) -> bool. Phases that
 ## do not apply that day (the new year, the monthly review) are left out. Series are played in

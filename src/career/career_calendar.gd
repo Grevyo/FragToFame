@@ -59,20 +59,3 @@ static func continue_until_event(repo: CareerRepository, player_id: String, rng:
 static func holiday(repo: CareerRepository, player_id: String, days: int, simulate_matches: bool,
 		rng: RandomNumberGenerator = null) -> Dictionary:
 	return CalendarRun.holiday_run(repo, player_id, days, simulate_matches, rng).run_all()
-
-
-## Mean simulated ability of an organisation's five starters (perceived values for humans,
-## whose real skill is never simulated) plus its form bonus. 0 when the organisation fields nobody.
-static func organisation_strength(repo: CareerRepository, org_id: String) -> float:
-	var total := 0.0
-	var count := 0
-	for entry: Dictionary in repo.lineup(org_id):
-		var values: Dictionary = entry["abilities"]
-		if bool(entry["is_human"]):
-			total += repo.perceived_rating(str(entry["player_id"]))
-			count += 1
-			continue
-		for value: Variant in values.values():
-			total += float(value)
-			count += 1
-	return total / count + WorldSimulation.form_bonus(repo, org_id) if count > 0 else 0.0

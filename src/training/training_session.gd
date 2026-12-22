@@ -74,10 +74,6 @@ func is_target_up() -> bool:
 	return _target_up
 
 
-func target_index() -> int:
-	return _target_index
-
-
 func tick(delta: float) -> void:
 	match phase:
 		Phase.COUNTDOWN:

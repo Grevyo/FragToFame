@@ -33,18 +33,6 @@ static func make_box(parent: Node3D, size: Vector3, position: Vector3, color: Co
 	return body
 
 
-## Adds an invisible static box collider (e.g. a smooth slope over visual stairs).
-static func make_collision_box(parent: Node3D, size: Vector3, position: Vector3,
-		rotation_degrees: Vector3 = Vector3.ZERO, block_name: String = "Collider") -> StaticBody3D:
-	var body := StaticBody3D.new()
-	body.name = block_name
-	body.position = position
-	body.rotation_degrees = rotation_degrees
-	body.add_child(_box_collision(size))
-	parent.add_child(body)
-	return body
-
-
 static func _box_collision(size: Vector3) -> CollisionShape3D:
 	var shape := BoxShape3D.new()
 	shape.size = size

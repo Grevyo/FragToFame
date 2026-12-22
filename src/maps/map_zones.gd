@@ -8,14 +8,6 @@ extends RefCounted
 const FLOOR_TOLERANCE: float = 0.3
 
 
-## World AABB enclosing the zone, including the floor tolerance.
-static func zone_aabb(piece: Dictionary) -> AABB:
-	var box := MapDocument.piece_aabb(piece)
-	box.position.y -= FLOOR_TOLERANCE
-	box.size.y += FLOOR_TOLERANCE
-	return box
-
-
 static func contains(piece: Dictionary, point: Vector3) -> bool:
 	return MapDocument.piece_contains(piece, point, FLOOR_TOLERANCE)
 

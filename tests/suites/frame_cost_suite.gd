@@ -12,6 +12,7 @@ func suite_name() -> String:
 func run() -> void:
 	_test_weapons_kept()
 	_test_map_batches()
+	_test_surfaces_kept()
 	_test_gameplay_pieces()
 	await _test_pose_pace()
 	_test_quality_levels()
@@ -48,6 +49,36 @@ func _test_map_batches() -> void:
 	section("Joined map meshes")
 	for map_id: String in OfficialMaps.ids():
 		_check_batches(map_id)
+
+
+func _test_surfaces_kept() -> void:
+	section("Painted surfaces are kept")
+	SurfaceCache.open()
+	var entry := MapMaterials.PALETTE["red_brick"]
+	var painted := MapMaterials._textures("red_brick", entry["color"] as Color, str(entry["pattern"]))
+	var same := func(kept: Array[Image]) -> bool:
+		return kept.size() == 3 and range(3).all(func(i: int) -> bool: return kept[i].get_data() == painted[i].get_data())
+	SurfaceCache.write("test_surface", painted)
+	check(same.call(SurfaceCache.read("test_surface")), "a kept surface reads back exactly as painted")
+	var path := SurfaceCache._path("test_surface")
+	var broken := FileAccess.open(path, FileAccess.WRITE)
+	broken.store_string("damaged")
+	broken.close()
+	check(SurfaceCache.read("test_surface").is_empty(), "a damaged one is ignored, so it is painted again")
+	DirAccess.remove_absolute(path)
+	check(SurfaceCache.read("test_surface").is_empty(), "so is a missing one")
+	var doc := OfficialMaps.load_map(OfficialMaps.ids()[0])
+	var ready := MapBuilder.materials_of(doc)
+	var ahead := true
+	var root := MapBuilder.build(doc, MapBuilder.Mode.RUNTIME)
+	var used: Dictionary[Material, bool] = {}
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		used[(node as MeshInstance3D).material_override] = true
+	for id: String in MapMaterials.ids():
+		if used.has(MapMaterials.material(id)) and not ready.has(id):
+			ahead = false
+	check(ahead, "every surface a map is drawn with is got ready before it is built")
+	root.free()
 
 
 func _check_batches(map_id: String) -> void:

@@ -23,11 +23,25 @@ static var _zone_materials: Dictionary[Color, StandardMaterial3D] = {}
 static func build(doc: MapDocument, mode: Mode) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Map"
+	MapMaterials.prepare(materials_of(doc))
 	for piece: Dictionary in doc.pieces:
 		var node := build_piece(piece, mode)
 		if node != null:
 			root.add_child(node)
 	return root
+
+
+## Palette ids of every surface [param doc] is drawn with.
+static func materials_of(doc: MapDocument) -> Array[String]:
+	var used: Dictionary[String, bool] = {}
+	for piece: Dictionary in doc.pieces:
+		var type := str(piece["type"])
+		var own := str(piece.get("material", ""))
+		used[own if MapMaterials.has_material(own) else PieceCatalog.default_material(type)] = true
+		if PieceCatalog.kind(type) == "compound":
+			for part: Dictionary in PieceShapes.parts(type, piece["size"] as Vector3, piece.get("props", {}) as Dictionary):
+				used[str(part.get("mat", ""))] = true
+	return used.keys()
 
 
 ## Builds one piece. Returns null when the piece has no representation in [param mode].

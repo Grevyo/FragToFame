@@ -155,10 +155,6 @@ func current_snap() -> float:
 	return SNAP_SIZES[snap_option.selected]
 
 
-func current_angle_snap() -> float:
-	return ANGLE_SNAPS[angle_option.selected]
-
-
 ## Fills the playtest spawn list for the chosen team.
 func set_spawn_count(count: int) -> void:
 	var previous := spawn_option.selected
@@ -1008,6 +1004,7 @@ func _texture_field(selection: Array[Dictionary]) -> void:
 	option.name = "TextureChoice"
 	option.add_item(default_label)
 	option.set_item_metadata(0, "")
+	MapMaterials.prepare(MapMaterials.ids())
 	for id: String in MapMaterials.ids():
 		option.add_icon_item(MapMaterials.swatch(id), MapMaterials.label(id))
 		option.set_item_metadata(option.item_count - 1, id)

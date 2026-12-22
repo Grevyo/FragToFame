@@ -52,8 +52,11 @@ static func _join(members: Array, material: Material, shadow: int) -> MeshInstan
 
 
 ## One surface of [param mesh] on its own, with an index list. Drawn surfaces (floors, brushes) have
-## none, and once a joined mesh has any indices, vertices nothing points at are never drawn.
+## none, and once a joined mesh has any indices, vertices nothing points at are never drawn. Boxes and
+## cylinders, most of any map, already have one and are used as they are.
 static func _indexed(mesh: Mesh, surface: int) -> Mesh:
+	if mesh is PrimitiveMesh:
+		return mesh
 	var tool := SurfaceTool.new()
 	tool.create_from(mesh, surface)
 	tool.index()

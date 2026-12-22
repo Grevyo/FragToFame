@@ -18,6 +18,7 @@ const MAPS: Dictionary[String, String] = {
 const DEFAULT_ID: String = "map_f2f_kilnmarket"
 
 static var _cache: Dictionary[String, Dictionary] = {}
+static var _listing: Array[Dictionary] = []
 
 
 static func ids() -> Array[String]:
@@ -51,11 +52,14 @@ static func load_map(map_id: String) -> MapDocument:
 
 ## [{"map_id", "name"}] for every official map that loads.
 static func listing() -> Array[Dictionary]:
+	if not _listing.is_empty():
+		return _listing.duplicate(true)
 	var list: Array[Dictionary] = []
 	for map_id: String in MAPS:
 		var doc := load_map(map_id)
 		if doc != null:
 			list.append({"map_id": map_id, "name": doc.name})
+	_listing = list.duplicate(true)
 	return list
 
 

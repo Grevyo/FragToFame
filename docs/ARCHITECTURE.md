@@ -87,7 +87,7 @@ scenes/
   creation_studio/            Map editor: scene controller, MapEditorView, StudioUI, fly camera, grid
 tests/run_tests.gd            Headless test runner (SceneTree script) over tests/suites/*
 tests/test_suite.gd           TestSuite base: check(), wait_until(), scene helpers
-tools/validate.ps1            Import + test runner for Windows
+tools/validate.ps1            Import, then every suite in its own process side by side (own user:// each)
 tools/capture_screens.gd      Non-headless screenshot capture of key screens (developer aid)
 tools/measure_performance.gd  Frame rate, slowest frames and weapon-swap cost on every map (needs a window)
 ```
@@ -124,7 +124,7 @@ Pages render a "no career open" card when no career is loaded.
   `LinkButton`s) that call `go(page, args)`. The page finds the hub through the
   `career_hub` group. Tabs (`add_tabs`) re-open the same page with `tab` merged into its args.
 - **Continue and Holiday** live in the top bar. Holiday is `CareerCalendar.holiday` via
-  `App.holiday_career`; like Continue it never plays the human's match. Both are a
+  `App.begin_holiday`; like Continue it never plays the human's match. Both are a
   `CalendarRun` (career layer, no Nodes): `step()` runs one day (or one simulated match of the
   human's on a development holiday) and holds the stop rules; `run_all()` is what the
   synchronous calls use. The hub's buttons take a run from `App.begin_continue` /
@@ -140,7 +140,7 @@ Pages render a "no career open" card when no career is loaded.
   a `CalendarDay`: the series due before it in kick-off order (the afternoon and evening of the
   day being left), then the new day's morning as `WorldSimulation.day_phases` (finances,
   competitions, monthly review, contracts, transfer market, squads, offers, match bookings; the
-  same order as before, `simulate_day` runs them all). The day's transaction opens in
+  same order as before). The day's transaction opens in
   `CalendarDay.start` and spans frames (`CareerDatabase.begin_transaction` /
   `end_transaction`, which `transaction()` now wraps); it commits with the new date after the
   last event. `CalendarRun.step` runs one event and reports it through `now()`; the overlay shows
@@ -270,8 +270,10 @@ fixtures, the career host choosing a match host, spectating, NAT traversal / Ste
   `PieceShapes.parts()` describes compound pieces as boxes, cylinders and tapered sections.
   `MapBuilder` pairs each mesh with matching collision. A tapered section uses its convex mesh
   silhouette. Stairs are visual steps over a solid wedge. `walkable` marks floor-like types.
-- **Materials and lighting.** `MapMaterials` generates and caches original 128 px albedo and
-  normal maps with mipmaps. World-space mapping keeps repeats aligned across neighbouring pieces.
+- **Materials and lighting.** `MapMaterials` generates original 256 px albedo, normal and
+  occlusion maps with mipmaps. `MapBuilder` first has `prepare` paint every surface the map needs on the
+  worker threads; `SurfaceCache` keeps them in `user://cache/surfaces`, keyed by the painter's code, so
+  a surface is painted once per computer and repainted when the painter changes. World-space mapping keeps repeats aligned across neighbouring pieces.
   The Inspector uses 32 px swatches. A piece's material falls back to its type default, then to the dev
   checker. The Tree piece has a `form` (conifer, broadleaf, poplar), built from turned sections.
   `MapLighting` applies a map's sun and ambient settings in the editor and the runtime;
@@ -516,7 +518,8 @@ reported per slot. The same route data can be consumed by future M7 play executi
   `user://maps/sim`). Unsaved edits are refused: the graph records the saved content hash.
 - `SimMap` (`src/career/sim`, pure) loads a graph and answers sites, spawns, neighbours,
   distances, walking seconds, routes, a site's cluster (areas on it) and its entrances. The match
-  engine (stage B onward) plays on it. A test fails when a baked graph no longer matches its map.
+  engine (stage B onward) plays on it. Its answers are worked out once and shared as read-only
+  arrays: duplicate one before changing it. A test fails when a baked graph no longer matches its map.
 - `RoundPlanner` (`src/career/sim`, pure, one per team per map) is the in-game leader: it
   weighs attack kinds (default, execute, split, rush, fake) and sites, and defence setups
   (standard, stack, aggressive) from the players (leader's tactics, utility, coordination,
@@ -794,12 +797,12 @@ Cup brackets, promotion and relegation, and the F2F Universal Ladder remain plan
 ### Living world (Milestone 14)
 
 `advance_to` now walks the days one at a time. Each day first resolves the series due before
-it, then runs `WorldSimulation.simulate_day`. The whole jump is still one transaction. Pure rules
+it, then runs `WorldSimulation.day_phases`. The whole jump is still one transaction. Pure rules
 sit beside small appliers, so the maths is tested without a database:
 
 - **Results (`WorldSimulation.apply_series`):** form (`organisation_form`, −100..100: old × 0.6 +
   40 × map margin) and Elo-style reputation (scale 25, K by competition tier, AI starters get half,
-  stochastic rounding). Form feeds `organisation_strength` (0.03 points per form point).
+  stochastic rounding).
 - **Daily (`WorldMarket`):** expiring contracts are renewed or released. Every 7th day of the year
   (`is_market_day`) organisations may try to upgrade their weakest AI starter. The weekly
   chance comes from `buy_chance(in_window, form)`: high in the January and July windows, low
@@ -1525,6 +1528,8 @@ keycodes so WASD works on non-QWERTY layouts.
 | 2026-11-15 | **Career database = SQLite from day one** (owner's decision; supersedes "defer SQLite") via `godot-sqlite` v4.9 (MIT, built for Godot 4.7.1, Windows supported) | The career world is a third of the game: thousands of players, years of history and match events need indexed queries, partial loading and crash-safe transactions. Building on JSON first would mean a rewrite. SQLite itself is public domain; both licences allow a closed commercial release (MIT notice to be shipped in credits). Access stays behind a typed repository so the add-on is isolated |
 | 2026-12-21 | Official maps are held to measured limits on lane width, open ground and sightlines (`MapSpace`) | The owner found the maps too wide and open next to Counter-Strike's. The limits come from general knowledge of competitive map proportions, not from measuring another game's files |
 | 2026-12-21 | Weapon and character textures are compressed for the graphics card (BC7) and weapon models stay in memory for the session | Uncompressed they took four times the video memory, which weaker cards lack; keeping them is what makes a weapon switch free |
+| 2026-12-22 | Map surfaces are kept on disk after painting (`SurfaceCache`), not shipped as image files | Painting them was most of a match's loading time; keeping the generator as the only source means no baked files to fall out of date |
+| 2026-12-22 | `validate.ps1` runs each suite in its own process with its own `user://`, several at a time | Half the time, and a test can no longer pass because of what the owner has saved on this computer |
 
 ### Surface relief (2026-11-20)
 

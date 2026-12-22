@@ -225,7 +225,7 @@ func _process(delta: float) -> void:
 		" · crouched" if player.is_crouched() else "",
 		Engine.get_frames_per_second(),
 	])
-	hud.set_location_text(MapTactical.area_name_at(level.document, p))
+	hud.set_location_text(MapTactical.area_name_at(level.gameplay, p))
 	hud.set_vision(player.blind_amount(), level.utility.smoke_cover(player.camera.global_position) if level.utility != null else 0.0)
 	_update_combat_hud()
 	_update_network_hud()

@@ -72,13 +72,19 @@ class Crosshair extends Control:
 	const LENGTH: float = 8.0
 	const THICKNESS: float = 2.0
 	const COLOR := Color(0.6, 1.0, 0.75, 0.95)
-	var gap: float = 4.0
+	## Redrawn only when it opens, closes or marks a hit.
+	var gap: float = 4.0:
+		set(value):
+			if not is_equal_approx(value, gap):
+				gap = value
+				queue_redraw()
 	var hit_time: float = 0.0
 	var hit_color: Color = Color.WHITE
 
 	func _process(delta: float) -> void:
-		hit_time = maxf(hit_time - delta, 0.0)
-		queue_redraw()
+		if hit_time > 0.0:
+			hit_time = maxf(hit_time - delta, 0.0)
+			queue_redraw()
 
 	func _draw() -> void:
 		var c := size / 2.0
@@ -240,10 +246,6 @@ func set_health(current: int, maximum: int) -> void:
 ## Crosshair gap in pixels from the centre.
 func set_crosshair_gap(pixels: float) -> void:
 	_crosshair.gap = clampf(pixels, 3.0, 120.0)
-
-
-func crosshair_gap() -> float:
-	return _crosshair.gap
 
 
 func show_hit_marker(headshot: bool, killed: bool) -> void:

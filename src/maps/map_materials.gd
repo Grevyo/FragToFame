@@ -103,6 +103,8 @@ const PALETTE: Dictionary[String, Dictionary] = {
 static var _weather: ImageTexture
 static var _cache: Dictionary[String, StandardMaterial3D] = {}
 static var _swatches: Dictionary[String, Texture2D] = {}
+## Images painted ahead by [method prepare], until [method material] turns them into textures.
+static var _painted: Dictionary[String, Array] = {}
 
 
 static func has_material(id: String) -> bool:
@@ -125,6 +127,32 @@ const RELIEF_MAX: float = 3.0
 const BASE_NORMAL_SCALE: float = 0.72
 
 
+## Gets the surfaces of [param wanted] palette ids ready side by side on the worker threads: read
+## from [SurfaceCache], or painted and kept there. Painting one takes a sixth of a second and a map
+## uses about forty, so doing it one at a time in [method material] was most of a map's loading time.
+static func prepare(wanted: Array[String]) -> void:
+	var missing: Array[String] = []
+	for id: String in wanted:
+		if PALETTE.has(id) and not _cache.has(id) and not _painted.has(id) and not missing.has(id):
+			missing.append(id)
+	if missing.is_empty():
+		return
+	SurfaceCache.open()
+	var lock := Mutex.new()
+	var paint := func(index: int) -> void:
+		var id := missing[index]
+		var images := SurfaceCache.read(id)
+		if images.size() != 3:
+			var entry := PALETTE[id]
+			images = _textures(id, entry["color"] as Color, str(entry["pattern"]))
+			SurfaceCache.write(id, images)
+		lock.lock()
+		_painted[id] = images
+		lock.unlock()
+	WorkerThreadPool.wait_for_group_task_completion(
+		WorkerThreadPool.add_group_task(paint, missing.size(), -1, true, "Map surfaces"))
+
+
 ## Shared material for a palette id, or null when the id is unknown. [param relief] scales the
 ## surface's bumps: deeper normals, and grooves (mortar, joints, plank gaps) shaded by an occlusion
 ## map so they stay dark in direct light. Each relief step shares the palette's textures.
@@ -141,14 +169,16 @@ static func material(id: String, relief: float = 1.0) -> StandardMaterial3D:
 		_apply_relief(variant, step, str(PALETTE[id]["pattern"]))
 		_cache[key] = variant
 		return variant
+	prepare([id] as Array[String])
 	var entry := PALETTE[id]
 	var made := StandardMaterial3D.new()
 	made.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	var textures := _textures(id, entry["color"] as Color, str(entry["pattern"]))
-	made.albedo_texture = ImageTexture.create_from_image(textures[0])
+	var textures := _painted[id]
+	_painted.erase(id)
+	made.albedo_texture = ImageTexture.create_from_image(textures[0] as Image)
 	if str(entry["pattern"]) != "plain":
-		made.normal_texture = ImageTexture.create_from_image(textures[1])
-		made.ao_texture = ImageTexture.create_from_image(textures[2])
+		made.normal_texture = ImageTexture.create_from_image(textures[1] as Image)
+		made.ao_texture = ImageTexture.create_from_image(textures[2] as Image)
 		made.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	_apply_relief(made, 1.0, str(entry["pattern"]))
 	made.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -205,6 +235,11 @@ static func for_piece(type: String, material_id: String, relief: float = 1.0) ->
 ## broken edges drift through multiple wall panels without changing mesh batches.
 static func _weather_texture() -> ImageTexture:
 	if _weather == null:
+		SurfaceCache.open()
+		var kept := SurfaceCache.read("weather")
+		if kept.size() == 1:
+			_weather = ImageTexture.create_from_image(kept[0])
+			return _weather
 		var img := Image.create_empty(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
 		var wash := _tile_noise(1771, 0.043)
 		var wear := _tile_noise(2789, 0.18)
@@ -217,6 +252,7 @@ static func _weather_texture() -> ImageTexture:
 					shade += 0.16
 				img.set_pixel(x, y, Color(0.78, 0.73, 0.7, shade))
 		img.generate_mipmaps()
+		SurfaceCache.write("weather", [img] as Array[Image])
 		_weather = ImageTexture.create_from_image(img)
 	return _weather
 

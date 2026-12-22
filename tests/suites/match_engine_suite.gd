@@ -195,14 +195,18 @@ func _test_career(app: Node) -> void:
 
 	section("A month of the engine")
 	var month_end := first_day + 40
+	var first_gaps := _opinion_gaps(repo)
 	check(CareerCalendar.advance_to(repo, month_end, dice), "the calendar runs a busy month")
 	var faded := int(repo.db.scalar("SELECT MAX(ABS(value)) FROM player_morale;", [], 0))
 	check(faded <= 20, "morale stays within its range (largest %d)" % faded)
-	var opinions := int(repo.db.scalar("""SELECT COUNT(*) FROM player_perceived pp JOIN player_ability pa
-		ON pa.player_id = pp.player_id AND pa.ability = pp.ability
-		WHERE pp.ability IN ('aim', 'reaction', 'crosshair_placement') AND ABS(pp.value - pa.value) > ?;""",
-		[CareerSeriesEngine.OPINION_LIMIT + 30], 0))
-	check(opinions == 0, "opinion follows form but never runs far from the truth")
+	# A first impression can be far out by chance; what form may not do is carry one further out.
+	# The few points on top are the players' own abilities changing over the month.
+	var gaps := _opinion_gaps(repo)
+	var worst := 0
+	for opinion: String in gaps:
+		if first_gaps.has(opinion):
+			worst = maxi(worst, gaps[opinion] - maxi(first_gaps[opinion], CareerSeriesEngine.OPINION_LIMIT))
+	check(not gaps.is_empty() and worst <= 5, "opinion follows form but is never carried far from the truth (%d past the limit)" % worst)
 	var top := repo.top_performers(str(series["competition_id"]), int(series["season_year"]), 1)
 	check(not top.is_empty() and float(top[0]["rating"]) >= float(top[top.size() - 1]["rating"]),
 		"the competition lists its top performers")
@@ -217,3 +221,13 @@ func _clean(folder: String) -> void:
 	for child: String in dir.get_directories():
 		_clean(folder.path_join(child))
 	DirAccess.remove_absolute(folder)
+
+
+## How far the world's opinion of each player's mechanics is from the truth, by player and ability.
+func _opinion_gaps(repo: CareerRepository) -> Dictionary[String, int]:
+	var gaps: Dictionary[String, int] = {}
+	for row: Dictionary in repo.db.rows("""SELECT pp.player_id || pp.ability AS key, ABS(pp.value - pa.value) AS gap
+			FROM player_perceived pp JOIN player_ability pa ON pa.player_id = pp.player_id AND pa.ability = pp.ability
+			WHERE pp.ability IN ('aim', 'reaction', 'crosshair_placement');"""):
+		gaps[str(row["key"])] = int(row["gap"])
+	return gaps

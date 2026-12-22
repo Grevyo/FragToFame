@@ -3,6 +3,7 @@ extends SceneTree
 ##
 ## Run:  <godot> --headless --path <project> --script res://tests/run_tests.gd
 ## One or more suites only (file name contains the text):  ... run_tests.gd -- --suite=map_creator
+## A whole file name picks exactly that suite (tools/validate.ps1 runs one process per suite).
 ##
 ## Suites are loaded at runtime (not preloaded) so they can reference autoload singletons such
 ## as App, which do not exist yet when this script itself is compiled.
@@ -72,7 +73,8 @@ func _run() -> void:
 		if argument.begins_with("--suite="):
 			only.append(argument.trim_prefix("--suite="))
 	for path: String in SUITES:
-		if not only.is_empty() and not only.any(func(text: String) -> bool: return path.get_file().contains(text)):
+		if not only.is_empty() and not only.any(func(text: String) -> bool:
+				return path.get_file() == text if text.ends_with(".gd") else path.get_file().contains(text)):
 			continue
 		var script := load(path) as GDScript
 		var suite: TestSuite = script.new() as TestSuite if script != null and script.can_instantiate() else null

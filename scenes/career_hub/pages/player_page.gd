@@ -73,6 +73,9 @@ func _header(repo: CareerRepository) -> void:
 				" (bench)" if contract.is_substitute else ""], &"MutedLabel"))
 	else:
 		row.add_child(UIFactory.label("Free agent" if player.status == "active" else player.status.capitalize(), &"MutedLabel"))
+	var condition := repo.team.condition(player.id)
+	if PlayerCondition.is_out(condition, repo.current_day()):
+		row.add_child(UIFactory.label("Out with %s until %s" % [condition["injury"], GameDate.format(int(condition["out_until"]))], &"WarningLabel"))
 	var second_career := repo.world.staff_of_player(player.id)
 	if not second_career.is_empty():
 		row.add_child(link("Now: %s" % StaffCatalog.job_name(StringName(str(second_career["job"]))).to_lower(), &"staff",

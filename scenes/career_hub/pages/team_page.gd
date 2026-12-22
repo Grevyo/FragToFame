@@ -93,6 +93,7 @@ func _squad(repo: CareerRepository) -> void:
 	var rows: Array[Array] = []
 	var today := repo.current_day()
 	var squad := repo.roster(org.id)
+	var conditions := repo.team.squad_conditions(org.id)
 	for entry: Dictionary in squad:
 		var player := entry["player"] as CareerRecords.PlayerRecord
 		var contract := entry["contract"] as CareerRecords.ContractRecord
@@ -103,9 +104,14 @@ func _squad(repo: CareerRepository) -> void:
 			CareerCatalog.role_name(contract.role) + (" · bench" if contract.is_substitute else ""), str(player.age(today)),
 			CareerCatalog.nation_name(player.nation_id), str(entry["rating"]),
 			"%.2f (%d maps)" % [float(form["rating"]), int(form["maps"])] if int(form["maps"]) > 0 else "—",
-			"%+d" % repo.morale(player.id), CareerCatalog.format_money(contract.monthly_salary), GameDate.format(contract.end_day)])
-	link_table(card, PackedStringArray(["Player", "Mood", "Role", "Age", "Nation", "Rating", "Form", "Morale", "Salary", "Contract until"]), rows)
+			"%+d" % repo.morale(player.id), _availability(conditions.get(player.id, {}), today), CareerCatalog.format_money(contract.monthly_salary), GameDate.format(contract.end_day)])
+	link_table(card, PackedStringArray(["Player", "Mood", "Role", "Age", "Nation", "Rating", "Form", "Morale", "Status", "Salary", "Contract until"]), rows)
 	_dynamics(repo, squad)
+
+
+## Whether a player can play, as anyone could read in the news.
+static func _availability(condition: Dictionary, today: int) -> String:
+	return "Out: %s, until %s" % [condition["injury"], GameDate.format(int(condition["out_until"]))] if PlayerCondition.is_out(condition, today) else "Available"
 
 
 ## Friendships and rivalries inside the squad, strongest first.
@@ -160,7 +166,7 @@ func _club(repo: CareerRepository) -> void:
 		PackedStringArray(["Match analysis", StaffCatalog.level_word(int(club["analysis_level"]))]),
 		PackedStringArray(["Player care", StaffCatalog.level_word(int(club["wellbeing_level"]))]),
 		PackedStringArray(["Youth", StaffCatalog.level_word(int(club["youth_level"]))])] as Array[PackedStringArray])
-	facilities.add_child(UIFactory.label("In development: staff and facilities do not affect training or results yet.", &"MutedLabel", true))
+	facilities.add_child(UIFactory.label("Staff and facilities decide how much the team gets out of its training, and how well tired players are looked after. In development: scouts and the youth facilities do not do anything yet.", &"MutedLabel", true))
 
 
 func _matches(repo: CareerRepository) -> void:

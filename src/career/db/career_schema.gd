@@ -25,9 +25,11 @@ extends RefCounted
 ##   relationship       how two players get on (-100..100)
 ##   city, venue, club, staff, staff_ability, staff_contract, past_club, amateur: the world around
 ##   the players, shared with world databases ([FoundationStore])
+##   team_week, team_session  what every team does between matches; player_condition, player_map,
+##   player_practice  what it leaves on its players ([TeamStore])
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 20
+const CURRENT_VERSION: int = 21
 
 const MIGRATIONS: Array[PackedStringArray] = [
 	# v1 — world, organisations, players, abilities, perception, reputation, traits, contracts.
@@ -533,6 +535,8 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	],
 	# v20 — the world around the players: places, clubs, staff, earlier careers and amateurs.
 	FoundationStore.TABLES,
+	# v21 — teams at work: weeks, sessions, condition, map knowledge and practice.
+	TeamStore.TABLES,
 ]
 
 

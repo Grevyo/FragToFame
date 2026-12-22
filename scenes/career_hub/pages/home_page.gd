@@ -35,6 +35,7 @@ func build_page() -> void:
 	if contract != null:
 		team = "%s (%s)" % [repo.get_organisation(contract.organisation_id).name, CareerCatalog.role_name(contract.role)]
 		status_card.add_child(link("My team", &"my_team", {}))
+		status_card.add_child(link("This week with the team", &"team_week", {}))
 	var reputation := repo.reputation(me.id) if me != null else 0
 	var profile := repo.human_profile(me.id) if me != null else {}
 	var status_rows: Array[PackedStringArray] = [

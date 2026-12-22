@@ -53,7 +53,17 @@ func _month(maps: int, opposition: float = 55.0, has_team: bool = true) -> Playe
 	month.kast = 0.7
 	month.openings = 2.0
 	month.assists = 3.5
+	if has_team:
+		month.practice = _practice(5.0)
 	return month
+
+
+## A month with [param each] worth of every kind of session.
+func _practice(each: float) -> Dictionary:
+	var practice: Dictionary = {}
+	for activity: StringName in TeamSessions.TEACHES:
+		practice[activity] = each
+	return practice
 
 
 ## Average level gained in a year of such months, from 55 with a ceiling of 80.
@@ -90,12 +100,15 @@ func _test_learning() -> void:
 	unhappy.person = {"happiness": -40}
 	check(_year(unhappy) < starter, "an unhappy player learns less")
 	var driven := _month(0)
-	driven.squad_work = 16.0
-	driven.bond = 60.0
+	driven.practice = _practice(9.0)
 	var sour := _month(0)
-	sour.squad_work = 6.0
-	sour.bond = -60.0
-	check(PlayerGrowth.practice_worth(driven) > PlayerGrowth.practice_worth(sour) * 1.5, "practice is worth what the squad puts into it")
+	sour.practice = _practice(2.0)
+	check(PlayerGrowth.practice_worth(driven) > PlayerGrowth.practice_worth(sour) * 1.5, "practice is worth what the team makes of it")
+	var drilled := _month(0)
+	drilled.practice = {TeamSessions.INDIVIDUAL: 20.0, TeamSessions.TACTICS: 2.0}
+	check(PlayerGrowth.emphasis(&"aim", 55, &"rifler", drilled) > PlayerGrowth.emphasis(&"aim", 55, &"rifler", _month(0))
+		and PlayerGrowth.emphasis(&"teamwork", 55, &"rifler", drilled) < PlayerGrowth.emphasis(&"teamwork", 55, &"rifler", _month(0)),
+		"what a team trains is what improves")
 	var older := _month(8)
 	older.age = 26
 	check(_year(older) < starter / 2.0, "it sinks in less easily with age")

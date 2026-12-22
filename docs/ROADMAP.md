@@ -629,12 +629,16 @@ First slice — the living world (`WorldSimulation`, run for every day by `Caree
         people with careers, cities and venues, earlier careers, and an amateur scene every rookie
         comes from. In the shipped world, in new careers and added to older saves; shown on the
         Staff and Amateur scene pages, club pages and player careers.
-  - [ ] **C. The team week:** schedules for every team: training, scrims, map practice, tactics,
-        individual work, rest; tiredness and injuries. Replaces the squad-practice estimate in
-        `PlayerGrowth`. Humans take part in their team's week.
+  - [x] **C. The team week:** every team plans each week by its situation and its manager:
+        individual practice, tactics, maps, scrims against other teams, opponent study, recovery,
+        bootcamps and a break after the season. Sessions feed development, map knowledge, the
+        team's system, confidence, tiredness and injuries, and those feed matches. Humans can play
+        their team's scrims and practice, and step in from the bench for someone who is out.
+        Staff and facilities now count. Shown on the Team Week page.
   - [ ] **D. Staff who decide:** managers set the week, tactics, line-ups and signings by their
         character; coaches, analysts, scouts and performance coaches make them better; sackings.
-  - [ ] **E. Competitions:** qualifiers, groups, other formats, LAN events at the venues, travel,
+  - [ ] **E. Competitions:** a calendar that fills the year (today tiers 3 and 4 finish almost all
+        their matches by February and nobody plays from July to October), qualifiers, groups, other formats, LAN events at the venues, travel,
         world rankings, and map veto (from the original Milestone 14 scope).
   - [ ] **F. Money and boards:** sponsors, budgets, expectations, facilities worth paying for,
         academies; organisations that rise, fall, fold or are founded.
@@ -1173,7 +1177,7 @@ Planned scope:
       releases, using the existing finances.
 - [ ] Team tactics as real match-engine inputs (style, aggression, utility, economy discipline,
       per-map approach); the derived player-based tactics rating stays and combines with them.
-- [ ] Player confidence (owner, 2026-11-22): built from play time over time, team training and
+- [x] Player confidence, done with the team week for Player Career (owner, 2026-11-22): built from play time over time, team training and
       the manager's tactics. In the Player Career the team's manager sets training and tactics;
       in the Manager Career the human does. It feeds the match engine's form.
 - [ ] Staff: coaches, analysts and scouts as persistent people with traits, hired and paid by
@@ -1270,6 +1274,7 @@ Planned scope:
 | 2026-12-22 | Real progression (owner request; living world stage A): AI players grow from their matches, opposition, team, character and mood instead of by age; ceilings can rise or go to waste; prospects join benches and substitutes earn places; a Development card on player pages says what shaped each month. Four worlds simulated for six years: young starters close about 21% of the gap to their ceiling a year, substitutes 15%, players without a team 10% (all 29% before), and the top tier's level holds. Still open for stages B and C: more young players end up without a team over the years, and organisations pile up money. |
 | 2026-12-22 | Whole-game clean-up and speed pass (owner request): code nothing used removed, simulated matches about 1.75 times faster with identical results, repeat map loads cut from 5–13 s to about 2.5–5 s (measured on the owner's computer; the first load of a map after an update still paints its surfaces), full validation in half the time. Weapon grips (Astra): each character's hands are fitted to the gun being held. |
 | 2026-12-22 | World database (owner request; living world stage B): clubs, 145 staff with careers of their own, cities and venues, earlier careers and 500 amateurs, in the shipped world (its organisations and players unchanged), in every new career and added to older saves. Rookies are amateurs turning professional; retiring players can become staff; staff are paid. Four worlds simulated for six years: every job stays filled, skill by tier holds, rookies arrive at about 18. Staff and facilities do not affect results until stages C and D. Still open: young starters fall from 78 to about 27 over six years and organisations still pile up money. |
+| 2026-12-22 | The team week (owner request; living world stage C): every team trains, scrims, studies opponents and rests by a weekly plan made by its manager; tiredness, confidence, injuries, map knowledge and a learned system follow from it and count in matches. Development now comes from the sessions players really took part in, not an estimate. New Team Week page; the human can play the team's scrims and practice. Three worlds simulated for six years: skill by tier holds, 40 to 50 reported injuries a year, under-23 starters end at about 32 (27 before). Still open: the match calendar is empty for half the year, and organisations still pile up money. |
 | 2026-12-21 | Tighter maps (owner request): lanes, open ground and sightlines on all seven official maps brought to competitive proportions, measured by the new `MapSpace` and held there by tests; Barnwell's leaking perimeter sealed. A backup that is not a database is refused before SQLite opens it (the add-on crashed on one). `tools/build_local.ps1` keeps a playable build ready. |
 | 2026-12-21 | Fixed drawn floors and walls going invisible on Switchyard, Cluts, Rooftops and Barnwell (lost when map meshes were joined; every official map is now checked), and matches no longer force fullscreen: the window stays as it is in the menus unless the player asks. |
 | 2026-12-21 | Smoother play (owner request): a weapon switch no longer freezes the game (longest frame 100–400 ms before, 4–7 ms now), bot planning no longer stalls a tick (up to 168 ms before, about 4 ms now) and each map's meshes are joined into far fewer draws. Average frame rates rose by about a third to four fifths on the development PC. The Graphics menu gains Low / Medium / High, render resolution, shadow quality and a frame limit. New `tools/measure_performance.gd`. |

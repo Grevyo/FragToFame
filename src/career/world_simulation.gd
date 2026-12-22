@@ -41,6 +41,8 @@ const NEWS_OFFER: String = "offer"
 const NEWS_TRANSFER: String = "transfer"
 ## Stories about people: moods, friendships, rivalries, goals, life events ([CareerPeople]).
 const NEWS_PEOPLE: String = "people"
+## A team's week: bootcamps, injuries and returns ([TeamWeeks]).
+const NEWS_TEAM: String = "team"
 ## A young player improving fast.
 const NEWS_BREAKTHROUGH: String = "breakthrough"
 ## Something a player said to the press.
@@ -93,6 +95,8 @@ static func day_phases(day: int) -> Array[Dictionary]:
 		return WorldMarket.transfers(repo, today, rng) and WorldMarket.sign_prospects(repo, today, rng)))
 	phases.append(_phase(11 * 60 + 30, "Squads", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return WorldMarket.fill_rosters(repo, today, rng)))
+	phases.append(_phase(11 * 60 + 45, "Team schedules", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
+		return TeamWeeks.ensure(repo, today, rng)))
 	phases.append(_phase(12 * 60, "Offers and invitations", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return CareerOffers.daily(repo, today, rng)))
 	phases.append(_phase(12 * 60 + 30, "Match bookings", func(repo: CareerRepository, today: int, _rng: RandomNumberGenerator) -> bool:

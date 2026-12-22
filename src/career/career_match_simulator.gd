@@ -107,6 +107,8 @@ static func engine_map(repo: CareerRepository, setup: MatchSetup, dice: RandomNu
 		home.players.append(CareerSeriesEngine.sim_player(repo, member))
 	for member: Dictionary in setup.away_lineup:
 		away.players.append(CareerSeriesEngine.sim_player(repo, member))
+	if day >= 0:
+		CareerSeriesEngine.apply_study(repo, home, away, day)
 	for team: MatchEngine.SimTeam in [home, away]:
 		if day >= 0:
 			CareerSeriesEngine.apply_history(repo, team, setup.map_id, day)

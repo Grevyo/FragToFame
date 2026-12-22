@@ -32,14 +32,14 @@ const HYPE_RATING: float = 1.15
 const DOUBT_RATING: float = 0.85
 const OPINION_LIMIT: int = 8
 const OPINION_SKILLS: Array[StringName] = [&"aim", &"reaction", &"crosshair_placement"]
-## History behind map familiarity and comfort: how far back it looks, the share of a team's maps
-## on one map that counts as knowing it inside out, the maps a player needs on a map before their
+## History behind map comfort: how far back it looks, the maps a player needs on a map before their
 ## record there is trusted, and ability points per rating point above (or below) their usual.
 const HISTORY_DAYS: int = 120
-const FAMILIAR_SHARE: float = 0.35
 const COMFORT_MAPS: float = 5.0
 const COMFORT_PER_RATING: float = 8.0
 const COMFORT_CAP: float = 3.0
+## Worth of review sessions on an opponent that leaves nothing more to find.
+const FULL_STUDY: float = 3.0
 ## Maps played (ever) for full big-match experience.
 const EXPERIENCED_MAPS: float = 150.0
 ## Days a world series map's round-by-round timeline is kept (the human's own are kept for good).
@@ -90,25 +90,32 @@ static func sim_player(repo: CareerRepository, member: Dictionary) -> MatchEngin
 	for key: StringName in traits:
 		player.traits[key] = traits[key]
 	player.morale = repo.morale(player.id)
+	player.condition = float(member.get("condition", 0.0))
 	return player
 
 
-## What [param team] brings to [param map_id] from the history before [param day]: how much the
-## organisation has played it lately (familiarity), and for each player their experience and how
+## What [param team] brings to [param map_id] on [param day]: how well its players know the map and
+## their own system (practice and matches, [TeamStore]), and for each player their experience and how
 ## they have done there against their usual (comfort).
 static func apply_history(repo: CareerRepository, team: MatchEngine.SimTeam, map_id: String, day: int) -> void:
 	var since := day - HISTORY_DAYS
-	var played := repo.team_map_history(team.id, map_id, since)
-	team.familiarity = clampf(float(played["on_map"]) / maxf(float(played["maps"]) * FAMILIAR_SHARE, 1.0), 0.0, 1.0) \
-		if int(played["maps"]) > 0 else 0.5
 	var ids: Array[String] = []
 	for player: MatchEngine.SimPlayer in team.players:
 		ids.append(player.id)
+	var ready := repo.team.readiness(ids, map_id)
+	team.familiarity = ready.x
+	team.drilled = ready.y
 	var history := repo.player_map_history(ids, map_id, since)
 	for player: MatchEngine.SimPlayer in team.players:
 		var own: Dictionary = history.get(player.id, {})
 		player.experience = clampf(float(own.get("maps", 0)) / EXPERIENCED_MAPS, 0.0, 1.0)
 		player.map_comfort = comfort(int(own.get("on_map", 0)), float(own.get("map_rating", 0.0)), float(own.get("rating", 0.0)))
+
+
+## What each side worked out about the other in the days before [param day].
+static func apply_study(repo: CareerRepository, home: MatchEngine.SimTeam, away: MatchEngine.SimTeam, day: int) -> void:
+	home.studied = clampf(repo.team.study_of(home.id, away.id, day - TeamWeeks.STUDY_DAYS) / FULL_STUDY, 0.0, 1.0)
+	away.studied = clampf(repo.team.study_of(away.id, home.id, day - TeamWeeks.STUDY_DAYS) / FULL_STUDY, 0.0, 1.0)
 
 
 ## Ability points from a player's record on a map: how far their rating there sits from their
@@ -132,6 +139,7 @@ static func play_series(repo: CareerRepository, fixture: Dictionary, day: int, r
 	var away_id := str(fixture["away_id"])
 	var home := sim_team(repo, home_id)
 	var away := sim_team(repo, away_id)
+	apply_study(repo, home, away, day)
 	var chance := expected_chance(home, away)
 	@warning_ignore("integer_division")
 	var target := int(fixture["best_of"]) / 2 + 1

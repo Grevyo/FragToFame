@@ -20,7 +20,8 @@ var away_team_name: String = ""
 var max_rounds: int = 10
 var map_id: String = ""
 ## Lineups (optional; empty = the runtime fills teams itself). Each entry:
-## {player_id, name, role, is_human, abilities: {ability: 1–100}}. Abilities are AI players'
+## {player_id, name, role, is_human, abilities: {ability: 1–100},
+## condition: ability points for the form they are in that day}. Abilities are AI players'
 ## simulated values and only ever drive bots; human entries carry none.
 var home_lineup: Array[Dictionary] = []
 var away_lineup: Array[Dictionary] = []

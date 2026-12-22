@@ -128,7 +128,7 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 		seen.merge(revised, true)
 		if not repo.set_perceived(id, seen, new_confidence, day):
 			return false
-	return _breakthroughs(repo, day)
+	return repo.team.clear_practice() and _breakthroughs(repo, day)
 
 
 ## What every AI player went through in the month before [param day], by player id: simulated maps
@@ -151,7 +151,7 @@ static func gather_months(repo: CareerRepository, day: int, truths: Dictionary[S
 		month.morale = morales.get(id, 0)
 		months[id] = month
 	_add_matches(months, repo.lines_since(day - 30), levels)
-	_add_squads(months, repo, truths, opinions, people)
+	_add_squads(months, repo, truths, opinions)
 	return months
 
 
@@ -193,8 +193,8 @@ static func _add_matches(months: Dictionary[String, PlayerGrowth.Month], lines: 
 
 
 static func _add_squads(months: Dictionary[String, PlayerGrowth.Month], repo: CareerRepository,
-		truths: Dictionary[String, Dictionary], opinions: Dictionary[String, Dictionary], people: Dictionary[String, Dictionary]) -> void:
-	var bonds := repo.relationships()
+		truths: Dictionary[String, Dictionary], opinions: Dictionary[String, Dictionary]) -> void:
+	var practice := repo.team.practice()
 	var squads: Dictionary[String, Array] = {}
 	for contract: Dictionary in repo.contracted_players():
 		(squads.get_or_add(str(contract["organisation_id"]), []) as Array).append(str(contract["player_id"]))
@@ -204,21 +204,14 @@ static func _add_squads(months: Dictionary[String, PlayerGrowth.Month], repo: Ca
 				continue
 			var month := months[id]
 			month.has_team = true
-			var work := 0.0
-			var bond := 0.0
-			var others := 0
+			month.practice = practice.get(id, {})
+			month.days_out = int(month.practice.get(TeamSessions.OUT, 0))
 			for other: String in squads[org_id]:
 				if other == id:
 					continue
-				others += 1
-				work += int((people.get(other, {}) as Dictionary).get("professionalism", 10))
-				bond += bonds.get("%s|%s" % [id, other] if id < other else "%s|%s" % [other, id], 0)
 				var skills: Dictionary = truths[other] if truths.has(other) else opinions.get(other, {})
 				for ability: StringName in CareerCatalog.ABILITIES:
 					month.teachers[ability] = maxi(month.teachers.get(ability, 0), int(skills.get(ability, 0)))
-			if others > 0:
-				month.squad_work = work / others
-				month.bond = bond / others
 
 
 ## Reports young players whose last half-year was exceptional, at most once a year each.

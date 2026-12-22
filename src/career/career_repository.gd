@@ -14,6 +14,8 @@ const CompetitionRecord := CareerRecords.CompetitionRecord
 var db := CareerDatabase.new()
 ## Clubs, staff, places, earlier careers and the amateur scene.
 var world := FoundationStore.new(db)
+## Teams at work: weeks, sessions and what they leave on the players.
+var team := TeamStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current
@@ -373,18 +375,35 @@ func roster(org_id: String) -> Array[Dictionary]:
 
 
 ## Match lineup for an organisation: the five starters as plain data for a [MatchSetup]
-## ({player_id, name, role, is_human, abilities}). Abilities are the true simulated values and are
-## only included for AI players.
+## ({player_id, name, role, is_human, abilities, condition}). Abilities are the true simulated values
+## and are only included for AI players; condition is what form they are in today, in ability points
+## ([method PlayerCondition.points]). A substitute steps in for a starter who is out, in their role;
+## with nobody left to step in, the starter plays hurt.
 func lineup(org_id: String, size: int = 5) -> Array[Dictionary]:
-	var list: Array[Dictionary] = []
+	var today := current_day()
+	var conditions := team.squad_conditions(org_id)
+	var starters: Array[Dictionary] = []
+	var bench: Array[Dictionary] = []
 	for entry: Dictionary in roster(org_id):
-		if list.size() >= size:
-			break
-		var player := entry["player"] as PlayerRecord
-		var contract := entry["contract"] as ContractRecord
-		if contract.is_substitute:
-			continue
-		list.append(match_player(player.id, player.nickname, contract.role, player.is_human))
+		var id := (entry["player"] as PlayerRecord).id
+		if not (entry["contract"] as ContractRecord).is_substitute:
+			starters.append(entry)
+		elif not PlayerCondition.is_out(conditions.get(id, {}), today):
+			bench.append(entry)
+	var list: Array[Dictionary] = []
+	for starter: Dictionary in starters.slice(0, size):
+		var role := (starter["contract"] as ContractRecord).role
+		var player := starter["player"] as PlayerRecord
+		if PlayerCondition.is_out(conditions.get(player.id, {}), today) and not bench.is_empty():
+			var pick := 0
+			for index: int in bench.size():
+				if (bench[index]["contract"] as ContractRecord).role == role:
+					pick = index
+					break
+			player = bench.pop_at(pick)["player"] as PlayerRecord
+		var member := match_player(player.id, player.nickname, role, player.is_human)
+		member["condition"] = PlayerCondition.points(conditions.get(player.id, {}), today)
+		list.append(member)
 	return list
 
 
@@ -1146,10 +1165,13 @@ func weakest_in_tier(tier: int, region_id: String, exclude: Array[String]) -> St
 	return ""
 
 
-## The human's active starters only: a benched human's organisation plays (and is simulated) without them.
+## True when a human starts for the organisation, or steps in from the bench for someone who is out.
+## Otherwise a benched human's organisation plays (and is simulated) without them.
 func organisation_has_human_starter(org_id: String) -> bool:
-	return int(db.scalar("""SELECT COUNT(*) FROM contract c JOIN player p ON p.id = c.player_id
-		WHERE c.organisation_id = ? AND c.status = 'active' AND c.is_substitute = 0 AND p.is_human = 1;""", [org_id], 0)) > 0
+	if int(db.scalar("""SELECT COUNT(*) FROM contract c JOIN player p ON p.id = c.player_id
+			WHERE c.organisation_id = ? AND c.status = 'active' AND c.is_substitute = 0 AND p.is_human = 1;""", [org_id], 0)) > 0:
+		return true
+	return organisation_has_human(org_id) and lineup(org_id).any(func(member: Dictionary) -> bool: return bool(member["is_human"]))
 
 
 func set_contract_end(contract_id: String, end_day: int) -> bool:
@@ -1237,15 +1259,6 @@ func has_sim_timeline(key: String) -> bool:
 ## Drops world series timelines from before [param day] (the human's own are kept).
 func prune_sim_timelines(day: int) -> bool:
 	return db.execute("DELETE FROM sim_timeline WHERE day < ? AND key LIKE 'L%';", [day])
-
-
-## How much [param org_id] has played [param map_id] since [param since_day]: {"on_map": maps
-## there, "maps": all maps} (simulated maps; a map counts once however many players it lined up).
-func team_map_history(org_id: String, map_id: String, since_day: int) -> Dictionary:
-	var row := db.row("""SELECT COUNT(DISTINCT CASE WHEN map_id = ? THEN key END) AS on_map, COUNT(DISTINCT key) AS maps
-		FROM (SELECT map_id, COALESCE(league_fixture_id, '') || ':' || COALESCE(career_fixture_id, '') || ':' || map_number AS key
-			FROM sim_player_map WHERE organisation_id = ? AND day >= ?);""", [map_id, org_id, since_day])
-	return {"on_map": int(row.get("on_map", 0)), "maps": int(row.get("maps", 0))}
 
 
 ## Each player's simulated history for [param map_id]: {player_id: {"maps": all maps ever,

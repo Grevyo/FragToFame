@@ -15,6 +15,7 @@ const PAGES: Array[Dictionary] = [
 	{"id": &"calendar", "label": "Calendar", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/calendar_page.gd")},
 	{"id": &"profile", "label": "My Profile", "group": "ME", "script": preload("res://scenes/career_hub/pages/profile_page.gd")},
 	{"id": &"training", "label": "Training", "group": "ME", "script": preload("res://scenes/career_hub/pages/training_page.gd")},
+	{"id": &"team_week", "label": "Team Week", "group": "ME", "script": preload("res://scenes/career_hub/pages/team_week_page.gd")},
 	{"id": &"my_team", "label": "My Team", "group": "ME", "script": preload("res://scenes/career_hub/pages/team_page.gd")},
 	{"id": &"competitions", "label": "Competitions", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/competitions_page.gd")},
 	{"id": &"teams", "label": "Teams", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/teams_page.gd")},

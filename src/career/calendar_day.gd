@@ -1,7 +1,7 @@
 class_name CalendarDay
 extends RefCounted
-## One day passing, as timed events played one at a time: first the previous day's series at
-## their kick-offs (the afternoon and evening of the day being left), then the new day's morning
+## One day passing, as timed events played one at a time: first the training of the day being left
+## ([method TeamWeeks.run_day]) and its series at their kick-offs in the afternoon and evening, then the new day's morning
 ## in the world ([method WorldSimulation.day_phases]: finances, competitions, the market, offers,
 ## match bookings). The whole day is one transaction (opened by [method start], committed after
 ## the last event together with the new date), so stopping or failing never leaves half a day.
@@ -37,6 +37,9 @@ static func start(career_repo: CareerRepository, new_day: int, rng: RandomNumber
 
 
 func _list_events() -> void:
+	events.append({"kind": "world", "day": day - 1, "minute": 12 * 60 + 45, "label": "Team training", "detail": "",
+		"work": func(career_repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
+			return TeamWeeks.run_day(career_repo, today - 1, rng)})
 	var human_org: Dictionary[String, bool] = {}
 	for fixture: Dictionary in repo.unresolved_league_fixtures(day):
 		var home := str(fixture["home_id"])

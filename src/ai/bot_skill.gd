@@ -56,6 +56,15 @@ var hearing: float = 0.95
 const SNAP_CHANCE: float = 0.07
 
 
+## [param abilities] as they are today: every one shifted by the lineup's condition (tiredness,
+## confidence, playing hurt), in ability points.
+static func on_the_day(abilities: Dictionary, condition: float) -> Dictionary:
+	var today: Dictionary = {}
+	for key: Variant in abilities:
+		today[key] = clampf(float(abilities[key]) + condition, 1.0, 100.0)
+	return today
+
+
 ## Bot mechanics from an AI professional's simulated abilities (1–100, see CareerCatalog).
 ## Each value blends between the easy and hard presets (slightly beyond hard for elite values);
 ## missing abilities count as 50. Only AI players have abilities — humans are never mapped.

@@ -82,7 +82,7 @@ static func populate(repo: CareerRepository, world: WorldDatabase) -> String:
 		if not vary_world(repo, rng, today):
 			return false
 		if repo.db.user_version() >= CareerSchema.CURRENT_VERSION and not (CareerPeople.ensure(repo, today, rng)
-				and _copy_foundation(repo, rng, world) and WorldFoundation.ensure(repo, today, rng)):
+				and _copy_foundation(repo, rng, world) and WorldFoundation.ensure(repo, today, rng) and TeamWeeks.ensure(repo, today, rng)):
 			return false
 		return repo.set_meta_value("database_id", world.database_id()) \
 			and repo.set_meta_value("database_name", world.display_name()))

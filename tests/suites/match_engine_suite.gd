@@ -176,8 +176,6 @@ func _test_career(app: Node) -> void:
 	var unmapped := int(repo.db.scalar("SELECT COUNT(*) FROM sim_player_map WHERE map_id = '';", [], -1))
 	check(unmapped == 0, "every simulated line records its map")
 	var map_id := str(maps[0]["map_id"])
-	var known := repo.team_map_history(str(series["home_id"]), map_id, 0)
-	check(int(known["on_map"]) >= 1 and int(known["maps"]) >= int(known["on_map"]), "a team's history counts the maps it played (%s)" % known)
 	var ids: Array[String] = [someone]
 	var history := repo.player_map_history(ids, map_id, 0)
 	check(history.has(someone) and int(history[someone]["maps"]) >= 1, "a player's history on a map is read back")

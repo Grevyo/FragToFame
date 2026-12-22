@@ -549,8 +549,9 @@ reported per slot. The same route data can be consumed by future M7 play executi
   takes off tilt (rounds in a row dying without a kill, scaled by temperament and composure),
   nerves (match point, overtime and a deciding map against composure, less with experience) and
   fatigue (rounds played across the series, less with consistency), and adds the team's map
-  familiarity and the player's map comfort. `CareerSeriesEngine.apply_history` sets those two and
-  experience from `sim_player_map` before each map (`team_map_history`, `player_map_history`;
+  familiarity and the player's map comfort. `CareerSeriesEngine.apply_history` takes
+  familiarity from the line-up's knowledge of the map (`TeamStore.readiness`), and comfort and
+  experience from `sim_player_map` before each map (`player_map_history`;
   lines record their `map_id` since save schema v16); `CareerMatchSimulator` does the same and
   carries each player's rounds across the maps of a series.
 - **One event stream, one reducer.** A simulated map logs the FPS runtime's event stream
@@ -825,7 +826,26 @@ sit beside small appliers, so the maths is tested without a database:
   better is available, the person has outgrown the club or its tier no longer has the job; empty
   jobs go to the best believed candidate who would come and can be afforded. At New Year old staff
   stop, and retiring players who read the game and lead may start a second career
-  (`staff.player_id`). Staff wages are paid. Staff do not yet affect training, tactics or signings.
+  (`staff.player_id`). Staff wages are paid. Managers plan the week and staff lead its
+  sessions; they do not yet decide tactics, line-ups or signings.
+- **The team week (`src/career/training/`, save schema v21, `TeamStore` as `repo.team`):** each Monday
+  `TeamWeeks.ensure` plans every organisation's week. `TeamPlanner` (pure) picks the kind of week
+  (match, training, light, bootcamp) and its sessions from the matches ahead, the squad's
+  tiredness, confidence, youth, and knowledge of its system and the maps, as the manager sees them.
+  Scrims are paired between teams that want one at the same time. Each day `CalendarDay` runs
+  `TeamWeeks.run_day` before that day's series: `TeamSessions` (pure) says what a session is worth
+  from who leads it, the facilities, the squad's professionalism and bonds, and each player's
+  freshness; there is no fixed gain. It leaves `player_practice` (read and cleared by the monthly
+  review), `player_map`, and `player_condition`: tiredness, confidence, understanding of the
+  team's system, and injuries (`PlayerCondition`, pure; risk grows with tiredness).
+  Confidence comes only from playing regularly and from prepared sessions, never from one good match.
+- **Condition on match day:** `CareerRepository.lineup` puts a substitute in for a starter who is out
+  (a benched human included) and gives each member a `condition` in ability points. `MatchEngine`
+  adds it, the line-up's map knowledge, its drilled system and its study of the opponent. In played
+  matches it shifts the AI players' abilities (`BotSkill.on_the_day`); it never touches the human.
+- **The human's week:** a scrim against the arranged partner, or a drill on a day of individual
+  practice, becomes the team's session (`TeamWeeks.join_session`). Humans have no tiredness or
+  injuries and gain no hidden abilities.
 - **The amateur scene (`WorldAmateurs`):** 500 young players who learn by `PlayerGrowth`'s rules
   without a team. At New Year the most promising for their age become the rookies (`WorldRookies`),
   the oldest give up and new teenagers start.
@@ -835,7 +855,7 @@ sit beside small appliers, so the maths is tested without a database:
 - **Monthly (`PlayerGrowth`, applied by `WorldDevelopment`):** no one improves just for being an age.
   `gather_months` collects each AI player's month as a `PlayerGrowth.Month`: maps, rating, the
   opposition's level and what they did (simulated lines and the human's played matches), their
-  squad's work ethic, bonds and best teammate at each ability, and their own personality, mood and
+  sessions they took part in, the best teammate at each ability, and their own personality, mood and
   morale. The pure rules turn that into learning, the abilities it shows in, rust, and how much of
   ageing is felt. Age sets only how easily things sink in, and decline from 30 (experience from 33).
   The hidden ceiling moves: up for young players who shine against real opposition, down when talent

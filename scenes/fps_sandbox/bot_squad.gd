@@ -128,7 +128,7 @@ func add_players(team_index: int, count: int) -> void:
 		if id.is_empty() or director.state.players.has(id):
 			continue
 		director.state.add_player(id, str(entry.get("name", id)), team_index)
-		skills[id] = BotSkill.from_abilities(entry.get("abilities", {}) as Dictionary)
+		skills[id] = BotSkill.from_abilities(BotSkill.on_the_day(entry.get("abilities", {}) as Dictionary, float(entry.get("condition", 0.0))))
 		added += 1
 	for i: int in range(added, count):
 		var id := "bot_%s_%d" % [TEAM_KEYS[team_index], i + 1]

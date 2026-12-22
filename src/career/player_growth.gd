@@ -5,8 +5,9 @@ extends RefCounted
 ## which abilities it shows in, and whether their ceiling itself moves.
 ##
 ## - Matches teach the most: playing regularly, against opponents good enough to stretch them.
-## - A team teaches the rest: practice is worth what the squad puts into it, how well it gets on and
-##   how good the teammates are whom one can learn from. Without a team there is only solo practice.
+## - A team teaches the rest: the sessions the player really took part in ([TeamWeeks]), each worth
+##   what its staff, facilities and squad made of it, and the teammates one can learn from. Without
+##   a team there is only solo practice.
 ## - The person decides what they take from it: work ethic, ambition, mood and morale.
 ## - Age is how easily things still sink in, and later what the body takes away.
 ##
@@ -21,8 +22,10 @@ const LEARNING_ENDS: float = 29.5
 const LEARNING_YEARS: float = 11.0
 ## Maps in a month at which match experience reaches half of its full worth.
 const HALF_VOLUME: float = 4.0
-## Worth of a month's practice in an average squad, and alone.
-const TEAM_PRACTICE: float = 0.33
+## Most a month of team sessions can be worth, the sessions (worth 1.0 each) at which half of it is
+## reached, and the worth of a month practising alone.
+const TEAM_PRACTICE: float = 0.62
+const HALF_PRACTICE: float = 20.0
 const SOLO_PRACTICE: float = 0.13
 ## Ability points between a player and the opposition that change a match's worth by half.
 const STRETCH_POINTS: float = 25.0
@@ -54,9 +57,9 @@ class Month extends RefCounted:
 	var assists: float = 0.0
 	var kast: float = 0.0
 	var has_team: bool = false
-	## Average professionalism of the teammates (1..20) and how the player gets on with them (-100..100).
-	var squad_work: float = 10.5
-	var bond: float = 0.0
+	## What the team's sessions were worth to them, by activity ([TeamSessions]), and the days missed.
+	var practice: Dictionary = {}
+	var days_out: int = 0
 	## The best teammate at each ability.
 	var teachers: Dictionary[StringName, int] = {}
 	## The [CareerPeople] row ({} before they have one), traits and morale (-20..20).
@@ -83,7 +86,26 @@ static func match_worth(month: Month, own: int) -> float:
 static func practice_worth(month: Month) -> float:
 	if not month.has_team:
 		return SOLO_PRACTICE
-	return TEAM_PRACTICE * clampf(month.squad_work / 10.5, 0.6, 1.5) * (1.0 + month.bond / 250.0)
+	var done := 0.0
+	for activity: StringName in TeamSessions.DEVELOPS:
+		done += float(month.practice.get(activity, 0.0)) * TeamSessions.DEVELOPS[activity]
+	return TEAM_PRACTICE * done / (done + HALF_PRACTICE)
+
+
+## How much of the month's sessions trained [param ability], against an even spread (-0.25..0.4).
+static func practice_lean(month: Month, ability: StringName) -> float:
+	var total := 0.0
+	var trained := 0.0
+	var teaching := 0
+	for activity: StringName in TeamSessions.TEACHES:
+		var worth := float(month.practice.get(activity, 0.0))
+		total += worth
+		if (TeamSessions.TEACHES[activity] as Array).has(ability):
+			trained += worth
+			teaching += 1
+	if total <= 0.0:
+		return 0.0
+	return clampf((trained / total - teaching / float(TeamSessions.TEACHES.size())) * 0.9, -0.25, 0.4)
 
 
 ## How hard they work at it (about 0.5..1.6).
@@ -107,7 +129,7 @@ static func learning(month: Month, own: int) -> float:
 static func emphasis(ability: StringName, value: int, role: StringName, month: Month) -> float:
 	var weight := 1.2 if (CareerCatalog.ROLE_FOCUS.get(role, []) as Array).has(ability) else 0.95
 	if month.has_team:
-		weight += clampf((int(month.teachers.get(ability, value)) - value) / 40.0, 0.0, 0.5)
+		weight += clampf((int(month.teachers.get(ability, value)) - value) / 40.0, 0.0, 0.5) + practice_lean(month, ability)
 	else:
 		weight *= 0.35 if TEAM_ABILITIES.has(ability) else 1.3
 	if month.maps > 0:
@@ -183,6 +205,8 @@ static func ceiling_change(month: Month, own: int, ceiling: int, rng: RandomNumb
 ## What shaped the month most, for people reading about the player. Says nothing the outside world
 ## could not know: no true abilities and no ceiling.
 static func summary(month: Month, own: int) -> String:
+	if month.days_out >= 10:
+		return "Out injured for much of the month"
 	if month.maps == 0:
 		return "Training with the team, but not playing" if month.has_team else "Without a team, practising alone"
 	if spirit(month) < 0.8:
@@ -194,6 +218,6 @@ static func summary(month: Month, own: int) -> String:
 		return "Tested by stronger opponents"
 	if faced <= -6.0:
 		return "Rarely tested by the opposition"
-	if month.has_team and month.squad_work >= 13.0:
-		return "Playing regularly in a hard-working squad"
+	if month.has_team and practice_worth(month) >= 0.36:
+		return "Playing regularly and training hard with the team"
 	return "Playing regularly at their level"

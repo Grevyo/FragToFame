@@ -4,7 +4,8 @@ extends RefCounted
 ## are renewed or not, jobs are filled, people retire, and players who stop playing may stay in the
 ## game. Judged on what the world believes about them, never on their hidden abilities.
 ##
-## Staff do not yet shape training, tactics or signings; those stages build on these records.
+## Managers plan the week and staff lead its sessions ([TeamWeeks]); they do not yet decide tactics,
+## line-ups or signings.
 
 const CONTRACT_DAYS: Vector2i = Vector2i(365, 1095)
 ## How much better someone available must look before a club lets its own person go.

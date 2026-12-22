@@ -40,17 +40,21 @@ static func record(repo: CareerRepository, player_id: String, result: TrainingRe
 	var camp := CareerSpending.bootcamp_state(repo, player_id)
 	var in_camp := bool(camp["active"]) and CareerSpending.BOOTCAMP_PROGRAMME.has(result.drill_id) \
 		and not (camp["done"] as Array).has(drill)
-	var reviewed := in_camp or CareerSpending.has_service(repo, player_id, "coach")
+	var reviewed := in_camp or CareerSpending.has_service(repo, player_id, "coach") or _staff_watching(repo, player_id, result)
 	var evidence := {"change": 0, "confidence": 0}
 	if ability != &"":
 		evidence = assess(result.score, int(repo.perceived(player_id).get(ability, 50)), repo.perceived_confidence(player_id),
 			repo.training_scores(player_id, drill, RECORD_SESSIONS), repo.training_count(player_id, drill, day), reviewed)
 	# Lambdas capture locals by value: the transaction reports back through this dictionary.
-	var outcome: Dictionary = {"bonds": {}, "camp": {}}
+	var outcome: Dictionary = {"bonds": {}, "camp": {}, "team": ""}
 	var saved := repo.transaction(func() -> bool:
 		if ability != &"" and not _apply(repo, player_id, ability, evidence, day):
 			return false
 		if not repo.insert_training(player_id, day, drill, result.score, result.metrics, int(evidence["change"]), in_camp):
+			return false
+		var joined := TeamWeeks.join_session(repo, player_id, result)
+		outcome["team"] = str(joined["text"])
+		if not bool(joined["ok"]):
 			return false
 		if result.drill_id == TrainingDrills.SCRIM:
 			outcome["bonds"] = _scrim_bonds(repo, player_id, result.metrics, day)
@@ -63,6 +67,14 @@ static func record(repo: CareerRepository, player_id: String, result: TrainingRe
 	if not saved:
 		return "Could not save the training session."
 	return _summary(result, in_camp, camp, best_before, ability, evidence, outcome)
+
+
+## True when a drill is part of the team's individual practice today and a coach is there to see it.
+static func _staff_watching(repo: CareerRepository, player_id: String, result: TrainingResult) -> bool:
+	if result.drill_id == TrainingDrills.SCRIM or TeamWeeks.session_to_play(repo, player_id, TeamSessions.INDIVIDUAL).is_empty():
+		return false
+	return repo.world.staff_at(repo.active_contract(player_id).organisation_id).any(func(person: Dictionary) -> bool:
+		return str(person["current_job"]) == "coach")
 
 
 ## What one session tells the world: {change, confidence, trust}. [param believed] is the
@@ -201,6 +213,8 @@ static func _summary(result: TrainingResult, in_camp: bool, camp: Dictionary, be
 		parts.append("the world's view of your %s %+d" % [CareerCatalog.ability_name(ability).to_lower(), change])
 	elif ability != &"":
 		parts.append("this run did not change the world's view of you")
+	if not str(outcome["team"]).is_empty():
+		parts.append(str(outcome["team"]))
 	var bonds := outcome["bonds"] as Dictionary
 	if not (bonds.get("closer", PackedStringArray()) as PackedStringArray).is_empty():
 		parts.append("closer to %s" % ", ".join(bonds["closer"] as PackedStringArray))

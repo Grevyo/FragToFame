@@ -5,7 +5,7 @@ extends RefCounted
 ## how happy they are where they are, and relationships with the people they play beside.
 ##
 ## Monthly the people layer updates moods and relationships, checks goals, and lets life happen
-## (streams, burnout, mentoring, fallings-out). People speak in interviews. Moods feed back into
+## (streams, mentoring, fallings-out). People speak in interviews. Moods feed back into
 ## the world: unhappy players refuse renewals, get sold, and loyal ones turn moves down. The
 ## human has no person row: the person is the one playing.
 
@@ -21,7 +21,6 @@ const MOOD_STEP: float = 0.4
 const UNSETTLED: int = -15
 ## Monthly life-event chances.
 const STREAM_CHANCE: float = 0.03
-const BURNOUT_CHANCE: float = 0.02
 const MENTOR_CHANCE: float = 0.05
 const FALLOUT_CHANCE: float = 0.15
 ## News about people is reported for these tiers (and always for the human's organisation).
@@ -76,7 +75,7 @@ static func ensure(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 
 ## Where happiness is heading and the main reason: {value, reason, outgrown}.
 ## [param context]: is_substitute, form, salary, fair_salary (what teammates of that level earn),
-## tier, rating, friends, rivals, morale.
+## tier, rating, friends, rivals, morale, tiredness (0-100).
 static func mood_target(person: Dictionary, context: Dictionary) -> Dictionary:
 	var ambition := int(person["ambition"])
 	var reasons: Array[Array] = []
@@ -102,6 +101,9 @@ static func mood_target(person: Dictionary, context: Dictionary) -> Dictionary:
 		reasons.append([friends * 3.0, "friends in the squad"])
 	if rivals > 0:
 		reasons.append([-rivals * 5.0, "tension with teammates"])
+	var worn := float(context.get("tiredness", 0.0)) - 50.0
+	if worn > 0.0:
+		reasons.append([-worn * 0.5 * clampf(1.5 - int(person["professionalism"]) * 0.05, 0.5, 1.4), "worn out by the schedule"])
 	reasons.append([float(context.get("morale", 0)) * 0.5, "recent form"])
 	reasons.append([(int(person["loyalty"]) - 10) * 0.4, "loyalty"])
 	var total := 0.0
@@ -288,7 +290,8 @@ static func _moods(repo: CareerRepository, squad: Array[Dictionary], everyone: D
 		var fair := pay / squad_size * pow(float(rating) / maxf(level / squad_size, 1.0), 1.5)
 		var target := mood_target(person, {"is_substitute": int(member["is_substitute"]) == 1, "form": int(member["form"]),
 			"salary": int(member["monthly_salary"]), "fair_salary": roundi(fair), "tier": tier,
-			"rating": rating, "friends": friends, "rivals": rivals, "morale": repo.morale(id)})
+			"rating": rating, "friends": friends, "rivals": rivals, "morale": repo.morale(id),
+			"tiredness": float(repo.team.condition(id).get("tiredness", 0.0))})
 		var happiness := roundi(lerpf(float(person["happiness"]), float(target["value"]), MOOD_STEP))
 		var unsettled := wants_out(person, happiness, bool(target["outgrown"]))
 		var was_unsettled := int(person["wants_move"]) == 1
@@ -346,12 +349,6 @@ static func _life(repo: CareerRepository, squad: Array[Dictionary], everyone: Di
 				return false
 			if reported and not repo.add_news(day, WorldSimulation.NEWS_PEOPLE, WorldSimulation.MINOR,
 					"%s's practice streams are drawing big crowds." % member["nickname"], id, org_id):
-				return false
-		elif int(person["professionalism"]) <= 7 and rng.randf() < BURNOUT_CHANCE:
-			if not repo.set_morale(id, repo.morale(id) - 8, day):
-				return false
-			if reported and not repo.add_news(day, WorldSimulation.NEWS_PEOPLE, WorldSimulation.MINOR,
-					"%s admits to burnout and steps back from streaming and bootcamps." % member["nickname"], id, org_id):
 				return false
 		elif int(person["professionalism"]) >= 15 and GameDate.age(int(member["birth_day"]), day) >= 26 and rng.randf() < MENTOR_CHANCE:
 			for other: Dictionary in squad:

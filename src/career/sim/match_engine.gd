@@ -31,10 +31,13 @@ extends RefCounted
 ## - nerves: big rounds (match point, overtime, a map that decides the series) cost players with
 ##   low composure, less the more maps they have played ([member SimPlayer.experience]);
 ## - fatigue: rounds played across a series wear players down, less for consistent ones;
-## - map familiarity: a team that has played the map a lot lately knows its positions and timings
+## - map familiarity: a line-up that has practised and played the map knows its positions and timings
 ##   ([member SimTeam.familiarity]); a player who has played well (or badly) on it before carries
 ##   that in ([member SimPlayer.map_comfort]). [CareerSeriesEngine] reads both from the history.
-## Confidence comes from play time, training and the manager's tactics (Milestone 20).
+## - condition: tiredness from the weeks before and confidence from playing and preparing
+##   ([member SimPlayer.condition], from [PlayerCondition]);
+## - preparation: a team that has drilled its system plays as one ([member SimTeam.drilled]), and one
+##   that has studied this opponent knows what is coming ([member SimTeam.studied]).
 ##
 ## Every map logs the FPS runtime's event stream ([member events]: match_started, round_started,
 ## shot, damage, utility_thrown, flashed, kill, bomb_planted, bomb_defused, round_ended,
@@ -96,9 +99,13 @@ const EXPERIENCE_CALM: float = 0.7
 ## no consistency (a consistent one tires less).
 const FATIGUE_ROUNDS: float = 24.0
 const FATIGUE_POINTS: float = 1.6
-## Map familiarity: ability points between a team that has never played the map lately and one
-## that plays it all the time.
+## Map familiarity: ability points between a line-up that has never worked on the map and one
+## that knows it inside out.
 const FAMILIARITY_POINTS: float = 3.0
+## Ability points between a team new to its own system and one that knows it by heart, and the most
+## that studying the opponent is worth.
+const DRILLED_POINTS: float = 4.0
+const STUDIED_POINTS: float = 1.5
 ## The fixture ID simulated maps log under (the career stores results by its own fixture IDs).
 const SIM_FIXTURE: String = "simulated"
 ## Seconds between one round's end and the next one's start (end of round and freeze time).
@@ -142,6 +149,8 @@ class SimPlayer extends RefCounted:
 	var experience: float = 0.0
 	## Ability points this player brings to this map from their history on it (set by the career).
 	var map_comfort: float = 0.0
+	## Ability points from the state they arrive in: tiredness, confidence, playing hurt (set by the career).
+	var condition: float = 0.0
 	## Rounds played so far in the series (fatigue); carried from map to map.
 	var series_rounds: int = 0
 	## Rounds in a row this player has died without a kill (tilt).
@@ -171,8 +180,12 @@ class SimTeam extends RefCounted:
 	var buy: StringName = &"pistol"
 	var execution: float = 0.0
 	var map_form: float = 0.0
-	## How much the team has played this map lately, 0..1 (set by the career; 0.5 when unknown).
+	## How well the line-up knows this map, 0..1 (set by the career; 0.5 when unknown).
 	var familiarity: float = 0.5
+	## How well the line-up knows its own system, and how well it has studied this opponent, 0..1
+	## (set by the career).
+	var drilled: float = 0.5
+	var studied: float = 0.0
 
 	func alive() -> Array[SimPlayer]:
 		var list: Array[SimPlayer] = []
@@ -528,6 +541,7 @@ func _duel_skill(player: SimPlayer, team: SimTeam, own: int, other: int, decisiv
 		value += 1.5 * player.trait_strength(&"tr_calm")
 	value -= tilt(player) + nerves(player, decisive) + fatigue(player)
 	value += player.map_comfort + (team.familiarity - 0.5) * FAMILIARITY_POINTS
+	value += player.condition + (team.drilled - 0.5) * DRILLED_POINTS + team.studied * STUDIED_POINTS
 	return value
 
 

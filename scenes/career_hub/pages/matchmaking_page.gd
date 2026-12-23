@@ -29,7 +29,7 @@ func build_page() -> void:
 	_fixture_card = UIFactory.card(self, "Your next match", true)
 	_refresh_fixture_card()
 	_status = UIFactory.label("", &"WarningLabel", true)
-	if repo.pending_fixture(me) == null:
+	if not repo.pending_fixtures(me).any(func(fixture: CareerFixture) -> bool: return fixture.setup.competition == CareerFixtures.COMPETITION):
 		_lobby()
 	_met(repo, me)
 	var elo := CareerDevelopment.current_elo(repo, me)
@@ -53,7 +53,7 @@ func build_page() -> void:
 	var rows: Array[PackedStringArray] = []
 	for fixture: CareerFixture in played.slice(0, SHOWN):
 		var result := fixture.result
-		rows.append(PackedStringArray([GameDate.format(fixture.scheduled_day), fixture.setup.away_team_name, map_name(fixture.setup.map_id),
+		rows.append(PackedStringArray([GameDate.format_at(fixture.scheduled_day, fixture.kick_off), fixture.setup.away_team_name, map_name(fixture.setup.map_id),
 			"%s %d–%d" % ["Won" if result.winner_side() == "home" else "Lost", result.home_score, result.away_score]]))
 	UIFactory.table(card, PackedStringArray(["Date", "Against", "Map", "Result"]), rows)
 

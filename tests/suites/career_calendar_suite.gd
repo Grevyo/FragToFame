@@ -87,7 +87,7 @@ func _test_calendar(app: Node) -> void:
 	contract.end_day = base + 400
 	check(repo.sign_contract(contract) and repo.organisation_has_human(human_org), "the test human joins a league organisation")
 
-	check(CareerCalendar.advance_day(repo, player_id, dice).is_empty() and repo.current_day() == base + 1, "advancing moves to the next day")
+	check(CareerCalendar.advance_to(repo, base + 1, dice) and repo.current_day() == base + 1, "advancing moves to the next day")
 	var resolved := 0
 	var valid := true
 	for fixture: Dictionary in repo.league_fixtures_between(base, base, 1000):
@@ -105,8 +105,13 @@ func _test_calendar(app: Node) -> void:
 	check(later.all(func(f: Dictionary) -> bool: return f["home_maps"] == null), "series on later days are untouched")
 
 	section("Calendar conflicts and atomic days")
-	check(CareerFixtures.schedule(repo, player_id, MapTemplates.SANDBOX_ARENA_ID).is_empty(), "an amateur match is scheduled today")
-	check(CareerCalendar.advance_day(repo, player_id) == CareerCalendar.BLOCKED_BY_FIXTURE and repo.current_day() == base + 1,
+	check(repo.pending_fixture(player_id) != null or CareerFixtures.schedule(repo, player_id, MapTemplates.SANDBOX_ARENA_ID).is_empty(), "the player has a match today")
+	var stopped := CareerCalendar.continue_until_event(repo, player_id)
+	for attempt: int in 5:
+		if [CareerCalendar.MATCH_DAY, CareerCalendar.BLOCKED_BY_FIXTURE].has(str(stopped["reason"])):
+			break
+		stopped = CareerCalendar.continue_until_event(repo, player_id)
+	check(CareerCalendar.continue_until_event(repo, player_id)["reason"] == CareerCalendar.BLOCKED_BY_FIXTURE and repo.current_day() == base + 1,
 		"the day cannot pass while the player's match is unplayed")
 	repo.db.execute("DELETE FROM league_series_map;")
 	repo.db.execute("DELETE FROM career_fixture WHERE player_id = ? AND submission_id IS NULL;", [player_id])
@@ -143,13 +148,14 @@ func _test_calendar(app: Node) -> void:
 	hub.call("show_page", &"calendar")
 	await wait_frames(1)
 	var page := hub.get("current_page") as CareerCalendarPage
-	check(page != null and page.advance_button != null, "the Calendar page offers moving to the next day")
+	check(page != null and page.continue_button != null, "the Calendar page offers Continue")
 	if page == null:
 		return
-	check(page.advance_day().is_empty() and repo.current_day() == base + 31, "the button advances the open career")
+	var was := repo.now()
+	check(bool(page.continue_on()["ok"]) and repo.now() > was, "the button advances the open career")
 	await wait_frames(1)
 	var labels := hub.find_children("*", "Label", true, false).map(func(n: Node) -> String: return (n as Label).text)
-	check(labels.any(func(t: String) -> bool: return t.contains(GameDate.format(base + 31))), "the hub shows the new date")
+	check(labels.any(func(t: String) -> bool: return t.contains(GameDate.format(repo.current_day())) and t.contains(GameDate.clock(repo.clock()))), "the hub shows the date and the time")
 
 
 func _test_time_of_day() -> void:
@@ -197,7 +203,7 @@ func _test_timed_day(app: Node) -> void:
 			break
 	check(CareerCalendar.advance_to(repo, match_day, dice), "moves to a match day")
 	_check_side_by_side(repo, repo.unresolved_league_fixtures(start + 7))
-	var calendar_day := CalendarDay.start(repo, match_day + 1, dice)
+	var calendar_day := CalendarDay.start(repo, dice)
 	check(calendar_day != null, "a day opens")
 	if calendar_day == null:
 		return

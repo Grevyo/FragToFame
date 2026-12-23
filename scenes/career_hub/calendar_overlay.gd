@@ -1,7 +1,7 @@
 class_name CareerCalendarOverlay
 extends CanvasLayer
 ## Shown while a Continue or a holiday runs ([CalendarRun]): a tear-off calendar page that flips
-## to each day, a clock that runs through it with what is happening (the morning's market and
+## to each new day, a clock that runs through it with what is happening (the morning's market and
 ## news, each series at its kick-off with the score), the month with the days passed so far, the
 ## day's top story and a Stop button. Events run between frames so the screen keeps moving; each
 ## stays on screen long enough to follow (see [method _day_seconds]), and long runs go faster.
@@ -16,6 +16,10 @@ const FLIP_MIN_DAY: float = 0.1
 ## Shortest time a series and a morning event stay on screen in a short run.
 const SERIES_SECONDS: float = 0.05
 const WORLD_SECONDS: float = 0.015
+## The clock runs at this many seconds an hour in a short run.
+const HOUR_SECONDS: float = 0.06
+## Longest the clock itself may take in a whole run.
+const CLOCK_SECONDS: float = 10.0
 const LAYER: int = 50
 
 var run: CalendarRun
@@ -27,6 +31,8 @@ var _clock_label: Label
 var _event_label: Label
 var _detail_label: Label
 var _shown_day: int = -1
+## The time on the clock.
+var _shown_at: Vector2i = Vector2i.ZERO
 var _grid: GridContainer
 var _grid_month: int = -1
 var _cells: Dictionary[int, PanelContainer] = {}
@@ -55,6 +61,7 @@ func _ready() -> void:
 
 
 func _play() -> Dictionary:
+	_shown_at = run.repo.now()
 	_show_day(run.repo.current_day())
 	_show_event({})
 	await get_tree().process_frame
@@ -68,6 +75,7 @@ func _play() -> Dictionary:
 		run.step()
 		var now := run.now()
 		var day := int(now.get("day", run.repo.current_day()))
+		await _wind_to(Vector2i(day, int(now.get("minute", _shown_at.y))), scale)
 		if day != _shown_day:
 			# Hold the finished day for its share of the run before turning the page.
 			var day_left := pace - (Time.get_ticks_msec() - day_started) / 1000.0
@@ -83,7 +91,26 @@ func _play() -> Dictionary:
 		var left := hold - (Time.get_ticks_msec() - started) / 1000.0
 		if left > 0.0 and not run.is_finished():
 			await get_tree().create_timer(left).timeout
+	await _wind_to(run.repo.now(), scale)
 	return run.outcome
+
+
+## Runs the clock on to [param at].
+func _wind_to(at: Vector2i, speed: float) -> void:
+	var minutes := (at.x - _shown_at.x) * GameDate.MINUTES_PER_DAY + at.y - _shown_at.y
+	if minutes <= 0:
+		return
+	var from := _shown_at
+	_shown_at = at
+	var seconds := minutes / 60.0 * minf(HOUR_SECONDS * speed, CLOCK_SECONDS / 24.0 / maxi(run.planned_days(), 1))
+	var started := Time.get_ticks_msec()
+	while true:
+		var share := (Time.get_ticks_msec() - started) / 1000.0 / maxf(seconds, 0.001)
+		if share >= 1.0:
+			break
+		_clock_label.text = GameDate.clock(from.y + roundi(minutes * share))
+		await get_tree().process_frame
+	_clock_label.text = GameDate.clock(at.y)
 
 
 ## If the overlay leaves the tree mid-run (the scene changed), the run finishes without it so the
@@ -163,7 +190,7 @@ func _build() -> void:
 	_story_label.custom_minimum_size = Vector2(420, 0)
 	box.add_child(_story_label)
 	_stop_button = UIFactory.button("Stop")
-	_stop_button.tooltip_text = "Stop after the day being played."
+	_stop_button.tooltip_text = "Stop here."
 	_stop_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_stop_button.pressed.connect(_on_stop)
 	box.add_child(_stop_button)
@@ -199,7 +226,7 @@ func _flip_to(day: int) -> void:
 ## The clock and what is happening at it.
 func _show_event(now: Dictionary) -> void:
 	if now.is_empty() or str(now.get("label", "")).is_empty():
-		_clock_label.text = GameDate.clock(int(now.get("minute", 9 * 60)))
+		_clock_label.text = GameDate.clock(_shown_at.y)
 		_event_label.text = "Getting going…" if now.is_empty() else "Between events"
 		_detail_label.text = ""
 		return
@@ -207,7 +234,7 @@ func _show_event(now: Dictionary) -> void:
 	var kind := str(now["kind"])
 	if kind == "world":
 		_event_label.text = str(now["label"])
-		_detail_label.text = "The world's morning"
+		_detail_label.text = "Around the world"
 		return
 	var label := str(now["label"])
 	if now.has("score"):
@@ -234,7 +261,7 @@ func _show_day(day: int) -> void:
 		today.theme_type_variation = &"CalendarTodayCell"
 	var gone := day - run.start_day
 	_progress.value = gone
-	_count_label.text = "%d day%s passed" % [gone, "" if gone == 1 else "s"] if gone > 0 else "Getting going…"
+	_count_label.text = "%d day%s passed" % [gone, "" if gone == 1 else "s"] if gone > 0 else "Today"
 	if run.simulated > 0:
 		_count_label.text += " · %d of your maps simulated" % run.simulated
 	var stories := run.repo.news_on(day)

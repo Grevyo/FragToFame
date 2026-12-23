@@ -33,6 +33,9 @@ const TRIAL_PASS_RATING: float = 1.0
 const TRIAL_PASS_WITH_WIN: float = 0.85
 const TRIAL_MAX_ROUNDS: int = 5
 const TRIAL_COMPETITION: String = "Trial"
+## Clubs hold trials between these times of day, with this much notice.
+const TRIAL_HOURS: Vector2i = Vector2i(14 * 60, 21 * 60)
+const TRIAL_NOTICE: int = 60
 const CONTRACT_YEARS: Vector2i = Vector2i(1, 2)
 
 ## Contract talks: one request per offer for this much more, granted with this chance when the
@@ -224,6 +227,12 @@ static func _interested_organisation(repo: CareerRepository, player_id: String, 
 	return candidates[rng.randi() % candidates.size()] if not candidates.is_empty() else {}
 
 
+## When a club can have somebody for a trial who says yes at [param now]: later that day, or the next afternoon.
+static func trial_time(now: Vector2i) -> Vector2i:
+	var minute := maxi(ceili((now.y + TRIAL_NOTICE) / 30.0) * 30, TRIAL_HOURS.x)
+	return Vector2i(now.x, minute) if minute <= TRIAL_HOURS.y else Vector2i(now.x + 1, TRIAL_HOURS.x)
+
+
 static func _book_trial(repo: CareerRepository, player_id: String, found: Dictionary) -> String:
 	if repo.pending_fixture(player_id) != null:
 		return "Play your scheduled match before booking a trial."
@@ -232,7 +241,9 @@ static func _book_trial(repo: CareerRepository, player_id: String, found: Dictio
 		return "%s cannot field a trial match right now." % found["org_name"]
 	var fixture := CareerFixture.new()
 	fixture.player_id = player_id
-	fixture.scheduled_day = repo.current_day()
+	var at := trial_time(repo.now())
+	fixture.scheduled_day = at.x
+	fixture.kick_off = at.y
 	fixture.setup = setup
 	var ok := repo.transaction(func() -> bool:
 		return repo.insert_fixture(fixture) and repo.set_offer_status(str(found["id"]), "accepted",

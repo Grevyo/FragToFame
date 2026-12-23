@@ -203,15 +203,15 @@ func _test_days(anna: CareerSyncClient, bo: CareerSyncClient) -> void:
 	check(not _host.everyone_ready(), "the days wait for everyone")
 	bo.set_ready(true)
 	check(await wait_until(_host.everyone_ready, WAIT), "until everyone is ready")
-	var day := _career.repo.current_day()
+	var was := _career.repo.now()
 	_host.set_moving(true)
 	var held: Variant = await anna.session.act(&"resign")
 	check(str(held) == CareerSyncHost.DAYS_PASS, "nothing is decided while they pass")
 	_host.set_moving(false)
 	var run := await _pass_days(0)
-	check(bool(run.outcome["ok"]) and _career.repo.current_day() > day, "days pass (%s)" % run.outcome["reason"])
+	check(bool(run.outcome["ok"]) and _career.repo.now() > was, "time passes (%s)" % run.outcome["reason"])
 	await wait_until(func() -> bool: return _same(anna) and _same(bo) and not anna.moving and not bo.moving, WAIT)
-	check(_same(anna) and _same(bo) and anna.session.repo.current_day() == _career.repo.current_day(), "and everyone is at the same morning")
+	check(_same(anna) and _same(bo) and anna.session.repo.now() == _career.repo.now(), "and everyone is at the same time")
 	check(not anna.ready_on and not _host.host_ready, "with everything to decide again")
 	check(_career.repo.add_news(_career.repo.current_day(), WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, "Only for Anna.", "", "", anna.human_id), "news for one")
 	await wait_until(func() -> bool: return anna.session.repo.news(1)[0]["headline"] == "Only for Anna.", WAIT)
@@ -330,6 +330,7 @@ func _test_player() -> void:
 	var line := str(await kay.session.act(&"training", [TrainingResult.make(drill, {"kills": 12, "accuracy": 0.4, "average_ms": 600.0, "time": 40.0}, true).to_dict()]))
 	check(repo.training_count(me, String(drill), repo.current_day()) == 1 and kay.session.repo.training_count(me, String(drill), repo.current_day()) == 1,
 		"training on their computer counts in the world (%s)" % line.left(60))
+	check(CareerCalendar.advance_to(repo, repo.current_day() + 1, _dice()), "the next midday comes")
 	check(str(await kay.session.act(&"schedule", [MapTemplates.SANDBOX_ARENA_ID])).is_empty() and _booked(kay.session.repo, me) != null, "a match is booked")
 	var day := repo.current_day()
 	var run := await _pass_days(0)
@@ -354,7 +355,10 @@ func _test_player() -> void:
 	var missed := _booked(repo, me).setup.fixture_id
 	kay.leave()
 	await wait_until(func() -> bool: return _host.friends_here().size() == 2, WAIT)
-	run = await _pass_days(0)
+	for attempt: int in 12:
+		if repo.current_day() > day:
+			break
+		run = await _pass_days(day + 1)
 	check(repo.current_day() > day and repo.fixture_by_id(missed).result != null, "without them the world plays it for them (%s)" % run.outcome["reason"])
 	kay.connect_to_host(BIND, "LETMEIN2", PORT)
 	check(await wait_until(kay.is_in, WAIT) and kay.session.human_player_id == me, "and they are who they were")
@@ -598,7 +602,7 @@ func _test_player_at_a_friends_club() -> void:
 	_test_amateurs_together(career, second)
 	check(repo.sign_contract(theirs) and repo.humans_at(club).size() == 3, "and so does another friend")
 	var fixture: CareerFixture = null
-	for attempt: int in 40:
+	for attempt: int in 300:
 		var run := CalendarRun.continue_run(repo, career.human_player_id, _dice())
 		run.friends = [friend]
 		run.run_all()
@@ -624,10 +628,11 @@ func _test_player_at_a_friends_club() -> void:
 			maps += 1
 			fixture = repo.pending_fixture(career.human_player_id)
 		check(repo.current_day() == day and repo.manager.series_on(club, day)["home_maps"] != null, "the match is over and the day is not")
+		var was := repo.now()
 		var run := CalendarRun.continue_run(repo, career.human_player_id, _dice())
 		run.friends = [friend]
 		run.run_all()
-		check(bool(run.outcome["ok"]) and repo.current_day() > day, "until everyone goes on (%s)" % run.outcome["reason"])
+		check(bool(run.outcome["ok"]) and repo.now() > was, "until everyone goes on (%s)" % run.outcome["reason"])
 	career.close()
 
 

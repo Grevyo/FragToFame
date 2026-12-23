@@ -310,19 +310,7 @@ func start_scrim(org_id: String) -> Error:
 	return error
 
 
-## Moves the open career to the next day (other series due today are resolved). Returns "" or why not.
-func advance_career_day() -> String:
-	if not has_career():
-		return "Open a career first."
-	if has_unsaved_fixture_result():
-		return "Save the completed match result before moving on."
-	var problem := CareerCalendar.advance_day(career.repo, career.human_player_id)
-	if problem.is_empty():
-		career_day_changed.emit()
-	return problem
-
-
-## A Continue to run a day at a time ([CalendarRun]); finished already when it cannot start.
+## A Continue to run an event at a time ([CalendarRun]); finished already when it cannot start.
 ## Pass it to [method finish_calendar_run] once it is over.
 func begin_continue() -> CalendarRun:
 	var problem := _calendar_blocker()
@@ -331,7 +319,7 @@ func begin_continue() -> CalendarRun:
 	return CalendarRun.continue_run(career.repo, career.human_player_id)
 
 
-## A holiday to run a day at a time ([method CalendarRun.holiday_run]): a set number of days, 0 = until
+## A holiday to run an event at a time ([method CalendarRun.holiday_run]): a set number of days, 0 = until
 ## the next inbox message, -1 = to the end of the year.
 func begin_holiday(days: int, simulate_matches: bool = false) -> CalendarRun:
 	var problem := _calendar_blocker()
@@ -431,6 +419,8 @@ func start_career_fixture(fixture_id: String) -> String:
 	var fixture := career.repo.fixture_by_id(fixture_id)
 	if fixture == null or fixture.player_id != career.human_player_id or fixture.result != null:
 		return "This fixture is unavailable or already completed."
+	if not CareerFixtures.can_start(career.repo, fixture):
+		return "This match starts at %s. Continue goes on to it." % GameDate.format_at(fixture.scheduled_day, fixture.kick_off)
 	var setup := fixture.setup
 	var map := map_by_id(setup.map_id)
 	if map == null:

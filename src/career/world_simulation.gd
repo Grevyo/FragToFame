@@ -73,14 +73,15 @@ const PLAYER_CONVERGE: float = 0.3
 ## some always do.
 const PLAYERS_PER_CLUB: float = 7.6
 const FEWEST_ROOKIES: int = 4
+## Tens of minutes after midnight between which messages arrive: 13:00 to 21:00.
+const MESSAGES: Vector2i = Vector2i(78, 126)
 ## Retirements notable enough to be their own story.
 const NOTABLE_REPUTATION: int = 60
 
 
 ## The world's morning on [param day], in order, as timed phases ({minute, label, work}) the
 ## calendar runs one at a time ([CalendarDay]); work is func(repo, day, rng) -> bool. Phases that
-## do not apply that day (the new year, the monthly review) are left out. Series are played in
-## the afternoon and evening, after these.
+## do not apply that day (the new year, the monthly review) are left out.
 static func day_phases(day: int) -> Array[Dictionary]:
 	var phases: Array[Dictionary] = [_phase(6 * 60, "Club finances", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return WorldFinance.ensure(repo, today) and WorldFoundation.ensure(repo, today, rng) and Sponsors.ensure(repo, today, rng) and Agents.ensure(repo, today, rng) \
@@ -100,7 +101,7 @@ static func day_phases(day: int) -> Array[Dictionary]:
 				and Academies.monthly(repo, today, rng) and ClubKnowledge.monthly(repo) and ManagerDeals.monthly(repo, today) and Agents.monthly(repo, today, rng) \
 				and Storylines.monthly(repo, today)))
 	phases.append(_phase(9 * 60, "Contracts", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-		return ManagerDeals.daily(repo, today, rng) and Loans.settle(repo, today, rng) and SquadPromises.settle(repo, today, rng) and WorldMarket.process_contracts(repo, today, rng)))
+		return Loans.settle(repo, today, rng) and SquadPromises.settle(repo, today, rng) and WorldMarket.process_contracts(repo, today, rng)))
 	phases.append(_phase(10 * 60, "Scouting", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return Agents.weekly(repo, today, rng) and ClubKnowledge.weekly(repo, today, rng)))
 	phases.append(_phase(10 * 60 + 30, "Transfer market", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
@@ -113,11 +114,23 @@ static func day_phases(day: int) -> Array[Dictionary]:
 			and ManagerDecisions.set_styles(repo, today)))
 	phases.append(_phase(11 * 60 + 45, "Team schedules", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return TeamWeeks.ensure(repo, today, rng)))
-	phases.append(_phase(12 * 60, "Offers and invitations", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-		return CareerOffers.daily(repo, today, rng)))
 	phases.append(_phase(12 * 60 + 30, "Match bookings", func(repo: CareerRepository, today: int, _rng: RandomNumberGenerator) -> bool:
 		return CareerLeagueMatches.schedule_due(repo, today) and PressRoom.before_matches(repo, today)))
 	return phases
+
+
+## What reaches the humans in the afternoon and evening, each at another time from day to day.
+static func later_phases(day: int) -> Array[Dictionary]:
+	return [_phase(_some_time(day, "offers", 3), "Offers and invitations", CareerOffers.daily),
+		_phase(_some_time(day, "answers", 7), "Clubs answer bids", ManagerDeals.daily)]
+
+
+## A minute between [constant MESSAGES] on [param day]. Its last digit is [param last], which keeps two kinds of
+## messages and the matches from ever sharing one.
+static func _some_time(day: int, about: String, last: int) -> int:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash("%s|%d" % [about, day])
+	return dice.randi_range(MESSAGES.x, MESSAGES.y) * 10 + last
 
 
 static func _phase(minute: int, label: String, work: Callable) -> Dictionary:

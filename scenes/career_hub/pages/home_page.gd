@@ -89,7 +89,7 @@ func _refresh_fixture_card() -> void:
 		return
 	_fixture_status = UIFactory.label("", &"WarningLabel", true)
 	actions_changed.emit()
-	var fixture := session.repo.pending_fixture(session.human_player_id)
+	var booked := session.repo.pending_fixtures(session.human_player_id)
 	if App.has_unsaved_fixture_result():
 		_fixture_card.add_child(UIFactory.label("Your finished match is waiting to be saved.", &"MutedLabel"))
 		var retry := UIFactory.button("Retry saving result", &"AccentButton")
@@ -100,51 +100,71 @@ func _refresh_fixture_card() -> void:
 			else:
 				_fixture_status.text = problem)
 		_fixture_card.add_child(retry)
-	elif fixture == null:
-		_fixture_card.add_child(UIFactory.label(
-			"A 5v5 matchmaking game with people of your level. Results build your ELO and reputation, which "
-			+ "organisations watch when deciding whom to invite to trials. " + ("The days go on when everyone is ready."
-			if CareerSync.has_company() else "The calendar advances after the final score is saved."), &"MutedLabel", true))
-		var map_ids: Array[String] = []
-		var map_option := OptionButton.new()
-		map_option.add_item("Any map")
-		map_ids.append("")
-		map_option.tooltip_text = "Map for this fixture"
-		for map_id: String in career().repo.map_pool():
-			map_option.add_item("%s%s" % [map_name(map_id), " (official)" if OfficialMaps.is_official(map_id) else ""])
-			map_ids.append(map_id)
-		if OS.is_debug_build():
-			map_option.add_item("Sandbox Arena (dev)")
-			map_ids.append(MapTemplates.SANDBOX_ARENA_ID)
-		_fixture_card.add_child(map_option)
-		var schedule := UIFactory.button(_queue_text(), &"PrimaryAction")
-		schedule.pressed.connect(func() -> void:
-			var problem: String = await App.schedule_career_fixture(_chosen_map(map_ids, map_option.selected), _party())
-			if not is_inside_tree():
-				return
-			if problem.is_empty():
-				_refresh_fixture_card()
-			else:
-				_fixture_status.text = problem)
-		_fixture_card.add_child(schedule)
-		_below_queue()
 	else:
-		var setup := fixture.setup
-		_fixture_card.add_child(UIFactory.label("%s vs %s" % [setup.home_team_name, setup.away_team_name],
-			&"MatchName", true))
-		_fixture_card.add_child(UIFactory.label("%s · %s · MR%d · %s" % [setup.competition,
-			GameDate.format_at(fixture.scheduled_day, fixture.kick_off), setup.max_rounds, _map_name(setup.map_id)], &"MutedLabel", true))
-		var buttons := UIFactory.hbox(8)
-		var play := UIFactory.button("Play fixture", &"PrimaryAction")
-		play.pressed.connect(func() -> void: _fixture_status.text = App.start_career_fixture(setup.fixture_id))
-		buttons.add_child(play)
-		if App.can_skip_matches() and not session.is_guest():
-			var simulate := UIFactory.button("Simulate match (testing)")
-			simulate.tooltip_text = "Testing option: resolve this match like a world series (perceived ratings for you). The result counts for ELO and reputation; no match statistics are recorded."
-			simulate.pressed.connect(simulate_fixture)
-			buttons.add_child(simulate)
-		_fixture_card.add_child(buttons)
+		for fixture: CareerFixture in booked:
+			_booked_match(session, fixture)
+		if not booked.any(func(fixture: CareerFixture) -> bool: return fixture.setup.competition == CareerFixtures.COMPETITION):
+			_queue_card(session)
 	_fixture_card.add_child(_fixture_status)
+
+
+## A match that is booked: when it is, and the button to play it.
+func _booked_match(session: CareerSession, fixture: CareerFixture) -> void:
+	var setup := fixture.setup
+	_fixture_card.add_child(UIFactory.label("%s vs %s" % [setup.home_team_name, setup.away_team_name],
+		&"MatchName", true))
+	_fixture_card.add_child(UIFactory.label("%s · %s · MR%d · %s" % [setup.competition,
+		GameDate.format_at(fixture.scheduled_day, fixture.kick_off), setup.max_rounds, _map_name(setup.map_id)], &"MutedLabel", true))
+	var buttons := UIFactory.hbox(8)
+	var due := CareerFixtures.can_start(session.repo, fixture)
+	var play := UIFactory.button("Play fixture" if due else "Starts at %s" % GameDate.clock(fixture.kick_off), &"PrimaryAction")
+	play.disabled = not due
+	play.tooltip_text = "" if due else "Continue goes on to it."
+	play.pressed.connect(func() -> void: _fixture_status.text = App.start_career_fixture(setup.fixture_id))
+	buttons.add_child(play)
+	if App.can_skip_matches() and not session.is_guest():
+		var simulate := UIFactory.button("Simulate match (testing)")
+		simulate.tooltip_text = "Testing option: resolve this match like a world series (perceived ratings for you). The result counts for ELO and reputation; no match statistics are recorded."
+		simulate.pressed.connect(simulate_fixture)
+		buttons.add_child(simulate)
+	_fixture_card.add_child(buttons)
+
+
+## Queueing for a matchmaking game, or why there is no time for one now.
+func _queue_card(session: CareerSession) -> void:
+	var not_now := CareerFixtures.queue_problem(session.repo, session.human_player_id)
+	if not not_now.is_empty():
+		_fixture_card.add_child(UIFactory.label(not_now, &"MutedLabel", true))
+		return
+	var series := CareerFixtures.team_match_today(session.repo, session.human_player_id)
+	if not series.is_empty():
+		_fixture_card.add_child(UIFactory.label("Your team plays at %s today." % GameDate.clock(int(series["kick_off"])), &"AccentLabel", true))
+	_fixture_card.add_child(UIFactory.label(
+		"A 5v5 matchmaking game with people of your level. Results build your ELO and reputation, which "
+		+ "organisations watch when deciding whom to invite to trials. You can play as many a day as you have time for.", &"MutedLabel", true))
+	var map_ids: Array[String] = []
+	var map_option := OptionButton.new()
+	map_option.add_item("Any map")
+	map_ids.append("")
+	map_option.tooltip_text = "Map for this fixture"
+	for map_id: String in career().repo.map_pool():
+		map_option.add_item("%s%s" % [map_name(map_id), " (official)" if OfficialMaps.is_official(map_id) else ""])
+		map_ids.append(map_id)
+	if OS.is_debug_build():
+		map_option.add_item("Sandbox Arena (dev)")
+		map_ids.append(MapTemplates.SANDBOX_ARENA_ID)
+	_fixture_card.add_child(map_option)
+	var schedule := UIFactory.button(_queue_text(), &"PrimaryAction")
+	schedule.pressed.connect(func() -> void:
+		var problem: String = await App.schedule_career_fixture(_chosen_map(map_ids, map_option.selected), _party())
+		if not is_inside_tree():
+			return
+		if problem.is_empty():
+			_refresh_fixture_card()
+		else:
+			_fixture_status.text = problem)
+	_fixture_card.add_child(schedule)
+	_below_queue()
 
 
 ## Who queues with the player, and how the button and the space below it say so. Home only queues alone.

@@ -111,6 +111,20 @@ func set_current_day(day: int) -> bool:
 	return set_meta_value("current_day", day)
 
 
+## Minutes since midnight. A career begins at midday.
+func clock() -> int:
+	return int(meta_value("clock", str(CalendarDay.MIDDAY)))
+
+
+## The date and time of the career as (day, minute), which compare in order.
+func now() -> Vector2i:
+	return Vector2i(current_day(), clock())
+
+
+func set_now(at: Vector2i) -> bool:
+	return (at.x == current_day() or set_current_day(at.x)) and set_meta_value("clock", at.y)
+
+
 ## Regions and nations from [CareerCatalog] (idempotent).
 func seed_reference_data() -> bool:
 	return transaction(func() -> bool:
@@ -507,9 +521,18 @@ func match_player(id: String, nickname: String, role: StringName, is_human: bool
 
 # --- Career fixtures --------------------------------------------------------------------------
 
+## The next match [param player_id] has to play, or null.
 func pending_fixture(player_id: String) -> CareerFixture:
 	return CareerFixture.from_row(db.row("""SELECT * FROM career_fixture
-		WHERE player_id = ? AND submission_id IS NULL;""", [player_id]))
+		WHERE player_id = ? AND submission_id IS NULL ORDER BY scheduled_day, kick_off, id LIMIT 1;""", [player_id]))
+
+
+## Every match [param player_id] has to play, the next one first.
+func pending_fixtures(player_id: String) -> Array[CareerFixture]:
+	var found: Array[CareerFixture] = []
+	for row: Dictionary in db.rows("SELECT * FROM career_fixture WHERE player_id = ? AND submission_id IS NULL ORDER BY scheduled_day, kick_off, id;", [player_id]):
+		found.append(CareerFixture.from_row(row))
+	return found
 
 
 func fixture_by_id(id: String) -> CareerFixture:
@@ -523,7 +546,7 @@ func fixture_count(player_id: String) -> int:
 func fixtures(player_id: String, limit: int = 30) -> Array[CareerFixture]:
 	var list: Array[CareerFixture] = []
 	for row: Dictionary in db.rows("""SELECT * FROM career_fixture WHERE player_id = ?
-			ORDER BY scheduled_day DESC, id DESC LIMIT ?;""", [player_id, limit]):
+			ORDER BY scheduled_day DESC, kick_off DESC, id DESC LIMIT ?;""", [player_id, limit]):
 		var fixture := CareerFixture.from_row(row)
 		if fixture != null:
 			list.append(fixture)
@@ -757,8 +780,8 @@ func set_organisation_form(org_id: String, value: int, day: int) -> bool:
 ## [param human_id]: the human this is meant for, player or manager; nobody else reads it.
 func add_news(day: int, kind: String, importance: int, headline: String, player_id: String = "",
 		organisation_id: String = "", human_id: String = "") -> bool:
-	return db.execute("""INSERT INTO world_news (day, kind, importance, headline, player_id, organisation_id, human_id)
-		VALUES (?, ?, ?, ?, ?, ?, ?);""", [day, kind, clampi(importance, 1, 3), headline,
+	return db.execute("""INSERT INTO world_news (day, minute, kind, importance, headline, player_id, organisation_id, human_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?);""", [day, clock(), kind, clampi(importance, 1, 3), headline,
 		null if player_id.is_empty() else player_id, null if organisation_id.is_empty() else organisation_id,
 		null if human_id.is_empty() else human_id])
 

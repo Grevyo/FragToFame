@@ -340,8 +340,9 @@ func timeline() -> Dictionary:
 
 # --- The end ---------------------------------------------------------------------------------
 
-## Writes the finished series into the world. False when it could not.
-func save() -> bool:
+## Writes the finished series into the world. False when it could not. [param time_passes]: the clock moves on
+## by the length of the match (with friends here they may still have something to do before that).
+func save(time_passes: bool = true) -> bool:
 	if saved or stage != Stage.OVER:
 		return saved
 	var fixture := run.fixture
@@ -350,6 +351,17 @@ func save() -> bool:
 		return false
 	saved = repo.transaction(func() -> bool:
 		return run.conclude() and repo.store_league_score(int(fixture["id"]), run.score.x, run.score.y) \
+			and (not time_passes or CareerCalendar.advance_until(repo, _over_at())) \
 			and WorldSimulation.apply_series(repo, run.home.id, run.away.id, run.score, int(fixture["best_of"]), int(fixture["tier"]), run.day, run.rng) \
 			and leaders.all(func(human: String) -> bool: return repo.manager.set_seen_series(human, int(fixture["id"]))))
 	return saved
+
+
+func _over_at() -> Vector2i:
+	var start := Vector2i(int(run.fixture["scheduled_day"]), int(run.fixture["kick_off"]))
+	var now := repo.now()
+	var rounds := 0
+	for played: Dictionary in run.finished:
+		var map_score: Vector2i = played["score"]
+		rounds += map_score.x + map_score.y
+	return MatchTimes.end_of(now if now > start else start, rounds, run.finished.size() - 1)

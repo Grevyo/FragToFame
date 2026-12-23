@@ -203,7 +203,7 @@ func refresh() -> void:
 		_open(_history[_history_index])
 
 
-## Top-bar Continue: runs days until something needs the player, then refreshes the page.
+## Top-bar Continue: time passes until something needs the player, then refreshes the page.
 func continue_on() -> Dictionary:
 	_leave_page()
 	var run := App.begin_continue()
@@ -211,7 +211,7 @@ func continue_on() -> Dictionary:
 	return _continued(run)
 
 
-## Continue with each day shown on the calendar overlay ([CareerCalendarOverlay]).
+## Continue with the time shown on the calendar overlay ([CareerCalendarOverlay]).
 func continue_shown() -> void:
 	_leave_page()
 	var run := App.begin_continue()
@@ -221,7 +221,7 @@ func continue_shown() -> void:
 
 # --- With friends ----------------------------------------------------------------------------
 
-## The top bar's button: Continue, or with friends in the career "ready": the days pass once everyone is.
+## The top bar's button: Continue, or with friends in the career "ready": time passes once everyone is.
 func _on_continue_pressed() -> void:
 	if not CareerSync.has_company():
 		continue_shown()
@@ -239,13 +239,13 @@ func _on_people_changed() -> void:
 	holiday_button.visible = not company
 	if not company:
 		continue_button.text = "Continue  ▸"
-		continue_button.tooltip_text = "Run days until something needs you."
+		continue_button.tooltip_text = "Let time pass until something needs you."
 		return
 	var here := CareerSync.people().filter(func(person: Dictionary) -> bool: return bool(person["here"]))
 	_show_who_waits(here)
 	var ready_count := here.filter(func(person: Dictionary) -> bool: return bool(person["ready"])).size()
 	continue_button.text = "%s  %d/%d" % ["Ready  ✓" if CareerSync.is_ready_on() else "Ready?", ready_count, here.size()]
-	continue_button.tooltip_text = "The days pass when everyone here is ready. Press again if you are not done yet."
+	continue_button.tooltip_text = "Time passes when everyone here is ready. Press again if you are not done yet."
 	if CareerSync.is_hosting() and CareerSync.host.everyone_ready() and not CareerSync.host.moving:
 		_continue_together()
 
@@ -293,7 +293,7 @@ func _on_world_changed() -> void:
 	_scroll.set_deferred(&"scroll_vertical", place)
 
 
-## A guest sees that the days pass, and afterwards why they stopped.
+## A guest sees that time passes, and afterwards why it stopped.
 func _on_moving_changed(on: bool) -> void:
 	if not is_inside_tree():
 		return
@@ -304,7 +304,7 @@ func _on_moving_changed(on: bool) -> void:
 		_days_pass = ColorRect.new()
 		(_days_pass as ColorRect).color = Color(0, 0, 0, 0.6)
 		_days_pass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var text := UIFactory.label("The days are passing…", &"HeaderLabel")
+		var text := UIFactory.label("Time is passing…", &"HeaderLabel")
 		text.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		text.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		_days_pass.add_child(text)
@@ -324,8 +324,7 @@ func _leave_page() -> void:
 
 func _continued(run: CalendarRun) -> Dictionary:
 	var outcome := App.finish_calendar_run(run)
-	status_label.text = str(outcome["reason"]) if not bool(outcome["ok"]) else "%d day%s · %s" % [
-		int(outcome["days"]), "" if int(outcome["days"]) == 1 else "s", outcome["reason"]]
+	status_label.text = str(outcome["reason"]) if not bool(outcome["ok"]) else "%s · %s" % [run.passed(), outcome["reason"]]
 	refresh()
 	return outcome
 
@@ -563,7 +562,7 @@ func _build_top_bar() -> Control:
 
 	if App.has_career():
 		_date_label = UIFactory.label("", &"AccentLabel")
-		_date_label.custom_minimum_size.x = 220
+		_date_label.custom_minimum_size.x = 270
 		_date_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_date_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_date_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -576,7 +575,7 @@ func _build_top_bar() -> Control:
 		holiday_button.pressed.connect(_show_holiday)
 		row.add_child(holiday_button)
 		continue_button = UIFactory.button("Continue  ▸", &"PrimaryAction")
-		continue_button.tooltip_text = "Run days until something needs you."
+		continue_button.tooltip_text = "Let time pass until something needs you."
 		continue_button.pressed.connect(_on_continue_pressed)
 		row.add_child(continue_button)
 	else:
@@ -619,7 +618,7 @@ func _refresh_date() -> void:
 	if _date_label == null or not App.has_career():
 		return
 	var repo := App.career.repo
-	_date_label.text = GameDate.format_long(repo.current_day()) + "  ·  " + repo.meta_value("save_name", "Career")
+	_date_label.text = GameDate.format_long(repo.current_day()) + "  ·  " + GameDate.clock(repo.clock()) + "  ·  " + repo.meta_value("save_name", "Career")
 	_date_label.tooltip_text = _date_label.text
 
 

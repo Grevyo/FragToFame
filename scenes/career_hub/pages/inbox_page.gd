@@ -45,7 +45,7 @@ static func actions(session: CareerSession) -> Array[Dictionary]:
 	var fixture := repo.pending_fixture(session.human_player_id)
 	if fixture != null:
 		items.append({"detail": "Match · %s vs %s · %s" % [fixture.setup.home_team_name, fixture.setup.away_team_name,
-			GameDate.format(fixture.scheduled_day)], "title": "Play it from Home", "route": &"home"})
+			GameDate.format_at(fixture.scheduled_day, fixture.kick_off)], "title": "Play it from Home", "route": &"home"})
 	if session.is_manager():
 		var club := session.club_id()
 		var next := repo.manager.series_on(club, repo.current_day())

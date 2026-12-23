@@ -339,7 +339,7 @@ static func _member_day(repo: CareerRepository, member: Dictionary, org_id: Stri
 			var hurt := PlayerCondition.roll_injury(tiredness, care, rng)
 			injury = str(hurt["name"])
 			out_until = day + 1 + int(hurt["days"])
-			if not _report_injury(repo, member, org_id, injury, int(hurt["days"]), club, day + 1):
+			if not _report_injury(repo, member, org_id, injury, int(hurt["days"]), club, day):
 				return false
 	return repo.team.set_condition(id, tiredness, PlayerCondition.confidence_after(float(condition["confidence"]), maps_played, boost),
 		system, org_id, injury, out_until)

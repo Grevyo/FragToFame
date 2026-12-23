@@ -35,7 +35,7 @@ extends RefCounted
 ##   team_approach  how a team plays and how far the owner trusts its manager ([ManagementStore])
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 36
+const CURRENT_VERSION: int = 37
 ## The first version in which the human may be a manager instead of a player.
 const MANAGER_VERSION: int = 26
 
@@ -575,6 +575,12 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	ManagerStore.OWN_CLUB,
 	# v36 — people met in matchmaking, and friends.
 	LobbyStore.TABLES,
+	# v37 — time of day: several matches a day, and news with a time.
+	[
+		"DROP INDEX career_fixture_one_pending;",
+		"CREATE INDEX career_fixture_pending ON career_fixture(player_id) WHERE submission_id IS NULL;",
+		"ALTER TABLE world_news ADD COLUMN minute INTEGER NOT NULL DEFAULT 0 CHECK (minute BETWEEN 0 AND 1439);",
+	],
 ]
 
 

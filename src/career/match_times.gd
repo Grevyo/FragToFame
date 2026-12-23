@@ -17,6 +17,26 @@ const KICK_OFFS: Dictionary[int, Array] = {
 }
 
 
+## What a match takes: getting ready, each round, and the break before the next map of a series.
+const WARM_UP: int = 10
+const ROUND_MINUTES: float = 2.0
+const MAP_BREAK: int = 10
+const USUAL_ROUNDS: int = 20
+
+
+## When a match of [param rounds] rounds that began at [param start] (day, minute) is over.
+static func end_of(start: Vector2i, rounds: int, breaks: int = 0) -> Vector2i:
+	var minute := start.y + WARM_UP + roundi(rounds * ROUND_MINUTES) + breaks * MAP_BREAK
+	@warning_ignore("integer_division")
+	return Vector2i(start.x + minute / GameDate.MINUTES_PER_DAY, minute % GameDate.MINUTES_PER_DAY)
+
+
+## When a series the staff led is over, from its [param score] in maps and the usual length of one.
+static func series_end(start: Vector2i, best_of: int, score: Vector2i) -> Vector2i:
+	var played := clampi(score.x + score.y, 1, best_of)
+	return end_of(start, played * USUAL_ROUNDS, played - 1)
+
+
 ## Where each of a round's [param count] series goes: [day offset within the round, kick-off],
 ## spread over [param days] days (at most [param most]). More than four series on a day
 ## share kick-offs, as real match days do.

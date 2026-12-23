@@ -163,10 +163,9 @@ func _test_path(app: Node) -> void:
 		and str(booked.setup.home_lineup[0]["player_id"]) == player_id
 		and booked.setup.away_lineup.size() == 5, "the trial plays alongside four of the organisation's starters")
 	check(str(app.call("accept_career_offer", str(trial["id"]))) != "", "a booked trial cannot be accepted twice")
-	var before_day := repo.current_day()
 	check(_play(repo, player_id, true).is_empty(), "the trial result is saved")
-	check(str(repo.offer(str(trial["id"]))["status"]) == "passed" and repo.current_day() == before_day + 1,
-		"a convincing trial passes and the day moves on")
+	check(str(repo.offer(str(trial["id"]))["status"]) == "passed" and repo.now() > Vector2i(booked.scheduled_day, booked.kick_off),
+		"a convincing trial passes and the clock moves on")
 	# Other organisations may approach on the new day too; pick the contract offer itself.
 	open = repo.offers(player_id, true).filter(func(o: Dictionary) -> bool:
 		return str(o["kind"]) == CareerOffers.KIND_CONTRACT)
@@ -226,7 +225,7 @@ func _test_path(app: Node) -> void:
 	if due.is_empty():
 		return
 	var stop := CareerCalendar.continue_until_event(repo, player_id, dice)
-	for attempt: int in 20:
+	for attempt: int in 200:
 		if repo.pending_fixture(player_id) != null and repo.series_map_for_fixture(repo.pending_fixture(player_id).setup.fixture_id).size() > 0:
 			break
 		stop = CareerCalendar.continue_until_event(repo, player_id, dice)
@@ -243,7 +242,7 @@ func _test_path(app: Node) -> void:
 		and map_one.setup.max_rounds == MatchEngine.HALF_ROUNDS
 		and map_one.setup.home_lineup.any(func(p: Dictionary) -> bool: return str(p["player_id"]) == player_id),
 		"map 1 of the series is the human's to play, with their organisation at home")
-	check(CareerCalendar.advance_day(repo, player_id, dice) == CareerCalendar.BLOCKED_BY_FIXTURE, "the day waits for the series")
+	check(str(CareerCalendar.continue_until_event(repo, player_id, dice)["reason"]) == CareerCalendar.BLOCKED_BY_FIXTURE, "the day waits for the series")
 	var match_day := repo.current_day()
 	var reputation_before := repo.reputation(player_id)
 	check(_play(repo, player_id, true).is_empty() and repo.current_day() == match_day, "winning map 1 keeps the day")
@@ -254,13 +253,13 @@ func _test_path(app: Node) -> void:
 	var scored := repo.league_fixture(series_id)
 	var human_home := int(series_map["human_home"]) == 1
 	check(scored["home_maps"] != null and (int(scored["home_maps"]) == 2 if human_home else int(scored["away_maps"]) == 2)
-		and repo.current_day() == match_day + 1, "a 2–0 is published to the league table and the day moves on")
+		and repo.current_day() == match_day and repo.clock() > map_two.kick_off, "a 2–0 is published to the league table and the clock moves on")
 	check(repo.organisation_form(org_id) > 0, "the played series lifts the organisation's form")
 	check(repo.reputation(player_id) >= reputation_before, "a played win can raise the human's reputation")
 
 	section("Simulate match (dev)")
 	var waited := 0
-	while repo.pending_fixture(player_id) == null and waited < 20:
+	while repo.pending_fixture(player_id) == null and waited < 200:
 		CareerCalendar.continue_until_event(repo, player_id, dice)
 		waited += 1
 	var next_map := repo.pending_fixture(player_id)
@@ -275,7 +274,7 @@ func _test_path(app: Node) -> void:
 	var simulated_series := repo.league_fixture(int(next_series["league_fixture_id"]))
 	check(bool(outcome["ok"]) and int(outcome["maps"]) >= 2 and simulated_series["home_maps"] != null,
 		"one press simulates the whole series (%s)" % outcome["message"])
-	check(repo.current_day() == sim_day + 1 and repo.pending_fixture(player_id) == null, "the day moves on afterwards")
+	check(repo.current_day() == sim_day and repo.clock() > next_map.kick_off and repo.pending_fixture(player_id) == null, "the clock moves on afterwards")
 	var sim_home := int(next_series["human_home"]) == 1
 	var won := int(simulated_series["home_maps"] if sim_home else simulated_series["away_maps"]) == 2
 	# Losing a final still leaves the squad on the podium, which is worth something.

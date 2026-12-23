@@ -129,24 +129,38 @@ Pages render a "no career open" card when no career is loaded.
   `career_hub` group. Tabs (`add_tabs`) re-open the same page with `tab` merged into its args.
 - **Continue and Holiday** live in the top bar. Holiday is `CareerCalendar.holiday` via
   `App.begin_holiday`; like Continue it never plays the human's match. Both are a
-  `CalendarRun` (career layer, no Nodes): `step()` runs one day (or one simulated match of the
+  `CalendarRun` (career layer, no Nodes): `step()` runs one event (or one simulated match of the
   human's on a development holiday) and holds the stop rules; `run_all()` is what the
   synchronous calls use. The hub's buttons take a run from `App.begin_continue` /
-  `App.begin_holiday`, play it on `CareerCalendarOverlay` (a CanvasLayer over the hub: one day
-  per frame step, a tear-off page that flips to each day, the month, the day's top story, Stop
-  sets `stop_requested`), then hand it to `App.finish_calendar_run`, which announces the new
-  date. Each day still commits in its own transaction, so stopping leaves a consistent save.
+  `App.begin_holiday`, play it on `CareerCalendarOverlay` (a CanvasLayer over the hub: a
+  clock that runs through the hours, a tear-off page that flips to each new day, the month, the day's top
+  story, Stop sets `stop_requested`), then hand it to `App.finish_calendar_run`, which announces the new
+  date. What has happened is committed wherever a run stops.
+- **The clock.** A career has a time of day (`CareerRepository.now()` = (day, minute), save meta `clock`; a new career
+  starts at midday, `CalendarDay.MIDDAY`). Continue passes time, not days: it stops at the minute something reaches a human
+  (`CalendarRun._whats_new`: a headline, a talk, a press question) or an appointment comes (`_appointment`: their
+  own match, their team's kick-off, the end of the run), and the next run goes on from there. A player's Continue
+  ends at 9:00 the next morning at the latest (`NEW_DAY_AT`), a manager's after `CONTINUE_LIMIT` days.
+  Offers and answers to bids come in the afternoon or evening at another time each day
+  (`WorldSimulation.later_phases`); `world_news.minute` keeps when.
+- **Matches take time.** `CareerFixtures.record_result` and `LiveMatch.save` move the clock to the end of the match
+  (`MatchTimes.end_of`: warm-up and minutes per round) with everything that happens elsewhere meanwhile
+  (`CareerCalendar.advance_until`), so a player can queue several times a day, from 9:00 to 23:00, as long as there is time
+  before their next booked match (`CareerFixtures.queue_problem`). Several matches can be booked
+  (`pending_fixtures`); one can start from 15 minutes before its kick-off (`can_start`). Trials are booked for later that
+  day or the next afternoon (`CareerOffers.trial_time`). A whole series counts for the day it began. With friends in
+  the career a match does not move the shared clock; `free_from` keeps one person's matches after each other.
 - **Time of day.** Day 0 is a Monday (`GameDate.weekday`, `format_long`, `clock`, `format_at`).
   Every series and career match has a `kick_off` (minutes after midnight; save schema v18, older
   rows play at 18:00). `MatchTimes.spread` shares a round's series over up to three days at
   afternoon and evening kick-offs; `round_robin` and the cups use it, and leagues opening in the
-  same month start on different days of the week (`MatchTimes.league_offset`). A day passing is
-  a `CalendarDay`: the series due before it in kick-off order (the afternoon and evening of the
-  day being left), then the new day's morning as `WorldSimulation.day_phases` (finances,
-  competitions, monthly review, contracts, transfer market, squads, offers, match bookings; the
-  same order as before). The day's transaction opens in
+  same month start on different days of the week (`MatchTimes.league_offset`). Time passing is
+  a `CalendarDay`, the stretch from now to the next midday: team training, messages and the series in kick-off order,
+  then the new day's morning as `WorldSimulation.day_phases` (finances,
+  competitions, monthly review, contracts, transfer market, squads, match bookings). It can `pause` at any
+  minute; date and clock alone say what has happened, so events never share a minute with a stop halfway. Its transaction opens in
   `CalendarDay.start` and spans frames (`CareerDatabase.begin_transaction` /
-  `end_transaction`, which `transaction()` now wraps); it commits with the new date after the
+  `end_transaction`, which `transaction()` now wraps); it commits when it pauses or after the
   last event. `CalendarRun.step` runs one event and reports it through `now()`; the overlay shows
   the clock, the event and each series' score, and finishes a run synchronously if it leaves the
   tree mid-day so no transaction is left open.
@@ -189,7 +203,7 @@ Friends are professionals or managers in the same world.
   `MatchResult` with its events, or the `TrainingResult`, is handed in as a decision and checked like
   a local one. A result that could not be handed in is kept until the friend is back in the career. One
   human plays a series; another human in it is played by the computer from their perceived abilities.
-  A match of a friend who is away is simulated when the day passes (`CalendarDay`).
+  A match of a friend who is away is simulated late that evening (`CalendarDay.MISSED`).
 - **Friends deal with each other** (`FriendDeals`). A bid between clubs that friends manage is one
   `player_deal` record, the buyer's; the seller answers the same one (`DealStore.asked_of`), and either
   may name another fee until it is agreed, broken off or runs out. If the seller leaves transfers to their
@@ -204,7 +218,7 @@ Friends are professionals or managers in the same world.
   own connection comes from. The two systems
   meet only in `App`. Amateur matches take free friends along (`CareerFixtures._free_friends`), and
   count for every human in them; a series is booked for the save's own player first.
-- **Days.** They pass when everyone here is ready (`READY`, `PEOPLE`). The host runs the calendar
+- **Time.** It passes when everyone here is ready (`READY`, `PEOPLE`). The host runs the calendar
   (`CalendarRun.friends` also stops it for what friends need), refuses decisions meanwhile
   (`MOVING`) and sends the world once at the end. Friends who are away are not waited for; their
   staff do their matches.
@@ -1052,15 +1066,13 @@ contracts and approaches by other clubs need no second set of rules.
   opponent's style shows only with a recent `review` session on them.
 - **Jobs**: where `WorldStaff.find_managers` picks the human, it makes a `manager_offer` and the club waits.
   Applying counts in the club's choice and lets the human leave a job for a smaller club.
-- The hub shows pages by career type (`"career"` in `PAGES`). `CalendarRun` stops on the morning of the
-  team's match and again with the result.
+- The hub shows pages by career type (`"career"` in `PAGES`). `CalendarRun` stops at the kick-off of the
+  team's match and, if the staff lead it, again with the result.
 
-**Calendar and simulated series.** `CareerCalendar` is the only code that moves a career's date.
-`advance_to(day)` runs in one transaction: it resolves every unscored series scheduled before the
-new day, runs the day's competitions and world, then sets the date. A failure
-rolls back the date as well. Saving a played fixture result calls it too, so days spent playing
-are simulated as well. `advance_day` refuses while the player has an unplayed fixture due (a
-calendar conflict). `SeriesSimulator` is pure: each map is won with a logistic chance from the
+**Calendar and simulated series.** `CareerCalendar` and `CalendarDay` are the only code that moves a career's date and clock.
+`advance_until(day, minute)` runs in one transaction: everything due on the way happens, then the time is set. A failure
+rolls back the time as well. `advance_to(day)` goes to midday of a day. Saving a played fixture result moves the clock
+past the match. Continue refuses while the player has an unplayed fixture due (a calendar conflict). `SeriesSimulator` is pure: each map is won with a logistic chance from the
 gap between the two starting fives' mean true ability (scale 6 points, 5–95% clamp), until one side
 reaches the best-of target. Series of an organisation with a human under contract are never
 simulated; playable league series follow once humans can sign for organisations (M14).
@@ -1068,8 +1080,7 @@ Cup brackets, promotion and relegation, and the F2F Universal Ladder remain plan
 
 ### Living world (Milestone 14)
 
-`advance_to` now walks the days one at a time. Each day first resolves the series due before
-it, then runs `WorldSimulation.day_phases`. The whole jump is still one transaction. Pure rules
+`advance_to` walks the days one at a time (`CalendarDay`). The whole jump is still one transaction. Pure rules
 sit beside small appliers, so the maths is tested without a database:
 
 - **Results (`WorldSimulation.apply_series`):** form (`organisation_form`, −100..100: old × 0.6 +
@@ -1808,6 +1819,7 @@ keycodes so WASD works on non-QWERTY layouts.
 | 2026-11-15 | Save list opens databases normally, not read-only | godot-sqlite's read-only mode ignores data still in the WAL file |
 | 2026-11-15 | `validate.ps1` fails on any `SCRIPT ERROR` in the test log | A runtime error aborts a test function without failing a check |
 | 2026-11-16 | Sandbox bots play free-for-all and roam by scored interest points and heard gunfire instead of homing on the human | They no longer know where the player is through walls. Gunplay testing gets varied, fair fights. The planner is pure and testable, and reusable when M7 adds team intent |
+| 2026-12-23 | Time passes by the minute, not by the day; the save stores only the date and the clock, not which events ran (owner) | Something can come in during the day and be answered the same day, and a day has room for several matches. Each event has its minute, so the clock is enough to resume |
 | 2026-11-17 | Simulated (dev) matches count for ELO and reputation (owner) | Quick testing should exercise the same career progression as played matches; without telemetry they still record no statistics or opinion changes |
 | 2026-11-17 | The transfer market is open all year; windows only raise the odds (owner) | Struggling teams can react mid-season, which makes the world feel alive, while windows keep most movement predictable |
 | 2026-11-17 | Trials and league series maps are ordinary career fixtures linked by side tables (`career_offer.fixture_id`, `league_series_map`) | One fixture pipeline (validation, telemetry, statistics, calendar conflicts) serves every playable match. The FPS runtime still only sees a `MatchSetup` |

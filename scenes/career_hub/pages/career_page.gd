@@ -180,7 +180,7 @@ func story_table(parent: Control, stories: Array[Dictionary], empty_text: String
 			var org := repo.get_organisation(str(story["organisation_id"]))
 			if org != null:
 				team = cell_team(org.id, org.short_name)
-		rows.append([GameDate.format(int(story["day"])), marker + str(story["headline"]), who, team])
+		rows.append([GameDate.format_at(int(story["day"]), int(story["minute"])) if int(story.get("minute", 0)) > 0 else GameDate.format(int(story["day"])), marker + str(story["headline"]), who, team])
 	link_table(parent, PackedStringArray(["Date", "Story", "Player", "Team"]), rows)
 
 

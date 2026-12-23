@@ -256,14 +256,20 @@ func _test_world(app: Node) -> void:
 	dice.seed = 2027
 	var human_form := repo.organisation_form(human_org)
 	var started := Time.get_ticks_msec()
+	var began := repo.current_day()
 	var first := CareerCalendar.continue_until_event(repo, player_id, dice)
-	check(bool(first["ok"]) and int(first["days"]) == 20 and str(first["reason"]).contains("contract")
+	while bool(first["ok"]) and not str(first["reason"]).contains("contract") and repo.current_day() < began + 25:
+		first = CareerCalendar.continue_until_event(repo, player_id, dice)
+	check(bool(first["ok"]) and repo.current_day() == began + 20 and str(first["reason"]).contains("contract")
 		and repo.active_contract(player_id) == null,
-		"Continue runs until the human's contract expires (%d days: %s)" % [first["days"], first["reason"]])
+		"Continue runs until the human's contract expires (%d days: %s)" % [repo.current_day() - began, first["reason"]])
 	check(repo.organisation_form(human_org) == human_form, "the human organisation's series were left for them, so no simulated form")
 
 	check(CareerFixtures.schedule(repo, player_id, MapTemplates.SANDBOX_ARENA_ID).is_empty(), "an amateur match is scheduled")
 	var blocked := CareerCalendar.continue_until_event(repo, player_id, dice)
+	while bool(blocked["ok"]) and str(blocked["reason"]) != CareerCalendar.MATCH_DAY:
+		blocked = CareerCalendar.continue_until_event(repo, player_id, dice)
+	blocked = CareerCalendar.continue_until_event(repo, player_id, dice)
 	check(not bool(blocked["ok"]) and int(blocked["days"]) == 0 and str(blocked["reason"]) == CareerCalendar.BLOCKED_BY_FIXTURE,
 		"Continue refuses while the player's match is due")
 	repo.db.execute("DELETE FROM career_fixture WHERE player_id = ? AND submission_id IS NULL;", [player_id])

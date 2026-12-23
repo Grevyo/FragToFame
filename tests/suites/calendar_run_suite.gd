@@ -44,8 +44,8 @@ func _test_hub(app: Node) -> void:
 	hub.call("show_page", &"calendar")
 	await wait_frames(1)
 	var page := hub.get("current_page") as CareerCalendarPage
-	check(page != null and page.continue_button != null and page.advance_button != null,
-		"the Calendar page offers Next day and Continue")
+	check(page != null and page.continue_button != null,
+		"the Calendar page offers Continue")
 	if page == null:
 		return
 	var before_day := repo.current_day()

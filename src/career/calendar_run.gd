@@ -1,17 +1,17 @@
 class_name CalendarRun
 extends RefCounted
-## A Continue or a holiday played one event at a time, so the hub can show the days and the
-## hours passing ([CareerCalendarOverlay]) instead of freezing until it is over. Each day is a
-## [CalendarDay] (series at their kick-offs, then the world's morning); [method step] runs one of
-## its events (or, on a holiday that simulates the player's matches, one match); [method run_all]
+## A Continue or a holiday played one event at a time, so the hub can show the hours passing
+## ([CareerCalendarOverlay]) instead of freezing until it is over. [method step] runs one event of a
+## [CalendarDay] (or, on a holiday that simulates the player's matches, one match); [method run_all]
 ## runs to the end in one go, which is what [method CareerCalendar.continue_until_event] and
-## [method CareerCalendar.holiday] do. The rules for when a run stops live here, and are only
-## checked between days.
+## [method CareerCalendar.holiday] do. The rules for when a run stops live here. It stops at the minute
+## something happens, and the next run goes on from there.
 
 enum Kind { CONTINUE, HOLIDAY }
 
 const STOPPED: String = "You stopped the calendar."
 const TALK: String = "%s wants to talk to you. Answer from Home."
+const NEEDED: String = "Something needs %s."
 const PRESS: String = "The press want a word with you. Answer from Home."
 
 var kind: Kind = Kind.CONTINUE
@@ -26,18 +26,25 @@ var requested_days: int = 0
 var simulate_matches: bool = false
 ## Maps of the player's own matches simulated on a holiday.
 var simulated: int = 0
-## Days run so far.
-var days: int = 0
+## Midnights passed so far.
+var days: int:
+	get:
+		return repo.current_day() - start_day if repo != null else 0
 ## Series simulated so far.
 var series_played: int = 0
 ## Friends who are in the world now, by manager id: the calendar stops for them too.
 var friends: Array[String] = []
-## Set by the player to end the run before the next day starts.
+## Set by the player to end the run before the next event.
 var stop_requested: bool = false
 ## The finished run's outcome ({days, reason, ok}, plus "simulated" on a holiday); empty while running.
 var outcome: Dictionary = {}
-## The day being played, or null between days.
+## The time being played, or null in between.
 var _day: CalendarDay = null
+## When the run began, and what had been said by then (news, talks and questions by key).
+var _began: Vector2i = Vector2i.ZERO
+var _known: Dictionary[String, bool] = {}
+## A result of a human's team that is told when the match is over: {at, reason}.
+var _result: Dictionary = {}
 ## What happened last: {day, minute, label, detail, kind} ({} before anything has).
 var _now: Dictionary = {}
 
@@ -85,6 +92,20 @@ func _setup(career_repo: CareerRepository, human_id: String, rng: RandomNumberGe
 		dice = RandomNumberGenerator.new()
 		dice.randomize()
 	start_day = repo.current_day()
+	_began = repo.now()
+
+
+## "2 days" or "3 hours": how much time has passed.
+func passed() -> String:
+	var now := repo.now()
+	var minutes := (now.x - _began.x) * GameDate.MINUTES_PER_DAY + now.y - _began.y
+	if minutes < 60:
+		return "%d minute%s" % [minutes, "" if minutes == 1 else "s"]
+	var hours := roundi(minutes / 60.0)
+	if hours < 24:
+		return "%d hour%s" % [hours, "" if hours == 1 else "s"]
+	var whole := roundi(minutes / float(GameDate.MINUTES_PER_DAY))
+	return "%d day%s" % [whole, "" if whole == 1 else "s"]
 
 
 func is_finished() -> bool:
@@ -94,7 +115,7 @@ func is_finished() -> bool:
 ## Days the run is allowed to go (for a progress bar); 0 when open-ended.
 func planned_days() -> int:
 	if kind == Kind.CONTINUE:
-		return _quiet_limit()
+		return 1 if _is_player() else CareerCalendar.CONTINUE_LIMIT
 	return target_day - start_day if requested_days != 0 else 0
 
 
@@ -108,12 +129,25 @@ func now() -> Dictionary:
 func step() -> bool:
 	if is_finished():
 		return false
-	if _day != null:
-		_step_day()
-	elif kind == Kind.CONTINUE:
-		_start_continue_day()
+	if _known.is_empty():
+		_known["began"] = true
+		_whats_new()
+	if stop_requested:
+		_stop_at(repo.now(), STOPPED)
+		return false
+	if _day == null:
+		_day = CalendarDay.start(repo, dice)
+		if _day == null:
+			_fail()
+			return false
+	var next := _day.next_at()
+	var appointment := _appointment(next)
+	# The world's work of that very minute comes first: whoever goes on from here would miss it.
+	var work_first := str(_day.upcoming().get("kind", "")) == "world"
+	if not appointment.is_empty() and ((appointment["at"] as Vector2i) < next or not work_first):
+		_keep(appointment)
 	else:
-		_start_holiday_day()
+		_run_event()
 	return not is_finished()
 
 
@@ -124,94 +158,197 @@ func run_all() -> Dictionary:
 	return outcome
 
 
-## Opens the next day (the first event runs on the next step). Returns false when it could not.
-func _open_day() -> bool:
-	_day = CalendarDay.start(repo, repo.current_day() + 1, dice)
-	return _day != null
-
-
-func _step_day() -> void:
+func _run_event() -> void:
 	var before := _day.series_played
+	var waiting := not _day.upcoming().is_empty()
 	var going := _day.step()
 	series_played += _day.series_played - before
-	var event := _day.last()
-	if not event.is_empty():
-		_now = {"day": int(event["day"]), "minute": int(event["minute"]), "label": str(event["label"]),
-			"detail": str(event["detail"]), "kind": str(event["kind"])}
-		if event.has("score"):
-			var score: Vector2i = event["score"]
-			_now["score"] = [score.x, score.y]
-	if going:
-		return
-	var finished_ok := _day.succeeded()
-	_day = null
-	if not finished_ok:
-		_fail("Could not advance the calendar: %s" % repo.db.last_error)
-		return
-	days += 1
-	_now = {"day": repo.current_day(), "minute": 13 * 60, "label": "", "detail": "", "kind": "world"}
-	if kind == Kind.CONTINUE:
-		_end_of_continue_day()
-	else:
-		_end_of_holiday_day()
-
-
-func _fail(reason: String) -> void:
-	if kind == Kind.CONTINUE:
-		outcome = {"days": days, "reason": reason, "ok": days > 0}
-	else:
-		_holiday_end(reason)
-
-
-func _start_continue_day() -> void:
-	if stop_requested:
-		outcome = {"days": days, "reason": STOPPED, "ok": days > 0}
-		return
-	var pending := repo.pending_fixture(player_id)
-	if pending != null and pending.scheduled_day <= repo.current_day():
-		outcome = {"days": days, "reason": CareerCalendar.BLOCKED_BY_FIXTURE, "ok": days > 0}
-		return
-	for friend: String in friends:
-		if _has_to_play(repo, friend, repo.current_day()):
-			outcome = {"days": days, "reason": "%s still has a match to play." % repo.human_name(friend), "ok": days > 0}
+	var event := _day.last() if waiting else {}
+	if not going:
+		var stands := _day.succeeded()
+		_day = null
+		if not stands:
+			_fail()
 			return
-	if not _open_day():
-		_fail("Could not advance the calendar: %s" % repo.db.last_error)
+	if event.is_empty():
 		return
-	_step_day()
-
-
-static func _has_to_play(career_repo: CareerRepository, human_id: String, today: int) -> bool:
-	var booked := career_repo.pending_fixture(human_id)
-	return booked != null and booked.scheduled_day <= today
-
-
-func _end_of_continue_day() -> void:
-	var today := repo.current_day()
-	var pending := repo.pending_fixture(player_id)
-	if pending != null and pending.scheduled_day <= today:
-		outcome = {"days": days, "reason": CareerCalendar.MATCH_DAY, "ok": true}
+	_now = {"day": int(event["day"]), "minute": int(event["minute"]), "label": str(event["label"]),
+		"detail": str(event["detail"]), "kind": str(event["kind"])}
+	if event.has("score"):
+		var score: Vector2i = event["score"]
+		_now["score"] = [score.x, score.y]
+	if kind == Kind.HOLIDAY and requested_days != 0:
 		return
-	var reason := news_for(repo, repo.reader, today)
-	if reason.is_empty():
-		reason = _news_for_friends(today)
+	var reason := _whats_new()
+	if kind == Kind.CONTINUE and event.has("score"):
+		var own := _own_result(event)
+		if not own.is_empty():
+			var score: Vector2i = event["score"]
+			_result = {"at": MatchTimes.series_end(CalendarDay.next_time(event), int((event["fixture"] as Dictionary)["best_of"]), score), "reason": own}
 	if not reason.is_empty():
-		outcome = {"days": days, "reason": reason, "ok": true}
-	elif days >= _quiet_limit():
-		outcome = {"days": days, "reason": CareerCalendar.QUIET_WEEK if _is_free_agent() else CareerCalendar.QUIET_MONTH, "ok": true}
+		_stop_at(repo.now(), reason)
 
 
-func _is_free_agent() -> bool:
-	return not repo.human_profile(player_id).is_empty() and repo.active_contract(player_id) == null
+## What the run has to stop for at or before [param next], when the next event is: the next match of a human who is
+## here, a match their team is about to play, or the end of the run. {at, kind, who}, or {}.
+func _appointment(next: Vector2i) -> Dictionary:
+	var now := repo.now()
+	var found: Dictionary = {}
+	for human: String in _humans():
+		var booked := repo.pending_fixture(human)
+		if booked == null:
+			continue
+		var at := Vector2i(booked.scheduled_day, booked.kick_off)
+		at = now if at < now else at
+		if at <= next and (found.is_empty() or at < (found["at"] as Vector2i)):
+			found = {"at": at, "kind": "match", "who": human}
+	if found.is_empty() and kind == Kind.CONTINUE and _is_team_match(_day.upcoming()) and next > _began:
+		found = {"at": next, "kind": "team", "who": ""}
+	if not _result.is_empty() and (_result["at"] as Vector2i) <= next and (found.is_empty() or (_result["at"] as Vector2i) < (found["at"] as Vector2i)):
+		found = {"at": _result["at"], "kind": "result", "who": ""}
+	var end := _end()
+	if end <= next and (found.is_empty() or end < (found["at"] as Vector2i)):
+		found = {"at": end, "kind": "end", "who": ""}
+	return found
 
 
-## Days a Continue may run when nothing happens.
-func _quiet_limit() -> int:
-	return CareerCalendar.FREE_AGENT_LIMIT if _is_free_agent() else CareerCalendar.CONTINUE_LIMIT
+## When the run is over if nothing happens.
+func _end() -> Vector2i:
+	if kind == Kind.HOLIDAY:
+		return Vector2i(target_day, CalendarDay.MIDDAY)
+	if _is_player():
+		return Vector2i(_began.x + (0 if _began.y < CareerCalendar.NEW_DAY_AT else 1), CareerCalendar.NEW_DAY_AT)
+	return Vector2i(_began.x + CareerCalendar.CONTINUE_LIMIT, CalendarDay.MIDDAY)
 
 
-## Why [param human_id] is needed on the morning of [param today], or "": their team's match, else the
-## first headline, else a question from the press.
+func _keep(appointment: Dictionary) -> void:
+	var at: Vector2i = appointment["at"]
+	var who := str(appointment["who"])
+	match str(appointment["kind"]):
+		"end":
+			_stop_at(at, "Back from holiday." if kind == Kind.HOLIDAY else _nothing_happened())
+		"result":
+			_stop_at(at, str(_result["reason"]))
+		"team":
+			var fixture := _day.upcoming()["fixture"] as Dictionary
+			_stop_at(at, "Match day: %s vs %s. Lead it from Home, or Continue and leave it to your staff." % [fixture["home_name"], fixture["away_name"]])
+		_:
+			if who != player_id:
+				_stop_at(at, "%s still has a match to play." % repo.human_name(who))
+			elif kind == Kind.HOLIDAY and simulate_matches:
+				_simulate_own(at)
+			else:
+				_stop_at(at, CareerCalendar.MATCH_DAY if at > _began or kind == Kind.HOLIDAY else CareerCalendar.BLOCKED_BY_FIXTURE)
+
+
+## Ends the run at [param at], keeping what has happened.
+func _stop_at(at: Vector2i, reason: String) -> void:
+	if _day != null:
+		var stands := _day.pause(at)
+		_day = null
+		if not stands:
+			_fail()
+			return
+	_finish(reason)
+
+
+func _finish(reason: String) -> void:
+	if kind == Kind.HOLIDAY:
+		_holiday_end(reason)
+	else:
+		outcome = {"days": days, "reason": reason, "ok": repo.now() > _began}
+
+
+func _fail() -> void:
+	_finish("Could not advance the calendar: %s" % repo.db.last_error)
+
+
+func _simulate_own(at: Vector2i) -> void:
+	var stands := _day.pause(at)
+	_day = null
+	if not stands:
+		_fail()
+		return
+	var pending := repo.pending_fixture(player_id)
+	var played := CareerMatchSimulator.simulate_pending(repo, player_id, dice)
+	if not bool(played["ok"]):
+		_holiday_end(str(played["message"]))
+		return
+	simulated += int(played["maps"])
+	_now = {"day": pending.scheduled_day, "minute": pending.kick_off, "label": "%s vs %s" % [pending.setup.home_team_name,
+		pending.setup.away_team_name], "detail": "Your match (simulated)", "kind": "match"}
+
+
+func _is_player() -> bool:
+	return not player_id.is_empty() and not repo.human_profile(player_id).is_empty()
+
+
+func _nothing_happened() -> String:
+	if not _is_player():
+		return CareerCalendar.QUIET_MONTH
+	return CareerCalendar.NEW_DAY_UNSIGNED if repo.active_contract(player_id) == null else CareerCalendar.NEW_DAY
+
+
+## The human whose game this is, and the friends who are here.
+func _humans() -> Array[String]:
+	var found: Array[String] = []
+	for id: String in [player_id if not player_id.is_empty() else repo.reader] + friends:
+		if not id.is_empty() and not found.has(id):
+			found.append(id)
+	return found
+
+
+func _is_team_match(event: Dictionary) -> bool:
+	return event.has("fixture") and not _leader_of(event["fixture"] as Dictionary).is_empty()
+
+
+## The human who is here and manages a team of [param fixture], or "".
+func _leader_of(fixture: Dictionary) -> String:
+	for human: String in _humans():
+		var club := repo.manager.club_of(human)
+		if not club.is_empty() and club in [str(fixture["home_id"]), str(fixture["away_id"])]:
+			return human
+	return ""
+
+
+func _own_result(event: Dictionary) -> String:
+	var leader := _leader_of(event["fixture"] as Dictionary)
+	if leader.is_empty():
+		return ""
+	return _team_match(repo, leader, repo.current_day()) if leader == _humans()[0] else NEEDED % repo.human_name(leader)
+
+
+## The first thing said since the last look that a human who is here has to hear, or "".
+func _whats_new() -> String:
+	var reason := ""
+	var today := repo.current_day()
+	var humans := _humans()
+	for story: Dictionary in repo.news_on(today, WorldSimulation.HEADLINE, true):
+		var whose := "" if story["human_id"] == null else str(story["human_id"])
+		if _is_news("news|%d" % int(story["id"])) and reason.is_empty() and (whose.is_empty() or humans.is_empty() or humans.has(whose)):
+			reason = str(story["headline"]) if whose.is_empty() or humans.is_empty() or whose == humans[0] else NEEDED % repo.human_name(whose)
+	if kind == Kind.HOLIDAY:
+		return reason
+	for human: String in humans:
+		var own := human == humans[0]
+		var talk := PlayerTalks.waiting(repo, human)
+		if not talk.is_empty() and _is_news("talk|%d" % int(talk["id"])) and reason.is_empty():
+			reason = TALK % talk["nickname"] if own else NEEDED % repo.human_name(human)
+		var question := PressRoom.waiting(repo, human)
+		if not question.is_empty() and _is_news("press|%d" % int(question["id"])) and reason.is_empty():
+			reason = PRESS if own else NEEDED % repo.human_name(human)
+	return reason
+
+
+func _is_news(key: String) -> bool:
+	if _known.has(key):
+		return false
+	_known[key] = true
+	return true
+
+
+## Why [param human_id] is needed now, or "": their match, their team's, else what has just been said
+## (a headline, a talk or a question). For a friend's game, which did not run the calendar itself.
 static func news_for(career_repo: CareerRepository, human_id: String, today: int) -> String:
 	if _has_to_play(career_repo, human_id, today):
 		return CareerCalendar.MATCH_DAY
@@ -219,7 +356,7 @@ static func news_for(career_repo: CareerRepository, human_id: String, today: int
 	if not team_news.is_empty():
 		return team_news
 	for story: Dictionary in career_repo.news_on(today, WorldSimulation.HEADLINE, true):
-		if story["human_id"] == null or human_id.is_empty() or str(story["human_id"]) == human_id:
+		if int(story["minute"]) >= career_repo.clock() and (story["human_id"] == null or human_id.is_empty() or str(story["human_id"]) == human_id):
 			return str(story["headline"])
 	var talk := PlayerTalks.waiting(career_repo, human_id)
 	if not talk.is_empty() and int(talk["day"]) == today:
@@ -228,21 +365,19 @@ static func news_for(career_repo: CareerRepository, human_id: String, today: int
 	return PRESS if not question.is_empty() and int(question["day"]) == today else ""
 
 
-## The calendar also stops for the friends who are here.
-func _news_for_friends(today: int) -> String:
-	for friend: String in friends:
-		if not news_for(repo, friend, today).is_empty():
-			return "Something needs %s." % repo.human_name(friend)
-	return ""
+## Whether a match of [param human_id] is due.
+static func _has_to_play(career_repo: CareerRepository, human_id: String, today: int) -> bool:
+	var booked := career_repo.pending_fixture(human_id)
+	return booked != null and Vector2i(booked.scheduled_day, booked.kick_off) <= Vector2i(today, career_repo.clock())
 
 
-## Manager Career: yesterday's result and today's match of the human's team, or "".
+## Manager Career: today's result of the human's team, or the match it still plays, or "".
 static func _team_match(career_repo: CareerRepository, human_id: String, today: int) -> String:
 	var club := career_repo.manager.club_of(human_id)
 	if club.is_empty():
 		return ""
 	var parts: PackedStringArray = []
-	var played := career_repo.manager.series_on(club, today - 1)
+	var played := career_repo.manager.series_on(club, today)
 	if not played.is_empty() and played["home_maps"] != null and not career_repo.manager.has_seen(human_id, int(played["id"])):
 		var home := str(played["home_id"]) == club
 		var score := Vector2i(int(played["home_maps"]), int(played["away_maps"])) if home else Vector2i(int(played["away_maps"]), int(played["home_maps"]))
@@ -254,44 +389,8 @@ static func _team_match(career_repo: CareerRepository, human_id: String, today: 
 	return " ".join(parts)
 
 
-func _start_holiday_day() -> void:
-	if stop_requested:
-		_holiday_end(STOPPED)
-		return
-	if repo.current_day() >= target_day:
-		_holiday_end("Back from holiday.")
-		return
-	var pending := repo.pending_fixture(player_id)
-	if pending != null and pending.scheduled_day <= repo.current_day():
-		if not simulate_matches:
-			_holiday_end(CareerCalendar.MATCH_DAY)
-			return
-		var played := CareerMatchSimulator.simulate_pending(repo, player_id, dice)
-		if not bool(played["ok"]):
-			_holiday_end(str(played["message"]))
-			return
-		simulated += int(played["maps"])
-		_now = {"day": repo.current_day(), "minute": pending.kick_off, "label": "%s vs %s" % [pending.setup.home_team_name,
-			pending.setup.away_team_name], "detail": "Your match (simulated)", "kind": "match"}
-		return
-	if not _open_day():
-		_holiday_end("Could not advance the calendar: %s" % repo.db.last_error)
-		return
-	_step_day()
-
-
-func _end_of_holiday_day() -> void:
-	if requested_days == 0:
-		var headlines := repo.news_on(repo.current_day(), WorldSimulation.HEADLINE)
-		if not headlines.is_empty():
-			_holiday_end(str(headlines[0]["headline"]))
-			return
-	if repo.current_day() >= target_day:
-		_holiday_end("Back from holiday.")
-
-
 func _holiday_end(reason: String) -> void:
-	var passed := repo.current_day() - start_day
+	var passed := days
 	var text := "%d day%s · %s" % [passed, "" if passed == 1 else "s", reason]
 	if simulated > 0:
 		text += " (%d of your maps simulated)" % simulated

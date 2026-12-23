@@ -394,9 +394,9 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] Choose **Play fixture**. Confirm it opens five versus five against the scheduled roster.
       Pause and return to the Career Hub mid-match. The same fixture and date remain available.
 - [ ] Play again and complete the match. Check the final score and saved-result message. Return
-      to the Hub and confirm the career advances one day and Calendar records the score.
+      to the Hub and confirm the clock in the top bar has moved past the match and Calendar records the score.
 - [ ] Quit and reopen the career. The score and date persist. Scheduling another match creates
-      a new fixture on the new date. Ordinary practice from Teams stays off the career calendar.
+      a new fixture later the same day. Ordinary practice from Teams stays off the career calendar.
 
 ### Manual test checklist (A month as a player)
 
@@ -407,7 +407,7 @@ from spawn, so rounds often start with a long-range fight.
       The controls list goes away after the first buy time. The final scoreboard is on the end screen.
 - [ ] Die in a round: after a moment you watch a teammate; **fire** moves to the next one. The next
       round starts from your own eyes.
-- [ ] Press **Continue** with nothing planned: it stops after a week and suggests a match. After
+- [ ] Press **Continue** with nothing planned: it stops at 9:00 the next morning and suggests a match. After
       three matches or more, a club that has watched you may invite you to a trial.
 - [ ] To move faster, **Simulate match (testing)** on Home plays a match for you.
 
@@ -417,8 +417,18 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] After a match, **People you met** lists the other nine. **Add friend** after a win you played well in; somebody
       much better than you, or who lost with you, may say no.
 - [ ] **Your lobby** shows friends and, once you have a club, teammates: online, offline, injured, resting or with a
-      match today. **Invite** up to four; the button says how many queue, and they are on your side in the match.
-- [ ] Continue a day: other people are online.
+      match soon. **Invite** up to four; the button says how many queue, and they are on your side in the match.
+- [ ] Later in the day, or the next day, other people are online; most in the evening.
+
+### Manual test checklist (The clock)
+
+- [ ] The top bar shows the date and the time. **Continue** runs the clock and stops when something comes in, with the time it
+      came: an offer, a headline, your match, or 9:00 the next morning.
+- [ ] Play or simulate a match: the clock moves on by about half an hour, and you can **queue again** the same day.
+- [ ] Accept a trial: it is booked for later that day (or the next afternoon). There is time for a match before it, but not
+      just before it. **Continue** takes you to its start.
+- [ ] After 23:00 nobody queues any more.
+- [ ] As a manager, Continue stops at your team's kick-off. Lead the match, or press Continue again and your staff do.
 
 ### Manual test checklist (Player and manager careers)
 
@@ -461,19 +471,19 @@ from spawn, so rounds often start with a long-range fight.
       Check that **Northstar Pro Series** opens on 1 February, shows 16 entrants and has 15 rounds.
 - [ ] Switch rounds and check that dates and pairings update. Reopen the career and verify the
       same schedule.
-- [ ] **Calendar → Next day** a few times: the date in the top bar moves on, "Recent
+- [ ] **Calendar → Continue** a few times: the date and time in the top bar move on, "Recent
       results" fills with BO3 scores, and the Competitions standings change to match.
 - [ ] Over a few weeks, stronger organisations should mostly beat weaker ones, with some upsets.
-- [ ] Schedule an amateur match on Home, then try to advance the day: it is refused until the match
-      is played. Playing it moves the calendar on and resolves that day's other series.
+- [ ] Schedule an amateur match on Home, then press Continue twice: it goes to the match and waits there until it
+      is played.
 - [ ] Choose **Europe West Challenger League**, then **Oceania Challenger League**. Check that
       the first has an eight-team table and the second shows its eligible field.
 - [ ] Select an authored cup and check that its competition details and scheduling status appear.
 
 ### Manual test checklist (Milestone 14 — the living world)
 
-- [ ] Start a new career, open **Calendar** and press **Continue**. It runs up to a month and
-      says why it stopped ("A month passed…", a headline, or match day).
+- [ ] Start a new career, open **Calendar** and press **Continue**. It runs to the next
+      morning at most and says why it stopped (a new day, a headline, or your match).
 - [ ] **News** fills with signings, releases, extensions and season openings. The filter
       buttons narrow it to notable stories and headlines (★).
 - [ ] **Teams**: an organisation's Form changes after its series, and its Reputation moves
@@ -482,7 +492,7 @@ from spawn, so rounds often start with a long-range fight.
       retirements and the rookie class. **Players** → free agents now include 16–18 year olds.
 - [ ] Over several months, a young AI player's perceived ratings tend to rise. A veteran's
       (31+) tend to fall.
-- [ ] Schedule an amateur match on Home, then press Continue: it refuses until you play it.
+- [ ] Queue on Home, then press Continue twice: it waits at the match until you play it.
 - [ ] Most transfers ("X joins Org from Other Org for $…") come in January and July. A few
       appear mid-season, mostly from teams whose Form on Teams is Poor or Shaky. Those teams also
       sign better free agents ("… sign free agent X, and Y loses their place"). The buying organisation's Teams page lists the new player
@@ -500,7 +510,7 @@ from spawn, so rounds often start with a long-range fight.
       lists you in the organisation's starting five.
 - [ ] Press **Continue**: it stops on league match day. Play map 1 of the BO3. Map 2 is booked
       straight away on the same day. Once one side has two maps, the series appears in
-      Competitions and the Calendar's recent results, and the day moves on.
+      Competitions and the Calendar's recent results, and the clock has moved on.
 - [ ] On a contract offer, press **Ask for more** once. Either the salary rises and is marked
       "(final)", or they refuse and the offer stays. Sign it. On the first of the next month
       your Home **Balance** grows by your salary.
@@ -541,10 +551,10 @@ from spawn, so rounds often start with a long-range fight.
 
 ### Manual test checklist (Hub layout and navigation)
 
-- [ ] Start or continue a career. The top bar shows Back / Forward, the page title, the date,
+- [ ] Start or continue a career. The top bar shows Back / Forward, the page title, the date and time,
       **Holiday** and **Continue ▸** at the top right; the sidebar groups pages under CAREER,
       ME, WORLD and DATA.
-- [ ] Continue runs days and the line under the top bar says why it stopped.
+- [ ] Continue passes time and the line under the top bar says why it stopped.
 - [ ] Holiday → "Until the next inbox message" stops on a headline; "1 month" runs 30 days
       unless your match is due; "Until the end of the year" lands on 31 December.
 - [ ] Teams → click a team → Squad → click a player → Stats, Maps, Career, News tabs →
@@ -671,7 +681,7 @@ Start a new career (older saves lack this) and take a holiday of a few months.
 ### Manual test checklist (Simulate match — development option)
 
 - [ ] With a match pending (amateur, trial or league), Home → "Your next match" and the Calendar
-      show **Simulate match (testing)**. Pressing it reports the score(s) and moves the day on.
+      show **Simulate match (testing)**. Pressing it reports the score(s) and moves the clock on.
 - [ ] For a league series, one press simulates every map and the series score appears in
       Competitions. Your reputation on Home can change with the result.
 - [ ] Simulating an amateur match changes your ELO on Home (up for a win, down for a loss).

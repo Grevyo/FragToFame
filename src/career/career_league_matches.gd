@@ -13,7 +13,7 @@ extends RefCounted
 static func schedule_due(repo: CareerRepository, day: int) -> bool:
 	for human: CareerRecords.PlayerRecord in repo.human_players():
 		var contract := repo.active_contract(human.id)
-		if contract == null or repo.pending_fixture(human.id) != null:
+		if contract == null or repo.pending_fixtures(human.id).any(func(booked: CareerFixture) -> bool: return booked.setup.competition != CareerFixtures.COMPETITION):
 			continue
 		# On the bench you only play when someone is out and you step in.
 		if contract.is_substitute and not repo.lineup(contract.organisation_id).any(func(member: Dictionary) -> bool:
@@ -34,9 +34,9 @@ static func schedule_due(repo: CareerRepository, day: int) -> bool:
 
 ## Saves one played map (inside the result transaction). Sets [code]finished[0][/code] to true
 ## when the series is decided; otherwise the next map is booked for the same day.
-## [param human_played]: the human's reputation moves with the series (played or simulated).
+## [param next_kick_off]: when the next map begins (-1: with this one). [param human_played]: the human's reputation moves with the series (played or simulated).
 static func record_map(repo: CareerRepository, fixture: CareerFixture, series_map: Dictionary,
-		finished: Array[bool], human_played: bool = true) -> bool:
+		finished: Array[bool], human_played: bool = true, next_kick_off: int = -1) -> bool:
 	var series := repo.league_fixture(int(series_map["league_fixture_id"]))
 	if series.is_empty():
 		return false
@@ -58,7 +58,8 @@ static func record_map(repo: CareerRepository, fixture: CareerFixture, series_ma
 		finished.append(false)
 		var human := repo.get_player(fixture.player_id)
 		var org_id := fixture.setup.home_team_id
-		return _schedule_map(repo, human, org_id, _named(repo, series), own + other + 1, fixture.scheduled_day, fixture.kick_off)
+		return _schedule_map(repo, human, org_id, _named(repo, series), own + other + 1, fixture.scheduled_day,
+			next_kick_off if next_kick_off >= 0 else fixture.kick_off)
 	finished.append(true)
 	var score := Vector2i(own, other) if human_home else Vector2i(other, own)
 	if not CareerCompetitions.record_league_result(repo, int(series["id"]), score.x, score.y):

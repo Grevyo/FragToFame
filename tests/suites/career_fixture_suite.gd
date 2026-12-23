@@ -123,7 +123,7 @@ func _run_fixture_flow() -> void:
 	section("Result, atomic calendar advance and retries")
 	session.repo.set_current_day(fixture.scheduled_day)
 	check(session.repo.db.execute("""CREATE TRIGGER fixture_test_block_date BEFORE UPDATE OF value ON meta
-		WHEN OLD.key = 'current_day' BEGIN SELECT RAISE(ABORT, 'test date write failure'); END;"""),
+		WHEN OLD.key = 'clock' BEGIN SELECT RAISE(ABORT, 'test date write failure'); END;"""),
 		"injects a failure after the fixture result write")
 	_finish_for_team(director, MatchState.HOME)
 	check(director.state.phase == MatchState.Phase.MATCH_END and bool(_app.call("has_unsaved_fixture_result")),
@@ -144,12 +144,12 @@ func _run_fixture_flow() -> void:
 	if retry == null:
 		return
 	session.repo.db.execute("DROP TRIGGER fixture_test_block_date;")
+	var over := MatchTimes.end_of(Vector2i(fixture.scheduled_day, fixture.kick_off), 6)
 	retry.pressed.emit()
 	await wait_frames(3)
 	var completed := session.repo.fixture_by_id(id)
 	check(completed != null and completed.result != null and completed.result.home_score == 6
-		and session.repo.current_day() == fixture.scheduled_day + 1,
-		"retry saves the final score and advances the date once")
+		and session.repo.now() == over, "retry saves the final score and moves the clock on once")
 	if completed == null or completed.result == null:
 		return
 	var winning_elo := CareerDevelopment.current_elo(session.repo, player_id)
@@ -157,7 +157,7 @@ func _run_fixture_flow() -> void:
 	check(winning_elo > prior_elo and winning_reputation > prior_reputation
 		and session.repo.abilities(player_id).is_empty(), "career wins raise amateur ELO and reputation")
 	check(CareerFixtures.record_result(session.repo, player_id, completed.result).is_empty()
-		and session.repo.current_day() == fixture.scheduled_day + 1
+		and session.repo.now() == over
 		and CareerDevelopment.current_elo(session.repo, player_id) == winning_elo
 		and session.repo.reputation(player_id) == winning_reputation,
 		"resubmission advances neither the calendar nor career progression")
@@ -170,8 +170,8 @@ func _run_fixture_flow() -> void:
 	_app.call("load_career", _save_id)
 	session = _app.get("career") as CareerSession
 	completed = session.repo.fixture_by_id(id)
-	check(completed.result != null and completed.result.home_score == 6 and session.repo.current_day() == 1,
-		"score and calendar advancement survive closing and reopening the save")
+	check(completed.result != null and completed.result.home_score == 6 and session.repo.now() == over,
+		"the score and the time survive closing and reopening the save")
 	tree.current_scene.call("show_page", &"calendar")
 	await wait_frames(2)
 	check(_has_label(tree.current_scene, "6 – 0"), "Calendar displays the persisted final score")
@@ -202,8 +202,8 @@ func _run_fixture_flow() -> void:
 	check(_has_label(tree.current_scene, "F2F RATING") and _has_label(tree.current_scene, "30-0-0"),
 		"Statistics displays the recorded fixture and calculated rating")
 	check(str(_app.call("schedule_career_fixture")).is_empty()
-		and session.repo.pending_fixture(player_id).scheduled_day == 1
-		and session.repo.pending_fixture(player_id).setup.fixture_id != id, "the next fixture is a new match on the next day")
+		and session.repo.pending_fixture(player_id).scheduled_day == over.x and session.repo.pending_fixture(player_id).kick_off > over.y
+		and session.repo.pending_fixture(player_id).setup.fixture_id != id, "the next fixture is a new match later the same day")
 
 	section("Successful publication and practice isolation")
 	var next := session.repo.pending_fixture(player_id)
@@ -218,7 +218,7 @@ func _run_fixture_flow() -> void:
 		return
 	_finish_for_team(director, MatchState.AWAY)
 	await wait_frames(2)
-	check(session.repo.fixture_by_id(next.setup.fixture_id).result != null and session.repo.current_day() == 2
+	check(session.repo.fixture_by_id(next.setup.fixture_id).result != null and session.repo.now() > over
 		and not bool(_app.call("has_unsaved_fixture_result")), "completing a fixture normally publishes immediately")
 	check(CareerDevelopment.current_elo(session.repo, player_id) < winning_elo,
 		"a subsequent loss lowers the persisted amateur ELO")
@@ -233,7 +233,7 @@ func _run_fixture_flow() -> void:
 	_finish_for_team(director, MatchState.HOME)
 	await wait_frames(2)
 	check(director.state.phase == MatchState.Phase.MATCH_END and session.repo.fixture_count(player_id) == 2
-		and session.repo.current_day() == 2, "ordinary practice results leave career fixtures and date alone")
+		and session.repo.current_day() == over.x, "ordinary practice results leave career fixtures and date alone")
 
 
 func _finish_for_team(director: MatchDirector, winner: int) -> void:

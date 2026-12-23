@@ -4,8 +4,8 @@ extends RefCounted
 ## club, and the real people who are in the career. The queue fills the places that stay free ([AmateurMatches]).
 ##
 ## People remember their matches with the player. Winning together and playing well makes them like the player
-## more, and that decides who becomes a friend and who still wants to come. Somebody is online or not for a whole
-## day: matches, injuries and tiredness keep people away, and the dedicated are there more often.
+## more, and that decides who becomes a friend and who still wants to come. People come and go every few hours,
+## most in the evening: matches, injuries and tiredness keep them away, and the dedicated are there more often.
 
 const PLACES: int = CareerFixtures.TEAM_SIZE - 1
 ## Somebody met is remembered this long.
@@ -13,6 +13,9 @@ const REMEMBERED_DAYS: int = 60
 ## Below this somebody does not want to play with the player.
 const DISLIKE: float = -15.0
 const TOO_TIRED: float = 75.0
+## Somebody stays online or offline this many minutes, and gets ready for a match this long before it.
+const SITTING: int = 180
+const BEFORE_MATCH: int = 120
 
 ## Kinds of people to invite.
 const HERE: String = "here"
@@ -36,6 +39,13 @@ static func accepts(liking: float, gap: float, sociability: int) -> bool:
 
 static func online_chance(dedication: int, tiredness: float, liking: float) -> float:
 	return clampf(0.35 + dedication * 0.025 - tiredness * 0.004 + liking * 0.0025, 0.05, 0.95)
+
+
+## How many of those who play that day are there at [param minute]: school and work first.
+static func busy_hours(minute: int) -> float:
+	if minute < 12 * 60:
+		return 0.6
+	return 0.8 if minute < 16 * 60 else (1.0 if minute < 19 * 60 else 1.15)
 
 
 # --- Who can come -----------------------------------------------------------------------------
@@ -80,8 +90,10 @@ static func _entry(repo: CareerRepository, person: Dictionary, kind: String, lik
 static func _away(repo: CareerRepository, person: Dictionary, liking: float, day: int) -> String:
 	var id := str(person["person_id"])
 	var club := str(person["organisation_id"])
-	if not club.is_empty() and not repo.manager.series_on(club, day).is_empty():
-		return "Has a match today"
+	var clock := repo.clock()
+	var series: Dictionary = repo.manager.series_on(club, day) if not club.is_empty() else {}
+	if not series.is_empty() and series["home_maps"] == null and int(series["kick_off"]) - clock <= BEFORE_MATCH:
+		return "Has a match at %s" % GameDate.clock(int(series["kick_off"]))
 	var condition: Dictionary = {} if bool(person["amateur"]) else repo.team.condition(id)
 	if PlayerCondition.is_out(condition, day):
 		return "Injured"
@@ -89,8 +101,9 @@ static func _away(repo: CareerRepository, person: Dictionary, liking: float, day
 	if tiredness >= TOO_TIRED:
 		return "Resting"
 	var dice := RandomNumberGenerator.new()
-	dice.seed = hash("%s|online|%d" % [id, day])
-	if dice.randf() >= online_chance(int(person["dedication"]), tiredness, liking):
+	@warning_ignore("integer_division")
+	dice.seed = hash("%s|online|%d|%d" % [id, day, clock / SITTING])
+	if dice.randf() >= online_chance(int(person["dedication"]), tiredness, liking) * busy_hours(clock):
 		return "Offline"
 	return "" if liking > DISLIKE else "Does not want to play with you"
 

@@ -1,17 +1,16 @@
 class_name CareerCalendarPage
 extends CareerPage
-## Today's date, Next day and Continue (runs days until something needs you), the latest world
+## The date and time, Continue (time runs until something needs you), the latest world
 ## news, the week's organisation series across every league, and the player's own fixtures.
 
 const WEEK: int = 7
 const NEWS_SHOWN: int = 8
 
-var advance_button: Button
 var continue_button: Button
 ## Development option, shown while a match is pending (debug builds only).
 var simulate_button: Button
 var status_label: Label
-## Outcome of the last Next day / Continue, kept across the rebuild that follows it.
+## Outcome of the last Continue, kept across the rebuild that follows it.
 var _last_status: String = ""
 
 
@@ -26,17 +25,13 @@ func build_page() -> void:
 	var repo := session.repo
 	var today := repo.current_day()
 
-	var day_card := UIFactory.card(self, "Today · %s" % GameDate.format(today))
-	day_card.add_child(UIFactory.label("Each day resolves other organisations' series and moves the world on: "
-		+ "signings, releases, development and news. Continue keeps going until something needs you. "
-		+ "Your own scheduled match has to be played first.", &"MutedLabel", true))
+	var day_card := UIFactory.card(self, "Now · %s" % GameDate.format_at(today, repo.clock()))
+	day_card.add_child(UIFactory.label("Continue lets time pass until something needs you: your match, an offer, a headline or a new day. "
+		+ "Other teams' series are played at their kick-offs and the world moves on every morning.", &"MutedLabel", true))
 	var buttons := UIFactory.hbox(8)
-	# With friends here the days pass when everyone is ready (the top bar's button).
+	# With friends here time passes when everyone is ready (the top bar's button).
 	buttons.visible = not CareerSync.has_company()
-	advance_button = UIFactory.button("Next day", &"AccentButton")
-	advance_button.pressed.connect(advance_day)
-	buttons.add_child(advance_button)
-	continue_button = UIFactory.button("Continue")
+	continue_button = UIFactory.button("Continue", &"AccentButton")
 	continue_button.pressed.connect(continue_shown)
 	buttons.add_child(continue_button)
 	if App.can_skip_matches() and session.repo.pending_fixture(session.human_player_id) != null:
@@ -56,17 +51,6 @@ func build_page() -> void:
 	_own_fixtures(session)
 
 
-## Advances the calendar and rebuilds the page. Returns "" or the reason it was refused.
-func advance_day() -> String:
-	var problem := App.advance_career_day()
-	if not problem.is_empty():
-		status_label.text = problem
-		return problem
-	_last_status = ""
-	_rebuild()
-	return ""
-
-
 ## Continue: advances until an event and rebuilds the page with why it stopped. Returns the
 ## outcome ({days, reason, ok}).
 func continue_on() -> Dictionary:
@@ -75,7 +59,7 @@ func continue_on() -> Dictionary:
 	return _continued(run)
 
 
-## Continue with each day shown on the calendar overlay ([CareerCalendarOverlay]).
+## Continue with the time shown on the calendar overlay ([CareerCalendarOverlay]).
 func continue_shown() -> void:
 	var run := App.begin_continue()
 	await CareerCalendarOverlay.play(self, run)
@@ -84,11 +68,10 @@ func continue_shown() -> void:
 
 func _continued(run: CalendarRun) -> Dictionary:
 	var outcome := App.finish_calendar_run(run)
-	var days := int(outcome["days"])
-	if days == 0:
+	if not bool(outcome["ok"]):
 		status_label.text = str(outcome["reason"])
 		return outcome
-	_last_status = "%d day%s passed. %s" % [days, "" if days == 1 else "s", outcome["reason"]]
+	_last_status = "%s passed. %s" % [run.passed(), outcome["reason"]]
 	_rebuild()
 	return outcome
 

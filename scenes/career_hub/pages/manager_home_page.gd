@@ -76,7 +76,7 @@ func _next_match(repo: CareerRepository, club: String) -> void:
 	rival.add_theme_font_size_override(&"font_size", 26)
 	matchup.add_child(rival)
 	card.add_child(UIFactory.label("%s · best of %d · %s" % [next["competition_name"], int(next["best_of"]),
-		"today" if int(next["scheduled_day"]) == today else GameDate.format_at(int(next["scheduled_day"]), int(next["kick_off"]))], &"MutedLabel", true))
+		"today at %s" % GameDate.clock(int(next["kick_off"])) if int(next["scheduled_day"]) == today else GameDate.format_at(int(next["scheduled_day"]), int(next["kick_off"]))], &"MutedLabel", true))
 	UIFactory.key_value_grid(card, opponent_rows(opponent))
 	var buttons := UIFactory.hbox(8)
 	card.add_child(buttons)

@@ -27,6 +27,8 @@ var count: int = 0
 ## Why the match could not be saved, "" when all is well.
 var problem: String = ""
 var closed: bool = false
+## Whether the clock moves on with the match. Not while friends are here to do other things.
+var time_passes: bool = true
 
 var _wait: float = 0.0
 
@@ -159,7 +161,7 @@ func _do(step: Array) -> String:
 	count += 1
 	if live.stage == LiveMatch.Stage.OVER:
 		closed = true
-		if not live.save():
+		if not live.save(time_passes):
 			problem = "The match could not be saved. %s" % live.repo.db.last_error
 	stepped.emit(step, count)
 	return ""

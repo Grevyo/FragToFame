@@ -88,7 +88,8 @@ static func candidates(repo: CareerRepository, without: Array[String], club: Str
 		var id := str(free["id"])
 		var theirs := str(free["organisation_id"]) if free["organisation_id"] != null else ""
 		if not theirs.is_empty() and not busy.has(theirs):
-			busy[theirs] = not repo.manager.series_on(theirs, repo.current_day()).is_empty()
+			var series := repo.manager.series_on(theirs, repo.current_day())
+			busy[theirs] = not series.is_empty() and series["home_maps"] == null
 		if not without.has(id) and (theirs.is_empty() or not busy[theirs]):
 			found.append({"id": id, "nickname": str(free["nickname"]), "role": str(free["preferred_role"]),
 				"level": WorldDevelopment.overall(repo.abilities(id)), "amateur": false})

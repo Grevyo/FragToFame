@@ -623,8 +623,8 @@ AI development, ageing, roster decisions and trait-driven team tactics are later
 ## Milestone 14 — World progression, transfers, rookies, retirement 🔶
 
 Owner decisions (2026-11-16): the player's own matches are always played, and only played games
-move their ELO and reputation (no quick-sim). The calendar has **Next day** and an FM-style
-**Continue** that runs days until something needs the player. Build the changing world first,
+move their ELO and reputation (no quick-sim). The calendar has an FM-style
+**Continue** that lets time pass until something needs the player (since 2026-12-23 by the hour, with several matches a day). Build the changing world first,
 then the human path to pro. LIGA-style career sims are a mechanics reference only; no names or
 content are copied.
 
@@ -1387,6 +1387,7 @@ Planned scope:
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
 | 2026-12-23 | Single player ready for a month of play (owner request): amateur matches are against amateurs of your level, clubs invite you to a trial only after seeing you play, trials vary in opponent and map, a free agent's Continue stops weekly; in matches a scoreboard on Tab and at the end, teammates to watch after dying, and no development readouts. The local build can simulate your own matches for testing. |
+| 2026-12-23 | A clock (owner request): Continue passes time instead of days and stops at the moment something comes in; offers and answers arrive in the afternoon and evening; a match takes its time, so a player can play several a day, and booked matches wait for their kick-off. Next day is gone. Save schema v37. |
 | 2026-12-23 | Running stories (living world stage L; the owner's background world plan H–L is complete): stories to follow on News and Home, personal meetings, player and team of the month. |
 | 2026-12-23 | Managers and players, and changes for reasons (living world stages J and K): unhappy players talk to their manager, who answers in their own way or is you; owners warn before they dismiss; clubs keep, drop and replace players for reasons the news gives. |
 | 2026-12-23 | A year in minutes (living world stage I): series of a day are simulated side by side with identical results, about 1.5 times faster days in the release build. |

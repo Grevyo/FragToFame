@@ -419,6 +419,7 @@ func enter_match(human_id: String) -> LedMatch:
 	var opened := LedMatch.open(session.repo, human_id, randi())
 	if opened == null:
 		return null
+	opened.time_passes = friends_here().is_empty()
 	_matches.append(opened)
 	opened.stepped.connect(_on_stepped.bind(opened))
 	opened.changed.connect(_tell_match.bind(opened, 0, []))

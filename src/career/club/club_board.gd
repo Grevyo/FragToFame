@@ -191,6 +191,10 @@ static func help(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -
 				return false
 			months = 0
 			rescued = day
+		if months > 0 and repo.organisation_has_human(org_id) and not repo.add_news(day, WorldSimulation.NEWS_CLUB, WorldSimulation.HEADLINE,
+				"%s are in debt and nobody has stepped in. %s" % [org.name, "Without help the club closes in December." if months >= DOOMED_MONTHS
+				else "If it goes on, the club could close."], "", org_id):
+			return false
 		if not repo.board.set_trouble(org_id, months, rescued):
 			return false
 	return true
@@ -209,9 +213,9 @@ static func takeover_chance(reputation: int) -> float:
 static func take_over(repo: CareerRepository, org: CareerRecords.OrganisationRecord, money: int, day: int, rng: RandomNumberGenerator) -> bool:
 	var owner := "%s %s" % [PersonDrafts.pick(rng, PlacePools.COMPANY_WORDS), PersonDrafts.pick(rng, PlacePools.COMPANY_KINDS)]
 	return repo.board.set_owner(org.id, owner, "investor", PersonDrafts.quality(rng, 14.0), PersonDrafts.quality(rng, 8.0)) \
-		and repo.add_organisation_money(org.id, money, day, "income", "%s take over" % owner) \
+		and (money <= 0 or repo.add_organisation_money(org.id, money, day, "income", "%s take over" % owner)) \
 		and repo.add_news(day, WorldSimulation.NEWS_CLUB, WorldSimulation.HEADLINE if repo.organisation_has_human(org.id)
-			else (WorldSimulation.NOTABLE if org.tier <= 2 else WorldSimulation.MINOR), "%s take over %s and pay its debts." % [owner, org.name], "", org.id)
+			else (WorldSimulation.NOTABLE if org.tier <= 2 else WorldSimulation.MINOR), ("%s take over %s and pay its debts." if money > 0 else "%s take over %s.") % [owner, org.name], "", org.id)
 
 
 # --- The year's end --------------------------------------------------------------------------

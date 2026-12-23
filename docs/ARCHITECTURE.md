@@ -834,8 +834,10 @@ sponsor deals, owners' plans, building work and academy places.
 - **`Academies`**: youth facilities decide how many amateurs train with a club and how much more they
   learn (`worths`, used by `WorldAmateurs.monthly`). Ready ones sign there; New Year's rookies are taken
   from the rest.
-- **`ClubLife`**: on 22 December, clubs in long debt or with a tired owner close if no series still needs
-  them. `active` is 0 and their history stays. The best of each lower tier moves up and a new
+- **`ClubLife`**: on 22 December, clubs in long debt close if no series still needs them. A small
+  club's owner may want out when the team keeps falling short of the target or into debt (`weariness`,
+  sooner for the impatient); a buyer takes a club with a name, otherwise it closes. A human at a club in
+  debt is told every month. `active` is 0 and their history stays. The best of each lower tier moves up and a new
   organisation starts in tier 4, so tiers keep their sizes.
 - The world is kept near `PLAYERS_PER_CLUB` professionals: rookies fill gaps, and those unwanted for
   `UNWANTED_DAYS` give up while there are too many.

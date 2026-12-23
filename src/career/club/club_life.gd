@@ -1,13 +1,17 @@
 class_name ClubLife
 extends RefCounted
 ## Organisations come and go. Every December, when the season is over, a club that has been in debt with
-## nobody to help closes its doors, and now and then a small one's owner has simply had enough. Its
+## nobody to help closes its doors, and a small one's owner whose hopes keep being let down may want out:
+## someone buys a club with a name, and one nobody wants closes too. Its
 ## players and staff are free to go, its place in the tiers is taken from below, and new
 ## organisations start at the bottom: friends with a dream, or an investor with a plan.
 
 const CLOSING_DATE: Vector2i = Vector2i(11, 22)
-## Yearly chance that the owner of a small club stops, by tier.
-const TIRED_OWNER: Dictionary[int, float] = {3: 0.02, 4: 0.06}
+## Only owners of small clubs give up; the big ones are businesses.
+const SMALL_TIER: int = 3
+## What each place short of the target, and each month in debt, adds to an owner's wish to stop.
+const WEARY_PER_PLACE: float = 0.02
+const WEARY_PER_DEBT_MONTH: float = 0.1
 const MOST_A_YEAR: int = 3
 ## Share of new organisations with real money behind them, and what they start with.
 const BACKED_CHANCE: float = 0.25
@@ -22,16 +26,30 @@ static func yearly(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 	var closing: Array[CareerRecords.OrganisationRecord] = []
 	for entry: Dictionary in repo.organisations():
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
-		var doomed := int((plans.get(org.id, {}) as Dictionary).get("debt_months", 0)) >= ClubBoard.DOOMED_MONTHS
-		if closing.size() < MOST_A_YEAR and (doomed or rng.randf() < TIRED_OWNER.get(org.tier, 0.0)) and repo.board.open_series(org.id) == 0 \
-				and not _waits_for_a_match(repo, org.id):
-			closing.append(org)
+		var plan: Dictionary = plans.get(org.id, {})
+		var doomed := int(plan.get("debt_months", 0)) >= ClubBoard.DOOMED_MONTHS
+		var weary := org.tier >= SMALL_TIER and rng.randf() < weariness(plan, repo.world.club(org.id), repo.circuit.position_of(org.id))
+		if closing.size() >= MOST_A_YEAR or not (doomed or weary) or repo.board.open_series(org.id) > 0 or _waits_for_a_match(repo, org.id):
+			continue
+		if not doomed and rng.randf() < ClubBoard.takeover_chance(repo.organisation_reputation(org.id)):
+			if not ClubBoard.take_over(repo, org, maxi(-repo.organisation_balance(org.id), 0), day, rng):
+				return false
+			continue
+		closing.append(org)
 	for leaving: CareerRecords.OrganisationRecord in closing:
 		# An earlier closing today may have moved it up.
 		var org := repo.get_organisation(leaving.id)
 		if not close(repo, org, day) or not fill_gap(repo, org.tier, org.name, day) or found(repo, day, rng).is_empty():
 			return false
 	return true
+
+
+## How likely an owner is to want out after this year: a team short of what they asked for, and debts, wear
+## down the impatient sooner. An owner who got what they hoped for stays.
+static func weariness(plan: Dictionary, club: Dictionary, place: int) -> float:
+	var short := maxi(place - int(plan.get("target", place)), 0)
+	var temper := (24 - int(club.get("patience", 10))) / 14.0
+	return clampf((short * WEARY_PER_PLACE + int(plan.get("debt_months", 0)) * WEARY_PER_DEBT_MONTH) * temper, 0.0, 0.6)
 
 
 ## A human's booked match is played before their club goes anywhere.

@@ -165,8 +165,12 @@ func _test_career(app: Node) -> void:
 			break
 	check(match_day and (str(run.outcome["reason"]).begins_with("Won") or str(run.outcome["reason"]).begins_with("Lost")), "and stops at the team's matches (%s)" % run.outcome["reason"])
 	check(repo.sim_maps(int(repo.manager.last_series(club, 1)[0]["id"])).size() > 0, "which can be watched round by round")
-	check(CareerCalendar.advance_to(repo, maxi(repo.current_day(), 70), dice), "two months pass")
-	check(is_equal_approx(float(repo.management.approach(club)["pace"]), 90.0) or session.club_id() != club, "the style is still the manager's")
+	# A run of bad luck may not cost the job here: the match day tests need the club.
+	while repo.current_day() < 70:
+		if not repo.management.set_trust(club, 90.0) or not CareerCalendar.advance_to(repo, mini(repo.current_day() + 7, 70), dice):
+			break
+	check(repo.current_day() >= 70 and session.club_id() == club, "two months pass")
+	check(is_equal_approx(float(repo.management.approach(club)["pace"]), 90.0), "the style is still the manager's")
 	if session.club_id() == club:
 		var kept := picked.filter(func(id: String) -> bool:
 			var contract := repo.active_contract(id)
@@ -287,6 +291,8 @@ func _test_match_day(app: Node, repo: CareerRepository, club: String, dice: Rand
 func _to_match_day(repo: CareerRepository, club: String, dice: RandomNumberGenerator) -> bool:
 	for attempt: int in 6:
 		var next := repo.manager.next_series(club, repo.current_day())
+		if not repo.management.set_trust(club, 90.0):
+			return false
 		if not next.is_empty():
 			return CareerCalendar.advance_to(repo, int(next["scheduled_day"]), dice) and repo.manager.club_id() == club
 		CareerCalendar.advance_to(repo, repo.current_day() + 7, dice)

@@ -117,6 +117,19 @@ func _test_world(app: Node) -> void:
 	check(not fresh.is_empty() and repo.organisation_count() == count and _tiers(repo) == sizes, "a new club keeps the world its size")
 	check(repo.roster(fresh).size() == 5 and not repo.world.club(fresh).is_empty() and repo.organisation_balance(fresh) > 0, "with a team, a home and some money")
 
+	section("When an owner has had enough")
+	var hopes := {"target": 14, "debt_months": 0}
+	check(ClubLife.weariness(hopes, {"patience": 8}, 14) == 0.0 and ClubLife.weariness(hopes, {"patience": 1}, 5) == 0.0,
+		"an owner who got what they asked for never gives up")
+	check(ClubLife.weariness(hopes, {"patience": 8}, 24) > ClubLife.weariness(hopes, {"patience": 8}, 18)
+		and ClubLife.weariness(hopes, {"patience": 4}, 20) > ClubLife.weariness(hopes, {"patience": 18}, 20), "let-downs count, sooner for the impatient")
+	check(ClubLife.weariness({"target": 14, "debt_months": 2}, {"patience": 8}, 14) > 0.0, "and so do debts")
+	var sold := repo.get_organisation(fresh)
+	var held := repo.organisation_balance(fresh)
+	var seller := str(repo.world.club(fresh)["owner_name"])
+	check(ClubBoard.take_over(repo, sold, 0, 321, rng) and repo.organisation_balance(fresh) == held
+		and str(repo.world.club(fresh)["owner_name"]) != seller and repo.get_organisation(fresh).active, "a club out of debt can be sold and lives on")
+
 	section("On the club's page")
 	app.call("go_to", &"career_hub")
 	await wait_frames(4)

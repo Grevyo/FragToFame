@@ -3,7 +3,7 @@ extends RefCounted
 ## Young players who do not play go where they will: on market days in a window a club may lend one
 ## from its bench to a smaller club that would start them. The host pays what it can of the wage and
 ## the owner the rest. The player comes home when the loan is over, or as soon as the host lets
-## them go. Only AI players are lent for now.
+## them go. Only AI players are lent for now, and never to or from a human manager's club.
 
 const OLDEST: int = 22
 ## A player with a larger share of the team's maps than this is needed at home.
@@ -52,7 +52,7 @@ static func arrange(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 	var promised := repo.market.promises()
 	for entry: Dictionary in clubs:
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
-		if org.tier == 4:
+		if org.tier == 4 or repo.manager.club_id() == org.id:
 			continue
 		var squad := repo.roster(org.id)
 		if squad.size() <= CareerFixtures.TEAM_SIZE:
@@ -79,7 +79,7 @@ static func _host_for(repo: CareerRepository, clubs: Array[Dictionary], known: D
 	var best_score := -INF
 	for entry: Dictionary in clubs:
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
-		if org.tier <= parent.tier or repo.organisation_balance(org.id) <= 0:
+		if org.tier <= parent.tier or repo.manager.club_id() == org.id or repo.organisation_balance(org.id) <= 0:
 			continue
 		var squad := repo.roster(org.id)
 		if squad.size() >= WorldMarket.MAX_SQUAD:

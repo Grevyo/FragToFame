@@ -291,6 +291,10 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 		if rng.randf() >= buy_chance(window, repo.organisation_form(buyer.id)) * ManagerDecisions.eagerness(manager, clubs.clubs.get(buyer.id, {})):
 			continue
 		var roster := repo.roster(buyer.id)
+		# A human manager picks the team: signings join the bench, if there is room.
+		var picks := repo.manager.runs(buyer.id, HumanManager.LINEUP)
+		if picks and roster.size() >= MAX_SQUAD:
+			continue
 		var weakest: Dictionary = {}
 		var lowest := INF
 		for member: Dictionary in roster:
@@ -340,12 +344,12 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 			continue
 		var signing := free_agents[free_pick]
 		free_agents.remove_at(free_pick)
-		if not _make_room(repo, buyer, weakest, roster.size(), day) or not _sign(repo, rng, str(signing["id"]), buyer.id,
-				weak_contract.role, false, buyer.tier, int(signing["rating"]), day, rng.randi_range(MIN_YEARS, MAX_YEARS - 1)):
+		if (not picks and not _make_room(repo, buyer, weakest, roster.size(), day)) or not _sign(repo, rng, str(signing["id"]), buyer.id,
+				weak_contract.role, picks, buyer.tier, int(signing["rating"]), day, rng.randi_range(MIN_YEARS, MAX_YEARS - 1)):
 			return false
 		if not repo.add_news(day, WorldSimulation.NEWS_SIGNING, WorldSimulation.NOTABLE if buyer.tier <= 2 else WorldSimulation.MINOR,
-				"%s sign free agent %s, and %s loses their place." % [buyer.name, signing["nickname"],
-				(weakest["player"] as CareerRecords.PlayerRecord).nickname], str(signing["id"]), buyer.id):
+				"%s sign free agent %s%s." % [buyer.name, signing["nickname"],
+				"" if picks else ", and %s loses their place" % (weakest["player"] as CareerRecords.PlayerRecord).nickname], str(signing["id"]), buyer.id):
 			return false
 	return true
 
@@ -430,11 +434,12 @@ static func _transfer(repo: CareerRepository, rng: RandomNumberGenerator, target
 		buyer: CareerRecords.OrganisationRecord, weakest: Dictionary, squad_size: int, fee: int, day: int) -> bool:
 	var weak_contract := weakest["contract"] as CareerRecords.ContractRecord
 	var player_id := str(target["player_id"])
+	var picks := repo.manager.runs(buyer.id, HumanManager.LINEUP)
 	if not repo.end_contract(str(target["contract_id"]), "terminated", day) \
 			or not WorldFinance.pay_fee(repo, buyer.id, str(target["organisation_id"]), fee, str(target["nickname"]), day) \
-			or not _make_room(repo, buyer, weakest, squad_size, day):
+			or (not picks and not _make_room(repo, buyer, weakest, squad_size, day)):
 		return false
-	if not _sign(repo, rng, player_id, buyer.id, weak_contract.role, false, buyer.tier, int(target["rating"]), day,
+	if not _sign(repo, rng, player_id, buyer.id, weak_contract.role, picks, buyer.tier, int(target["rating"]), day,
 			rng.randi_range(MIN_YEARS + 1, MAX_YEARS)):
 		return false
 	if not repo.add_news(day, WorldSimulation.NEWS_TRANSFER, WorldSimulation.NOTABLE if buyer.tier <= 2 else WorldSimulation.MINOR,

@@ -1,0 +1,192 @@
+class_name ManagerStore
+extends RefCounted
+## The human manager of a Manager Career: which member of staff they are, what they decide themselves,
+## how they want the week planned, and the jobs they are offered or have asked for. Everything else about
+## them (reputation, abilities, contracts, trust) is kept like any other manager's. Reached as
+## [member CareerRepository.manager].
+
+const TABLES: PackedStringArray = [
+	"""CREATE TABLE human_manager (
+		staff_id TEXT PRIMARY KEY REFERENCES staff(id),
+		slot INTEGER NOT NULL UNIQUE,
+		background TEXT NOT NULL,
+		created_day INTEGER NOT NULL
+	) WITHOUT ROWID;""",
+	"""CREATE TABLE manager_duty (
+		staff_id TEXT NOT NULL REFERENCES human_manager(staff_id) ON DELETE CASCADE,
+		duty TEXT NOT NULL,
+		PRIMARY KEY (staff_id, duty)
+	) WITHOUT ROWID;""",
+	"""CREATE TABLE training_orders (
+		organisation_id TEXT PRIMARY KEY REFERENCES organisation(id) ON DELETE CASCADE,
+		intensity TEXT NOT NULL,
+		focus TEXT NOT NULL,
+		camp INTEGER NOT NULL DEFAULT 0 CHECK (camp IN (0, 1))
+	) WITHOUT ROWID;""",
+	"""CREATE TABLE manager_offer (
+		id TEXT PRIMARY KEY,
+		staff_id TEXT NOT NULL REFERENCES human_manager(staff_id) ON DELETE CASCADE,
+		organisation_id TEXT NOT NULL REFERENCES organisation(id),
+		kind TEXT NOT NULL CHECK (kind IN ('job', 'renewal')),
+		monthly_salary INTEGER NOT NULL CHECK (monthly_salary >= 0),
+		end_day INTEGER NOT NULL,
+		made_day INTEGER NOT NULL,
+		expires_day INTEGER NOT NULL,
+		status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'accepted', 'declined', 'expired'))
+	) WITHOUT ROWID;""",
+	"""CREATE TABLE manager_application (
+		staff_id TEXT NOT NULL REFERENCES human_manager(staff_id) ON DELETE CASCADE,
+		organisation_id TEXT NOT NULL REFERENCES organisation(id),
+		day INTEGER NOT NULL,
+		PRIMARY KEY (staff_id, organisation_id)
+	) WITHOUT ROWID;""",
+]
+
+var db: CareerDatabase
+
+
+func _init(database: CareerDatabase) -> void:
+	db = database
+
+
+## The human manager's id, or "" in a Player Career.
+func human_id() -> String:
+	return str(db.scalar("SELECT staff_id FROM human_manager ORDER BY slot LIMIT 1;", [], ""))
+
+
+func profile(staff_id: String) -> Dictionary:
+	return db.row("SELECT * FROM human_manager WHERE staff_id = ?;", [staff_id])
+
+
+## The club the human manages now, or "".
+func club_id() -> String:
+	return str(db.scalar("""SELECT c.organisation_id FROM human_manager h JOIN staff_contract c ON c.staff_id = h.staff_id
+		AND c.status = 'active' AND c.job = 'manager' ORDER BY h.slot LIMIT 1;""", [], ""))
+
+
+## Whether the human decides [param duty] ([HumanManager]) at [param org_id], so that the world must not.
+func runs(org_id: String, duty: String) -> bool:
+	return int(db.scalar("""SELECT COUNT(*) FROM manager_duty d JOIN staff_contract c ON c.staff_id = d.staff_id AND c.status = 'active'
+		AND c.job = 'manager' WHERE c.organisation_id = ? AND d.duty = ?;""", [org_id, duty], 0)) > 0
+
+
+func duties(staff_id: String) -> Array[String]:
+	var found: Array[String] = []
+	for row: Dictionary in db.rows("SELECT duty FROM manager_duty WHERE staff_id = ? ORDER BY duty;", [staff_id]):
+		found.append(str(row["duty"]))
+	return found
+
+
+func set_duty(staff_id: String, duty: String, own: bool) -> bool:
+	if own:
+		return db.execute("INSERT OR IGNORE INTO manager_duty VALUES (?, ?);", [staff_id, duty])
+	return db.execute("DELETE FROM manager_duty WHERE staff_id = ? AND duty = ?;", [staff_id, duty])
+
+
+## How the club's week is to be planned: {intensity, focus, camp}, or {} when nobody gave orders.
+func orders(org_id: String) -> Dictionary:
+	return db.row("SELECT * FROM training_orders WHERE organisation_id = ?;", [org_id])
+
+
+func set_orders(org_id: String, intensity: String, focus: String, camp: bool) -> bool:
+	return db.execute("INSERT OR REPLACE INTO training_orders VALUES (?, ?, ?, ?);", [org_id, intensity, focus, 1 if camp else 0])
+
+
+func clear_orders(org_id: String) -> bool:
+	return db.execute("DELETE FROM training_orders WHERE organisation_id = ?;", [org_id])
+
+
+# --- Jobs ------------------------------------------------------------------------------------
+
+## Offers to [param staff_id], newest first, with org_name and tier.
+func offers(staff_id: String, only_open: bool = true) -> Array[Dictionary]:
+	return db.rows("""SELECT m.*, o.name AS org_name, o.tier FROM manager_offer m JOIN organisation o ON o.id = m.organisation_id
+		WHERE m.staff_id = ? %s ORDER BY m.made_day DESC, m.id;""" % ("AND m.status = 'open'" if only_open else ""), [staff_id])
+
+
+func offer(id: String) -> Dictionary:
+	return db.row("""SELECT m.*, o.name AS org_name, o.tier, o.active FROM manager_offer m JOIN organisation o ON o.id = m.organisation_id
+		WHERE m.id = ?;""", [id])
+
+
+## Whether [param org_id] made this manager an offer of [param kind] after [param since_day].
+func approached_since(staff_id: String, org_id: String, kind: String, since_day: int) -> bool:
+	return int(db.scalar("SELECT COUNT(*) FROM manager_offer WHERE staff_id = ? AND organisation_id = ? AND kind = ? AND made_day >= ?;",
+		[staff_id, org_id, kind, since_day], 0)) > 0
+
+
+## Clubs waiting for an answer: {org_id: true}.
+func waiting() -> Dictionary[String, bool]:
+	var found: Dictionary[String, bool] = {}
+	for row: Dictionary in db.rows("SELECT organisation_id FROM manager_offer WHERE status = 'open' AND kind = 'job';"):
+		found[str(row["organisation_id"])] = true
+	return found
+
+
+func insert_offer(values: Dictionary) -> bool:
+	return db.execute("""INSERT INTO manager_offer (id, staff_id, organisation_id, kind, monthly_salary, end_day, made_day, expires_day)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?);""", [values["id"], values["staff_id"], values["organisation_id"], values["kind"],
+		values["monthly_salary"], values["end_day"], values["made_day"], values["expires_day"]])
+
+
+func set_offer_status(id: String, status: String) -> bool:
+	return db.execute("UPDATE manager_offer SET status = ? WHERE id = ? AND status = 'open';", [status, id])
+
+
+## Offers nobody answered in time, or from clubs that no longer exist.
+func expire_offers(day: int) -> bool:
+	return db.execute("""UPDATE manager_offer SET status = 'expired' WHERE status = 'open' AND (expires_day < ?
+		OR organisation_id IN (SELECT id FROM organisation WHERE active = 0));""", [day])
+
+
+## Every offer still open falls away, and so does every application.
+func close_search(staff_id: String) -> bool:
+	return db.execute("UPDATE manager_offer SET status = 'expired' WHERE status = 'open' AND staff_id = ?;", [staff_id]) \
+		and db.execute("DELETE FROM manager_application WHERE staff_id = ?;", [staff_id])
+
+
+func apply(staff_id: String, org_id: String, day: int) -> bool:
+	return db.execute("INSERT OR REPLACE INTO manager_application VALUES (?, ?, ?);", [staff_id, org_id, day])
+
+
+func withdraw(staff_id: String, org_id: String) -> bool:
+	return db.execute("DELETE FROM manager_application WHERE staff_id = ? AND organisation_id = ?;", [staff_id, org_id])
+
+
+## Clubs the manager has asked for a job: {org_id: day}.
+func applications(staff_id: String) -> Dictionary[String, int]:
+	var found: Dictionary[String, int] = {}
+	for row: Dictionary in db.rows("SELECT * FROM manager_application WHERE staff_id = ?;", [staff_id]):
+		found[str(row["organisation_id"])] = int(row["day"])
+	return found
+
+
+## Clubs without a manager, best first, with their reputation.
+func vacancies() -> Array[Dictionary]:
+	return db.rows("""SELECT o.id, o.name, o.tier, o.region_id, COALESCE(r.value, 0) AS reputation FROM organisation o
+		LEFT JOIN organisation_reputation r ON r.organisation_id = o.id WHERE o.active = 1 AND NOT EXISTS
+		(SELECT 1 FROM staff_contract c WHERE c.organisation_id = o.id AND c.job = 'manager' AND c.status = 'active')
+		ORDER BY o.tier, reputation DESC, o.id;""")
+
+
+# --- Matches ---------------------------------------------------------------------------------
+
+## The club's series on [param day], or {}.
+func series_on(org_id: String, day: int) -> Dictionary:
+	return db.row(_SERIES + "WHERE (f.home_id = ? OR f.away_id = ?) AND f.scheduled_day = ? ORDER BY f.kick_off LIMIT 1;", [org_id, org_id, day])
+
+
+## The next series still to be played from [param day], or {}.
+func next_series(org_id: String, day: int) -> Dictionary:
+	return db.row(_SERIES + """WHERE (f.home_id = ? OR f.away_id = ?) AND f.scheduled_day >= ? AND f.home_maps IS NULL
+		ORDER BY f.scheduled_day, f.kick_off LIMIT 1;""", [org_id, org_id, day])
+
+
+func last_series(org_id: String, count: int) -> Array[Dictionary]:
+	return db.rows(_SERIES + """WHERE (f.home_id = ? OR f.away_id = ?) AND f.home_maps IS NOT NULL
+		ORDER BY f.scheduled_day DESC, f.kick_off DESC LIMIT ?;""", [org_id, org_id, count])
+
+
+const _SERIES: String = """SELECT f.*, c.name AS competition_name, COALESCE(f.series_length, s.best_of) AS best_of, h.name AS home_name, a.name AS away_name FROM league_fixture f
+	JOIN league_season s ON s.competition_id = f.competition_id AND s.season_year = f.season_year
+	JOIN competition c ON c.id = f.competition_id JOIN organisation h ON h.id = f.home_id JOIN organisation a ON a.id = f.away_id """

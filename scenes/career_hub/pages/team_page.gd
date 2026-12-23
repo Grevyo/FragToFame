@@ -24,14 +24,14 @@ func build_page() -> void:
 	var repo := career().repo
 	var org_id := str(args.get("org_id", ""))
 	if org_id.is_empty() and str(args.get("_page", "")) == "my_team":
-		var contract := repo.active_contract(career().human_player_id)
-		if contract == null:
+		org_id = career().club_id()
+		if org_id.is_empty():
 			var card := UIFactory.card(self, "No team yet")
-			card.add_child(UIFactory.label("You are a free agent. Trials and offers arrive in your Inbox; Teams lists every organisation.",
+			card.add_child(UIFactory.label("You are between jobs. Clubs without a manager are listed under My Career." if career().is_manager()
+				else "You are a free agent. Trials and offers arrive in your Inbox; Teams lists every organisation.",
 				&"MutedLabel", true))
 			card.add_child(link("Browse teams", &"teams", {}))
 			return
-		org_id = contract.organisation_id
 		args["org_id"] = org_id
 	org = repo.get_organisation(org_id)
 	if org == null:
@@ -41,8 +41,7 @@ func build_page() -> void:
 		return
 	_header(repo)
 	var tab := str(args.get("tab", "overview"))
-	var own := repo.active_contract(career().human_player_id)
-	var inside := own != null and own.organisation_id == org.id
+	var inside := career().club_id() == org.id
 	var tabs: Array[Array] = TABS.duplicate()
 	if inside:
 		tabs.append_array(INSIDE_TABS)

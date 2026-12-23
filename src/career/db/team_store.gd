@@ -105,6 +105,20 @@ func sessions(org_id: String, from_day: int, to_day: int) -> Array[Dictionary]:
 		WHERE s.organisation_id = ? AND s.day BETWEEN ? AND ? ORDER BY s.day, s.slot;""", [org_id, from_day, to_day])
 
 
+func session(org_id: String, day: int, slot: int) -> Dictionary:
+	return db.row("SELECT * FROM team_session WHERE organisation_id = ? AND day = ? AND slot = ?;", [org_id, day, slot])
+
+
+func delete_session(org_id: String, day: int, slot: int) -> bool:
+	return db.execute("DELETE FROM team_session WHERE organisation_id = ? AND day = ? AND slot = ?;", [org_id, day, slot])
+
+
+## [param org_id] loses its scrim partner and works on the map by itself.
+func scrim_falls_through(org_id: String, partner_id: String, day: int, slot: int) -> bool:
+	return db.execute("""UPDATE team_session SET activity = 'map', partner_id = NULL WHERE organisation_id = ? AND partner_id = ?
+		AND day = ? AND slot = ? AND activity = 'scrim';""", [org_id, partner_id, day, slot])
+
+
 func finish_session(session: Dictionary, quality: float, note: String) -> bool:
 	return db.execute("UPDATE team_session SET quality = ?, note = ? WHERE organisation_id = ? AND day = ? AND slot = ?;",
 		[quality, note, session["organisation_id"], session["day"], session["slot"]])

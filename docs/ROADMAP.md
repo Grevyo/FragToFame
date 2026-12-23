@@ -28,7 +28,7 @@ Legend: ✅ done · 🔶 in progress / awaiting acceptance · ⬜ not started ·
 | 17 | Community content import/export | 3, 9, 16 | ⬜ |
 | 18 | Steam integration, testing, release preparation | all | ⬜ |
 | 19 | Database and Competition Editor | 9, 13 | ⬜ |
-| 20 | Manager Career mode | 9, 13, 14 (live viewing: 7) | ⬜ |
+| 20 | Manager Career mode | 9, 13, 14 (live viewing: 7) | 🔶 in progress |
 | 21 | Deep world match simulation | 9, 11, 13, 16 | 🔶 in progress |
 | 22 | Sound | 4, 6 | ✅ |
 
@@ -1171,31 +1171,31 @@ Planned scope:
       generated draft.
 - [ ] Automated tests for every edit operation, validation and round-trip save/load.
 
-## Milestone 20 — Manager Career mode ⬜
+## Milestone 20 — Manager Career mode 🔶
 
 **Goal:** A second career type in the same world (see `GAME_VISION.md` section 3A): the human
 manages an organisation instead of playing as a professional.
 
 Planned scope:
 
-- [ ] Career type on the save (player or manager) with a migration; a manager record with
+- [x] Career type on the save (player or manager) with a migration; a manager record with
       reputation and history, separate from player records. `CareerSession` no longer assumes a
       human player.
 - [ ] Human-run organisations: `WorldMarket`, renewals, roster filling and benching skip them;
-      incoming bids and requests go to the manager's inbox instead.
-- [ ] Squad page: starting five, substitutes, roles and IGL, used by every fixture.
+      incoming bids and requests go to the manager's inbox instead. (Done: tactics, line-up and training
+      are left alone. Transfers and contracts are still made by the club.)
+- [x] Squad page: starting five, substitutes, roles and IGL, used by every fixture.
 - [ ] Transfer and contract pages: scouting search, bids with fees, wage offers, renewals and
       releases, using the existing finances.
-- [ ] Team tactics as real match-engine inputs (style, aggression, utility, economy discipline,
-      per-map approach); the derived player-based tactics rating stays and combines with them.
+- [ ] Team tactics as real match-engine inputs (pace, risk and structure done; per-map approach open); the derived player-based tactics rating stays and combines with them.
 - [x] Player confidence, done with the team week for Player Career (owner, 2026-11-22): built from play time over time, team training and
       the manager's tactics. In the Player Career the team's manager sets training and tactics;
       in the Manager Career the human does. It feeds the match engine's form.
 - [ ] Staff: coaches, analysts and scouts as persistent people with traits, hired and paid by
-      organisations (also used by AI organisations and the Player Career).
+      organisations (done, living world stage B); the human hiring their own.
 - [ ] Match day: the manager's fixtures resolve through the match engine with a round-by-round
-      match view and half-time adjustments.
-- [ ] Board expectations by tier and reputation, job security, sackings and job offers.
+      match view (done, after the match); half-time adjustments open.
+- [x] Board expectations by tier and reputation, job security, sackings and job offers.
 - [ ] Automated tests for each system; manual walkthrough of a manager season.
 - [ ] Later (after M7): watch the managed team's matches live in the FPS runtime as a spectator.
 
@@ -1286,6 +1286,7 @@ Planned scope:
 | 2026-12-22 | Whole-game clean-up and speed pass (owner request): code nothing used removed, simulated matches about 1.75 times faster with identical results, repeat map loads cut from 5–13 s to about 2.5–5 s (measured on the owner's computer; the first load of a map after an update still paints its surfaces), full validation in half the time. Weapon grips (Astra): each character's hands are fitted to the gun being held. |
 | 2026-12-22 | World database (owner request; living world stage B): clubs, 145 staff with careers of their own, cities and venues, earlier careers and 500 amateurs, in the shipped world (its organisations and players unchanged), in every new career and added to older saves. Rookies are amateurs turning professional; retiring players can become staff; staff are paid. Four worlds simulated for six years: every job stays filled, skill by tier holds, rookies arrive at about 18. Staff and facilities do not affect results until stages C and D. Still open: young starters fall from 78 to about 27 over six years and organisations still pile up money. |
 | 2026-12-23 | Competitions (owner request; living world stage E, ahead of D): 21 competitions make a year with two league splits and their playoffs, an open cup, opens, qualifiers into the Masters, an invitational and a season-ending championship. Points-based world ranking every Monday; places earned across competitions; events at venues with travel that tires and costs; best-of-five finals. The career uses all seven official maps (only Kilnmarket before) with a real veto. Promotion below the top tiers now needs a better ranking than the team that makes room. New careers start with the new world database (save schema v22, world schema v3). A simulated year has more matches, so it takes longer. |
+| 2026-12-23 | Manager Career, first slice (M20): a new career may be a manager's, with a background, at any club or waiting for an offer. The manager is a member of staff like all the others, so the owner judges, dismisses, renews and other clubs approach by the same rules; free jobs can be applied for. The human sets how the team plays, the five and their roles, and the training week (intensity, focus, bootcamps, single sessions), or leaves any of it to the staff. Continue stops at the team's matches and results. Transfers and contracts are still made by the club. Save schema v26. |
 | 2026-12-23 | Scouting and transfers (owner request; living world stage G; the living world backbone is complete): every club keeps its own reports on players, from staff who look each week and from opponents faced; they fade, and depend on who is judging. What the world believes is no longer drawn to the hidden truth: people judge players partly by their team, so gems and passengers exist for good judges to find. Clubs lend bench players to smaller ones that start them, sharing the wage. 26 agents represent players, negotiate salaries, take a cut and call other clubs for unsettled clients. Managers promise starting places or chances, remember them by character, and players react when the time is up. Save schema v25. |
 | 2026-12-23 | Money and boards (owner request; living world stage F): income now comes from sponsors, whose deals follow a team's name and following and pay a bonus when their hopes come true, and from supporters. Owners set wage and transfer budgets twice a year, ask for a place in the world every January and judge it in December, improve facilities, take money out in good times and help or sell in bad ones. Clubs run academies whose players learn faster and sign their first contract there. Clubs can close at the end of a season, and new ones start at the bottom. Professionals nobody wants for a long time give up, so the world keeps its size. Save schema v24. |
 | 2026-12-23 | Staff who decide (owner request; living world stage D): every manager has an idea of the game (pace, risk, structure) and bends it to the squad as well as they read players. It shapes round plans, saves, forces and defence in simulated matches and for the bots in matches you play. Managers choose line-ups by what they see, form and their trust in youth; clubs judge signings through their own best judge of players and bargain over fees. Owners set results against expectations every Monday; dismissed managers are paid off, the coach takes over and clubs look for a successor. Club pages show how a team plays and how safe the manager is. Save schema v23, world schema v4. |

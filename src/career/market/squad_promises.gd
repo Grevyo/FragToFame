@@ -16,7 +16,8 @@ const BROKEN_MOOD: int = -18
 
 ## Whether a promise by [param manager] wins over someone who had doubts.
 static func persuades(person: Dictionary, manager: Dictionary, rng: RandomNumberGenerator) -> bool:
-	if manager.is_empty():
+	# Nobody makes promises in the name of a human manager.
+	if manager.is_empty() or bool(manager.get("is_human", false)):
 		return false
 	return rng.randf() < clampf(0.1 + float(manager.get(&"motivation", 40)) / 200.0 + (int(person.get("ambition", 10)) - 10) * 0.02, 0.05, 0.75)
 
@@ -24,7 +25,7 @@ static func persuades(person: Dictionary, manager: Dictionary, rng: RandomNumber
 ## Young players with ambition ask for chances before they sit on a bench; a manager who believes in
 ## youth says yes.
 static func asks_for_chances(person: Dictionary, manager: Dictionary, rng: RandomNumberGenerator) -> bool:
-	return int(person.get("ambition", 10)) >= 12 and not manager.is_empty() and rng.randf() < int(manager.get(&"youth_trust", 10)) / 20.0
+	return int(person.get("ambition", 10)) >= 12 and not manager.is_empty() and not bool(manager.get("is_human", false)) and rng.randf() < int(manager.get(&"youth_trust", 10)) / 20.0
 
 
 static func make(repo: CareerRepository, player_id: String, org_id: String, kind: String, day: int) -> bool:

@@ -37,6 +37,13 @@ func go(page_id: StringName, route_args: Dictionary = {}) -> void:
 		hub.call("navigate", page_id, route_args)
 
 
+## Opens this page again with the same arguments (after something on it changed).
+func refresh() -> void:
+	var hub := hub_node()
+	if hub != null:
+		hub.call("refresh")
+
+
 func hub_node() -> Node:
 	if is_inside_tree():
 		return get_tree().get_first_node_in_group(&"career_hub")

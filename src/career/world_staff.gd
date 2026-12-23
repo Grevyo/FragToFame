@@ -43,16 +43,23 @@ static func fan_base(reputation: int) -> int:
 
 ## Monthly: renewals, departures, new appointments, standing and supporters.
 static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
-	return _contracts(repo, day, rng) and find_managers(repo, day, rng, true) and _vacancies(repo, day, rng) \
+	return HumanManager.monthly(repo, day, rng) and _contracts(repo, day, rng) and find_managers(repo, day, rng, true) and _vacancies(repo, day, rng) \
 		and _standing(repo, rng) and _learn(repo, day, rng)
 
 
 static func _contracts(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
 	var opinions := repo.world.staff_abilities(true)
 	var free := _available(repo)
+	var human := repo.manager.human_id()
 	for person: Dictionary in repo.world.staff_contracts_ending(day):
 		var job := StringName(str(person["current_job"]))
 		var tier := int(person["tier"])
+		if str(person["id"]) == human:
+			if not repo.world.end_staff_contract(str(person["contract_id"]), "expired", day) or not repo.manager.clear_orders(str(person["organisation_id"])) \
+					or not repo.add_news(day, WorldSimulation.NEWS_STAFF, WorldSimulation.HEADLINE, "Your contract with %s has ended." % person["org_name"],
+					"", str(person["organisation_id"])):
+				return false
+			continue
 		var own := StaffCatalog.fit(job, opinions[str(person["id"])])
 		var org_reputation := repo.organisation_reputation(str(person["organisation_id"]))
 		var better := false
@@ -77,11 +84,17 @@ static func _contracts(repo: CareerRepository, day: int, rng: RandomNumberGenera
 
 ## Clubs without a manager look for one, and may take their time ([param certain]: they decide today).
 ## They judge by what people say, by how a candidate's idea of the game would suit their players, and
-## may promote their own coach or tempt a manager away from a smaller club.
+## may promote their own coach or tempt a manager away from a smaller club. A human they want is asked,
+## and they wait for the answer.
 static func find_managers(repo: CareerRepository, day: int, rng: RandomNumberGenerator, certain: bool = false) -> bool:
 	var managed: Dictionary[String, bool] = {}
 	for org_id: String in repo.management.managers():
 		managed[org_id] = true
+	if not repo.manager.expire_offers(day):
+		return false
+	managed.merge(repo.manager.waiting())
+	var human := repo.manager.human_id()
+	var applied: Dictionary[String, int] = repo.manager.applications(human)
 	var opinions: Dictionary[String, Dictionary] = {}
 	var natures: Dictionary[String, Dictionary] = {}
 	var standing: Dictionary[String, int] = {}
@@ -98,7 +111,10 @@ static func find_managers(repo: CareerRepository, day: int, rng: RandomNumberGen
 		var best: Dictionary = {}
 		var best_score := -INF
 		for person: Dictionary in repo.world.active_staff():
-			if not _would_manage(person, org, int(entry["reputation"]), funds, standing, day):
+			var is_human := str(person["id"]) == human
+			var asked := is_human and applied.has(org.id)
+			if not _would_manage(person, org, int(entry["reputation"]), funds, standing, day, asked) \
+					or (is_human and repo.manager.approached_since(human, org.id, "job", day - HumanManager.ASK_AGAIN)):
 				continue
 			var believed: Dictionary = opinions.get(str(person["id"]), {})
 			var level := StaffCatalog.fit(StaffCatalog.MANAGER, believed)
@@ -109,11 +125,17 @@ static func find_managers(repo: CareerRepository, day: int, rng: RandomNumberGen
 			var score := level + SUITS_BONUS * TeamStyle.suits(TeamStyle.choose(ManagerDecisions.leader_from(person, believed), nature), nature) \
 				+ int(person["reputation"]) * 0.15 + rng.randf_range(-3.0, 3.0) \
 				+ (SAME_REGION_BONUS if CareerCatalog.nation_region(str(person["nation_id"])) == org.region_id else 0.0) \
-				+ (OWN_COACH_BONUS if str(person["organisation_id"]) == org.id else 0.0)
+				+ (OWN_COACH_BONUS if str(person["organisation_id"]) == org.id else 0.0) + (HumanManager.APPLIED if asked else 0.0)
 			if score > best_score and not repo.management.left_recently(str(person["id"]), org.id, day - FORGET_DAYS):
 				best_score = score
 				best = person
 		if best.is_empty():
+			continue
+		if str(best["id"]) == human:
+			if not HumanManager.offer_job(repo, best, org, StaffCatalog.salary(org.tier, StaffCatalog.MANAGER, StaffCatalog.fit(StaffCatalog.MANAGER, opinions[human])),
+					day + rng.randi_range(CONTRACT_DAYS.x, CONTRACT_DAYS.y), day, rng):
+				return false
+			managed[org.id] = true
 			continue
 		if not _appoint_manager(repo, org, best, StaffCatalog.fit(StaffCatalog.MANAGER, opinions[str(best["id"])]), day, rng):
 			return false
@@ -122,15 +144,17 @@ static func find_managers(repo: CareerRepository, day: int, rng: RandomNumberGen
 
 
 ## Whether someone can be had as manager: free, the club's own coach, or a manager with ambition at a
-## clearly smaller club.
+## clearly smaller club. Someone who [param asked] for the job would come from anywhere.
 static func _would_manage(person: Dictionary, org: CareerRecords.OrganisationRecord, reputation: int, funds: int,
-		standing: Dictionary[String, int], day: int) -> bool:
+		standing: Dictionary[String, int], day: int, asked: bool = false) -> bool:
 	if str(person["job"]) not in ["manager", "coach"] or int(person["reputation"]) > reputation + STEP_DOWN:
 		return false
 	if person["contract_id"] == null:
 		return true
 	if str(person["organisation_id"]) == org.id:
 		return str(person["current_job"]) == "coach"
+	if asked:
+		return int(person["monthly_salary"]) * COMPENSATION_MONTHS <= funds * COMPENSATION_SHARE
 	return str(person["current_job"]) == "manager" and standing.get(str(person["organisation_id"]), 100) + BIGGER <= reputation \
 		and day - int(person["start_day"]) >= SETTLE_DAYS and int(person["ambition"]) + 3 > int(person["loyalty"]) \
 		and int(person["monthly_salary"]) * COMPENSATION_MONTHS <= funds * COMPENSATION_SHARE
@@ -148,9 +172,7 @@ static func _appoint_manager(repo: CareerRepository, org: CareerRecords.Organisa
 			how = "%s give their coach %s the manager's job." % [org.name, name]
 		else:
 			how = "%s take manager %s from %s." % [org.name, name, person["org_name"]]
-			var cost := int(person["monthly_salary"]) * COMPENSATION_MONTHS
-			if cost > 0 and not (repo.add_organisation_money(org.id, -cost, day, "fee_paid", "Compensation for manager %s" % name)
-					and repo.add_organisation_money(from, cost, day, "fee_received", "Compensation for manager %s" % name)):
+			if not compensate(repo, person, org.id, day):
 				return false
 		if not repo.world.end_staff_contract(str(person["contract_id"]), "terminated", day):
 			return false
@@ -159,6 +181,14 @@ static func _appoint_manager(repo: CareerRepository, org: CareerRecords.Organisa
 			"end_day": day + rng.randi_range(CONTRACT_DAYS.x, CONTRACT_DAYS.y), "status": "active"}) \
 		and repo.world.set_staff_job(id, StaffCatalog.MANAGER) \
 		and repo.add_news(day, WorldSimulation.NEWS_STAFF, importance, how, "", org.id)
+
+
+## [param org_id] pays a manager's club for letting them go.
+static func compensate(repo: CareerRepository, person: Dictionary, org_id: String, day: int) -> bool:
+	var cost := int(person["monthly_salary"]) * COMPENSATION_MONTHS
+	var what := "Compensation for manager %s %s" % [person["first_name"], person["last_name"]]
+	return cost <= 0 or (repo.add_organisation_money(org_id, -cost, day, "fee_paid", what)
+		and repo.add_organisation_money(str(person["organisation_id"]), cost, day, "fee_received", what))
 
 
 ## Monthly: people get better at what their job asks of them, until age tells; and what is said about
@@ -266,8 +296,9 @@ static func _keep_supply(repo: CareerRepository, free: int, day: int, rng: Rando
 
 ## New year: old staff stop, and some of the [param retired] players stay in the game.
 static func new_year(repo: CareerRepository, retired: Array[Dictionary], day: int, rng: RandomNumberGenerator) -> bool:
+	var human := repo.manager.human_id()
 	for person: Dictionary in repo.world.active_staff():
-		if rng.randf() >= (GameDate.age(int(person["birth_day"]), day) - RETIRE_FROM) * 0.08:
+		if str(person["id"]) == human or rng.randf() >= (GameDate.age(int(person["birth_day"]), day) - RETIRE_FROM) * 0.08:
 			continue
 		if person["contract_id"] != null and not repo.world.end_staff_contract(str(person["contract_id"]), "terminated", day):
 			return false
@@ -314,7 +345,8 @@ static func _become_staff(repo: CareerRepository, found: Dictionary, day: int, r
 
 
 static func _available(repo: CareerRepository) -> Array[Dictionary]:
-	return repo.world.active_staff().filter(func(person: Dictionary) -> bool: return person["contract_id"] == null)
+	var human := repo.manager.human_id()
+	return repo.world.active_staff().filter(func(person: Dictionary) -> bool: return person["contract_id"] == null and str(person["id"]) != human)
 
 
 static func _importance(tier: int) -> int:

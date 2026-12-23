@@ -5,16 +5,23 @@ extends Control
 ## Every page is opened by route ({page id, args}) and kept in a history, so pages link into
 ## each other: Teams → a team → its squad → a player → compare, matches, news, and Back again.
 ## Add a page by writing a CareerPage subclass and adding an entry to PAGES ("group" is the
-## sidebar heading; pages without a group are reached through links only).
+## sidebar heading; pages without a group are reached through links only; "career" limits a page to a
+## Player or a Manager Career).
 
 signal page_changed(page_id: StringName)
 
+const PLAYER: String = "player"
+const MANAGER: String = "manager"
+
 const PAGES: Array[Dictionary] = [
-	{"id": &"home", "label": "Home", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/home_page.gd")},
+	{"id": &"home", "label": "Home", "group": "CAREER", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/home_page.gd")},
+	{"id": &"home", "label": "Home", "group": "CAREER", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/manager_home_page.gd")},
 	{"id": &"inbox", "label": "Inbox", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/inbox_page.gd")},
 	{"id": &"calendar", "label": "Calendar", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/calendar_page.gd")},
-	{"id": &"profile", "label": "My Profile", "group": "ME", "script": preload("res://scenes/career_hub/pages/profile_page.gd")},
-	{"id": &"training", "label": "Training", "group": "ME", "script": preload("res://scenes/career_hub/pages/training_page.gd")},
+	{"id": &"manager_career", "label": "My Career", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/manager_page.gd")},
+	{"id": &"squad", "label": "Squad & Tactics", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/squad_page.gd")},
+	{"id": &"profile", "label": "My Profile", "group": "ME", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/profile_page.gd")},
+	{"id": &"training", "label": "Training", "group": "ME", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/training_page.gd")},
 	{"id": &"team_week", "label": "Team Week", "group": "ME", "script": preload("res://scenes/career_hub/pages/team_week_page.gd")},
 	{"id": &"my_team", "label": "My Team", "group": "ME", "script": preload("res://scenes/career_hub/pages/team_page.gd")},
 	{"id": &"competitions", "label": "Competitions", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/competitions_page.gd")},
@@ -24,7 +31,7 @@ const PAGES: Array[Dictionary] = [
 	{"id": &"staff", "label": "Staff", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/staff_page.gd")},
 	{"id": &"amateurs", "label": "Amateur scene", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/amateurs_page.gd")},
 	{"id": &"news", "label": "News", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/news_page.gd")},
-	{"id": &"statistics", "label": "Statistics", "group": "DATA", "script": preload("res://scenes/career_hub/pages/statistics_page.gd")},
+	{"id": &"statistics", "label": "Statistics", "group": "DATA", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/statistics_page.gd")},
 	{"id": &"coop", "label": "Co-op (Dev)", "group": "DATA", "script": preload("res://scenes/career_hub/pages/coop_page.gd")},
 	# Reached through links.
 	{"id": &"team", "label": "Team", "group": "", "script": preload("res://scenes/career_hub/pages/team_page.gd")},
@@ -225,9 +232,13 @@ func _open(route: Dictionary) -> bool:
 
 func _find_page(page_id: StringName) -> Dictionary:
 	for entry: Dictionary in PAGES:
-		if entry["id"] == page_id:
+		if entry["id"] == page_id and _in_this_career(entry):
 			return entry
 	return {}
+
+
+static func _in_this_career(entry: Dictionary) -> bool:
+	return not entry.has("career") or str(entry["career"]) == (MANAGER if App.has_career() and App.career.is_manager() else PLAYER)
 
 
 func _build_layout() -> void:
@@ -284,7 +295,7 @@ func _build_sidebar() -> Control:
 	var group := ""
 	var group_box: VBoxContainer
 	for entry: Dictionary in PAGES:
-		if str(entry["group"]).is_empty():
+		if str(entry["group"]).is_empty() or not _in_this_career(entry):
 			continue
 		if str(entry["group"]) != group:
 			group = str(entry["group"])

@@ -91,7 +91,9 @@ func _header(repo: CareerRepository) -> void:
 
 func _overview() -> void:
 	var session := career()
-	if not player.is_human and player.status == "active":
+	if session.is_manager():
+		_club_report(session)
+	elif not player.is_human and player.status == "active":
 		_build_scouting(session)
 	_development(session.repo)
 	_person(session.repo)
@@ -248,6 +250,23 @@ func _career(repo: CareerRepository) -> void:
 		honours.add_child(UIFactory.label("No honours yet.", &"MutedLabel"))
 	else:
 		link_table(honours, PackedStringArray(["Year", "Finish", "Competition", "With"]), honour_rows)
+
+
+## Manager Career: what the club's own people make of a player at another club.
+func _club_report(session: CareerSession) -> void:
+	var club := session.club_id()
+	var contract := session.repo.active_contract(player.id)
+	if club.is_empty() or player.status != "active" or (contract != null and contract.organisation_id == club):
+		return
+	scouting_card = UIFactory.card(self, "What your staff say")
+	var report: Dictionary = (session.repo.market.reports().get(club, {}) as Dictionary).get(player.id, {})
+	if report.is_empty():
+		scouting_card.add_child(UIFactory.label("Nobody at the club has watched this player yet.", &"MutedLabel", true))
+		return
+	UIFactory.key_value_grid(scouting_card, [
+		PackedStringArray(["They would say", str(roundi(ClubKnowledge.view(float(session.repo.perceived_rating(player.id)), report)))]),
+		PackedStringArray(["The world says", str(session.repo.perceived_rating(player.id))]),
+		PackedStringArray(["How sure they are", ClubKnowledge.sure_word(float(report["confidence"]))])])
 
 
 func _build_scouting(session: CareerSession) -> void:

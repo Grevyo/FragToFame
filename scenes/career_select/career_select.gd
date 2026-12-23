@@ -10,6 +10,10 @@ var career_name_edit: LineEdit
 var first_name_edit: LineEdit
 var last_name_edit: LineEdit
 var nickname_edit: LineEdit
+## "Player" or "Manager" career, and the fields only a manager has.
+var kind_option: OptionButton
+var background_option: OptionButton
+var club_option: OptionButton
 var nation_option: OptionButton
 var role_option: OptionButton
 var difficulty_option: OptionButton
@@ -17,7 +21,12 @@ var age_spin: SpinBox
 var create_button: Button
 var back_button: Button
 
+const PLAYER_AGES: Vector3i = Vector3i(16, 30, 18)
+const MANAGER_AGES: Vector3i = Vector3i(21, 60, 35)
+
 var _nation_ids: Array[String] = []
+var _club_ids: Array[String] = []
+var _background_note: Label
 var _database_option: OptionButton
 var _database_paths: Array[String] = []
 var _import_dialog: FileDialog
@@ -81,7 +90,16 @@ func create_career() -> String:
 	return ""
 
 
+func is_manager() -> bool:
+	return kind_option.selected == 1
+
+
 func form_profile() -> Dictionary:
+	if is_manager():
+		return {"career": "manager", "first_name": first_name_edit.text, "last_name": last_name_edit.text,
+			"nation_id": _nation_ids[nation_option.selected] if nation_option.selected >= 0 else "",
+			"background": HumanManager.BACKGROUNDS.keys()[background_option.selected], "age": int(age_spin.value),
+			"organisation_id": _club_ids[club_option.selected] if club_option.selected >= 0 else ""}
 	return {
 		"first_name": first_name_edit.text,
 		"last_name": last_name_edit.text,
@@ -139,7 +157,7 @@ func _build() -> void:
 	saves_card.add_child(saves_box)
 
 	var form := UIFactory.card(row, "New career")
-	form.add_child(UIFactory.label("Create your professional in the selected world database. Each career "
+	form.add_child(UIFactory.label("Play as a professional, or take charge of a club as its manager. Each career "
 		+ "has its own save for players, teams and competitions.", &"MutedLabel", true))
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -147,6 +165,9 @@ func _build() -> void:
 	grid.add_theme_constant_override(&"v_separation", 8)
 	form.add_child(grid)
 	career_name_edit = _line(grid, "Career name", "My career")
+	kind_option = _option(grid, "You are")
+	kind_option.add_item("A player")
+	kind_option.add_item("A manager")
 	first_name_edit = _line(grid, "First name", "")
 	last_name_edit = _line(grid, "Last name", "")
 	nickname_edit = _line(grid, "Nickname", "")
@@ -171,7 +192,16 @@ func _build() -> void:
 	age_spin.max_value = 30
 	age_spin.value = 18
 	grid.add_child(age_spin)
+	background_option = _option(grid, "Background")
+	for origin: String in HumanManager.BACKGROUNDS:
+		background_option.add_item(str(HumanManager.BACKGROUNDS[origin][0]))
 	_database_option = _option(grid, "World database")
+	club_option = _option(grid, "Club")
+	_background_note = UIFactory.label("", &"MutedLabel", true)
+	form.add_child(_background_note)
+	kind_option.item_selected.connect(func(_index: int) -> void: _show_kind())
+	background_option.item_selected.connect(func(_index: int) -> void: _show_background())
+	_database_option.item_selected.connect(func(_index: int) -> void: _refresh_clubs())
 	var import_button := UIFactory.button("Import world template")
 	form.add_child(import_button)
 	_import_dialog = FileDialog.new()
@@ -187,6 +217,7 @@ func _build() -> void:
 	_replace_dialog.confirmed.connect(func() -> void: _import_world(_replacement_source, true))
 	add_child(_replace_dialog)
 	_refresh_databases()
+	_show_kind()
 	create_button = UIFactory.button("Create career", &"AccentButton")
 	create_button.pressed.connect(func() -> void: create_career())
 	form.add_child(create_button)
@@ -205,6 +236,52 @@ func _refresh_databases(selected_path: String = "") -> void:
 		selected = _database_paths.find(WorldDatabases.default_path())
 	if selected >= 0:
 		_database_option.select(selected)
+	_refresh_clubs()
+
+
+## Shows the fields that belong to the chosen kind of career.
+func _show_kind() -> void:
+	var managing := is_manager()
+	for field: Control in [nickname_edit, role_option, difficulty_option]:
+		_show_field(field, not managing)
+	for field: Control in [background_option, club_option]:
+		_show_field(field, managing)
+	var ages := MANAGER_AGES if managing else PLAYER_AGES
+	age_spin.min_value = ages.x
+	age_spin.max_value = ages.y
+	age_spin.value = ages.z
+	_show_background()
+
+
+func _show_background() -> void:
+	_background_note.visible = is_manager()
+	_background_note.text = str((HumanManager.BACKGROUNDS.values()[background_option.selected] as Array)[1])
+
+
+static func _show_field(field: Control, shown: bool) -> void:
+	field.visible = shown
+	(field.get_parent().get_child(field.get_index() - 1) as Control).visible = shown
+
+
+## The clubs of the chosen world, highest tier first; or none, to wait for an offer.
+func _refresh_clubs() -> void:
+	club_option.clear()
+	_club_ids.assign([""])
+	club_option.add_item("None: wait for offers")
+	if _database_option.selected < 0:
+		return
+	var errors: Array[String] = []
+	var world := App.career_saves.databases.open_database(_database_paths[_database_option.selected], errors)
+	if world == null:
+		return
+	var clubs := world.organisation_rows()
+	world.close()
+	clubs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["tier"]) < int(b["tier"]) if int(a["tier"]) != int(b["tier"]) else str(a["name"]) < str(b["name"]))
+	for club: Dictionary in clubs:
+		_club_ids.append(str(club["id"]))
+		club_option.add_item("%s · %s · %s" % [club["name"], CareerCatalog.tier_name(int(club["tier"])), CareerCatalog.region_name(str(club["region_id"]))])
+	club_option.select(mini(1, _club_ids.size() - 1))
 
 
 func _import_world(path: String, confirmed: bool = false) -> void:

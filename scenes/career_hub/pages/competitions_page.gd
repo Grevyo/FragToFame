@@ -48,14 +48,14 @@ func build_page() -> void:
 ## The competition to open with: one under way that the human's organisation plays in, else the
 ## highest league under way, else the first.
 func _of_interest(repo: CareerRepository) -> int:
-	var contract := repo.active_contract(career().human_player_id)
+	var club := career().club_id()
 	var year := GameDate.year_of(repo.current_day())
 	var league := 0
 	for idx: int in range(_definitions.size() - 1, -1, -1):
 		var id := _definitions[idx].id
 		if repo.league_season(id, year).is_empty() or not repo.league_record(id, year).is_empty():
 			continue
-		if contract != null and repo.is_league_entrant(id, year, contract.organisation_id):
+		if not club.is_empty() and repo.is_league_entrant(id, year, club):
 			return idx
 		if _definitions[idx].kind == "league":
 			league = idx

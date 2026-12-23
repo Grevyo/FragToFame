@@ -34,10 +34,12 @@ func db_path(save_id: String) -> String:
 
 
 ## Creates a new career from the world database at [param database_path] ("" = the shipped
-## default), creates the human professional and snapshots the new save.
+## default), creates the human and snapshots the new save. [param human_profile] is for
+## [method HumanCareer.create], or with "career": "manager" for [method HumanManager.create].
 func create_career(save_name: String, human_profile: Dictionary, database_path: String = "") -> CareerSession:
 	var session := CareerSession.new()
-	var problems := HumanCareer.validate(human_profile)
+	var managing := str(human_profile.get("career", "")) == "manager"
+	var problems := HumanManager.validate(human_profile) if managing else HumanCareer.validate(human_profile)
 	if save_name.strip_edges().is_empty():
 		problems.push_front("career name is required")
 	if not problems.is_empty():
@@ -70,9 +72,11 @@ func create_career(save_name: String, human_profile: Dictionary, database_path: 
 		repo.set_meta_value("save_name", save_name.strip_edges())
 		repo.set_meta_value("world_id", Ids.generate("wld"))
 		repo.set_meta_value("created_unix", int(Time.get_unix_time_from_system()))
-		var human_id := HumanCareer.create(repo, human_profile, 1, errors)
+		var human_id := HumanManager.create(repo, human_profile, 1, errors) if managing else HumanCareer.create(repo, human_profile, 1, errors)
 		if human_id.is_empty():
 			error = "; ".join(errors)
+		elif managing:
+			session.human_manager_id = human_id
 		else:
 			session.human_player_id = human_id
 	if not error.is_empty():
@@ -112,6 +116,9 @@ func list_saves() -> Array[Dictionary]:
 				summary["database"] = str(db.scalar("SELECT value FROM meta WHERE key = 'database_name';", [], ""))
 				summary["human"] = str(db.scalar("""SELECT p.first_name || ' "' || p.nickname || '" ' || p.last_name
 					FROM player p JOIN human_profile h ON h.player_id = p.id ORDER BY h.slot LIMIT 1;""", [], ""))
+				if int(summary["schema"]) >= CareerSchema.MANAGER_VERSION and str(summary["human"]).is_empty():
+					summary["human"] = str(db.scalar("""SELECT 'Manager ' || s.first_name || ' ' || s.last_name FROM staff s
+						JOIN human_manager h ON h.staff_id = s.id ORDER BY h.slot LIMIT 1;""", [], ""))
 			db.close()
 		else:
 			summary["error"] = db.last_error
@@ -167,6 +174,7 @@ func open_career(save_id: String) -> CareerSession:
 		session.warning = "The league calendar could not be prepared."
 	var humans := repo.human_players()
 	session.human_player_id = humans[0].id if not humans.is_empty() else ""
+	session.human_manager_id = repo.manager.human_id()
 	return session
 
 
@@ -257,7 +265,8 @@ func _check_snapshot(path: String) -> String:
 		error = "SQLite integrity or foreign-key check failed"
 	elif str(probe.scalar("SELECT value FROM meta WHERE key = 'format';", [], "")) != CareerSchema.FORMAT:
 		error = "not a Frag to Fame career"
-	elif int(probe.scalar("SELECT COUNT(*) FROM human_profile;", [], 0)) == 0:
+	elif int(probe.scalar("SELECT COUNT(*) FROM human_profile;", [], 0)) == 0 \
+			and (version < CareerSchema.MANAGER_VERSION or int(probe.scalar("SELECT COUNT(*) FROM human_manager;", [], 0)) == 0):
 		error = "no human career profile"
 	probe.close()
 	return error

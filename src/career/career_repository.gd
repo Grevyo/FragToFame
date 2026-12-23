@@ -24,6 +24,8 @@ var management := ManagementStore.new(db)
 var board := BoardroomStore.new(db)
 ## What clubs know about players, loans, agents and promises.
 var market := MarketStore.new(db)
+## The human manager of a Manager Career: duties, orders and job offers.
+var manager := ManagerStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current
@@ -389,7 +391,7 @@ func roster(org_id: String) -> Array[Dictionary]:
 ## ({player_id, name, role, is_human, abilities, condition}). Abilities are the true simulated values
 ## and are only included for AI players; condition is what form they are in today, in ability points
 ## ([method PlayerCondition.points]). A substitute steps in for a starter who is out, in their role;
-## with nobody left to step in, the starter plays hurt.
+## with nobody left to step in, the starter plays hurt. A team short of starters fills up from the bench.
 func lineup(org_id: String, size: int = 5) -> Array[Dictionary]:
 	var today := current_day()
 	var conditions := team.squad_conditions(org_id)
@@ -413,6 +415,13 @@ func lineup(org_id: String, size: int = 5) -> Array[Dictionary]:
 					break
 			player = bench.pop_at(pick)["player"] as PlayerRecord
 		var member := match_player(player.id, player.nickname, role, player.is_human)
+		member["condition"] = PlayerCondition.points(conditions.get(player.id, {}), today)
+		list.append(member)
+	# A place nobody holds yet goes to whoever is on the bench.
+	while list.size() < mini(size, CareerFixtures.TEAM_SIZE) and not bench.is_empty():
+		var entry: Dictionary = bench.pop_front()
+		var player := entry["player"] as PlayerRecord
+		var member := match_player(player.id, player.nickname, (entry["contract"] as ContractRecord).role, player.is_human)
 		member["condition"] = PlayerCondition.points(conditions.get(player.id, {}), today)
 		list.append(member)
 	return list
@@ -643,9 +652,9 @@ func league_fixtures_between(from_day: int, to_day: int, limit: int = 40) -> Arr
 		[from_day, to_day, limit])
 
 
-## True when a human professional has an active contract with the organisation.
+## True when a human plays for the organisation or manages it.
 func organisation_has_human(org_id: String) -> bool:
-	return int(db.scalar("""SELECT COUNT(*) FROM contract c JOIN player p ON p.id = c.player_id
+	return manager.club_id() == org_id or int(db.scalar("""SELECT COUNT(*) FROM contract c JOIN player p ON p.id = c.player_id
 		WHERE c.organisation_id = ? AND c.status = 'active' AND p.is_human = 1;""", [org_id], 0)) > 0
 
 
@@ -837,6 +846,10 @@ func transfer_pool(signed_before: int) -> Array[Dictionary]:
 func set_contract_substitute(contract_id: String, is_substitute: bool) -> bool:
 	return db.execute("UPDATE contract SET is_substitute = ? WHERE id = ? AND status = 'active';",
 		[1 if is_substitute else 0, contract_id])
+
+
+func set_contract_role(contract_id: String, role: StringName) -> bool:
+	return db.execute("UPDATE contract SET role = ? WHERE id = ? AND status = 'active';", [String(role), contract_id])
 
 
 ## Retires an AI player: ends any active contract and marks them retired. Humans never retire here.

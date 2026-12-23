@@ -179,11 +179,32 @@ func _end_of_continue_day() -> void:
 	if pending != null and pending.scheduled_day <= today:
 		outcome = {"days": days, "reason": CareerCalendar.MATCH_DAY, "ok": true}
 		return
+	var team_news := _team_match(today)
+	if not team_news.is_empty():
+		outcome = {"days": days, "reason": team_news, "ok": true}
+		return
 	var headlines := repo.news_on(today, WorldSimulation.HEADLINE)
 	if not headlines.is_empty():
 		outcome = {"days": days, "reason": str(headlines[0]["headline"]), "ok": true}
 	elif days >= CareerCalendar.CONTINUE_LIMIT:
 		outcome = {"days": days, "reason": CareerCalendar.QUIET_MONTH, "ok": true}
+
+
+## Manager Career: yesterday's result and today's match of the human's team, or "".
+func _team_match(today: int) -> String:
+	var club := repo.manager.club_id()
+	if club.is_empty():
+		return ""
+	var parts: PackedStringArray = []
+	var played := repo.manager.series_on(club, today - 1)
+	if not played.is_empty() and played["home_maps"] != null:
+		var home := str(played["home_id"]) == club
+		var score := Vector2i(int(played["home_maps"]), int(played["away_maps"])) if home else Vector2i(int(played["away_maps"]), int(played["home_maps"]))
+		parts.append("%s %d-%d against %s." % ["Won" if score.x > score.y else "Lost", score.x, score.y, played["away_name"] if home else played["home_name"]])
+	var next := repo.manager.series_on(club, today)
+	if not next.is_empty():
+		parts.append("Match day: %s vs %s. Set your team, then Continue to play it." % [next["home_name"], next["away_name"]])
+	return " ".join(parts)
 
 
 func _start_holiday_day() -> void:

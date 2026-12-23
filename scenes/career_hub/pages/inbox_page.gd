@@ -24,6 +24,14 @@ func build_page() -> void:
 			GameDate.format(fixture.scheduled_day)], &"", true))
 		row.add_child(link("Play it from Home", &"home", {}))
 		needs.add_child(row)
+	if session.is_manager():
+		var next := repo.manager.series_on(session.club_id(), repo.current_day())
+		if not next.is_empty():
+			anything = true
+			needs.add_child(link("Match day: %s vs %s. Pick the team" % [next["home_name"], next["away_name"]], &"squad", {}))
+		for offer: Dictionary in repo.manager.offers(session.human_manager_id):
+			anything = true
+			needs.add_child(link("%s: %s" % [offer["org_name"], "a new contract" if str(offer["kind"]) == "renewal" else "the manager's job"], &"manager_career", {}))
 	for offer: Dictionary in repo.offers(session.human_player_id, true):
 		anything = true
 		var row := UIFactory.hbox(8)
@@ -34,9 +42,8 @@ func build_page() -> void:
 		needs.add_child(row)
 	if not anything:
 		needs.add_child(UIFactory.label("Nothing needs you. Continue or go on holiday.", &"MutedLabel", true))
-	var contract := repo.active_contract(session.human_player_id)
 	var about := UIFactory.card(self, "About you and your team")
-	story_table(about, repo.news_about(session.human_player_id, contract.organisation_id if contract != null else "", 15),
+	story_table(about, repo.news_about(session.human_player_id, session.club_id(), 15),
 		"No stories about you yet.")
 	var headlines := UIFactory.card(self, "Headlines")
 	story_table(headlines, repo.news(20, WorldSimulation.HEADLINE), "No headlines yet.")

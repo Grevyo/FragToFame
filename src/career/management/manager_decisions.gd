@@ -23,6 +23,7 @@ const FRESH_TRUST: float = 60.0
 ## a manager nor a coach are left out.
 static func leaders(repo: CareerRepository) -> Dictionary[String, Dictionary]:
 	var abilities := repo.world.staff_abilities(false)
+	var human := repo.manager.human_id()
 	var found: Dictionary[String, Dictionary] = {}
 	for person: Dictionary in repo.world.active_staff():
 		if person["organisation_id"] == null:
@@ -33,6 +34,7 @@ static func leaders(repo: CareerRepository) -> Dictionary[String, Dictionary]:
 			continue
 		found[org_id] = leader_from(person, abilities.get(str(person["id"]), {}))
 		found[org_id]["caretaker"] = not manager
+		found[org_id]["is_human"] = str(person["id"]) == human
 	return found
 
 
@@ -42,16 +44,19 @@ static func leader_from(person: Dictionary, abilities: Dictionary) -> Dictionary
 		leader[quality] = int(person.get(String(quality), 10))
 	leader["id"] = str(person["id"])
 	leader["name"] = "%s %s" % [person["first_name"], person["last_name"]]
+	leader["is_human"] = false
 	return leader
 
 
 # --- Style -----------------------------------------------------------------------------------
 
 ## Mondays (and on a career's first morning): whoever is in charge decides how the team plays. A new
-## manager brings their own idea; one who stays only changes course when the squad has changed.
+## manager brings their own idea; one who stays only changes course when the squad has changed. A human
+## manager's team plays as they set it ([method HumanManager.set_style]).
 static func set_styles(repo: CareerRepository, day: int) -> bool:
 	var approaches := repo.management.approaches()
-	if GameDate.weekday(day) != 0 and not approaches.is_empty():
+	var monday := GameDate.weekday(day) == 0
+	if not monday and approaches.size() >= repo.organisation_count():
 		return true
 	var in_charge := leaders(repo)
 	var natures := squad_natures(repo)
@@ -63,6 +68,13 @@ static func set_styles(repo: CareerRepository, day: int) -> bool:
 		if now.is_empty():
 			var first := TeamStyle.choose(leader, squad)
 			if not repo.management.set_approach(org.id, str(leader.get("id", "")), day, first, TeamStyle.suits(first, squad), FRESH_TRUST, day):
+				return false
+			continue
+		if not monday:
+			continue
+		if repo.manager.runs(org.id, HumanManager.TACTICS):
+			if not repo.management.set_approach(org.id, str(now["manager_id"]), int(now["since_day"]), TeamStyle.parse(now),
+					TeamStyle.suits(TeamStyle.parse(now), squad), float(now["trust"]), day):
 				return false
 			continue
 		var arrived: bool = not leader.is_empty() and str(now["manager_id"]) != str(leader["id"])
@@ -78,12 +90,17 @@ static func set_styles(repo: CareerRepository, day: int) -> bool:
 		if not repo.management.set_approach(org.id, str(leader.get("id", now["manager_id"])), since, style, TeamStyle.suits(style, squad),
 				FRESH_TRUST if arrived else float(now["trust"]), day):
 			return false
-		if change > 0.0 and not repo.management.unsettle(org.id, 1.0 - RELEARN * minf(change / 100.0, 1.0)):
+		if change > 0.0 and not repo.management.unsettle(org.id, kept_after(change)):
 			return false
 		if change > 0.0 and org.tier <= 2 and not repo.add_news(day, WorldSimulation.NEWS_STAFF, WorldSimulation.MINOR,
 				"%s changes how %s play: %s." % [leader["name"], org.name, TeamStyle.describe(style).to_lower()], "", org.id):
 			return false
 	return true
+
+
+## Share of its system a squad still knows after a [param change] of style (0-100).
+static func kept_after(change: float) -> float:
+	return 1.0 - RELEARN * clampf(change / 100.0, 0.0, 1.0)
 
 
 ## What comes naturally to each organisation's starters, from what can be seen of them.
@@ -125,6 +142,8 @@ static func review_lineups(repo: CareerRepository, day: int) -> bool:
 	var promises := repo.market.promises()
 	for entry: Dictionary in repo.organisations():
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		if repo.manager.runs(org.id, HumanManager.LINEUP):
+			continue
 		var manager: Dictionary = in_charge.get(org.id, {})
 		var weakest: Dictionary = {}
 		var challenger: Dictionary = {}

@@ -19,6 +19,9 @@ const BOOTCAMP_SESSIONS: int = 12
 const BOOTCAMP_GAP: int = 70
 ## The break after a run of matches, when the next one is not in sight.
 const BREAK_DAYS: int = 21
+## What a human manager's orders do: need added to the activity they put first, and how much a hard week asks.
+const FOCUS_NEED: float = 1.3
+const HARD: float = 1.3
 
 
 ## What the planner knows about a team.
@@ -46,10 +49,19 @@ class Situation extends RefCounted:
 	var analysis: float = 30.0
 	var can_afford_camp: bool = false
 	var days_since_camp: int = 1000
+	## A human manager's orders ([ManagerStore]: intensity, focus, camp), or {}.
+	var orders: Dictionary = {}
 
 
 ## What kind of week it will be and why: [kind, reason].
 static func kind_of(now: Situation) -> Array:
+	var intensity := str(now.orders.get("intensity", "staff"))
+	if int(now.orders.get("camp", 0)) == 1 and now.match_days.is_empty() and now.days == 7 and now.can_afford_camp:
+		return [BOOTCAMP, "A free week: away together, as you asked"]
+	if intensity == "light":
+		return [LIGHT, "An easy week, as you asked"]
+	if intensity != "staff":
+		return [NORMAL if not now.match_days.is_empty() else TRAINING, "%s, as you asked" % ("A hard week" if intensity == "hard" else "An ordinary week")]
 	var drive := (int(now.manager.get("professionalism", 10)) + int(now.manager.get("ambition", 10))) / 2.0
 	var worn := now.tiredness > 58.0 - 0.2 * now.care
 	if not now.match_days.is_empty():
@@ -61,7 +73,7 @@ static func kind_of(now: Situation) -> Array:
 		return [LIGHT, "The matches are over for now: a break before the work starts again"]
 	if far:
 		return [TRAINING, "No matches for a while: time to get better"]
-	if now.days == 7 and now.can_afford_camp and drive >= 11.0 and now.days_since_camp >= BOOTCAMP_GAP:
+	if now.orders.is_empty() and now.days == 7 and now.can_afford_camp and drive >= 11.0 and now.days_since_camp >= BOOTCAMP_GAP:
 		return [BOOTCAMP, "A free week before the next match: away together to prepare"]
 	return [TRAINING, "No match this week: time to work"]
 
@@ -71,7 +83,11 @@ static func volume(now: Situation, kind: StringName) -> int:
 	if kind == BOOTCAMP:
 		return BOOTCAMP_SESSIONS
 	var wanted: float = TIME.get(now.tier, TIME[4]) * (0.7 + 0.03 * int(now.manager.get("professionalism", 10)))
-	wanted *= 1.0 - now.care / 100.0 * clampf((now.tiredness - 35.0) / 45.0, 0.0, 0.8)
+	var intensity := str(now.orders.get("intensity", "staff"))
+	if intensity == "hard":
+		wanted *= HARD
+	elif intensity == "staff":
+		wanted *= 1.0 - now.care / 100.0 * clampf((now.tiredness - 35.0) / 45.0, 0.0, 0.8)
 	if kind == LIGHT:
 		wanted *= 0.45
 	return maxi(roundi(wanted * now.days / 7.0), 1)
@@ -81,7 +97,7 @@ static func volume(now: Situation, kind: StringName) -> int:
 static func needs(now: Situation) -> Dictionary[StringName, float]:
 	var lean := func(ability: StringName) -> float: return (int(now.manager.get(ability, 50)) - 55) / 60.0
 	var playing := not now.match_days.is_empty()
-	return {
+	var wanted: Dictionary[StringName, float] = {
 		TeamSessions.TACTICS: maxf(1.0 + (60.0 - now.understanding) / 35.0 + float(lean.call(&"tactics")), 0.2),
 		TeamSessions.MAP: maxf(0.9 + (60.0 - now.map_knowledge) / 35.0, 0.2),
 		TeamSessions.INDIVIDUAL: maxf(0.8 + 0.9 * now.young + float(lean.call(&"development")) + (int(now.manager.get("youth_trust", 10)) - 10) * 0.02, 0.2),
@@ -89,6 +105,10 @@ static func needs(now: Situation) -> Dictionary[StringName, float]:
 		TeamSessions.REVIEW: maxf((0.5 + (now.analysis - 50.0) / 80.0) * (1.0 if playing else 0.3), 0.05),
 		TeamSessions.RECOVERY: maxf(0.15 + (now.tiredness - 30.0) / 30.0 * now.care / 60.0, 0.05),
 	}
+	var focus := StringName(str(now.orders.get("focus", "")))
+	if wanted.has(focus):
+		wanted[focus] += FOCUS_NEED
+	return wanted
 
 
 ## The week: [{day, slot, activity}], nothing on match days, one light session on the days around

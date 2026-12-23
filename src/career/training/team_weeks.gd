@@ -66,11 +66,14 @@ static func ensure(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 		var now := _situation(repo, org, squad, club, conditions, knowledge, matches.get(org.id, []), day)
 		now.days_since_camp = day - camps.get(org.id, -1000)
 		now.last_match_ago = day - last_matches.get(org.id, -1000)
+		if repo.manager.runs(org.id, HumanManager.TRAINING):
+			now.orders = repo.manager.orders(org.id)
 		var decision := TeamPlanner.kind_of(now)
 		var kind: StringName = decision[0]
 		if not repo.team.insert_week(org.id, start, kind, str(decision[1]), _average_bond(squad, bonds)):
 			return false
-		if kind == TeamPlanner.BOOTCAMP and not _start_camp(repo, org, squad.size(), day):
+		if kind == TeamPlanner.BOOTCAMP and (not _start_camp(repo, org, squad.size(), day) or (not now.orders.is_empty()
+				and not repo.manager.set_orders(org.id, str(now.orders["intensity"]), str(now.orders["focus"]), false))):
 			return false
 		var next_opponent := _next_opponent(matches.get(org.id, []))
 		for session: Dictionary in TeamPlanner.plan(now, kind):

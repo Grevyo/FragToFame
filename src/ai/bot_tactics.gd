@@ -148,7 +148,7 @@ func team_buy(carried: Dictionary[String, Dictionary], side: StringName, pistol:
 	buy_call = SimEconomy.call_buy(buying, economy_side, pistol, their_money)
 	SimEconomy.buy(buying, economy_side, buy_call)
 	var orders: Array[Dictionary] = []
-	orders.assign(SimEconomy.receipts.duplicate(true))
+	orders.assign(buying.receipts.duplicate(true))
 	return orders
 
 

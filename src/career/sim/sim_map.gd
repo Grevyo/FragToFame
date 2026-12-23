@@ -15,7 +15,7 @@ const KIND_SPAWN: String = "spawn"
 const KIND_SITE: String = "site"
 const KIND_AREA: String = "area"
 
-static var _cache: Dictionary[String, SimMap] = {}
+static var _cache: Dictionary[String, Dictionary] = {}
 
 var map_id: String = ""
 var map_name: String = ""
@@ -40,16 +40,20 @@ var _routes: Dictionary[String, Array] = {}
 var _neighbours: Dictionary[String, Array] = {}
 
 
-## The graph for [param map_id] (cached), or null when none has been baked.
-static func for_map(map_id: String) -> SimMap:
-	if _cache.has(map_id):
-		return _cache[map_id]
+## The graph for [param map_id] (cached), or null when none has been baked. Series played at the same time
+## each use a copy of their own ([param lane]), because a graph keeps the answers it has worked out.
+static func for_map(map_id: String, lane: int = 0) -> SimMap:
+	var copies: Dictionary = _cache.get(map_id, {})
+	if copies.has(lane):
+		return copies[lane]
 	for dir: String in [OFFICIAL_DIR, LOCAL_DIR]:
 		var path := dir.path_join(map_id + ".json")
 		if FileAccess.file_exists(path):
 			var made := from_json(FileAccess.get_file_as_string(path))
 			if made != null and made.map_id == map_id:
-				_cache[map_id] = made
+				if not _cache.has(map_id):
+					_cache[map_id] = {}
+				_cache[map_id][lane] = made
 				return made
 	return null
 

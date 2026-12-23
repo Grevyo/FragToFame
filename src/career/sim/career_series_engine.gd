@@ -98,20 +98,32 @@ static func sim_player(repo: CareerRepository, member: Dictionary) -> MatchEngin
 
 ## What [param team] brings to [param map_id] on [param day]: how well its players know the map and
 ## their own system (practice and matches, [TeamStore]), and for each player their experience and how
-## they have done there against their usual (comfort).
-static func apply_history(repo: CareerRepository, team: MatchEngine.SimTeam, map_id: String, day: int) -> void:
-	var since := day - HISTORY_DAYS
+## they have done there against their usual (comfort). {familiarity, drilled, players: {id: [experience, comfort]}}.
+static func history_of(repo: CareerRepository, team: MatchEngine.SimTeam, map_id: String, day: int) -> Dictionary:
 	var ids: Array[String] = []
 	for player: MatchEngine.SimPlayer in team.players:
 		ids.append(player.id)
 	var ready := repo.team.readiness(ids, map_id)
-	team.familiarity = ready.x
-	team.drilled = ready.y
-	var history := repo.player_map_history(ids, map_id, since)
+	var history := repo.player_map_history(ids, map_id, day - HISTORY_DAYS)
+	var players: Dictionary[String, Array] = {}
+	for id: String in ids:
+		var own: Dictionary = history.get(id, {})
+		players[id] = [clampf(float(own.get("maps", 0)) / EXPERIENCED_MAPS, 0.0, 1.0),
+			comfort(int(own.get("on_map", 0)), float(own.get("map_rating", 0.0)), float(own.get("rating", 0.0)))]
+	return {"familiarity": ready.x, "drilled": ready.y, "players": players}
+
+
+static func use_history(team: MatchEngine.SimTeam, history: Dictionary) -> void:
+	team.familiarity = float(history["familiarity"])
+	team.drilled = float(history["drilled"])
 	for player: MatchEngine.SimPlayer in team.players:
-		var own: Dictionary = history.get(player.id, {})
-		player.experience = clampf(float(own.get("maps", 0)) / EXPERIENCED_MAPS, 0.0, 1.0)
-		player.map_comfort = comfort(int(own.get("on_map", 0)), float(own.get("map_rating", 0.0)), float(own.get("rating", 0.0)))
+		var own: Array = (history["players"] as Dictionary).get(player.id, [0.0, 0.0])
+		player.experience = float(own[0])
+		player.map_comfort = float(own[1])
+
+
+static func apply_history(repo: CareerRepository, team: MatchEngine.SimTeam, map_id: String, day: int) -> void:
+	use_history(team, history_of(repo, team, map_id, day))
 
 
 ## A human manager's own plan for a map: the better the players know the map, the more of it they have
@@ -161,19 +173,6 @@ static func comfort(on_map: int, map_rating: float, usual: float) -> float:
 ## Expected map-win chance from the two lineups before a ball is kicked (used for upsets).
 static func expected_chance(home: MatchEngine.SimTeam, away: MatchEngine.SimTeam) -> float:
 	return SeriesSimulator.map_win_chance(_mean(home), _mean(away))
-
-
-## Plays a whole series and records it. [param fixture] is a league fixture row with id,
-## home_id, away_id, best_of and tier. Returns the series score (home maps, away maps).
-static func play_series(repo: CareerRepository, fixture: Dictionary, day: int, rng: RandomNumberGenerator) -> Vector2i:
-	var run := SeriesRun.begin(repo, fixture, day, rng)
-	while not run.is_over():
-		run.start_map()
-		while run.step_round():
-			pass
-		if not run.finish_map():
-			return Vector2i(-1, -1)
-	return run.score if run.conclude() else Vector2i(-1, -1)
 
 
 ## Morale after one map (−20..20).

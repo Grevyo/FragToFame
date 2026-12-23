@@ -149,6 +149,8 @@ class SimPlayer extends RefCounted:
 	var helmet: bool = false
 	var kit: bool = false
 	var grenades: Array[StringName] = []
+	## The team's list of what was paid for in its last buy ([member SimTeam.receipts]).
+	var receipts: Array[Dictionary] = []
 	## The weapon of each kill this round (for kill rewards).
 	var round_kill_weapons: Array[StringName] = []
 	## Big-match experience, 0..1 (from the maps they have played; set by the career).
@@ -170,6 +172,9 @@ class SimPlayer extends RefCounted:
 
 
 class SimTeam extends RefCounted:
+	## What the last [method SimEconomy.buy] paid for, in order: {"buyer", "for" (the player who gets it; a
+	## drop when it is not the buyer), "item"}. A played match carries these out in its own shop.
+	var receipts: Array[Dictionary] = []
 	var id: String = ""
 	var name: String = ""
 	var players: Array[SimPlayer] = []

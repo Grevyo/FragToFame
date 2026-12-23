@@ -40,7 +40,7 @@ and Esports Manager (2026-12-22), the world's database comes first, then every s
 Owner, 2026-12-23: **the background world comes first and must work properly, in depth.** No more official maps,
 match-bot work or Steam until the owner says so. Every stage is judged by running whole worlds and reading the
 lives in them, not by ticking features. In order (Milestone 14, stages H–L): **H** people with a past and plans ✅ →
-**I** a year that simulates fast enough to live through → **J** managers and players deal with each other (unrest, talks,
+**I** a year that simulates fast enough to live through ✅ → **J** managers and players deal with each other (unrest, talks,
 discipline, broken trust, following a manager) → **K** squads and staff that change for reasons (fewer, better explained
 moves; managers judged over time) → **L** the world talks about it (stories that run over weeks, not single lines).
 Owner, 2026-11-22: bots next (they run to a site and stand still when they meet; they should
@@ -682,7 +682,8 @@ First slice — the living world (`WorldSimulation`, run for every day by `Caree
         are reached, given up or pushed aside. Every move, refusal and free signing is weighed by goal, memories, friends,
         enemies, the manager there and loyalty, and the news says why. A year can change who someone is.
         Managers give a new five time. Shown as "Their story" on player pages. Save schema v33.
-  - [ ] **I. A year in minutes:** series of the same day are simulated side by side.
+  - [x] **I. A year in minutes:** series of the same day are simulated side by side (`SeriesBatch`), with the same results
+        as one after another. Days pass about 1.5 times faster in the release build, more on busy days.
   - [ ] **J. Managers and players:** unrest is dealt with, not only rolled for.
   - [ ] **K. Changes for reasons:** squads and staff move less often and for reasons that can be read.
   - [ ] **L. Running stories:** the news follows a story from its start to its end.
@@ -1374,6 +1375,7 @@ Planned scope:
 | 2026-11-22 | Milestone 21 stage H (part 1): balance harness (`MatchBalance`, `tools/balance_harness.gd`) and a first tuning pass of the round simulation from its findings: fire burns once, holders' angle edge, dodgeable flashes. Attack round share 55% (maps 43–62%); round endings and per-map sides still to tune. |
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
+| 2026-12-23 | A year in minutes (living world stage I): series of a day are simulated side by side with identical results, about 1.5 times faster days in the release build. |
 | 2026-12-23 | People with a past and plans (owner: the background game must work in depth; living world stage H): AI professionals remember, want things and choose their clubs by it, and the news says why. |
 | 2026-12-23 | Match viewer (Milestone 20): the manager watches their match in 3D, round by round as it is simulated, with an action camera, player, overhead and free cameras, and time-outs from there. |
 | 2026-12-23 | Balance pass three (Milestone 21 stage H): better force buys, F2F rating v2 centred on 1.00, holders a little stronger; harness plays more even matches so its numbers move less with the seed. |

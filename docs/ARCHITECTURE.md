@@ -836,6 +836,10 @@ versioned performance ratings, career opinions and reputation remain separate.
   friend's career too. It moves relationships (professionals) or moods (a manager's players), and a boast
   moves reputation at the next series. It never touches abilities or confidence. `PressStore` (`repo.press`)
   holds the questions and answers (save schema v32).
+- **`SeriesBatch`** plays the series of a day side by side on worker threads (`CalendarDay._play_ahead`, up to the first
+  series whose team is already playing). A `SeriesRun` reads everything first (`prepare`), plays without the database
+  (`play_out`) and is written on the calling thread (`conclude`). Every series has dice of its own and every lane its own
+  `SimMap` copies, so nothing is shared; code the match engine calls must keep no static state that changes.
 - **`Memories`** (`LifeStore`, `repo.life`, save schema v33): what happens to an AI professional is stored once as a
   `memory` row with how strongly it was felt (kind × the quality that makes it matter). `faded` works out what is left
   today from the person's loyalty or temperament, so nothing has to be updated. Whoever makes something happen calls

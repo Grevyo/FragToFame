@@ -18,6 +18,8 @@ var dice: RandomNumberGenerator
 var events: Array[Dictionary] = []
 var _next: int = 0
 var _open: bool = false
+## Series already played but not yet told, by fixture id: a day's series play side by side ([SeriesBatch]).
+var _played: Dictionary[int, SeriesRun] = {}
 var _failed: bool = false
 ## Series played so far this day.
 var series_played: int = 0
@@ -113,12 +115,43 @@ func _run(event: Dictionary) -> bool:
 	var fixture := event["fixture"] as Dictionary
 	var home := str(fixture["home_id"])
 	var away := str(fixture["away_id"])
-	var score := CareerSeriesEngine.play_series(repo, fixture, int(fixture["scheduled_day"]), dice)
-	if score.x < 0 or not repo.store_league_score(int(fixture["id"]), score.x, score.y):
+	var id := int(fixture["id"])
+	if not _played.has(id):
+		_play_ahead()
+	var run := _played[id]
+	_played.erase(id)
+	var score := run.score
+	if not run.conclude() or not repo.store_league_score(int(fixture["id"]), score.x, score.y):
 		return false
 	series_played += 1
 	event["score"] = score
 	return WorldSimulation.apply_series(repo, home, away, score, int(fixture["best_of"]), int(fixture["tier"]), day, dice)
+
+
+## Plays the series being due now together with those after it, up to one whose team is already playing:
+## that one starts from what the first left behind.
+func _play_ahead() -> void:
+	var busy: Dictionary[String, bool] = {}
+	var together: Array[SeriesRun] = []
+	for index: int in range(_next - 1, events.size()):
+		var event := events[index]
+		if str(event["kind"]) != "series":
+			break
+		var fixture := event["fixture"] as Dictionary
+		if busy.has(str(fixture["home_id"])) or busy.has(str(fixture["away_id"])):
+			break
+		busy[str(fixture["home_id"])] = true
+		busy[str(fixture["away_id"])] = true
+		var own_dice := RandomNumberGenerator.new()
+		own_dice.seed = dice.randi()
+		var run := SeriesRun.begin(repo, fixture, int(fixture["scheduled_day"]), own_dice, true)
+		_played[int(fixture["id"])] = run
+		if run.is_managed_by_human():
+			run.play_out()
+		else:
+			run.prepare()
+			together.append(run)
+	SeriesBatch.play(together)
 
 
 func _close(ok: bool) -> void:

@@ -251,6 +251,12 @@ func _carry_preference(body: Body) -> int:
 	return {RoundPlan.SUPPORT: 3, RoundPlan.TRADE: 2, RoundPlan.FAKER: 1}.get(body.job, 0)
 
 
+## Every weapon worked out now rather than on its first shot (before series are played on threads).
+static func load_guns() -> void:
+	for id: StringName in WeaponCatalog.DATA:
+		gun(id)
+
+
 ## A weapon as the simulation shoots it, from [WeaponCatalog]: damage, armour penetration,
 ## falloff, standing and running spread, and the bullets one burst (about a third of a second) fires.
 static func gun(id: StringName) -> Dictionary:

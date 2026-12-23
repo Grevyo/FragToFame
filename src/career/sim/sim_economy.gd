@@ -29,11 +29,6 @@ const UTILITY_BY_ROLE: Dictionary[StringName, Array] = {
 }
 
 
-## What the last [method buy] paid for, in order: {"buyer", "for" (the player who gets it; a
-## drop when it is not the buyer), "item"}. A played match carries these out in its own shop.
-static var receipts: Array[Dictionary] = []
-
-
 static func rules() -> MatchRules:
 	return MatchRules.competitive()
 
@@ -84,7 +79,9 @@ static func call_buy(team: MatchEngine.SimTeam, side: String, pistol: bool, thei
 
 ## Every player buys for the call; then drops. Returns the money spent.
 static func buy(team: MatchEngine.SimTeam, side: String, call: StringName) -> int:
-	receipts.clear()
+	team.receipts.clear()
+	for player: MatchEngine.SimPlayer in team.players:
+		player.receipts = team.receipts
 	var spent := 0
 	var order := team.players.duplicate()
 	# Snipers and entries choose first; supports last (they drop and buy utility).
@@ -167,7 +164,7 @@ static func _spend(player: MatchEngine.SimPlayer, item: StringName, receiver: Ma
 	if price > player.money:
 		return 0
 	player.money -= price
-	receipts.append({"buyer": player.id, "for": (receiver if receiver != null else player).id, "item": item})
+	player.receipts.append({"buyer": player.id, "for": (receiver if receiver != null else player).id, "item": item})
 	return price
 
 
@@ -224,7 +221,7 @@ static func _armour(player: MatchEngine.SimPlayer, helmet: bool) -> int:
 	if helmet and player.armour >= ShopCatalog.FULL_ARMOUR and not player.helmet and player.money >= ShopCatalog.HELMET_UPGRADE_PRICE:
 		player.money -= ShopCatalog.HELMET_UPGRADE_PRICE
 		player.helmet = true
-		receipts.append({"buyer": player.id, "for": player.id, "item": ShopCatalog.ARMOUR_VEST_HELMET})
+		player.receipts.append({"buyer": player.id, "for": player.id, "item": ShopCatalog.ARMOUR_VEST_HELMET})
 		return ShopCatalog.HELMET_UPGRADE_PRICE
 	var item := ShopCatalog.ARMOUR_VEST_HELMET if helmet and player.money >= ShopCatalog.price(ShopCatalog.ARMOUR_VEST_HELMET) \
 		else ShopCatalog.ARMOUR_VEST

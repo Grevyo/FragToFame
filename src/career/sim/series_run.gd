@@ -1,7 +1,7 @@
 class_name SeriesRun
 extends RefCounted
 ## One series of the career world played through the [MatchEngine], a round at a time. The world's own
-## series run straight through ([method CareerSeriesEngine.play_series]); a human manager's match can be
+## series run straight through, side by side ([SeriesBatch]); a human manager's match can be
 ## watched and led ([LiveMatch]), in which case what happened is kept back and saved at the end.
 
 var repo: CareerRepository
@@ -20,6 +20,11 @@ var map_open: bool = false
 ## Finished maps: {number, map_id, score (home, away), played}.
 var finished: Array[Dictionary] = []
 
+## Which copy of the maps' graphs it plays on ([SeriesBatch]).
+var lane: int = 0
+
+## What the teams bring to each map, once read ahead ([method prepare]): {map_id: {org_id: history}}.
+var _histories: Dictionary[String, Dictionary] = {}
 var _target: int = 1
 var _chance: float = 0.5
 var _keep_back: bool = false
@@ -51,6 +56,28 @@ static func begin(career_repo: CareerRepository, league_fixture: Dictionary, on_
 	return run
 
 
+## A human manager's plans per map are read as the maps come.
+func is_managed_by_human() -> bool:
+	return _human_clubs.has(home.id) or _human_clubs.has(away.id)
+
+
+## Reads all it takes to play the series to its end, so that it can be played without the database.
+## Only for clubs without a human manager's plans, and with [param keep_back].
+func prepare() -> void:
+	for map_id: String in maps:
+		_histories[map_id] = {}
+		for team: MatchEngine.SimTeam in [home, away]:
+			_histories[map_id][team.id] = CareerSeriesEngine.history_of(repo, team, map_id, day)
+
+
+func play_out() -> void:
+	while not is_over():
+		start_map()
+		while step_round():
+			pass
+		finish_map()
+
+
 func is_over() -> bool:
 	return score.x >= _target or score.y >= _target
 
@@ -69,10 +96,13 @@ func start_map() -> void:
 	map_number += 1
 	map_open = true
 	var map_id := maps[map_number - 1]
-	engine.sim_map = SimMap.for_map(map_id)
+	engine.sim_map = SimMap.for_map(map_id, lane)
 	engine.series_decider = score.x == _target - 1 and score.y == _target - 1
 	for team: MatchEngine.SimTeam in [home, away]:
-		CareerSeriesEngine.apply_history(repo, team, map_id, day)
+		if _histories.has(map_id):
+			CareerSeriesEngine.use_history(team, _histories[map_id][team.id] as Dictionary)
+		else:
+			CareerSeriesEngine.apply_history(repo, team, map_id, day)
 		if _human_clubs.has(team.id):
 			CareerSeriesEngine.apply_map_plan(repo, team, map_id)
 	if flipped():

@@ -196,6 +196,7 @@ func _test_timed_day(app: Node) -> void:
 			match_day = day
 			break
 	check(CareerCalendar.advance_to(repo, match_day, dice), "moves to a match day")
+	_check_side_by_side(repo, repo.unresolved_league_fixtures(start + 7))
 	var calendar_day := CalendarDay.start(repo, match_day + 1, dice)
 	check(calendar_day != null, "a day opens")
 	if calendar_day == null:
@@ -222,6 +223,26 @@ func _test_timed_day(app: Node) -> void:
 		"a run reports what is happening and when")
 	run.run_all()
 	check(run.is_finished(), "and finishes the same days when run in one go (%s)" % run.outcome.get("reason", ""))
+
+
+## The same series with the same dice, one after another and side by side.
+func _check_side_by_side(repo: CareerRepository, fixtures: Array[Dictionary]) -> void:
+	var told: Array[Array] = []
+	for together: bool in [false, true]:
+		var runs: Array[SeriesRun] = []
+		for fixture: Dictionary in fixtures.slice(0, 10):
+			var own_dice := RandomNumberGenerator.new()
+			own_dice.seed = 500 + runs.size()
+			var run := SeriesRun.begin(repo, fixture, repo.current_day(), own_dice, true)
+			run.prepare()
+			runs.append(run)
+		if together:
+			SeriesBatch.play(runs)
+		else:
+			for run: SeriesRun in runs:
+				run.play_out()
+		told.append(runs.map(func(run: SeriesRun) -> String: return var_to_str(run.finished)))
+	check(told[0].size() >= 4 and told[0] == told[1], "series played side by side end exactly as one after another (%d)" % told[0].size())
 
 
 func _clean(folder: String) -> void:

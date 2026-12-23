@@ -1,6 +1,6 @@
 extends RefCounted
 ## Photograph the actual wardrobe rig once. No animation or viewport runs after capture.
-static func add_to(parent: Control, look: CharacterAppearance, focus: String = "portrait", fps: bool = false) -> TextureRect:
+static func add_to(parent: Control, look: CharacterAppearance, focus: String = "portrait", fps: bool = false, cutout: bool = false) -> TextureRect:
 	if look == null or look.body.is_empty():
 		return null
 	var frame := TextureRect.new()
@@ -13,6 +13,7 @@ static func add_to(parent: Control, look: CharacterAppearance, focus: String = "
 	var view := SubViewport.new()
 	view.size = Vector2i(480, 336) if focus == "portrait" else Vector2i(384, 480)
 	view.own_world_3d = true
+	view.transparent_bg = cutout
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	frame.add_child(view)
 	var rig := CharacterRig.new()

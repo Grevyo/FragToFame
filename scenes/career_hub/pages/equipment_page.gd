@@ -128,7 +128,7 @@ func _save(command: Array) -> void:
 	_update()
 
 
-static func weapon_photo(parent: Control, id: StringName, kit: Dictionary, large: bool = false) -> TextureRect:
+static func weapon_photo(parent: Control, id: StringName, kit: Dictionary, large: bool = false, cutout: bool = false) -> TextureRect:
 	var frame := TextureRect.new()
 	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -136,6 +136,7 @@ static func weapon_photo(parent: Control, id: StringName, kit: Dictionary, large
 	parent.add_child(frame)
 	var view := SubViewport.new()
 	view.own_world_3d = true
+	view.transparent_bg = cutout
 	view.size = Vector2i(1024, 576) if large else Vector2i(288, 320)
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	frame.add_child(view)

@@ -147,10 +147,6 @@ func _crates() -> void:
 	var info := "Collection complete for this body." if choices.is_empty() else "%d items left   /   No duplicates   /   See odds below" % choices.size()
 	var odds := UIFactory.label(info, &"MutedLabel")
 	controls.add_child(odds)
-	var skip := UIFactory.button("Skip reveal")
-	skip.visible = false
-	skip.pressed.connect(reel.skip)
-	controls.add_child(skip)
 	var result := UIFactory.button("Try reward", &"PrimaryAction")
 	result.visible = false
 	result.pressed.connect(_try_reward)
@@ -161,7 +157,6 @@ func _crates() -> void:
 	controls.add_child(again)
 	reel.finished.connect(func() -> void:
 		busy = false
-		skip.hide()
 		result.text = "Open Armoury" if "/" in _reward else "Try reward"
 		controls.add_child(Badge.badge(DropCatalog.tier(_reward)))
 		result.show()
@@ -191,9 +186,11 @@ func _crates() -> void:
 		_money()
 		open.hide()
 		odds.hide()
-		skip.visible = not quick
 		status.text = "Reward saved to your collection."
-		reel.start(choices, _reward, quick))
+		if quick:
+			reel.start(choices, _reward, true)
+		else:
+			_cinema(choices))
 	box.add_child(UIFactory.label("POSSIBLE DROPS", &"Kicker"))
 	box.add_child(UIFactory.label("Odds adjust when a tier sells out. Each item within a tier has the same chance.", &"MutedLabel", true))
 	var chances := DropCatalog.odds(choices)
@@ -214,7 +211,7 @@ func _crates() -> void:
 			reel.pictures[id] = frame.texture
 		elif id.begins_with(DropCatalog.KNIFE):
 			var knife := StringName(id.trim_prefix(DropCatalog.KNIFE))
-			reel.pictures[id] = Equipment.weapon_photo(column, knife, {}).texture
+			reel.pictures[id] = Equipment.weapon_photo(column, knife, {}, false, true).texture
 		elif id.begins_with(CareerCloset.COAT):
 			var coat := CoatLibrary.coat(id.trim_prefix(CareerCloset.COAT))
 			var texture := CoatLibrary.texture(StringName(coat["weapon_id"]), str(coat["id"]))
@@ -229,7 +226,7 @@ func _crates() -> void:
 		else:
 			var mannequin := CharacterWardrobe.default_appearance(cat, look.body)
 			CharacterWardrobe.equip(cat, mannequin, id)
-			var photo := Shot.add_to(column, mannequin, str(cat.item(id)["slot"]), true)
+			var photo := Shot.add_to(column, mannequin, str(cat.item(id)["slot"]), true, true)
 			photo.custom_minimum_size.y = 136
 			reel.pictures[id] = photo.texture
 		var label := UIFactory.label(CareerCloset.title(id), &"MutedLabel", true)
@@ -239,6 +236,28 @@ func _crates() -> void:
 		var chance := UIFactory.label("%.3f%%" % (chances[id] * 100.0), &"SectionLabel")
 		chance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(chance)
+
+
+func _cinema(choices: Array[String]) -> void:
+	var stage := CanvasLayer.new()
+	stage.layer = 40
+	add_child(stage)
+	var show := CrateReel.new()
+	show.accent = reel.accent
+	show.collection = str(DropCatalog.PACKS[pack][0])
+	show.pictures = reel.pictures
+	stage.add_child(show)
+	show.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var skip := UIFactory.button("Skip reveal")
+	show.add_child(skip)
+	skip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	skip.position -= Vector2(28, 24)
+	skip.pressed.connect(show.skip)
+	skip.grab_focus()
+	show.finished.connect(func() -> void:
+		stage.queue_free()
+		reel.start(choices, _reward, true))
+	show.start(choices, _reward, false)
 
 
 func _try_reward() -> void:

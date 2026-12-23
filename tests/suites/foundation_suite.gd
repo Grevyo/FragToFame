@@ -91,6 +91,12 @@ func _test_career_hub() -> void:
 		return
 	await wait_frames(2)
 	check(hub.get("current_page_id") == &"home", "hub opens on Home")
+	var nav: Dictionary = hub.get("_nav_buttons")
+	for id: StringName in nav:
+		check(UIFactory.PATHS.has(id) and (nav[id] as Button).icon != null, "navigation icon for %s" % id)
+	check(not (hub.get("_action_count") as Label).is_visible_in_tree(), "no action count without a career")
+	hub.call("show_page", &"player")
+	check((nav[&"players"] as Button).button_pressed, "player details keep Players highlighted")
 	var expected_titles: Dictionary[StringName, String] = {
 		&"home": "Home", &"profile": "Player Profile", &"teams": "Teams", &"players": "Players",
 		&"competitions": "Competitions", &"calendar": "Calendar", &"statistics": "Statistics",

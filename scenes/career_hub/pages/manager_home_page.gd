@@ -38,21 +38,27 @@ func build_page() -> void:
 
 func _next_match(repo: CareerRepository, club: String) -> void:
 	var today := repo.current_day()
-	var card := UIFactory.card(self, "Next match")
+	var card := UIFactory.card(self, "Next match", true)
 	var next := repo.manager.next_series(club, today)
 	if next.is_empty():
 		card.add_child(UIFactory.label("Nothing is scheduled at the moment.", &"MutedLabel", true))
 		return
 	var home := str(next["home_id"]) == club
 	var opponent := str(next["away_id"] if home else next["home_id"])
-	card.add_child(team_link(opponent, "Against %s" % next["away_name" if home else "home_name"]))
+	var matchup := UIFactory.hbox(16)
+	card.add_child(matchup)
+	matchup.add_child(UIFactory.label(str(next["home_name" if home else "away_name"]), &"MatchName"))
+	matchup.add_child(UIFactory.label("VS", &"AccentLabel"))
+	var rival := team_link(opponent, str(next["away_name" if home else "home_name"]))
+	rival.add_theme_font_size_override(&"font_size", 26)
+	matchup.add_child(rival)
 	card.add_child(UIFactory.label("%s · best of %d · %s" % [next["competition_name"], int(next["best_of"]),
 		"today" if int(next["scheduled_day"]) == today else GameDate.format_at(int(next["scheduled_day"]), int(next["kick_off"]))], &"MutedLabel", true))
 	UIFactory.key_value_grid(card, opponent_rows(opponent))
 	var buttons := UIFactory.hbox(8)
 	card.add_child(buttons)
 	if int(next["scheduled_day"]) == today:
-		var play := UIFactory.button("Go to the match", &"AccentButton")
+		var play := UIFactory.button("Go to the match", &"PrimaryAction")
 		play.pressed.connect(func() -> void: go(&"match_day"))
 		buttons.add_child(play)
 	var squad := UIFactory.button("Pick the team", &"" if int(next["scheduled_day"]) == today else &"AccentButton")

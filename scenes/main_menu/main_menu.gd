@@ -24,54 +24,102 @@ func _build() -> void:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
-	var accent_strip := ColorRect.new()
-	accent_strip.color = F2FTheme.ACCENT
-	accent_strip.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	accent_strip.custom_minimum_size.x = 6
-	accent_strip.offset_right = 6
-	add_child(accent_strip)
-
 	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-
-	var column := UIFactory.vbox(8)
-	column.custom_minimum_size.x = 520
+	background.add_child(center)
+	var column := UIFactory.vbox(22)
+	column.custom_minimum_size.x = 1200
 	center.add_child(column)
+	var masthead := UIFactory.hbox(24)
+	column.add_child(masthead)
+	masthead.add_child(UIFactory.label("FRAG TO FAME", &"MenuTitle"))
+	masthead.add_child(UIFactory.expand_spacer())
+	masthead.add_child(UIFactory.label("FPS Career Simulator", &"SubtitleLabel"))
 
-	var title := UIFactory.label("FRAG TO FAME", &"TitleLabel")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(title)
-	var subtitle := UIFactory.label("FPS Career Simulator", &"SubtitleLabel")
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(subtitle)
+	var body := UIFactory.hbox(28)
+	column.add_child(body)
+	var feature := UIFactory.vbox(0)
+	feature.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(feature)
+	var art := TextureRect.new()
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	art.texture = _cup()
+	feature.add_child(art)
+	var career := UIFactory.card(feature)
+	career.add_child(UIFactory.label("PLAYER   /   MANAGER", &"Kicker"))
+	career.add_child(UIFactory.label("Play your matches in first person or manage a professional team.", &"MutedLabel"))
+	career_button = UIFactory.button("Career Hub", &"PrimaryAction")
+	career_button.pressed.connect(_on_career_pressed)
+	career.add_child(career_button)
 
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 12
-	column.add_child(gap)
-
-	career_button = _menu_button(column, "Career Hub", _on_career_pressed)
-	sandbox_button = _menu_button(column, "FPS Sandbox", _on_sandbox_pressed)
-	studio_button = _menu_button(column, "Creation Studio", _on_studio_pressed)
-	database_button = _menu_button(column, "Database Editor", func() -> void: App.go_to(App.SCENE_DATABASE_EDITOR))
-	community_button = _menu_button(column, "Community Content", func() -> void: App.go_to(App.SCENE_COMMUNITY))
-	armoury_button = _menu_button(column, "Armoury", func() -> void: App.go_to(App.SCENE_ARMOURY))
-	controls_button = _menu_button(column, "Controls", func() -> void: App.go_to(App.SCENE_CONTROLS))
-	character_creator_button = _menu_button(column, "Character Creator  ·  developer tool",
+	var tools := UIFactory.vbox(10)
+	tools.custom_minimum_size.x = 460
+	body.add_child(tools)
+	tools.add_child(UIFactory.label("PLAY   /   CUSTOMISE", &"Kicker"))
+	sandbox_button = _menu_button(tools, "FPS Sandbox", &"training", _on_sandbox_pressed)
+	armoury_button = _menu_button(tools, "Armoury", &"armoury", func() -> void: App.go_to(App.SCENE_ARMOURY))
+	community_button = _menu_button(tools, "Community Content", &"coop", func() -> void: App.go_to(App.SCENE_COMMUNITY))
+	tools.add_child(HSeparator.new())
+	tools.add_child(UIFactory.label("CREATION TOOLS", &"Kicker"))
+	studio_button = _menu_button(tools, "Creation Studio", &"studio", _on_studio_pressed)
+	database_button = _menu_button(tools, "Database Editor", &"database", func() -> void: App.go_to(App.SCENE_DATABASE_EDITOR))
+	character_creator_button = _menu_button(tools, "Character Creator  ·  developer tool", &"profile",
 		func() -> void: App.go_to(App.SCENE_CHARACTER_CREATOR))
-	character_creator_button.tooltip_text = "Developer preview of the character models (not used in matches yet)"
-	quit_button = _menu_button(column, "Quit", _on_quit_pressed)
+	character_creator_button.tooltip_text = "Developer preview of the character models"
+	column.add_child(HSeparator.new())
+	var footer := UIFactory.hbox(14)
+	column.add_child(footer)
+	footer.add_child(UIFactory.label("v%s  ·  %s  ·  Pre-alpha development build" % [App.VERSION, App.MILESTONE], &"MutedLabel"))
+	footer.add_child(UIFactory.expand_spacer())
+	controls_button = UIFactory.button("Controls")
+	controls_button.pressed.connect(_on_controls_pressed)
+	footer.add_child(controls_button)
+	quit_button = UIFactory.button("Quit")
+	quit_button.pressed.connect(_on_quit_pressed)
+	footer.add_child(quit_button)
 
-	var footer := UIFactory.label("v%s  ·  %s  ·  Pre-alpha development build" % [App.VERSION, App.MILESTONE], &"MutedLabel")
-	footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	footer.offset_top = -40
-	footer.offset_bottom = -16
-	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(footer)
+
+## A faceted tournament cup under the arena lights.
+static func _cup() -> Texture2D:
+	var image := Image.new()
+	image.load_svg_from_string("""<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320">
+	<defs>
+	<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#101d34"/><stop offset="1" stop-color="#245875"/></linearGradient>
+	<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffc278"/><stop offset="1" stop-color="#fa5629"/></linearGradient>
+	<linearGradient id="steel"><stop stop-color="#457c9d"/><stop offset=".36" stop-color="#e2ffff"/><stop offset=".54" stop-color="#7facc9"/><stop offset=".79" stop-color="#284965"/><stop offset="1" stop-color="#93f8ff"/></linearGradient>
+	</defs>
+	<path fill="url(#sky)" d="M0 0H720V320H0Z"/>
+	<path fill="#54daff" opacity=".11" d="M0 0H75L375 290H300Z M130 0H158L350 290Z M720 0H645L345 290H420Z M590 0H562L370 290Z"/>
+	<circle cx="360" cy="170" r="144" fill="url(#sun)"/>
+	<circle cx="360" cy="170" r="157" fill="none" stroke="#fc9e62" opacity=".5"/>
+	<path fill="#0f2239" d="M0 105L274 240H446L720 105V320H0Z"/>
+	<path fill="none" stroke="#63e6eb" stroke-width="4" d="M0 120L248 238M720 120L472 238"/>
+	<path fill="none" stroke="#305875" stroke-width="25" stroke-dasharray="4 8" d="M0 157L238 255M720 157L482 255"/>
+	<path fill="none" stroke="#f88752" stroke-width="3" d="M0 199L246 269M720 199L474 269"/>
+	<path fill="#091320" d="M0 250L240 292H480L720 250V320H0Z"/>
+	<path fill="#192b42" d="M235 274H485L575 320H145Z"/>
+	<path fill="none" stroke="#8afaff" stroke-width="3" d="M150 320L240 275H480L570 320"/>
+	<path fill="#11253e" stroke="url(#steel)" stroke-width="9" d="M296 95H245L266 152L339 190M424 95H475L454 152L381 190"/>
+	<path fill="url(#steel)" d="M274 68H446L412 160L373 203L380 238L409 251H311L340 238L347 203L308 160Z"/>
+	<path fill="#204260" d="M293 82H427L398 154L360 196L322 154Z"/>
+	<path fill="#0d2039" d="M360 82H427L398 154L360 196Z"/>
+	<path fill="#76a7c3" d="M293 82L360 196L322 154Z"/>
+	<path fill="#ff9751" d="M329 106H395L385 119H345L352 130H377L367 143H359L360 158Z"/>
+	<path fill="#e0ffff" d="M271 65H449V72H271Z"/>
+	<path fill="#0c192b" stroke="#75adc4" stroke-width="2" d="M308 250H412L426 281H294Z"/>
+	<path fill="#ff8a48" d="M332 260H388V270H332Z"/>
+	</svg>""", 2.0)
+	return ImageTexture.create_from_image(image)
 
 
-func _menu_button(parent: Control, text: String, handler: Callable) -> Button:
+func _on_controls_pressed() -> void:
+	App.go_to(App.SCENE_CONTROLS)
+
+
+func _menu_button(parent: Control, text: String, icon_id: StringName, handler: Callable) -> Button:
 	var b := UIFactory.button(text, &"MenuButtonLarge")
+	b.icon = UIFactory.icon(icon_id)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.pressed.connect(handler)
 	parent.add_child(b)

@@ -52,6 +52,8 @@ func _run_fixture_flow() -> void:
 	await wait_frames(3)
 	var fixture := session.repo.pending_fixture(player_id)
 	check(fixture != null, "scheduling from Home persists a fixture")
+	var badge := tree.current_scene.get("_action_count") as Label
+	check(badge.is_visible_in_tree() and badge.text == "1", "the Inbox count updates on Home after scheduling")
 	if fixture == null:
 		return
 	var id := fixture.setup.fixture_id

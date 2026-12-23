@@ -42,9 +42,9 @@ static func expand_spacer() -> Control:
 
 
 ## Adds a card panel to [param parent] and returns its inner content container.
-static func card(parent: Control, title: String = "") -> VBoxContainer:
+static func card(parent: Control, title: String = "", featured: bool = false) -> VBoxContainer:
 	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"CardPanel"
+	panel.theme_type_variation = &"FeaturePanel" if featured else &"CardPanel"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(panel)
 	var content := vbox(10)
@@ -77,9 +77,9 @@ static func table(parent: Control, headers: PackedStringArray, rows: Array[Packe
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for header: String in headers:
 		grid.add_child(_cell(header.to_upper(), &"TableHeaderPanel", &"SectionLabel"))
-	for row: PackedStringArray in rows:
-		for value: String in row:
-			grid.add_child(_cell(value, &"TableRowPanel", &""))
+	for i: int in rows.size():
+		for value: String in rows[i]:
+			grid.add_child(_cell(value, row_style(i), &""))
 	parent.add_child(grid)
 	return grid
 
@@ -102,8 +102,9 @@ static func rating_bar(parent: Control, caption: String, value: int) -> void:
 	bar.min_value = 0
 	bar.max_value = 100
 	bar.value = value
+	bar.theme_type_variation = &"StrongRating" if value >= 80 else (&"BaseRating" if value < 50 else &"")
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 14)
+	bar.custom_minimum_size = Vector2(0, 9)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(bar)
@@ -120,3 +121,44 @@ static func _cell(text: String, panel_variation: StringName, label_variation: St
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.add_child(label(text, label_variation))
 	return panel
+
+
+static func row_style(index: int) -> StringName:
+	return &"TableStripe" if index % 2 else &"TableRowPanel"
+
+
+## Original 20 px line icons. Rasterise each path just once per session.
+static var _icons: Dictionary[StringName, Texture2D] = {}
+const PATHS: Dictionary[StringName, String] = {
+	&"home": "M3 9L10 3L17 9V17H12V12H8V17H3Z",
+	&"inbox": "M2 5H18V16H2Z M2 5L10 11L18 5",
+	&"calendar": "M3 5H17V17H3Z M6 3V7M14 3V7M3 9H17",
+	&"coop": "M7 10a3 3 0 1 0 0 -6a3 3 0 1 0 0 6 M2 16Q7 9 12 16M13 8H19M16 5V11",
+	&"profile": "M10 10a4 4 0 1 0 0 -8a4 4 0 1 0 0 8 M3 18Q10 6 17 18",
+	&"manager_career": "M2 7H18V17H2Z M7 7V4H13V7M2 11H18M10 11V13",
+	&"training": "M10 16a6 6 0 1 0 0 -12a6 6 0 1 0 0 12 M10 1V6M10 14V19M1 10H6M14 10H19",
+	&"squad": "M3 3H17V17H3Z M6 14L14 6M9 6H14V11",
+	&"transfers": "M2 6H17L14 3 M18 14H3L6 17",
+	&"team_week": "M3 4H17V17H3Z M6 10L9 13L14 7",
+	&"my_team": "M3 4L10 2L17 4V10Q17 14 10 18Q3 14 3 10Z",
+	&"competitions": "M6 3H14V8Q10 17 6 8Z M6 5H2Q2 10 7 10M14 5H18Q18 10 13 10M10 13V17M6 17H14",
+	&"rankings": "M2 17V10H7V17M7 17V4H13V17M13 17V12H18V17Z M2 17H18",
+	&"teams": "M2 4H8V10H2Z M12 4H18V10H12Z M5 10V14H15V10M10 14V18",
+	&"players": "M7 10a3 3 0 1 0 0 -6a3 3 0 1 0 0 6 M2 16Q7 9 12 16M13 4Q19 7 13 10M14 12Q17 13 18 16",
+	&"staff": "M3 11V9a7 7 0 0 1 14 0V14H14V9H17M3 9H6V14H3ZM17 14L13 17H10",
+	&"amateurs": "M10 2L12 8H18L13 12L15 18L10 14L5 18L7 12L2 8H8Z",
+	&"news": "M3 3H15V17H3Z M15 7H18V16L15 17M6 7H12M6 10H12M6 13H9",
+	&"statistics": "M2 3V17H18M5 12L9 8L12 11L18 4",
+	&"studio": "M2 6L10 2L18 6V14L10 18L2 14Z M2 6L10 10L18 6M10 10V18",
+	&"database": "M3 5Q10 0 17 5V15Q10 20 3 15Z M3 5Q10 10 17 5M3 10Q10 15 17 10",
+	&"armoury": "M3 4H17V8L14 12H6L3 8Z M6 12V17H14V12M7 7H13",
+}
+
+
+static func icon(id: StringName) -> Texture2D:
+	if not _icons.has(id):
+		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path fill="none" stroke="white" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" d="%s"/></svg>'
+		var image := Image.new()
+		image.load_svg_from_string(svg % PATHS.get(id, PATHS[&"home"]))
+		_icons[id] = ImageTexture.create_from_image(image)
+	return _icons[id]

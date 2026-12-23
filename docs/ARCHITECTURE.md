@@ -113,6 +113,9 @@ avoid per-node colour overrides.
 `career_hub.gd` holds a `PAGES` registry (id, label, sidebar group, script). Each page is a
 `CareerPage` (`VBoxContainer`) that builds itself in `build_page()`. Adding a section = add a
 script + a registry entry. The career pages get their world data through `App.career.repo`.
+Sidebar icons live in `UIFactory.PATHS`. The sidebar scrolls independently and keeps Main Menu
+accessible. The Inbox badge counts `CareerInboxPage.actions()` on navigation and when player
+fixtures or offers change on Home. It counts decisions, independent of headline readership.
 Pages render a "no career open" card when no career is loaded.
 
 - **Routes:** a page is opened by route, `{page id, args}` (for example

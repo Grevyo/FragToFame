@@ -1,6 +1,8 @@
 class_name CareerHomePage
 extends CareerPage
 
+signal actions_changed
+
 const MISSING_MAPS: String = "This world is played on maps you do not have: %s. Install the pack it came in (main menu → Community Content) to play your own matches there."
 
 var _fixture_card: VBoxContainer
@@ -21,11 +23,20 @@ func build_page() -> void:
 	var me := session.human()
 	var today := repo.current_day()
 
-	var welcome := UIFactory.card(self, "Welcome, %s" % (me.nickname if me != null else "professional"))
+	var welcome := UIFactory.vbox(6)
+	add_child(welcome)
+	var intro := UIFactory.hbox(16)
+	welcome.add_child(intro)
+	intro.add_child(UIFactory.label("Welcome, %s" % (me.nickname if me != null else "professional"), &"CardTitleLabel"))
+	intro.add_child(UIFactory.expand_spacer())
+	if me != null:
+		intro.add_child(UIFactory.label("AMATEUR ELO", &"SectionLabel"))
+		intro.add_child(UIFactory.label(str(CareerDevelopment.current_elo(repo, me.id)), &"AccentLabel"))
+		intro.add_child(link("My Profile", &"profile", {}))
 	var missing := repo.missing_maps()
 	if not missing.is_empty():
 		welcome.add_child(UIFactory.label(MISSING_MAPS % ", ".join(missing), &"WarningLabel", true))
-	_fixture_card = UIFactory.card(self, "Your next match")
+	_fixture_card = UIFactory.card(self, "Your next match", true)
 	_refresh_fixture_card()
 	if me != null:
 		press_card(me.id)
@@ -92,6 +103,7 @@ func _refresh_fixture_card() -> void:
 	if session == null:
 		return
 	_fixture_status = UIFactory.label("", &"WarningLabel", true)
+	actions_changed.emit()
 	var fixture := session.repo.pending_fixture(session.human_player_id)
 	if App.has_unsaved_fixture_result():
 		_fixture_card.add_child(UIFactory.label("Your finished match is waiting to be saved.", &"MutedLabel"))
@@ -117,7 +129,7 @@ func _refresh_fixture_card() -> void:
 		map_option.add_item("Sandbox Arena (dev)")
 		map_ids.append(MapTemplates.SANDBOX_ARENA_ID)
 		_fixture_card.add_child(map_option)
-		var schedule := UIFactory.button("Schedule amateur match", &"AccentButton")
+		var schedule := UIFactory.button("Schedule amateur match", &"PrimaryAction")
 		schedule.pressed.connect(func() -> void:
 			var problem: String = await App.schedule_career_fixture(map_ids[maxi(0, map_option.selected)])
 			if not is_inside_tree():
@@ -130,11 +142,11 @@ func _refresh_fixture_card() -> void:
 	else:
 		var setup := fixture.setup
 		_fixture_card.add_child(UIFactory.label("%s vs %s" % [setup.home_team_name, setup.away_team_name],
-			&"CardTitleLabel", true))
+			&"MatchName", true))
 		_fixture_card.add_child(UIFactory.label("%s · %s · MR%d · %s" % [setup.competition,
 			GameDate.format_at(fixture.scheduled_day, fixture.kick_off), setup.max_rounds, _map_name(setup.map_id)], &"MutedLabel", true))
 		var buttons := UIFactory.hbox(8)
-		var play := UIFactory.button("Play fixture", &"AccentButton")
+		var play := UIFactory.button("Play fixture", &"PrimaryAction")
 		play.pressed.connect(func() -> void: _fixture_status.text = App.start_career_fixture(setup.fixture_id))
 		buttons.add_child(play)
 		if OS.is_debug_build() and not session.is_guest():
@@ -156,6 +168,7 @@ func refresh_offers() -> void:
 		return
 	var repo := session.repo
 	offer_status = UIFactory.label("", &"WarningLabel", true)
+	actions_changed.emit()
 	var open := repo.offers(session.human_player_id, true)
 	if open.is_empty():
 		var signed := repo.active_contract(session.human_player_id) != null

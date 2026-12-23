@@ -125,13 +125,13 @@ func link_table(parent: Control, headers: PackedStringArray, rows: Array[Array])
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for header: String in headers:
 		grid.add_child(_panel(UIFactory.label(header.to_upper(), &"SectionLabel"), &"TableHeaderPanel"))
-	for row: Array in rows:
-		for value: Variant in row:
+	for i: int in rows.size():
+		for value: Variant in rows[i]:
 			if value is Dictionary:
 				var cell: Dictionary = value
-				grid.add_child(_panel(link(str(cell["text"]), cell["page"] as StringName, cell["args"]), &"TableRowPanel"))
+				grid.add_child(_panel(link(str(cell["text"]), cell["page"] as StringName, cell["args"]), UIFactory.row_style(i)))
 			else:
-				grid.add_child(_panel(UIFactory.label(str(value), &""), &"TableRowPanel"))
+				grid.add_child(_panel(UIFactory.label(str(value), &""), UIFactory.row_style(i)))
 	parent.add_child(grid)
 	return grid
 

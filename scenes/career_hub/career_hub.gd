@@ -68,6 +68,7 @@ static var collapsed_groups: Dictionary[String, bool] = {}
 
 var _history: Array[Dictionary] = []
 var _history_index: int = -1
+var _action_count: Label
 var _nav_buttons: Dictionary[StringName, Button] = {}
 var _nav_group := ButtonGroup.new()
 var _group_boxes: Dictionary[String, VBoxContainer] = {}
@@ -363,9 +364,16 @@ func _open(route: Dictionary) -> bool:
 	current_page = page
 	current_page_id = page_id
 	_page_title.text = page.get_page_title()
+	_page_title.tooltip_text = _page_title.text
+	var parents := {&"team": &"teams", &"player": &"players", &"compare": &"players",
+		&"series": &"competitions", &"match_view": &"competitions", &"match_day": &"home"}
+	var active: StringName = parents.get(page_id, page_id)
+	_refresh_actions()
+	if page is CareerHomePage:
+		(page as CareerHomePage).actions_changed.connect(_refresh_actions)
 	# set_pressed_no_signal does not release the other buttons in the group, so do it explicitly.
 	for id: StringName in _nav_buttons:
-		_nav_buttons[id].set_pressed_no_signal(id == page_id)
+		_nav_buttons[id].set_pressed_no_signal(id == active)
 	back_button.disabled = not can_go_back()
 	forward_button.disabled = _history_index >= _history.size() - 1
 	_scroll.scroll_vertical = 0
@@ -418,10 +426,17 @@ func _build_layout() -> void:
 	_build_holiday_panel()
 
 
+func _refresh_actions() -> void:
+	var count := CareerInboxPage.actions(App.career).size() if App.has_career() else 0
+	_action_count.text = str(count)
+	_action_count.get_parent().visible = count > 0
+	_nav_buttons[&"inbox"].tooltip_text = "%d items need your attention" % count
+
+
 func _build_sidebar() -> Control:
 	var sidebar := PanelContainer.new()
 	sidebar.theme_type_variation = &"SidebarPanel"
-	sidebar.custom_minimum_size.x = 240
+	sidebar.custom_minimum_size.x = 256
 
 	var column := UIFactory.vbox(2)
 	sidebar.add_child(column)
@@ -431,10 +446,18 @@ func _build_sidebar() -> Control:
 	logo_margin.add_theme_constant_override(&"margin_bottom", 10)
 	var logo_box := UIFactory.vbox(0)
 	logo_box.add_child(UIFactory.label("FRAG TO FAME", &"LogoLabel"))
-	logo_box.add_child(UIFactory.label("CAREER HUB", &"SectionLabel"))
+	logo_box.add_child(UIFactory.label("MANAGER CAREER" if App.has_career() and App.career.is_manager() else "PLAYER CAREER", &"Kicker"))
 	logo_margin.add_child(logo_box)
 	column.add_child(logo_margin)
 
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	column.add_child(scroll)
+	var sections := UIFactory.vbox(0)
+	sections.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(sections)
 	var group := ""
 	var group_box: VBoxContainer
 	for entry: Dictionary in PAGES:
@@ -450,13 +473,28 @@ func _build_sidebar() -> Control:
 			var group_id := group
 			heading.pressed.connect(func() -> void: toggle_group(group_id))
 			heading_margin.add_child(heading)
-			column.add_child(heading_margin)
-			group_box = UIFactory.vbox(2)
-			column.add_child(group_box)
+			sections.add_child(heading_margin)
+			group_box = UIFactory.vbox(1)
+			sections.add_child(group_box)
 			_group_boxes[group] = group_box
 			_group_headings[group] = heading
 		var page_id := entry["id"] as StringName
 		var b := UIFactory.button(entry["label"] as String, &"SidebarButton")
+		b.icon = UIFactory.icon(page_id)
+		if page_id == &"inbox":
+			var count := PanelContainer.new()
+			count.theme_type_variation = &"ActionCount"
+			count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(count)
+			_action_count = UIFactory.label("", &"AccentLabel")
+			count.add_child(_action_count)
+			count.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+			count.offset_right = -16
+			count.offset_left = -42
+			count.offset_top = -12
+			count.offset_bottom = 12
+			_action_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			count.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		b.toggle_mode = true
 		b.button_group = _nav_group
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -466,7 +504,7 @@ func _build_sidebar() -> Control:
 	for id: String in _group_boxes:
 		_show_group(id)
 
-	column.add_child(UIFactory.expand_spacer())
+
 
 	var footer_margin := MarginContainer.new()
 	footer_margin.add_theme_constant_override(&"margin_left", 16)
@@ -508,11 +546,16 @@ func _build_top_bar() -> Control:
 	forward_button.pressed.connect(func() -> void: go_forward())
 	row.add_child(forward_button)
 	_page_title = UIFactory.label("", &"HeaderLabel")
+	_page_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(_page_title)
-	row.add_child(UIFactory.expand_spacer())
 
 	if App.has_career():
 		_date_label = UIFactory.label("", &"AccentLabel")
+		_date_label.custom_minimum_size.x = 220
+		_date_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_date_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_date_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_date_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(_date_label)
 		_refresh_date()
@@ -521,7 +564,7 @@ func _build_top_bar() -> Control:
 		holiday_button.tooltip_text = "Go on holiday: until your next inbox message or for a set time."
 		holiday_button.pressed.connect(_show_holiday)
 		row.add_child(holiday_button)
-		continue_button = UIFactory.button("Continue  ▸", &"AccentButton")
+		continue_button = UIFactory.button("Continue  ▸", &"PrimaryAction")
 		continue_button.tooltip_text = "Run days until something needs you."
 		continue_button.pressed.connect(_on_continue_pressed)
 		row.add_child(continue_button)
@@ -565,7 +608,8 @@ func _refresh_date() -> void:
 	if _date_label == null or not App.has_career():
 		return
 	var repo := App.career.repo
-	_date_label.text = "%s  ·  %s" % [repo.meta_value("save_name", "Career"), GameDate.format_long(repo.current_day())]
+	_date_label.text = GameDate.format_long(repo.current_day()) + "  ·  " + repo.meta_value("save_name", "Career")
+	_date_label.tooltip_text = _date_label.text
 
 
 func _on_main_menu_pressed() -> void:

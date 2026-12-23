@@ -5,17 +5,17 @@ extends RefCounted
 ## Use the named type variations (set [member Control.theme_type_variation]) instead of
 ## per-node colour overrides, so the look stays consistent and is changed in one place.
 
-const BG: Color = Color("0b0e13")
-const PANEL: Color = Color("12171e")
-const PANEL_ALT: Color = Color("1a212b")
-const PANEL_HOVER: Color = Color("222b37")
-const BORDER: Color = Color("2a3441")
+const BG: Color = Color("090f19")
+const PANEL: Color = Color("101a29")
+const PANEL_ALT: Color = Color("172437")
+const PANEL_HOVER: Color = Color("243953")
+const BORDER: Color = Color("2d4058")
 const TEXT: Color = Color("e6edf3")
-const TEXT_MUTED: Color = Color("8b98a8")
+const TEXT_MUTED: Color = Color("a8b9ce")
 const TEXT_DISABLED: Color = Color("4d5866")
-const ACCENT: Color = Color("ff6a2a")
-const ACCENT_DIM: Color = Color("3a2117")
-const ACCENT_ALT: Color = Color("2ec4d6")
+const ACCENT: Color = Color("ff8046")
+const ACCENT_DIM: Color = Color("46291f")
+const ACCENT_ALT: Color = Color("57d9df")
 const WARNING: Color = Color("e3b341")
 const WARNING_BG: Color = Color("2b2410")
 
@@ -90,25 +90,32 @@ static func _build_buttons(theme: Theme) -> void:
 
 	# Large main-menu buttons.
 	theme.set_type_variation(&"MenuButtonLarge", &"Button")
-	var menu_normal := box(PANEL_ALT, BORDER, 1, 4, 24, 14)
+	var menu_normal := box(PANEL_ALT, BORDER, 1, 4, 20, 12)
 	menu_normal.border_width_left = 4
-	var menu_hover := box(PANEL_HOVER, ACCENT, 1, 4, 24, 14)
+	var menu_hover := box(PANEL_HOVER, ACCENT, 1, 4, 20, 12)
 	menu_hover.border_width_left = 4
-	var menu_pressed := box(ACCENT_DIM, ACCENT, 1, 4, 24, 14)
+	var menu_pressed := box(ACCENT_DIM, ACCENT, 1, 4, 20, 12)
 	menu_pressed.border_width_left = 4
 	_apply_button_states(theme, &"MenuButtonLarge", menu_normal, menu_hover, menu_pressed,
-		box(PANEL, BORDER, 1, 4, 24, 14))
-	theme.set_font_size(&"font_size", &"MenuButtonLarge", 22)
+		box(PANEL, BORDER, 1, 4, 20, 12))
+	theme.set_font_size(&"font_size", &"MenuButtonLarge", 19)
 
 	# Sidebar navigation buttons (toggle buttons in a ButtonGroup).
 	theme.set_type_variation(&"SidebarButton", &"Button")
-	var side_normal := box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 0, 20, 10)
-	var side_hover := box(PANEL_ALT, Color.TRANSPARENT, 0, 0, 20, 10)
-	var side_pressed := box(PANEL_HOVER, ACCENT, 0, 0, 20, 10)
+	var side_normal := box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 0, 14, 5)
+	var side_hover := box(PANEL_ALT, Color.TRANSPARENT, 0, 0, 14, 5)
+	var side_pressed := box(Color("343039"), ACCENT, 0, 0, 14, 5)
 	side_pressed.border_width_left = 4
 	_apply_button_states(theme, &"SidebarButton", side_normal, side_hover, side_pressed, side_normal)
 	theme.set_color(&"font_color", &"SidebarButton", TEXT_MUTED)
-	theme.set_font_size(&"font_size", &"SidebarButton", 17)
+	theme.set_font_size(&"font_size", &"SidebarButton", 15)
+
+	theme.set_constant(&"h_separation", &"SidebarButton", 12)
+	theme.set_color(&"icon_normal_color", &"SidebarButton", TEXT_MUTED)
+	theme.set_color(&"icon_pressed_color", &"SidebarButton", ACCENT)
+	theme.set_color(&"icon_hover_pressed_color", &"SidebarButton", ACCENT)
+	theme.set_constant(&"h_separation", &"MenuButtonLarge", 16)
+	theme.set_color(&"icon_normal_color", &"MenuButtonLarge", ACCENT_ALT)
 
 	# Sidebar group headings (click to expand or collapse the group).
 	theme.set_type_variation(&"SidebarHeadingButton", &"Button")
@@ -134,6 +141,14 @@ static func _build_buttons(theme: Theme) -> void:
 		box(ACCENT.darkened(0.5), ACCENT, 1, 4, 14, 8),
 		box(PANEL, BORDER, 1, 4, 14, 8))
 
+	theme.set_type_variation(&"PrimaryAction", &"Button")
+	_apply_button_states(theme, &"PrimaryAction", box(ACCENT, ACCENT, 0, 6, 22, 11),
+		box(ACCENT.lightened(0.2), ACCENT, 0, 6, 22, 11),
+		box(ACCENT.darkened(0.12), ACCENT, 0, 6, 22, 11), box(PANEL_ALT, BORDER, 1, 6, 22, 11))
+	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color", &"font_focus_color"]:
+		theme.set_color(state, &"PrimaryAction", BG)
+	theme.set_font_size(&"font_size", &"PrimaryAction", 18)
+
 
 static func _label_variation(theme: Theme, name: StringName, size: int, color: Color) -> void:
 	theme.set_type_variation(name, &"Label")
@@ -142,10 +157,13 @@ static func _label_variation(theme: Theme, name: StringName, size: int, color: C
 
 
 static func _build_labels(theme: Theme) -> void:
+	_label_variation(theme, &"MenuTitle", 60, TEXT)
+	_label_variation(theme, &"Kicker", 14, ACCENT_ALT)
+	_label_variation(theme, &"MatchName", 26, TEXT)
 	_label_variation(theme, &"TitleLabel", 84, TEXT)
 	_label_variation(theme, &"SubtitleLabel", 26, ACCENT)
 	_label_variation(theme, &"HeaderLabel", 30, TEXT)
-	_label_variation(theme, &"CardTitleLabel", 19, TEXT)
+	_label_variation(theme, &"CardTitleLabel", 20, TEXT)
 	_label_variation(theme, &"SectionLabel", 13, TEXT_MUTED)
 	_label_variation(theme, &"MutedLabel", 15, TEXT_MUTED)
 	_label_variation(theme, &"StatValueLabel", 32, TEXT)
@@ -167,17 +185,22 @@ static func _panel_variation(theme: Theme, name: StringName, style: StyleBoxFlat
 
 static func _build_panels(theme: Theme) -> void:
 	_panel_variation(theme, &"BackgroundPanel", box(BG, Color.TRANSPARENT, 0, 0, 0, 0))
-	_panel_variation(theme, &"CardPanel", box(PANEL_ALT, BORDER, 1, 6, 18, 16))
+	_panel_variation(theme, &"CardPanel", box(PANEL, BORDER, 1, 9, 18, 14))
+	_panel_variation(theme, &"TableStripe", box(Color("19283b"), Color.TRANSPARENT, 0, 0, 10, 6))
+	var feature := box(Color("162b40"), ACCENT_ALT, 0, 8, 20, 16)
+	feature.border_width_left = 4
+	_panel_variation(theme, &"FeaturePanel", feature)
+	_panel_variation(theme, &"ActionCount", box(ACCENT_DIM, ACCENT, 1, 9, 7, 0))
 	var sidebar := box(PANEL, BORDER, 0, 0, 0, 16)
 	sidebar.border_width_right = 1
 	_panel_variation(theme, &"SidebarPanel", sidebar)
-	var top_bar := box(PANEL, BORDER, 0, 0, 24, 14)
+	var top_bar := box(PANEL, BORDER, 0, 0, 20, 12)
 	top_bar.border_width_bottom = 1
 	_panel_variation(theme, &"TopBarPanel", top_bar)
 	_panel_variation(theme, &"DevBadgePanel", box(WARNING_BG, WARNING, 1, 4, 10, 4))
 	_panel_variation(theme, &"OverlayPanel", box(Color(PANEL, 0.96), BORDER, 1, 8, 32, 28))
 	_panel_variation(theme, &"HudPanel", box(Color(BG, 0.72), Color.TRANSPARENT, 0, 4, 12, 8))
-	_panel_variation(theme, &"TableHeaderPanel", box(PANEL, Color.TRANSPARENT, 0, 0, 10, 6))
+	_panel_variation(theme, &"TableHeaderPanel", box(Color("20334b"), Color.TRANSPARENT, 0, 0, 10, 6))
 	_panel_variation(theme, &"TableRowPanel", box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 0, 10, 6))
 	_panel_variation(theme, &"DimPanel", box(Color(BG, 0.78), Color.TRANSPARENT, 0, 0, 0, 0))
 	var page := box(TEXT, BORDER, 1, 6, 0, 0)
@@ -198,6 +221,10 @@ static func _build_misc(theme: Theme) -> void:
 	theme.set_stylebox(&"background", &"ProgressBar", box(PANEL, BORDER, 1, 3, 0, 0))
 	theme.set_stylebox(&"fill", &"ProgressBar", box(ACCENT, Color.TRANSPARENT, 0, 3, 0, 0))
 	theme.set_color(&"font_color", &"ProgressBar", TEXT)
+	theme.set_type_variation(&"StrongRating", &"ProgressBar")
+	theme.set_stylebox(&"fill", &"StrongRating", box(ACCENT_ALT, Color.TRANSPARENT, 0, 3, 0, 0))
+	theme.set_type_variation(&"BaseRating", &"ProgressBar")
+	theme.set_stylebox(&"fill", &"BaseRating", box(TEXT_MUTED, Color.TRANSPARENT, 0, 3, 0, 0))
 
 	var sep := StyleBoxLine.new()
 	sep.color = BORDER

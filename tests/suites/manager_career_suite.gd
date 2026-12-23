@@ -173,6 +173,9 @@ func _test_career(app: Node) -> void:
 			return contract == null or contract.organisation_id != club or not contract.is_substitute)
 		check(kept.size() == picked.size(), "nobody else changed the five")
 
+	if session.club_id() == club:
+		await _test_match_day(app, repo, club, dice)
+
 	section("Losing a job and finding one")
 	if session.club_id() == club:
 		check(repo.db.execute("UPDATE team_approach SET trust = 1, since_day = -200 WHERE organisation_id = ?;", [club]), "an owner has had enough")
@@ -204,6 +207,90 @@ func _test_career(app: Node) -> void:
 	check(HumanManager.monthly(repo, repo.current_day(), dice) and str(repo.manager.offers(me)[0]["kind"]) == "renewal", "the club offers a new one in time")
 	check(HumanManager.answer(repo, str(repo.manager.offers(me)[0]["id"]), true).is_empty() and int(session.manager()["end_day"]) > repo.current_day() + 100, "which is signed")
 	check(HumanManager.resign(repo, me).is_empty() and session.club_id().is_empty(), "a manager may also walk away")
+
+
+## A match led by the manager, then one walked out on.
+func _test_match_day(app: Node, repo: CareerRepository, club: String, dice: RandomNumberGenerator) -> void:
+	section("Match day")
+	var hot := {"professionalism": 6, "ambition": 6, "temperament": 2, "ego": 10}
+	var keen := {"professionalism": 18, "ambition": 18, "temperament": 14, "ego": 8}
+	check(TeamTalk.reaction(TeamTalk.DEMAND, keen, -0.8, 0.0) > 0.5 and TeamTalk.reaction(TeamTalk.DEMAND, hot, -0.2, 0.6) < -0.5, "demands wake up some and upset others")
+	check(TeamTalk.reaction(TeamTalk.CALM, hot, -0.5, 0.8) > 0.5 and TeamTalk.reaction(TeamTalk.CALM, keen, 0.9, 0.0) < 0.0, "calm words help who is rattled")
+	check(TeamTalk.points(0.5, 90.0, 0) > TeamTalk.points(0.5, 20.0, 0) and TeamTalk.points(0.5, 90.0, 1) < TeamTalk.points(0.5, 90.0, 0), "a good speaker gets more across, and less each time")
+
+	if not _to_match_day(repo, club, dice):
+		check(false, "a match comes")
+		return
+	var live := LiveMatch.today(repo, dice)
+	check(live != null and live.own_team().id == club and live.own_team().players.size() == 5, "the manager goes to the match")
+	var first := live.run.maps[0]
+	check(HumanManager.set_map_plan(repo, club, first, {TeamStyle.PACE: 5.0, TeamStyle.DARING: 10.0, TeamStyle.STRUCTURE: 95.0}).is_empty(), "with a plan for the first map")
+	live.start_map()
+	check(is_equal_approx(float(live.own_team().style[TeamStyle.PACE]), 5.0), "which the team follows")
+	check(not live.change_style(TeamStyle.neutral()).is_empty() and live.talk(TeamTalk.CALM).is_empty(), "nothing is said while they play")
+	live.play_round()
+	check(live.call_timeout() and live.stage == LiveMatch.Stage.BREAK and live.timeouts[club] == LiveMatch.TIMEOUTS - 1, "a time-out")
+	var drilled := live.own_team().drilled
+	check(live.change_style({TeamStyle.PACE: 95.0, TeamStyle.DARING: 90.0, TeamStyle.STRUCTURE: 5.0}).is_empty() and live.own_team().drilled < drilled, "a new way of playing, less rehearsed")
+	check(live.talk(TeamTalk.PRAISE).size() == 5 and live.talk(TeamTalk.PRAISE).is_empty(), "one talk a break")
+	live.resume()
+	var half := false
+	while live.stage != LiveMatch.Stage.OVER:
+		match live.stage:
+			LiveMatch.Stage.BEFORE_MAP:
+				live.start_map()
+			LiveMatch.Stage.BREAK:
+				half = half or live.break_name == "Half-time"
+				live.talk(TeamTalk.DEMAND)
+				live.resume()
+			_:
+				live.play_round()
+	check(half, "half-time comes")
+	check(not live.timeline().is_empty() and repo.sim_maps(int(live.run.fixture["id"])).is_empty(), "nothing is written before the end")
+	check(live.save() and live.save(), "the match is saved, once")
+	var id := int(live.run.fixture["id"])
+	var kept := repo.manager.last_series(club, 1)[0]
+	check(int(kept["id"]) == id and Vector2i(int(kept["home_maps"]), int(kept["away_maps"])) == live.run.score and repo.sim_maps(id).size() == live.run.finished.size(), "with every map")
+	check(LiveMatch.today(repo, dice) == null, "and cannot be played again")
+	check(HumanManager.set_map_plan(repo, club, first, {}).is_empty() and repo.manager.map_plan(club, first).is_empty(), "a plan is dropped")
+	var run := CalendarRun.continue_run(repo, "", dice)
+	run.run_all()
+	check(not str(run.outcome["reason"]).contains("%d-%d" % [live.maps_won().x, live.maps_won().y]) or int(repo.manager.last_series(club, 1)[0]["id"]) != id, "and is no news the next morning")
+
+	if not _to_match_day(repo, club, dice):
+		return
+	app.call("open_career_hub")
+	await wait_frames(3)
+	var hub := tree.current_scene
+	hub.call("navigate", &"match_day", {})
+	await wait_frames(2)
+	var page := hub.get("current_page") as CareerMatchDayPage
+	var series := int(page.live.run.fixture["id"])
+	hub.call("navigate", &"home", {})
+	await wait_frames(1)
+	check(repo.sim_maps(series).is_empty(), "looking in does not start the match")
+	hub.call("navigate", &"match_day", {})
+	await wait_frames(1)
+	page = hub.get("current_page") as CareerMatchDayPage
+	page.start_map()
+	page.step()
+	page.skip()
+	check(page.live.stage == LiveMatch.Stage.BREAK, "the page plays to half-time")
+	page.speak(TeamTalk.CALM)
+	await wait_frames(1)
+	hub.call("navigate", &"squad", {"map": first})
+	await wait_frames(1)
+	check(repo.sim_maps(series).size() > 0 and not repo.manager.next_series(club, repo.current_day()).get("id", 0) == series, "walking out leaves the rest to the staff")
+
+
+## Runs the calendar to the morning of the club's next match.
+func _to_match_day(repo: CareerRepository, club: String, dice: RandomNumberGenerator) -> bool:
+	for attempt: int in 6:
+		var next := repo.manager.next_series(club, repo.current_day())
+		if not next.is_empty():
+			return CareerCalendar.advance_to(repo, int(next["scheduled_day"]), dice) and repo.manager.club_id() == club
+		CareerCalendar.advance_to(repo, repo.current_day() + 7, dice)
+	return false
 
 
 ## Signing, selling, renewing and hiring by hand.
@@ -317,7 +404,7 @@ func _pages(app: Node, when: String) -> void:
 	await wait_frames(3)
 	var hub := tree.current_scene
 	var broken: PackedStringArray = []
-	for page: StringName in [&"home", &"inbox", &"calendar", &"manager_career", &"squad", &"transfers", &"team_week", &"my_team", &"competitions", &"players", &"staff"]:
+	for page: StringName in [&"home", &"inbox", &"calendar", &"manager_career", &"squad", &"match_day", &"transfers", &"team_week", &"my_team", &"competitions", &"players", &"staff"]:
 		if not bool(hub.call("show_page", page)) or (hub.get("current_page") as Control).get_child_count() == 0:
 			broken.append(String(page))
 		await wait_frames(1)

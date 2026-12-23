@@ -874,6 +874,14 @@ contracts and approaches by other clubs need no second set of rules.
   negotiation). Where the market would buy from a human's club, `receive_bid` leaves the choice to them.
   `ClubBoard` budgets bind; pay for a squad of `NEEDED_SQUAD` is always allowed, since AI clubs also refill
   their five regardless. `watchlist` sends the club's own scouts first to whom the manager named.
+- **Match day** (`SeriesRun`, `LiveMatch`, `TeamTalk`): `MatchEngine` plays a map in steps (`begin_map`,
+  `step_round`, `finish_map`; `play_map` runs them through). `SeriesRun` is one series for everyone;
+  `LiveMatch` wraps the human's, holds everything in memory and writes it in one transaction at the end, so
+  no transaction stays open while someone watches. Talks move `SimPlayer.day_form` by what the player is
+  like and how they are doing; playing outside the drilled system lowers `SimTeam.drilled`. Both managers
+  talk in a led match, neither in one left to the staff. `map_plan` (save schema v28) holds plans per map.
+  A page in the middle of something implements `CareerPage.leaving()`, which the hub calls before the
+  calendar moves.
 - **Jobs**: where `WorldStaff.find_managers` picks the human, it makes a `manager_offer` and the club waits.
   Applying counts in the club's choice and lets the human leave a job for a smaller club.
 - The hub shows pages by career type (`"career"` in `PAGES`). `CalendarRun` stops on the morning of the

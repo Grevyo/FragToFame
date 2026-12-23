@@ -41,6 +41,17 @@ const TABLES: PackedStringArray = [
 		PRIMARY KEY (staff_id, organisation_id)
 	) WITHOUT ROWID;""",
 ]
+const MATCH_DAY: PackedStringArray = [
+	"""CREATE TABLE map_plan (
+		organisation_id TEXT NOT NULL REFERENCES organisation(id) ON DELETE CASCADE,
+		map_id TEXT NOT NULL,
+		pace REAL NOT NULL,
+		daring REAL NOT NULL,
+		structure REAL NOT NULL,
+		PRIMARY KEY (organisation_id, map_id)
+	) WITHOUT ROWID;""",
+	"ALTER TABLE human_manager ADD COLUMN seen_series INTEGER NOT NULL DEFAULT 0;",
+]
 
 var db: CareerDatabase
 
@@ -94,6 +105,29 @@ func set_orders(org_id: String, intensity: String, focus: String, camp: bool) ->
 
 func clear_orders(org_id: String) -> bool:
 	return db.execute("DELETE FROM training_orders WHERE organisation_id = ?;", [org_id])
+
+
+## How the team plays on one map when that differs from its usual way, or {}.
+func map_plan(org_id: String, map_id: String) -> Dictionary:
+	return db.row("SELECT * FROM map_plan WHERE organisation_id = ? AND map_id = ?;", [org_id, map_id])
+
+
+func set_map_plan(org_id: String, map_id: String, style: Dictionary) -> bool:
+	return db.execute("INSERT OR REPLACE INTO map_plan VALUES (?, ?, ?, ?, ?);",
+		[org_id, map_id, style[TeamStyle.PACE], style[TeamStyle.DARING], style[TeamStyle.STRUCTURE]])
+
+
+func drop_map_plan(org_id: String, map_id: String) -> bool:
+	return db.execute("DELETE FROM map_plan WHERE organisation_id = ? AND map_id = ?;", [org_id, map_id])
+
+
+## A series the human led themselves, whose result is no news to them.
+func set_seen_series(series_id: int) -> bool:
+	return db.execute("UPDATE human_manager SET seen_series = ?;", [series_id])
+
+
+func has_seen(series_id: int) -> bool:
+	return int(db.scalar("SELECT COUNT(*) FROM human_manager WHERE seen_series = ?;", [series_id], 0)) > 0
 
 
 # --- Jobs ------------------------------------------------------------------------------------

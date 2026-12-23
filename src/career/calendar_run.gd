@@ -197,13 +197,13 @@ func _team_match(today: int) -> String:
 		return ""
 	var parts: PackedStringArray = []
 	var played := repo.manager.series_on(club, today - 1)
-	if not played.is_empty() and played["home_maps"] != null:
+	if not played.is_empty() and played["home_maps"] != null and not repo.manager.has_seen(int(played["id"])):
 		var home := str(played["home_id"]) == club
 		var score := Vector2i(int(played["home_maps"]), int(played["away_maps"])) if home else Vector2i(int(played["away_maps"]), int(played["home_maps"]))
 		parts.append("%s %d-%d against %s." % ["Won" if score.x > score.y else "Lost", score.x, score.y, played["away_name"] if home else played["home_name"]])
 	var next := repo.manager.series_on(club, today)
-	if not next.is_empty():
-		parts.append("Match day: %s vs %s. Set your team, then Continue to play it." % [next["home_name"], next["away_name"]])
+	if not next.is_empty() and next["home_maps"] == null:
+		parts.append("Match day: %s vs %s. Lead it from Home, or Continue and leave it to your staff." % [next["home_name"], next["away_name"]])
 	return " ".join(parts)
 
 

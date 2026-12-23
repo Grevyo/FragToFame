@@ -87,7 +87,7 @@ static func create(repo: CareerRepository, profile: Dictionary, slot: int, error
 	var made: Array[String] = [""]
 	var ok := repo.transaction(func() -> bool:
 		made[0] = WorldFoundation.add_staff(repo.world, person, rng)
-		if made[0].is_empty() or not repo.db.execute("INSERT INTO human_manager VALUES (?, ?, ?, ?);", [made[0], slot, background, today]):
+		if made[0].is_empty() or not repo.db.execute("INSERT INTO human_manager (staff_id, slot, background, created_day) VALUES (?, ?, ?, ?);", [made[0], slot, background, today]):
 			return false
 		for duty: String in DUTIES:
 			if not repo.manager.set_duty(made[0], duty, true):
@@ -278,6 +278,16 @@ static func set_style(repo: CareerRepository, org_id: String, style: Dictionary)
 				float(now["trust"]), repo.current_day()) \
 			and repo.management.unsettle(org_id, ManagerDecisions.kept_after(TeamStyle.distance(now, wanted))))
 	return "" if ok else "The change could not be saved."
+
+
+## Plays [param map_id] in a way of its own; an empty [param style] goes back to the usual one.
+static func set_map_plan(repo: CareerRepository, org_id: String, map_id: String, style: Dictionary) -> String:
+	if not repo.manager.runs(org_id, TACTICS):
+		return "You do not decide this."
+	if not CareerLeagueMatches.MAP_POOL.has(map_id):
+		return "Choose a map that is played."
+	var ok := repo.manager.drop_map_plan(org_id, map_id) if style.is_empty() else repo.manager.set_map_plan(org_id, map_id, TeamStyle.parse(style))
+	return "" if ok else "The plan could not be saved."
 
 
 ## A substitute and a starter change places and roles.

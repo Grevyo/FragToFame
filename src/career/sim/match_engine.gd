@@ -227,6 +227,9 @@ var _trading: int = 0
 var _planners: Array[RoundPlanner] = []
 var _plans: Array[RoundPlan] = []
 var _score: Array[int] = [0, 0]
+## The map's teams, and which of them attacks.
+var _teams: Array[SimTeam] = []
+var _attackers: int = 0
 ## What the last planned round's [RoundSim] reported.
 var _outcome: Dictionary = {}
 ## This round's buy calls and (planned maps) each player's kit after buying, for the round log.
@@ -239,11 +242,22 @@ func _init(dice: RandomNumberGenerator, rounds_per_half: int = 8) -> void:
 	max_rounds = rounds_per_half
 
 
-## Plays one map. Team 0 starts on attack. Returns {score: Vector2i, players: {id: counts with
+## Plays one map from start to finish. Team 0 starts on attack. Returns {score: Vector2i, players: {id: counts with
 ## "rating"}, mvp: id, rounds: Array, highlights: PackedStringArray, events: Array, timeline:
 ## [MatchTimeline] data}.
 func play_map(home: SimTeam, away: SimTeam) -> Dictionary:
+	begin_map(home, away)
+	while step_round():
+		pass
+	return finish_map()
+
+
+## Gets a map ready to be played a round at a time ([method step_round], then [method finish_map]).
+func begin_map(home: SimTeam, away: SimTeam) -> void:
 	var teams: Array[SimTeam] = [home, away]
+	_teams = teams
+	_attackers = 0
+	_score = [0, 0]
 	rounds_log.clear()
 	highlights.clear()
 	events = []
@@ -252,9 +266,9 @@ func play_map(home: SimTeam, away: SimTeam) -> Dictionary:
 	_overtime = false
 	for team: SimTeam in teams:
 		_prepare(team)
-	if home.players.is_empty() or away.players.is_empty():
-		return _forfeit(home, away)
 	_planners.clear()
+	if home.players.is_empty() or away.players.is_empty():
+		return
 	if sim_map != null:
 		# The leaders get their own dice (from the match's, without drawing from it), so calling
 		# plans does not change how the fights fall.
@@ -262,37 +276,62 @@ func play_map(home: SimTeam, away: SimTeam) -> Dictionary:
 			var dice := RandomNumberGenerator.new()
 			dice.seed = hash([rng.seed, rng.state, index])
 			_planners.append(RoundPlanner.new(sim_map, teams[index], dice))
-	var score: Array[int] = [0, 0]
-	_score = score
 	var lineup: Dictionary = {}
 	for index: int in 2:
 		for player: SimPlayer in teams[index].players:
 			lineup[player.id] = index
 	record("match_started", 0.0, {"fixture_id": SIM_FIXTURE, "lineup": lineup})
-	var round_number := 0
-	var attackers := 0
-	while not _decided(score):
-		if _half_starts(round_number):
-			var rules := SimEconomy.rules()
-			for team: SimTeam in teams:
-				team.money = START_MONEY if round_number < max_rounds * 2 else OVERTIME_MONEY
-				team.loss_streak = 0
-				if not _planners.is_empty():
-					team.money = rules.start_money if round_number < max_rounds * 2 else rules.overtime_start_money
-					for player: SimPlayer in team.players:
-						SimEconomy.start_half(player, team.money)
-			if round_number > 0:
-				attackers = 1 - attackers
-		_round_number = round_number + 1
-		_overtime = round_number >= max_rounds * 2
-		record("round_started", 0.0, {"attack_team": attackers})
-		var winner := _play_round(teams, attackers, _decisive(score))
-		var seconds := float(_outcome["seconds"]) if not _plans.is_empty() else _fight_time
-		record("round_ended", seconds, {"winner_team": winner, "reason": str(rounds_log.back()["how"])})
-		_after_round(teams)
-		_clock += snappedf(seconds, 0.01) + ROUND_GAP
-		score[winner] += 1
-		round_number += 1
+
+
+## The two teams of the map in the engine's order.
+func playing_teams() -> Array[SimTeam]:
+	return _teams
+
+
+## Rounds won so far (team 0, team 1).
+func round_score() -> Vector2i:
+	return Vector2i(_score[0], _score[1])
+
+
+func _is_forfeit() -> bool:
+	return _teams[0].players.is_empty() or _teams[1].players.is_empty()
+
+
+## Plays the next round. Returns true while the map goes on.
+func step_round() -> bool:
+	if _is_forfeit() or _decided(_score):
+		return false
+	var teams := _teams
+	var round_number := rounds_log.size()
+	if _half_starts(round_number):
+		var rules := SimEconomy.rules()
+		for team: SimTeam in teams:
+			team.money = START_MONEY if round_number < max_rounds * 2 else OVERTIME_MONEY
+			team.loss_streak = 0
+			if not _planners.is_empty():
+				team.money = rules.start_money if round_number < max_rounds * 2 else rules.overtime_start_money
+				for player: SimPlayer in team.players:
+					SimEconomy.start_half(player, team.money)
+		if round_number > 0:
+			_attackers = 1 - _attackers
+	_round_number = round_number + 1
+	_overtime = round_number >= max_rounds * 2
+	record("round_started", 0.0, {"attack_team": _attackers})
+	var winner := _play_round(teams, _attackers, _decisive(_score))
+	var seconds := float(_outcome["seconds"]) if not _plans.is_empty() else _fight_time
+	record("round_ended", seconds, {"winner_team": winner, "reason": str(rounds_log.back()["how"])})
+	_after_round(teams)
+	_clock += snappedf(seconds, 0.01) + ROUND_GAP
+	_score[winner] += 1
+	return not _decided(_score)
+
+
+## Closes the map and returns what [method play_map] does.
+func finish_map() -> Dictionary:
+	var teams := _teams
+	if _is_forfeit():
+		return _forfeit(teams[0], teams[1])
+	var score := _score
 	record("match_ended", 0.0, {"score": [score[0], score[1]]})
 	var lines := _statistics(score)
 	var stats: Dictionary = {}

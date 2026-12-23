@@ -37,6 +37,11 @@ func go(page_id: StringName, route_args: Dictionary = {}) -> void:
 		hub.call("navigate", page_id, route_args)
 
 
+## Called before the calendar moves on under this page.
+func leaving() -> void:
+	pass
+
+
 ## Opens this page again with the same arguments (after something on it changed).
 func refresh() -> void:
 	var hub := hub_node()

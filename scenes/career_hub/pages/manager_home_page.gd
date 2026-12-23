@@ -55,7 +55,11 @@ func _next_match(repo: CareerRepository, club: String) -> void:
 		PackedStringArray(["How they play", TeamStyle.describe(TeamStyle.parse(approach)) if not approach.is_empty() else "Unknown"])])
 	var buttons := UIFactory.hbox(8)
 	card.add_child(buttons)
-	var squad := UIFactory.button("Pick the team", &"AccentButton")
+	if int(next["scheduled_day"]) == today:
+		var play := UIFactory.button("Go to the match", &"AccentButton")
+		play.pressed.connect(func() -> void: go(&"match_day"))
+		buttons.add_child(play)
+	var squad := UIFactory.button("Pick the team", &"" if int(next["scheduled_day"]) == today else &"AccentButton")
 	squad.pressed.connect(func() -> void: go(&"squad"))
 	buttons.add_child(squad)
 	var week := UIFactory.button("Plan the week")

@@ -105,7 +105,11 @@ func _tactics(repo: CareerRepository) -> void:
 		card.add_child(UIFactory.label("Not decided yet. Move the calendar on a day.", &"MutedLabel", true))
 		return
 	var own := repo.manager.runs(_club, HumanManager.TACTICS)
-	var now := TeamStyle.parse(approach)
+	var map_id := str(args.get("map", ""))
+	var plan := repo.manager.map_plan(_club, map_id) if not map_id.is_empty() else {}
+	_map_choice(card, repo, map_id)
+	var usual := TeamStyle.parse(approach)
+	var now := usual if plan.is_empty() else TeamStyle.parse(plan)
 	var nature: Dictionary = ManagerDecisions.squad_natures(repo).get(_club, TeamStyle.neutral())
 	var verdict := UIFactory.label("", &"AccentLabel", true)
 	var cost := UIFactory.label("", &"MutedLabel", true)
@@ -116,6 +120,12 @@ func _tactics(repo: CareerRepository) -> void:
 			words[part].text = TeamStyle.word(part, float(wanted[part]))
 		verdict.text = "%s. %s." % [TeamStyle.describe(wanted), TeamStyle.suits_word(TeamStyle.suits(wanted, nature))]
 		var change := TeamStyle.distance(now, wanted)
+		if not map_id.is_empty():
+			var apart := TeamStyle.distance(usual, wanted)
+			cost.text = "As the team plays everywhere." if apart < 0.5 else \
+				"This differs from the system they drill. They hold on to about %d%% of it here, and to more the better they know the map." % roundi(ManagerDecisions.kept_after(apart) * 100.0)
+			apply_button.disabled = change < 0.5 or not own
+			return
 		cost.text = "As the team plays now." if change < 0.5 else \
 			"The squad would forget about %d%% of the system it knows and have to work on it again." % roundi((1.0 - ManagerDecisions.kept_after(change)) * 100.0)
 		apply_button.disabled = change < 0.5 or not own
@@ -141,12 +151,32 @@ func _tactics(repo: CareerRepository) -> void:
 		slider.value_changed.connect(func(_value: float) -> void: show_choice.call())
 	card.add_child(verdict)
 	card.add_child(cost)
-	apply_button = UIFactory.button("Play this way", &"AccentButton")
-	apply_button.pressed.connect(func() -> void: _done(HumanManager.set_style(career().repo, _club, chosen_style())))
+	apply_button = UIFactory.button("Play this way" if map_id.is_empty() else "Play this way on %s" % map_name(map_id), &"AccentButton")
+	apply_button.pressed.connect(func() -> void:
+		_done(HumanManager.set_style(career().repo, _club, chosen_style()) if map_id.is_empty() else HumanManager.set_map_plan(career().repo, _club, map_id, chosen_style())))
 	card.add_child(apply_button)
+	if own and not plan.is_empty():
+		var back := UIFactory.button("Play the usual way here")
+		back.pressed.connect(func() -> void: _done(HumanManager.set_map_plan(career().repo, _club, map_id, {})))
+		card.add_child(back)
 	card.add_child(UIFactory.label("Pace is how quickly the team acts, risk how much it gambles with its money and its lives, structure how much is rehearsed. Players do better in a style that suits them.",
 		&"MutedLabel", true))
 	show_choice.call()
+
+
+## Which map the sliders are about: every map, or one with a plan of its own (marked).
+func _map_choice(card: VBoxContainer, repo: CareerRepository, map_id: String) -> void:
+	var row := UIFactory.hbox(8)
+	card.add_child(row)
+	var choices: Array[String] = [""]
+	choices.append_array(CareerLeagueMatches.MAP_POOL)
+	for choice: String in choices:
+		var text := "Every map" if choice.is_empty() else map_name(choice)
+		if not choice.is_empty() and not repo.manager.map_plan(_club, choice).is_empty():
+			text += " •"
+		var button := UIFactory.button(text, &"AccentButton" if choice == map_id else &"")
+		button.pressed.connect(func() -> void: go(&"squad", {"map": choice}))
+		row.add_child(button)
 
 
 func chosen_style() -> Dictionary:

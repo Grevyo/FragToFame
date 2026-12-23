@@ -35,6 +35,7 @@ const PAGES: Array[Dictionary] = [
 	{"id": &"statistics", "label": "Statistics", "group": "DATA", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/statistics_page.gd")},
 	{"id": &"coop", "label": "Co-op (Dev)", "group": "DATA", "script": preload("res://scenes/career_hub/pages/coop_page.gd")},
 	# Reached through links.
+	{"id": &"match_day", "label": "Match Day", "group": "", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/match_day_page.gd")},
 	{"id": &"team", "label": "Team", "group": "", "script": preload("res://scenes/career_hub/pages/team_page.gd")},
 	{"id": &"player", "label": "Player", "group": "", "script": preload("res://scenes/career_hub/pages/player_page.gd")},
 	{"id": &"compare", "label": "Compare players", "group": "", "script": preload("res://scenes/career_hub/pages/compare_page.gd")},
@@ -158,6 +159,7 @@ func refresh() -> void:
 
 ## Top-bar Continue: runs days until something needs the player, then refreshes the page.
 func continue_on() -> Dictionary:
+	_leave_page()
 	var run := App.begin_continue()
 	run.run_all()
 	return _continued(run)
@@ -165,9 +167,16 @@ func continue_on() -> Dictionary:
 
 ## Continue with each day shown on the calendar overlay ([CareerCalendarOverlay]).
 func continue_shown() -> void:
+	_leave_page()
 	var run := App.begin_continue()
 	await CareerCalendarOverlay.play(self, run)
 	_continued(run)
+
+
+## A page in the middle of something finishes it before days pass.
+func _leave_page() -> void:
+	if current_page != null:
+		current_page.leaving()
 
 
 func _continued(run: CalendarRun) -> Dictionary:
@@ -182,6 +191,7 @@ func _continued(run: CalendarRun) -> Dictionary:
 ## end of the year. [param simulate_matches] (development) simulates your matches instead of
 ## stopping for them.
 func go_on_holiday(days: int, simulate_matches: bool) -> Dictionary:
+	_leave_page()
 	var run := App.begin_holiday(days, simulate_matches)
 	run.run_all()
 	return _back_from_holiday(run)
@@ -191,6 +201,7 @@ func go_on_holiday(days: int, simulate_matches: bool) -> Dictionary:
 func holiday_shown(days: int, simulate_matches: bool) -> void:
 	if holiday_panel != null:
 		holiday_panel.hide()
+	_leave_page()
 	var run := App.begin_holiday(days, simulate_matches)
 	await CareerCalendarOverlay.play(self, run)
 	_back_from_holiday(run)

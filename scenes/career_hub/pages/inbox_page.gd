@@ -26,9 +26,13 @@ func build_page() -> void:
 		needs.add_child(row)
 	if session.is_manager():
 		var next := repo.manager.series_on(session.club_id(), repo.current_day())
-		if not next.is_empty():
+		if not next.is_empty() and next["home_maps"] == null:
 			anything = true
-			needs.add_child(link("Match day: %s vs %s. Pick the team" % [next["home_name"], next["away_name"]], &"squad", {}))
+			var row := UIFactory.hbox(8)
+			needs.add_child(row)
+			row.add_child(link("Match day: %s vs %s" % [next["home_name"], next["away_name"]], &"match_day", {}))
+			row.add_child(UIFactory.label("·", &"MutedLabel"))
+			row.add_child(link("Pick the team", &"squad", {}))
 		for deal: Dictionary in repo.deals.open(session.club_id()):
 			if CareerTransfersPage.needs_answer(deal):
 				anything = true

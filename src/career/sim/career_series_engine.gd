@@ -116,6 +116,35 @@ static func apply_history(repo: CareerRepository, team: MatchEngine.SimTeam, map
 		player.map_comfort = comfort(int(own.get("on_map", 0)), float(own.get("map_rating", 0.0)), float(own.get("rating", 0.0)))
 
 
+## A human manager's own plan for a map: the better the players know the map, the more of it they have
+## already practised.
+static func apply_map_plan(repo: CareerRepository, team: MatchEngine.SimTeam, map_id: String) -> void:
+	var approach := repo.management.approach(team.id)
+	if not approach.is_empty():
+		team.style = TeamStyle.parse(approach)
+		team.suits = float(approach["suits"])
+	var plan := repo.manager.map_plan(team.id, map_id)
+	if plan.is_empty():
+		return
+	play_differently(team, TeamStyle.parse(plan), nature_of(team), team.familiarity)
+
+
+## The way of playing that comes naturally to the five on the server.
+static func nature_of(team: MatchEngine.SimTeam) -> Dictionary:
+	var players: Array[Dictionary] = []
+	for player: MatchEngine.SimPlayer in team.players:
+		players.append({"skills": player.skills, "traits": player.traits})
+	return TeamStyle.nature(players)
+
+
+## Has [param team] play in another way than the one it has drilled. [param practised] (0-1): how much of
+## the difference the players already have in them.
+static func play_differently(team: MatchEngine.SimTeam, wanted: Dictionary, nature: Dictionary, practised: float) -> void:
+	team.drilled *= lerpf(ManagerDecisions.kept_after(TeamStyle.distance(team.style, wanted)), 1.0, clampf(practised, 0.0, 1.0))
+	team.style = wanted
+	team.suits = TeamStyle.suits(wanted, nature)
+
+
 ## What each side worked out about the other in the days before [param day].
 static func apply_study(repo: CareerRepository, home: MatchEngine.SimTeam, away: MatchEngine.SimTeam, day: int) -> void:
 	home.studied = clampf(repo.team.study_of(home.id, away.id, day - TeamWeeks.STUDY_DAYS) / FULL_STUDY, 0.0, 1.0)
@@ -139,55 +168,14 @@ static func expected_chance(home: MatchEngine.SimTeam, away: MatchEngine.SimTeam
 ## Plays a whole series and records it. [param fixture] is a league fixture row with id,
 ## home_id, away_id, best_of and tier. Returns the series score (home maps, away maps).
 static func play_series(repo: CareerRepository, fixture: Dictionary, day: int, rng: RandomNumberGenerator) -> Vector2i:
-	var home_id := str(fixture["home_id"])
-	var away_id := str(fixture["away_id"])
-	var home := sim_team(repo, home_id)
-	var away := sim_team(repo, away_id)
-	apply_study(repo, home, away, day)
-	var chance := expected_chance(home, away)
-	@warning_ignore("integer_division")
-	var target := int(fixture["best_of"]) / 2 + 1
-	var engine := MatchEngine.new(rng, ROUNDS_PER_HALF)
-	var maps := MapVeto.maps_for(repo, fixture, day)
-	var score := Vector2i.ZERO
-	var lines: Dictionary[String, Array] = {}
-	var map_number := 0
-	var notes: PackedStringArray = []
-	while score.x < target and score.y < target:
-		map_number += 1
-		var map_id := maps[map_number - 1]
-		# The away side starts on attack on even maps.
-		var flipped := map_number % 2 == 0
-		engine.sim_map = SimMap.for_map(map_id)
-		engine.series_decider = score.x == target - 1 and score.y == target - 1
-		for team: MatchEngine.SimTeam in [home, away]:
-			apply_history(repo, team, map_id, day)
-		var played := engine.play_map(away, home) if flipped else engine.play_map(home, away)
-		var map_score: Vector2i = played["score"]
-		if flipped:
-			map_score = Vector2i(map_score.y, map_score.x)
-		var home_won := map_score.x > map_score.y
-		score += Vector2i(1, 0) if home_won else Vector2i(0, 1)
-		if not repo.insert_sim_map(int(fixture["id"]), map_number, map_id, map_score, str(played["mvp"]), played["highlights"]):
+	var run := SeriesRun.begin(repo, fixture, day, rng)
+	while not run.is_over():
+		run.start_map()
+		while run.step_round():
+			pass
+		if not run.finish_map():
 			return Vector2i(-1, -1)
-		if not repo.insert_sim_timeline(CareerRepository.league_timeline_key(int(fixture["id"]), map_number), day, played["timeline"]):
-			return Vector2i(-1, -1)
-		notes.append_array(played["highlights"])
-		for team: MatchEngine.SimTeam in [home, away]:
-			var won := home_won == (team == home)
-			for player: MatchEngine.SimPlayer in team.players:
-				var line: Dictionary = played["players"].get(player.id, {})
-				if line.is_empty():
-					continue
-				if not repo.insert_sim_line(day, int(fixture["id"]), "", map_number, player.id, team.id, line, won, map_id):
-					return Vector2i(-1, -1)
-				if not lines.has(player.id):
-					lines[player.id] = []
-				lines[player.id].append(float(line["rating"]))
-				player.morale = next_morale(player.morale, float(line["rating"]), won, player.traits)
-	if not _after_series(repo, fixture, home, away, score, chance, lines, notes, day, rng):
-		return Vector2i(-1, -1)
-	return score
+	return run.score if run.conclude() else Vector2i(-1, -1)
 
 
 ## Morale after one map (−20..20).
@@ -220,7 +208,8 @@ static func monthly(repo: CareerRepository, day: int) -> bool:
 	return true
 
 
-static func _after_series(repo: CareerRepository, fixture: Dictionary, home: MatchEngine.SimTeam, away: MatchEngine.SimTeam,
+## What a finished series leaves behind: morale, reputations, news and interviews.
+static func after_series(repo: CareerRepository, fixture: Dictionary, home: MatchEngine.SimTeam, away: MatchEngine.SimTeam,
 		score: Vector2i, chance: float, lines: Dictionary[String, Array], notes: PackedStringArray, day: int,
 		rng: RandomNumberGenerator) -> bool:
 	var tier := int(fixture["tier"])

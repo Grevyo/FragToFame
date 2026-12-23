@@ -42,7 +42,7 @@ func _ready() -> void:
 	hud.sandbox_weapons_chosen.connect(set_sandbox_weapons)
 	match_session.local_body = player
 	match_session.local_effects = effects
-	var own_look := CharacterAvatar.player_look()
+	var own_look := App.match_look()
 	match_session.local_appearance = own_look.to_dict() if own_look != null else {}
 	match_session.session_ended.connect(_on_session_ended)
 	preload("res://src/characters/ink.gd").attach(player.camera)
@@ -152,7 +152,7 @@ func _join_shared(invitation: Dictionary) -> void:
 		if match_director == null and is_inside_tree():
 			App.career_notice = "The match could not be joined: %s." % reason
 			_on_main_menu_requested())
-	var look := CharacterAvatar.player_look()
+	var look := App.match_look()
 	var error := link.join(str(invitation["address"]), int(invitation["port"]), str(invitation["code"]),
 		str(invitation["player_id"]), look.to_dict() if look != null else {})
 	if error != OK:

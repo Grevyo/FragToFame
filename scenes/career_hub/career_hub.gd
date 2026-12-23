@@ -23,6 +23,7 @@ const PAGES: Array[Dictionary] = [
 	{"id": &"squad", "label": "Squad & Tactics", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/squad_page.gd")},
 	{"id": &"transfers", "label": "Transfers & Contracts", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/transfers_page.gd")},
 	{"id": &"profile", "label": "My Profile", "group": "ME", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/profile_page.gd")},
+	{"id": &"wardrobe", "label": "Wardrobe & Crates", "group": "ME", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/wardrobe_page.gd")},
 	{"id": &"training", "label": "Training", "group": "ME", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/training_page.gd")},
 	{"id": &"team_week", "label": "Team Week", "group": "ME", "script": preload("res://scenes/career_hub/pages/team_week_page.gd")},
 	{"id": &"my_team", "label": "My Team", "group": "ME", "script": preload("res://scenes/career_hub/pages/team_page.gd")},
@@ -275,7 +276,7 @@ func _on_world_changed() -> void:
 		return
 	_refresh_date()
 	var focus := get_viewport().gui_get_focus_owner()
-	if current_page_id == &"match_day" or focus is LineEdit or focus is Range or focus is OptionButton or focus is CheckBox:
+	if current_page_id in [&"match_day", &"wardrobe"] or focus is LineEdit or focus is Range or focus is OptionButton or focus is CheckBox:
 		return
 	var place := _scroll.scroll_vertical
 	refresh()

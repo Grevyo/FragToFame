@@ -136,6 +136,7 @@ const PATHS: Dictionary[StringName, String] = {
 	&"coop": "M7 10a3 3 0 1 0 0 -6a3 3 0 1 0 0 6 M2 16Q7 9 12 16M13 8H19M16 5V11",
 	&"profile": "M10 10a4 4 0 1 0 0 -8a4 4 0 1 0 0 8 M3 18Q10 6 17 18",
 	&"manager_career": "M2 7H18V17H2Z M7 7V4H13V7M2 11H18M10 11V13",
+	&"wardrobe": "M6 3L2 6L4 10L6 9V17H14V9L16 10L18 6L14 3Q10 8 6 3Z",
 	&"training": "M10 16a6 6 0 1 0 0 -12a6 6 0 1 0 0 12 M10 1V6M10 14V19M1 10H6M14 10H19",
 	&"squad": "M3 3H17V17H3Z M6 14L14 6M9 6H14V11",
 	&"transfers": "M2 6H17L14 3 M18 14H3L6 17",

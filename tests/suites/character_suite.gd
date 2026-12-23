@@ -291,6 +291,16 @@ func _test_rig() -> void:
 		await wait_frames(1)
 		check(notes.is_empty() and rig.skeleton != null, "%s builds on its own skeleton" % catalog.display_name(body_id))
 		check(rig.retargeter != null and rig.retargeter.is_bound(), "  and is driven by the shared animations")
+		for bone: StringName in CharacterRig.SOCKETS:
+			var anchor := rig.socket(bone)
+			check(anchor != null and anchor == rig.socket(bone) and anchor.bone_idx >= 0, body_id + " socket " + String(bone))
+		for clip: String in rig.clips():
+			var animation := rig.animation_player.get_animation(clip)
+			var ok := rig.sample_clip(clip, animation.length * 0.5)
+			await wait_frames(2)
+			for bone: StringName in CharacterRig.SOCKETS:
+				ok = ok and rig.socket(bone).global_transform.is_finite() and rig.retargeter.posed_position(bone).is_finite()
+			check(ok, body_id + " samples " + clip)
 		rig.play(&"Idle_Neutral", 0.0)
 		await wait_frames(2)
 		var neck := rig.retargeter.posed_position(&"Neck")

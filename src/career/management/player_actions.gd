@@ -9,6 +9,8 @@ extends RefCounted
 static func run(repo: CareerRepository, player_id: String, action: StringName, args: Array) -> Variant:
 	var first := HumanActions.text(args, 0)
 	match action:
+		&"closet":
+			return CareerCloset.act(repo, player_id, args)
 		&"accept_offer":
 			return CareerOffers.accept(repo, player_id, first)
 		&"negotiate":

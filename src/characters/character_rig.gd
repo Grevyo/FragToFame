@@ -39,6 +39,10 @@ var skeleton: Skeleton3D = null
 var animation_player: AnimationPlayer = null
 var retargeter: CharacterRetargeter = null
 
+## Canonical attachment bones shared by all packs. Created lazily, so crowds do not pay
+## for sockets they never use. An attachment lives until the next body change.
+const SOCKETS: Array[StringName] = [&"Head", &"Chest", &"Hips", &"LeftHand", &"RightHand", &"LeftFoot", &"RightFoot"]
+var _sockets: Dictionary[StringName, BoneAttachment3D] = {}
 var _ankle_cuffs: Array[BoneAttachment3D] = []
 var _body_id: String = ""
 var _body_root: Node3D = null
@@ -47,7 +51,7 @@ var _source_skeleton: Skeleton3D = null
 var _base_meshes: Array[MeshInstance3D] = []
 ## item ID -> its MeshInstance3D nodes.
 var _item_meshes: Dictionary[String, Array] = {}
-## item ID -> the BoneAttachment3D carrying a head-fitted item.
+## item ID -> the fit node carrying a head-fitted item.
 var _item_holders: Dictionary[String, Node3D] = {}
 var _animation: StringName = ANIM_IDLE
 ## Upper-body layer: the clip laid over the upper body ("" = no layer).
@@ -236,7 +240,31 @@ func _fit_ankles() -> void:
 		holder.add_child(sock)
 
 
+func socket(bone: StringName) -> BoneAttachment3D:
+	if skeleton == null or not SOCKETS.has(bone) or skeleton.find_bone(bone) < 0:
+		return null
+	if not is_instance_valid(_sockets.get(bone)):
+		var anchor := BoneAttachment3D.new()
+		anchor.name = "Socket_" + String(bone)
+		anchor.bone_name = bone
+		skeleton.add_child(anchor)
+		_sockets[bone] = anchor
+	return _sockets[bone]
+
+
+## Exact pose for animation authoring. Stop blending, including when seeking a paused clip.
+func sample_clip(clip: StringName, seconds: float) -> bool:
+	if animation_player == null or not animation_player.has_animation(clip):
+		return false
+	_animation = clip
+	animation_player.speed_scale = 0
+	animation_player.play(clip, 0.0)
+	animation_player.seek(clampf(seconds, 0, animation_player.get_animation(clip).length), true)
+	return true
+
+
 func _clear_body() -> void:
+	_sockets.clear()
 	_ankle_cuffs.clear()
 	if _body_root != null:
 		remove_child(_body_root)
@@ -350,13 +378,9 @@ func _attach_item(item_id: String) -> void:
 ## model space at rest) onto this body's, axis by axis. The item's meshes go under it; the
 ## attachment is freed when the item comes off.
 func _head_holder(item_id: String) -> Node3D:
-	var head := skeleton.find_bone(&"Head")
-	if head < 0:
+	var attachment := socket(&"Head")
+	if attachment == null:
 		return null
-	var attachment := BoneAttachment3D.new()
-	attachment.name = "Head_%s" % item_id
-	attachment.bone_name = &"Head"
-	skeleton.add_child(attachment)
 	var from := catalog.head_box(catalog.native_body(item_id))
 	var to := catalog.head_box(_body_id)
 	var tweak: Dictionary = (catalog.item(item_id).get("adapt", {}) as Dictionary).get(_body_id, {})
@@ -367,7 +391,7 @@ func _head_holder(item_id: String) -> Node3D:
 	holder.name = "Fit"
 	holder.transform = _head_bind() * place
 	attachment.add_child(holder)
-	_item_holders[item_id] = attachment
+	_item_holders[item_id] = holder
 	return holder
 
 

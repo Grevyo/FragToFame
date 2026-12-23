@@ -26,15 +26,23 @@ static func build(parent: Control, repo: CareerRepository, player_id: String, st
 			" (substitute)" if contract.is_substitute else "", GameDate.format(contract.end_day),
 			CareerCatalog.format_money(contract.monthly_salary)]
 	var portrait := preload("res://scenes/career_hub/pages/portrait.gd")
-	if player.id == local_id:
-		var look := CharacterAvatar.player_look()
-		if look == null:
-			identity.add_child(UIFactory.label("Choose your look in Character Creator.", &"MutedLabel", true))
+	var portraits := UIFactory.hbox(12)
+	identity.add_child(portraits)
+	var state := CareerCloset.read(repo, player.id) if player.is_human else {}
+	for side: String in [CareerCloset.LIFE, CareerCloset.FPS]:
+		var fps := side == CareerCloset.FPS
+		var column := UIFactory.vbox(5)
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		portraits.add_child(column)
+		var look := CareerCloset.appearance(state, side)
+		if not player.is_human:
+			var kit := CareerKits.colour_of(repo, contract.organisation_id if contract != null else "")
+			look = CharacterAvatar.bot_look(hash(player.id), Color(kit)) if fps else CharacterAvatar.random_look(hash(player.id + side), Color("90614d"))
+		portrait.add_to(column, look, "portrait", fps)
+		if player.id == local_id and parent is CareerPage:
+			column.add_child((parent as CareerPage).link("Edit FPS character" if fps else "Edit everyday look", &"wardrobe", {"side": side}))
 		else:
-			portrait.add_to(identity, look)
-	elif not player.is_human:
-		var kit := CareerKits.colour_of(repo, contract.organisation_id if contract != null else "")
-		portrait.add_to(identity, CharacterAvatar.bot_look(hash(player.id), Color(kit)))
+			column.add_child(UIFactory.label("FPS CHARACTER" if fps else "EVERYDAY", &"Kicker"))
 	var identity_rows: Array[PackedStringArray] = [
 		PackedStringArray(["Player ID", player.id]),
 		PackedStringArray(["Age", str(player.age(today))]),

@@ -150,6 +150,25 @@ func open_career_hub() -> Error:
 	return go_to(SCENE_CAREER_HUB if has_career() else SCENE_CAREER_SELECT)
 
 
+## FPS scenes receive the equipped snapshot through App, never a career database.
+func match_look() -> CharacterAppearance:
+	if has_career() and not career.human_player_id.is_empty():
+		return CareerCloset.appearance(CareerCloset.read(career.repo, career.human_player_id), CareerCloset.FPS)
+	return CharacterAvatar.player_look()
+
+
+func match_loadout(model: StringName) -> Dictionary:
+	var kit := CosmeticProfile.current().loadout(model)
+	if has_career() and not career.human_player_id.is_empty():
+		var state := CareerCloset.read(career.repo, career.human_player_id)
+		var equipped: Dictionary = state.get("coats", {})
+		var coat := str(equipped.get(String(model), kit["coat"]))
+		if CoatLibrary.coat(coat).get("source", "") == CoatLibrary.SOURCE_OFFICIAL and not CareerCloset.owns(state, CareerCloset.FPS, "", CareerCloset.COAT + coat):
+			coat = ""
+		kit["coat"] = coat
+	return kit
+
+
 func has_career() -> bool:
 	return career != null and career.is_ok()
 

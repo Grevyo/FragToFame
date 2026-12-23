@@ -201,7 +201,7 @@ func _start_playing() -> void:
 
 
 static func _own_look() -> Dictionary:
-	var look := CharacterAvatar.player_look()
+	var look := App.match_look()
 	return look.to_dict() if look != null else {}
 
 

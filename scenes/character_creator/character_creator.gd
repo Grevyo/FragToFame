@@ -49,6 +49,11 @@ var _distance: float = 3.4
 var _turntable: Node3D
 var _dragging: bool = false
 var _auto_turn: bool = true
+var _pause: Button
+var _timeline: HSlider
+var _clock: Label
+var _humanoid := SkeletonProfileHumanoid.new()
+var _bones: Control
 var _yaw: float = 0.4
 var _pitch: float = -0.08
 
@@ -395,6 +400,13 @@ func _process(delta: float) -> void:
 	var offset := Vector3(0, sin(-_pitch), cos(_pitch)) * _distance
 	_camera.position = _camera_target + offset
 	_camera.look_at(_camera_target)
+	if _bones.visible:
+		_bones.queue_redraw()
+	if rig.animation_player != null and not rig.animation_player.assigned_animation.is_empty():
+		var player := rig.animation_player
+		var length := player.get_animation(player.assigned_animation).length
+		_timeline.set_value_no_signal(player.current_animation_position / maxf(length, 0.001))
+		_clock.text = "%.2f / %.2f s" % [player.current_animation_position, length]
 
 
 func _on_preview_input(event: InputEvent) -> void:
@@ -434,7 +446,11 @@ func _build() -> void:
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(middle)
 	middle.add_child(_build_left())
-	middle.add_child(_build_preview())
+	var stage := UIFactory.vbox(6)
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	middle.add_child(stage)
+	stage.add_child(_build_preview())
+	stage.add_child(_build_timeline())
 	middle.add_child(_build_right())
 
 
@@ -495,6 +511,8 @@ func _build_left() -> Control:
 	var group := ButtonGroup.new()
 	for speed: float in [0.0, 0.25, 0.5, 1.0]:
 		var rate := UIFactory.button("Pause" if speed == 0.0 else "%s×" % speed)
+		if speed == 0:
+			_pause = rate
 		rate.toggle_mode = true
 		rate.button_group = group
 		rate.button_pressed = speed == _preview_rate
@@ -612,7 +630,79 @@ func _build_preview() -> Control:
 	rig = CharacterRig.new()
 	_turntable.add_child(rig)
 	clip_picker.item_selected.connect(func(index: int) -> void: rig.play(_clips[index], 0.15, _preview_rate))
+	_bones = Control.new()
+	_bones.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bones.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bones.hide()
+	container.add_child(_bones)
+	_bones.draw.connect(_draw_bones)
 	return container
+
+
+func _build_timeline() -> Control:
+	var row := UIFactory.hbox(10)
+	var toggle := CheckButton.new()
+	toggle.text = "Skeleton"
+	toggle.toggled.connect(_bones.set_visible)
+	row.add_child(toggle)
+	_timeline = HSlider.new()
+	_timeline.max_value = 1.0
+	_timeline.step = 0.0001
+	_timeline.tooltip_text = "Drag to pause and inspect a pose. Choose a playback speed to resume."
+	_timeline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_timeline.value_changed.connect(func(t: float) -> void:
+		if rig.animation_player == null or rig.animation_player.assigned_animation.is_empty():
+			return
+		var clip := rig.animation_player.assigned_animation
+		rig.sample_clip(clip, t * rig.animation_player.get_animation(clip).length)
+		_preview_rate = 0
+		_pause.button_pressed = true
+		_auto_turn = false)
+	row.add_child(_timeline)
+	_clock = UIFactory.label("", &"MutedLabel")
+	_clock.custom_minimum_size.x = 124
+	row.add_child(_clock)
+	return row
+
+
+## Project the retargeted pose, including the effective parents of detached IK feet.
+func _draw_bones() -> void:
+	if rig.skeleton == null or rig.retargeter == null or not rig.retargeter.is_bound():
+		return
+	var sk := rig.skeleton
+	var labels: Array[Rect2] = []
+	for i: int in sk.get_bone_count():
+		var bone := sk.get_bone_name(i)
+		if _humanoid.find_bone(bone) < 0 or bone == &"Root":
+			continue
+		var pos := rig.retargeter.posed_position(bone)
+		if _camera.is_position_behind(pos):
+			continue
+		var point := _camera.unproject_position(pos)
+		var parent := rig.retargeter.animation_parent(i)
+		if parent >= 0 and sk.get_bone_name(parent) != &"Root":
+			var start := rig.retargeter.posed_position(sk.get_bone_name(parent))
+			if not _camera.is_position_behind(start):
+				var a := _camera.unproject_position(start)
+				_bones.draw_line(a, point, Color("071525"), 4.0, true)
+				_bones.draw_line(a, point, F2FTheme.ACCENT_ALT, 1.8, true)
+		if CharacterRig.SOCKETS.has(bone):
+			_bones.draw_circle(point, 5, F2FTheme.ACCENT)
+			var left := String(bone).begins_with("Right") or bone == &"Hips"
+			var label := point + Vector2(-118 if left else 38, -20 if bone == &"Head" else 5)
+			var bounds := Rect2(label - Vector2(1, 16), Vector2(81, 22))
+			for n: int in labels.size():
+				if not labels.any(func(other: Rect2) -> bool: return other.intersects(bounds)):
+					break
+				bounds.position.y += 26
+				label.y += 26
+			labels.append(bounds)
+			var end := label + Vector2(79 if left else 0, -5)
+			_bones.draw_line(point, end, F2FTheme.ACCENT, 1.5, true)
+			_bones.draw_rect(bounds, Color("101a29ea"))
+			_bones.draw_string(_bones.get_theme_default_font(), label, String(bone), HORIZONTAL_ALIGNMENT_CENTER, 79, 14)
+		else:
+			_bones.draw_circle(point, 2, Color.WHITE)
 
 
 ## Lists the animation clips (known once the rig has built a body).

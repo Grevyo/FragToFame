@@ -379,6 +379,13 @@ func grip_position(side: StringName) -> Vector3:
 	return target.global_transform * (pose * local)
 
 
+## Animation parent, including the effective parent of a detached IK chain.
+func animation_parent(bone: int) -> int:
+	if bone < 0 or bone >= _parents.size():
+		return -1
+	return _anchor_of.get(bone, _parents[bone])
+
+
 ## Where a bone is in world space in the pose being built (call from [member before_reach], before
 ## any reach). The skeleton's origin when the bone is missing.
 func posed_position(bone_name: StringName) -> Vector3:
@@ -1021,7 +1028,7 @@ func _find_detached(target: Skeleton3D) -> void:
 			continue
 		var anchor_rest := target.get_bone_global_rest(anchor)
 		_anchor_of[bone] = anchor
-		_anchor_offset[bone] = anchor_rest.basis.get_rotation_quaternion().inverse() 			* (target.get_bone_global_rest(bone).origin - anchor_rest.origin)
+		_anchor_offset[bone] = anchor_rest.basis.get_rotation_quaternion().inverse() * (target.get_bone_global_rest(bone).origin - anchor_rest.origin)
 
 
 static func _is_ancestor(skeleton: Skeleton3D, ancestor: int, bone: int) -> bool:

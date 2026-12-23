@@ -1486,10 +1486,26 @@ Terminology used everywhere, including the UI: a **Coat** is a weapon finish (ca
 
 ### Character models and the Character Creator (2026-11-21)
 
-Character models are a developer preview: the Character Creator (main menu, marked as a
-developer tool) and, behind a developer option, bots in the FPS runtime. Matches otherwise keep
-the box bodies until the models have been tested in play. Code lives in `src/characters/`
-(presentation and plain data, no career or gameplay dependencies).
+Player Career has two looks. Open **Wardrobe & Crates** from the sidebar or either portrait on
+My Profile. Everyday items cost $35–120 each. FPS gear comes from body-compatible crates at
+$150 each. Only unowned drops enter a roll, with equal probability. The Coats crate appears
+when official Coats exist. Custom imports and the standalone sandbox retain their own loadouts.
+
+`CareerCloset` stores version 1 JSON in career metadata under `closet/<player_id>`. No schema
+migration is needed. `PlayerActions` derives the buyer from the human session. For a crate, the
+host verifies the body, pool and previous serial, chooses the item and atomically commits the
+inventory and ledger expense. The reveal is presentation only. Skipping it or navigating away
+cannot change the award. The two equipped looks, ownership lists and equipped official Coats
+are scoped to that player in that save. The separate developer creator and its presets cannot
+grant career gear. App supplies the FPS appearance and weapon loadouts to match scenes.
+
+The developer Character Creator includes a timeline and Skeleton switch. Scrubbing pauses the
+clip and turntable. A playback speed resumes animation. `CharacterRig.sample_clip` takes seconds.
+`CharacterRig.socket` returns the same named attachment on repeated calls until the base body
+changes. Reacquire sockets on a body change. The head, chest, hips, paired hands and paired feet
+use Godot humanoid names across the packs. The overlay uses the retargeter's effective parents
+for detached IK chains. Run `python tools/audit_rigs.py` with NumPy to inspect runtime GLBs.
+The character suite samples all clips on every installed body and checks socket transforms.
 
 - **Assets.** `tools/import_character_assets.py` reads the downloaded packs straight from their
   zips. It copies the originals to `authoring/characters/source/` (`.gdignore`, git-ignored)

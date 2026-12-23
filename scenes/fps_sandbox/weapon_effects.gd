@@ -94,7 +94,7 @@ func bind(controller: WeaponController, camera: Camera3D) -> void:
 	camera.add_child(viewmodel)
 	arms = FirstPersonArms.new()
 	camera.add_child(arms)
-	arms.apply(CharacterAvatar.player_look())
+	arms.apply(App.match_look())
 	weapons.shot_fired.connect(_on_shot_fired)
 	weapons.weapon_switched.connect(func(_s: WeaponState) -> void: _build_gun())
 	weapons.melee_swung.connect(_on_melee_swung)
@@ -397,13 +397,13 @@ func _apply_swing_pose() -> void:
 ## and swaps the knife model if another knife look was chosen.
 func refresh_cosmetics() -> void:
 	if arms != null:
-		arms.apply(CharacterAvatar.player_look())
+		arms.apply(App.match_look())
 		_hold_in_arms()
 	var state := weapons.current() if weapons != null else null
 	if state != null and state.definition.is_melee() 			and (weapon_visual == null or weapon_visual.weapon_id != CosmeticProfile.current().model_for(state.definition.id)):
 		_build_gun()
 	elif weapon_visual != null:
-		weapon_visual.apply_loadout(CosmeticProfile.current().loadout(weapon_visual.weapon_id))
+		weapon_visual.apply_loadout(App.match_loadout(weapon_visual.weapon_id))
 
 
 func _build_gun() -> void:
@@ -448,7 +448,7 @@ func _build_gun() -> void:
 		visual.queue_free()
 		return
 	weapon_visual = visual
-	weapon_visual.apply_loadout(CosmeticProfile.current().loadout(model_id))
+	weapon_visual.apply_loadout(App.match_loadout(model_id))
 	_hold_in_arms()
 	if state.definition.is_melee():
 		var fist := Transform3D(WeaponModels.hand_basis(KNIFE_FIST_KNUCKLES, KNIFE_FIST_PALM), KNIFE_FIST)

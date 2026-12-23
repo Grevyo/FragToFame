@@ -1,7 +1,7 @@
 class_name PressRoom
 extends RefCounted
 ## Interviews the humans of a career give themselves. Journalists come when there is something to ask:
-## an upset, a win or defeat against a rival, a title. The answer is one of four ways of speaking. What it
+## two days before a rival or an event at a venue, and after an upset, a win or defeat against a rival, a title. The answer is one of four ways of speaking. What it
 ## does depends on who hears it: teammates and players take it by their own character, words against a
 ## club stoke the rivalry, and a boast is judged by the next result. It never touches abilities or
 ## confidence on the server.
@@ -10,6 +10,8 @@ const ANSWER_DAYS: int = 5
 ## Journalists give a human this many days of peace, unless it is about a title.
 const PEACE_DAYS: int = 6
 const BOAST_DAYS: int = 45
+## They come this long before a match, and leave the day before it.
+const DAYS_BEFORE: int = 2
 ## Below this expected score a win is an upset (and above its mirror a defeat).
 const UPSET: float = 0.36
 ## Most a person's feelings move over one interview.
@@ -19,6 +21,16 @@ const TONES: Array[String] = ["humble", "measured", "brash", "fiery"]
 
 ## Topic → what is asked, and an answer for each tone. %1 = own club, %2 = the other one.
 const QUESTIONS: Dictionary[String, Dictionary] = {
+	"before_rival": {"ask": "%2 are next for %1, and everybody knows what that means. What do you expect?",
+		"humble": "A hard match against a strong team. We need everyone at their best.",
+		"measured": "We've prepared for them like for anyone else. The plan decides it, not the badge.",
+		"brash": "We expect to win. They know it too.",
+		"fiery": "We don't like them and they don't like us. Tune in."},
+	"before_event": {"ask": "The big stage for %1, with %2 up first. Is the team ready?",
+		"humble": "We're grateful to be here, and we'll leave everything on the server.",
+		"measured": "We've done the work. Now it's one round at a time.",
+		"brash": "Ready? We came here to win it.",
+		"fiery": "%2 should be asking themselves that question."},
 	"upset_win": {"ask": "Hardly anyone gave %1 a chance against %2. What happened out there?",
 		"humble": "Everyone did their job for each other. I'm proud of this team.",
 		"measured": "We knew what they like to do and had an answer ready. Now we prepare for the next one.",
@@ -63,6 +75,31 @@ static func after_series(repo: CareerRepository, home_id: String, away_id: Strin
 			return false
 	for human_id: String in _humans_in(repo, away_id):
 		if not _consider(repo, human_id, away_id, home_id, not home_won, chance, heat, day):
+			return false
+	return true
+
+
+## Every morning: humans with a rival or an event at a venue two days ahead are asked about it.
+static func before_matches(repo: CareerRepository, day: int) -> bool:
+	var speakers: Array[String] = []
+	speakers.assign(repo.manager.clubs().values())
+	for human: CareerRecords.PlayerRecord in repo.human_players():
+		speakers.append(human.id)
+	for human_id: String in speakers:
+		var org_id := repo.manager.club_of(human_id)
+		if org_id.is_empty():
+			var contract := repo.active_contract(human_id)
+			org_id = contract.organisation_id if contract != null and not contract.is_substitute else ""
+		if org_id.is_empty() or day - repo.press.last_asked(human_id) < PEACE_DAYS:
+			continue
+		var next := repo.organisation_series(org_id, 1, true)
+		if next.is_empty() or int(next[0]["scheduled_day"]) != day + DAYS_BEFORE:
+			continue
+		var other := str(next[0]["away_id"]) if str(next[0]["home_id"]) == org_id else str(next[0]["home_id"])
+		var topic := "before_event" if next[0]["venue_id"] != null else ""
+		if Rivalries.between(repo, org_id, other, day) >= Rivalries.RIVALS:
+			topic = "before_rival"
+		if not topic.is_empty() and not repo.press.ask(human_id, day, day + DAYS_BEFORE - 1, topic, org_id, other):
 			return false
 	return true
 
@@ -130,7 +167,8 @@ static func reaction(person: Dictionary, tone: String, good_news: bool, rng: Ran
 
 
 static func _heard(repo: CareerRepository, human_id: String, is_player: bool, row: Dictionary, tone: String, day: int, rng: RandomNumberGenerator) -> bool:
-	var good_news := str(row["topic"]).ends_with("win") or str(row["topic"]) == "title"
+	# Before a match nothing has gone wrong yet: harsh words are aimed at the opponent.
+	var good_news := not str(row["topic"]).ends_with("loss")
 	var liked: PackedStringArray = []
 	var disliked: PackedStringArray = []
 	for member: Dictionary in repo.roster(str(row["organisation_id"])):
@@ -211,7 +249,7 @@ static func _consider(repo: CareerRepository, human_id: String, org_id: String, 
 		topic = "rival_win" if won else "rival_loss"
 	elif winners_chance < UPSET:
 		topic = "upset_win" if won else "upset_loss"
-	if topic.is_empty() or day - repo.press.last_asked(human_id) < PEACE_DAYS:
+	if topic.is_empty() or day - repo.press.last_asked(human_id, true) < PEACE_DAYS:
 		return true
 	return repo.press.ask(human_id, day, day + ANSWER_DAYS, topic, org_id, other_id)
 

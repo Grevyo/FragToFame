@@ -798,8 +798,8 @@ versioned performance ratings, career opinions and reputation remain separate.
 - **`Rivalries`** (pure rules plus reads): the heat between two clubs (0–100) is worked out from their stored
   series of three years and the humans' harsh answers, never stored itself, so there is nothing to keep in
   step. `SeriesRun` hands it to `MatchEngine.rivalry` (nerves), and transfers ask `refusal`.
-- **`PressRoom`**: after every series (`WorldSimulation.apply_series`) and title (`WorldSeasons`) it may ask a human
-  a question. The answer is the action `interview` of `HumanActions` and `PlayerActions`, so it works in a
+- **`PressRoom`**: after every series (`WorldSimulation.apply_series`) and title (`WorldSeasons`), and two days
+  before a big match (`before_matches`, daily), it may ask a human a question. Continue stops for it. The answer is the action `interview` of `HumanActions` and `PlayerActions`, so it works in a
   friend's career too. It moves relationships (professionals) or moods (a manager's players), and a boast
   moves reputation at the next series. It never touches abilities or confidence. `PressStore` (`repo.press`)
   holds the questions and answers (save schema v32).

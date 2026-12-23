@@ -753,11 +753,11 @@ Second slice — the human path to pro (`CareerOffers`, `CareerLeagueMatches`):
   - **Rivalries between clubs** grow from their history: close, even and big series, events at a venue, a
     shared city or nation, and harsh words. They fade when clubs stop meeting. A rival makes nervous
     players more nervous in the match, loyal players may refuse to join one, and News reports them.
-  - **Interviews you give**, as a professional or a manager: after an upset, a series with a rival or a
+  - **Interviews you give**, as a professional or a manager: two days before a rival or an event at a
+    venue, and after an upset, a series with a rival or a
     title. Four ways to answer, or none. Teammates and players react by their own character, talking
     big or lashing out stokes the rivalry, and the next result decides what a boast was worth.
   - Save schema v32, co-op protocol 8.
-  - [ ] Interviews before a match.
 - [x] Each save starts differently (`CareerStart.vary_world`):
   - three to six tier swaps between adjacent tiers;
   - random starting form;
@@ -1323,7 +1323,7 @@ Planned scope:
 | 2026-11-22 | Milestone 21 stage H (part 1): balance harness (`MatchBalance`, `tools/balance_harness.gd`) and a first tuning pass of the round simulation from its findings: fire burns once, holders' angle edge, dodgeable flashes. Attack round share 55% (maps 43–62%); round endings and per-map sides still to tune. |
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
-| 2026-12-23 | Rivalries and interviews (Milestone 14, vision section 5): club rivalries grow from shared history and weigh on nerves, transfers and news; humans answer the press themselves, and teammates, rivals and the next result react. Save schema v32, co-op protocol 8. |
+| 2026-12-23 | Rivalries and interviews (Milestone 14, vision section 5): club rivalries grow from shared history and weigh on nerves, transfers and news; humans answer the press themselves before and after big matches, and teammates, rivals and the next result react. Save schema v32, co-op protocol 8. |
 | 2026-12-23 | Competition formats (Milestone 13): the F2F Universal Ladder for every organisation, Swiss stages, double elimination and groups with it; every competition sets its series lengths, rounds per half and overtime, also in the Database Editor. In the shipped world the Masters are now Swiss, the Invitational double elimination and the Championship starts with double elimination groups. |
 | 2026-12-23 | Co-op careers: friends play their matches together also when the host's player is not in them; people in a shared match no longer start on top of each other. Shared databases have version numbers. |
 | 2026-12-23 | Milestone 19: Database Editor. Drafts of world databases, from a copy or from nothing; organisations and starting teams, players with ability ranges and traits, competitions and the places they give; checked, published to the library and shared. Clubs added in the editor get staff when a career starts. Remaining: curating the shipped world. |

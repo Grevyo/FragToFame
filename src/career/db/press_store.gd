@@ -38,8 +38,10 @@ func open_question(human_id: String, day: int) -> Dictionary:
 		WHERE q.human_id = ? AND q.tone = '' AND q.expires_day >= ? ORDER BY q.id DESC LIMIT 1;""", [human_id, day])
 
 
-func last_asked(human_id: String) -> int:
-	return int(db.scalar("SELECT COALESCE(MAX(day), -1000) FROM press_question WHERE human_id = ?;", [human_id], -1000))
+## The day a human was last asked anything, or with [param about_results] anything about a match already played.
+func last_asked(human_id: String, about_results: bool = false) -> int:
+	return int(db.scalar("SELECT COALESCE(MAX(day), -1000) FROM press_question WHERE human_id = ?%s;" % (" AND topic NOT LIKE 'before%'"
+		if about_results else ""), [human_id], -1000))
 
 
 func set_answer(id: int, tone: String, day: int) -> bool:

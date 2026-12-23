@@ -174,6 +174,17 @@ func _test_player(app: Node) -> void:
 	question = PressRoom.waiting(repo, me)
 	check(str(question.get("topic", "")) == "title" and str(await session.act(&"interview", [int(question["id"]), PressRoom.DECLINED])).is_empty()
 		and PressRoom.waiting(repo, me).is_empty(), "a title brings them back, and nobody has to talk")
+	var today := repo.current_day()
+	var season := pair["season"] as Dictionary
+	repo.insert_league_fixtures(str(season["competition_id"]), int(season["season_year"]), [{"round_number": 130, "scheduled_day": today + PressRoom.DAYS_BEFORE,
+		"home_id": other, "away_id": own, "series_length": 3}] as Array[Dictionary])
+	check(PressRoom.before_matches(repo, today) and PressRoom.waiting(repo, me).is_empty(), "two days before a rival they would ask, but not so soon again")
+	repo.db.execute("UPDATE press_question SET day = day - 100;")
+	check(PressRoom.before_matches(repo, today) and str(PressRoom.waiting(repo, me).get("topic", "")) == "before_rival", "after some peace they do")
+	check(int(PressRoom.waiting(repo, me).get("expires_day", 0)) == today + 1, "and they leave before the match")
+	check(CalendarRun.news_for(repo, me, today + 1) != CalendarRun.PRESS and [CalendarRun.PRESS, CareerCalendar.MATCH_DAY].has(CalendarRun.news_for(repo, me, today)),
+		"Continue stops the morning they come, and not again (%s)" % CalendarRun.news_for(repo, me, today))
+	check(PressRoom.before_matches(repo, today) and int(repo.db.scalar("SELECT COUNT(*) FROM press_question WHERE topic = 'before_rival';", [], 0)) == 1, "one question is enough")
 
 
 func _test_manager(app: Node) -> void:

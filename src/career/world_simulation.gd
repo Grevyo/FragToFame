@@ -115,7 +115,7 @@ static func day_phases(day: int) -> Array[Dictionary]:
 	phases.append(_phase(12 * 60, "Offers and invitations", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return CareerOffers.daily(repo, today, rng)))
 	phases.append(_phase(12 * 60 + 30, "Match bookings", func(repo: CareerRepository, today: int, _rng: RandomNumberGenerator) -> bool:
-		return CareerLeagueMatches.schedule_due(repo, today)))
+		return CareerLeagueMatches.schedule_due(repo, today) and PressRoom.before_matches(repo, today)))
 	return phases
 
 

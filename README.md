@@ -535,6 +535,7 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] Play or Continue until a big upset, a series against a rival or a title of your club: Home shows **The
       press want a word** with four answers and No comment. Answer: News quotes you, and your news says who
       liked it.
+- [ ] Two days before a rival or an event at a venue, Continue stops: the press want a word.
 - [ ] Talk big, then play the next series: your reputation follows the result, and News says so.
 - [ ] After some months, Teams → a top club → Overview lists its **Rivals** with the record between them.
 

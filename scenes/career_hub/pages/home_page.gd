@@ -81,6 +81,7 @@ func build_page() -> void:
 	]
 	UIFactory.key_value_grid(world_card, world_rows)
 
+	storylines_card(3)
 	var news := UIFactory.card(self, "Latest news")
 	story_table(news, repo.news(5, WorldSimulation.NOTABLE), "No notable news yet. Press Continue (top right).")
 	news.add_child(link("All news", &"news", {}))

@@ -35,6 +35,10 @@ var deals := DealStore.new(db)
 var press := PressStore.new(db)
 ## What people remember and what they have wanted from their careers.
 var life := LifeStore.new(db)
+## Talks between unhappy players and their managers.
+var talks := TalkStore.new(db)
+## What the news needs to follow its stories.
+var stories := StoryStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current

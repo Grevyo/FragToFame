@@ -121,6 +121,7 @@ func _test_security() -> void:
 	var even := JobSecurity.ORDINARY
 	for week: int in 20:
 		even = JobSecurity.trust_after(even, [0.5, -0.5], 10)
+	check(JobSecurity.warning_ends(0, 2) < JobSecurity.warning_ends(0, 18), "a patient owner gives more time after a warning")
 	check(absf(even - JobSecurity.ORDINARY) < 6.0, "doing what was expected keeps it")
 	check(JobSecurity.trust_after(50.0, [0.1], 19) < JobSecurity.trust_after(50.0, [0.1], 4), "ambitious owners expect more")
 	check(JobSecurity.severance(2000, 20) < JobSecurity.severance(2000, 400) and JobSecurity.severance(2000, 400) == 2000 * JobSecurity.SEVERANCE_MONTHS, "a dismissed manager is paid off")
@@ -165,6 +166,7 @@ func _test_world(app: Node) -> void:
 	check(repo.world.staff_contracts(str(manager["id"])).any(func(held: Dictionary) -> bool:
 		return str(held["organisation_id"]) == org_id and str(held["status"]) == "terminated"), "the manager is dismissed")
 	check(repo.news_about("", org_id, 30).any(func(story: Dictionary) -> bool: return str(story["headline"]).contains("dismiss manager")), "which makes the news")
+	check(repo.news_about("", org_id, 30).any(func(story: Dictionary) -> bool: return str(story["headline"]).contains("to turn things around")), "after a warning")
 	check(CareerCalendar.advance_to(repo, 62, dice), "the club looks for someone new")
 	var successor: Dictionary = repo.management.managers().get(org_id, {})
 	check(not successor.is_empty() and str(successor["id"]) != str(manager["id"]), "and finds them")

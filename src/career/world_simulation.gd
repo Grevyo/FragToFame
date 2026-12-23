@@ -97,7 +97,8 @@ static func day_phases(day: int) -> Array[Dictionary]:
 				and WorldFinance.monthly(repo, today) and Sponsors.monthly(repo, today, rng) and ClubBoard.help(repo, today, rng) and CareerHumanContracts.monthly(repo, today, rng) \
 				and CareerSeriesEngine.monthly(repo, today) and CareerPeople.monthly(repo, today, rng) \
 				and WorldStaff.monthly(repo, today, rng) and WorldAmateurs.monthly(repo, today, rng) \
-				and Academies.monthly(repo, today, rng) and ClubKnowledge.monthly(repo) and ManagerDeals.monthly(repo, today) and Agents.monthly(repo, today, rng)))
+				and Academies.monthly(repo, today, rng) and ClubKnowledge.monthly(repo) and ManagerDeals.monthly(repo, today) and Agents.monthly(repo, today, rng) \
+				and Storylines.monthly(repo, today)))
 	phases.append(_phase(9 * 60, "Contracts", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return ManagerDeals.daily(repo, today, rng) and Loans.settle(repo, today, rng) and SquadPromises.settle(repo, today, rng) and WorldMarket.process_contracts(repo, today, rng)))
 	phases.append(_phase(10 * 60, "Scouting", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
@@ -108,7 +109,7 @@ static func day_phases(day: int) -> Array[Dictionary]:
 	phases.append(_phase(11 * 60 + 30, "Squads", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return WorldMarket.fill_rosters(repo, today, rng)))
 	phases.append(_phase(11 * 60 + 40, "Managers", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-		return JobSecurity.weekly(repo, today, rng) and (GameDate.weekday(today) != 0 or WorldStaff.find_managers(repo, today, rng)) \
+		return PlayerTalks.weekly(repo, today, rng) and JobSecurity.weekly(repo, today, rng) and (GameDate.weekday(today) != 0 or WorldStaff.find_managers(repo, today, rng)) \
 			and ManagerDecisions.set_styles(repo, today)))
 	phases.append(_phase(11 * 60 + 45, "Team schedules", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return TeamWeeks.ensure(repo, today, rng)))
@@ -156,6 +157,8 @@ static func apply_series(repo: CareerRepository, home_id: String, away_id: Strin
 	var away_rep := repo.organisation_reputation(away_id)
 	var change := reputation_change(home_rep, away_rep, score.x > score.y, tier)
 	if not PressRoom.after_series(repo, home_id, away_id, score, expected_score(home_rep, away_rep), tier, day):
+		return false
+	if not Storylines.after_series(repo, home_id if score.x > score.y else away_id, away_id if score.x > score.y else home_id, tier, day):
 		return false
 	if not WorldFinance.award_series(repo, home_id if score.x > score.y else away_id, tier, day):
 		return false

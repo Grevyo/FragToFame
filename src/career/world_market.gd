@@ -13,11 +13,15 @@ extends RefCounted
 
 ## Daily chance that an organisation short of starters completes a signing (signings take days).
 const SIGNING_CHANCE: float = 0.35
-## Renewal chances before age and form adjustments.
-const RENEW_STARTER: float = 0.8
-const RENEW_SUBSTITUTE: float = 0.45
-## A player this far below the tier's typical ability is rarely kept.
-const UNDERPERFORMING_GAP: int = 8
+## Whether a club wants to keep someone ([method worth_keeping]): points for a starter and a substitute, for each
+## point above what is usual at that level, for each year past the age when it counts, and how points turn into
+## certainty.
+const KEEP_STARTER: float = 5.0
+const KEEP_SUBSTITUTE: float = -1.0
+const KEEP_PER_POINT: float = 0.5
+const KEEP_AGE: int = 29
+const KEEP_PER_YEAR: float = 1.3
+const KEEP_SPREAD: float = 2.5
 ## Candidate scoring: perceived rating plus these bonuses.
 const ROLE_FIT_BONUS: float = 4.0
 const SAME_REGION_BONUS: float = 3.0
@@ -47,6 +51,11 @@ const EXPIRING_DAYS: int = 180
 const SELL_BEST_PLAYER: float = 0.3
 ## A buyer with more than this many players releases the displaced starter instead of benching.
 const MAX_SQUAD: int = 7
+## A club that told a player they may leave does not stand in the way, and everyone has heard.
+const LET_GO_BONUS: float = 0.35
+const AVAILABLE_POINTS: int = 2
+## Rating points a manager adds at most for a player they have worked with and who thinks well of them.
+const KNOWN_POINTS: float = 3.0
 ## Days before a match when a club signs a stand-in for a human manager who is short of players.
 const EMERGENCY_DAYS: int = 2
 ## How far a club's wage budget moves an offer.
@@ -70,17 +79,25 @@ const PROSPECT_YOUTH: float = 1.5
 const TAKEOVER_MARGIN: int = 2
 
 
-## Chance an organisation renews an expiring contract.
-static func renewal_chance(age: int, rating: int, tier: int, is_substitute: bool) -> float:
-	var chance := RENEW_SUBSTITUTE if is_substitute else RENEW_STARTER
-	if age >= 31:
-		chance -= 0.25
-	if age >= 34:
-		chance -= 0.3
-	var typical: int = WorldGenerator.TIER_PROFILE.get(tier, WorldGenerator.TIER_PROFILE[4])[0]
-	if typical - rating > UNDERPERFORMING_GAP:
-		chance -= 0.3
-	return clampf(chance, 0.0, 0.95)
+## How much a club wants to keep a player it rates [param worth]: {chance, why (not)}. [param loyalty]: its manager's.
+static func worth_keeping(age: int, worth: float, tier: int, is_substitute: bool, loyalty: int = 10) -> Dictionary:
+	var typical := float((WorldGenerator.TIER_PROFILE.get(tier, WorldGenerator.TIER_PROFILE[4]) as Array)[0])
+	var level := (worth - typical) * KEEP_PER_POINT
+	var years := -maxf(age - KEEP_AGE, 0.0) * KEEP_PER_YEAR
+	# Someone young on the bench is there for later.
+	var place := KEEP_SUBSTITUTE + maxf(PROSPECT_AGE + 1 - age, 0.0) if is_substitute else KEEP_STARTER
+	var why := "there was no place for them" if is_substitute else "they want to try someone else"
+	if years < minf(level, -1.0):
+		why = "they are looking for someone younger"
+	elif level < -2.0:
+		why = "they want someone better"
+	return {"chance": 1.0 / (1.0 + exp(-(level + years + place + (loyalty - 10) * 0.25) / KEEP_SPREAD)), "why": why}
+
+
+## Rating points a newcomer must be better by, on top of the usual, before a manager breaks up a five: nobody
+## changes a winning team, and loyal managers stand by their players.
+static func stands_by(manager: Dictionary, form: int) -> float:
+	return maxf(int(manager.get(&"loyalty", 10)) - 10, 0.0) * 0.25 + maxf(form, 0.0) / 15.0
 
 
 ## Monthly salary an organisation of [param tier] offers a player rated [param rating].
@@ -121,6 +138,7 @@ static func process_contracts(repo: CareerRepository, day: int, rng: RandomNumbe
 	if ending.is_empty():
 		return true
 	var in_charge := ManagerDecisions.leaders(repo)
+	var clubs := _Judges.read(repo, day)
 	for found: Dictionary in ending:
 		var contract_id := str(found["id"])
 		var player_id := str(found["player_id"])
@@ -145,11 +163,13 @@ static func process_contracts(repo: CareerRepository, day: int, rng: RandomNumbe
 		if not repo.end_contract(contract_id, "expired", day):
 			return false
 		var person := repo.person(player_id)
-		var chance := renewal_chance(age, rating, tier, substitute) + CareerChoice.staying(repo, player_id, person, org_id, day)
+		var leader: Dictionary = in_charge.get(org_id, {})
+		var wanted := worth_keeping(age, clubs.own_view(player_id, rating, age, leader), tier, substitute, int(leader.get(&"loyalty", 10)))
+		var chance := float(wanted["chance"]) + CareerChoice.staying(repo, player_id, person, org_id, day)
 		if repo.organisation_balance(org_id) < 0:
 			chance -= DEBT_RENEWAL_PENALTY
 		# A manager may win back someone unhappy with a promise.
-		var persuaded: bool = int(person.get("wants_move", 0)) == 1 and SquadPromises.persuades(person, in_charge.get(org_id, {}), rng)
+		var persuaded: bool = int(person.get("wants_move", 0)) == 1 and SquadPromises.persuades(person, leader, rng)
 		if persuaded:
 			chance -= CareerPeople.renewal_modifier(person)
 		if rng.randf() < chance:
@@ -163,13 +183,21 @@ static func process_contracts(repo: CareerRepository, day: int, rng: RandomNumbe
 					player_id, org_id):
 				return false
 		elif not repo.add_news(day, WorldSimulation.NEWS_RELEASE, WorldSimulation.NOTABLE if tier <= 2 else WorldSimulation.MINOR,
-				("%s turns down a new deal and leaves %s as a free agent." if int(person.get("wants_move", 0)) == 1
-					else "%s leaves %s and becomes a free agent.") % [nickname, org_name], player_id, org_id):
+				_parting(nickname, org_name, person, str(wanted["why"]) if repo.organisation_balance(org_id) >= 0 else "they have to save money"),
+				player_id, org_id):
 			return false
 		elif not person.is_empty() and (not repo.set_person_mood(player_id, int(person["happiness"]), false, "a fresh start", day)
 				or (int(person["wants_move"]) == 0 and not Memories.remember(repo, player_id, "let_go", org_id, day))):
 			return false
 	return true
+
+
+## Why someone is a free agent now: they wanted to go, or the club did not want to go on.
+static func _parting(nickname: String, club: String, person: Dictionary, why_not: String) -> String:
+	if int(person.get("wants_move", 0)) == 1:
+		var looking := str(CareerChoice.LOOKING_FOR.get(str(person["mood_reason"]), "for a fresh start"))
+		return "%s turns down a new deal and leaves %s as a free agent, %s." % [nickname, club, looking]
+	return "%s do not offer %s a new deal: %s. They become a free agent." % [club, nickname, why_not]
 
 
 ## Organisations short of starters promote a substitute or sign a free agent.
@@ -287,7 +315,9 @@ static func upgrade_target(pool: Array[Dictionary], buyer_id: String, buyer_tier
 		var rating := int(candidate["rating"])
 		if str(candidate["organisation_id"]) == buyer_id or rating < weakest + UPGRADE_MARGIN:
 			continue
-		if not wants_move(int(candidate["tier"]), int(candidate["org_reputation"]), buyer_tier, buyer_reputation):
+		# Someone who has been told they may go also listens to clubs that are no step up.
+		var step_up := wants_move(int(candidate["tier"]), int(candidate["org_reputation"]), buyer_tier, buyer_reputation)
+		if not step_up and not (bool(candidate.get("available", false)) and buyer_tier <= int(candidate["tier"]) + 1):
 			continue
 		var score := float(rating)
 		if StringName(str(candidate["preferred_role"])) == role:
@@ -346,6 +376,7 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 				weakest = member
 		if weakest.is_empty():
 			continue
+		lowest += stands_by(manager, repo.organisation_form(buyer.id))
 		var weak_contract := weakest["contract"] as CareerRecords.ContractRecord
 		var funds := repo.organisation_balance(buyer.id)
 		var pick := upgrade_target(clubs.seen_by(buyer.id, pool, "player_id", manager), buyer.id, buyer.tier, int(entry["reputation"]), roundi(lowest),
@@ -359,7 +390,7 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 			var is_best: bool = str(best_by_org.get(seller_id, "")) == str(target["player_id"])
 			var person := repo.person(str(target["player_id"]))
 			var willing := sell_chance(days_left, is_best) + (DEBT_SELL_BONUS if repo.organisation_balance(seller_id) < 0 else 0.0) \
-				+ CareerPeople.sell_modifier(person)
+				+ CareerPeople.sell_modifier(person) + (LET_GO_BONUS if clubs.available.has(str(target["player_id"])) else 0.0)
 			var salary := salary_for(buyer.tier, int(target["rating"]))
 			var possible: bool = WorldFinance.can_afford(funds, fee, salary) and _allowed(plans.get(buyer.id, {}), fee,
 				bills.get(buyer.id, 0) + salary - weak_contract.monthly_salary)
@@ -555,6 +586,9 @@ class _Judges extends RefCounted:
 	var reports: Dictionary[String, Dictionary] = {}
 	var levels: Dictionary[String, int] = {}
 	var ratings: Dictionary[String, Dictionary] = {}
+	## Players whose club lets them go, and what players feel about people they have worked for: {staff_id: {player_id: points}}.
+	var available: Dictionary[String, bool] = {}
+	var followers: Dictionary[String, Dictionary] = {}
 	var today: int = 0
 
 	static func read(repo: CareerRepository, day: int) -> _Judges:
@@ -567,6 +601,8 @@ class _Judges extends RefCounted:
 		for id: String in truth:
 			all.levels[id] = WorldDevelopment.overall(truth[id])
 		all.ratings = repo.management.ratings_since(day - ManagerDecisions.FORM_DAYS)
+		all.available = repo.talks.may_leave(day - PlayerTalks.LEAVE_DAYS)
+		all.followers = Memories.followers(repo, day)
 		return all
 
 	func own_view(id: String, rating: int, age: int, manager: Dictionary) -> float:
@@ -575,11 +611,14 @@ class _Judges extends RefCounted:
 	## [param pool] with every rating as this club sees it, in the same order.
 	func seen_by(org_id: String, pool: Array[Dictionary], id_key: String, manager: Dictionary) -> Array[Dictionary]:
 		var known: Dictionary = reports.get(org_id, {})
+		var trusted: Dictionary = followers.get(str(manager.get("id", "")), {})
 		var seen: Array[Dictionary] = []
 		for found: Dictionary in pool:
 			var copy := found.duplicate()
 			var id := str(found[id_key])
 			copy["rating"] = roundi(ManagerDecisions.view(ClubKnowledge.view(float(found["rating"]), known.get(id, {})),
-				GameDate.age(int(found["birth_day"]), today), ratings.get(id, {}), manager))
+				GameDate.age(int(found["birth_day"]), today), ratings.get(id, {}), manager)
+				+ clampf(float(trusted.get(id, 0.0)) * 0.12, -KNOWN_POINTS, KNOWN_POINTS)) + (AVAILABLE_POINTS if available.has(id) else 0)
+			copy["available"] = available.has(id)
 			seen.append(copy)
 		return seen

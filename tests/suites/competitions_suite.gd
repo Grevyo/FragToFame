@@ -341,7 +341,10 @@ func _test_year(app: Node) -> void:
 		and length_of.call("f.round_number > 5;") == 7, "the Masters played a Swiss stage of short series and longer deciders, then a knockout")
 	var custom := masters.id
 	repo.db.execute("UPDATE competition SET half_rounds = 12, overtime_rounds = 2 WHERE id = ?;", [custom])
-	var someone := int(repo.db.scalar("SELECT MIN(id) FROM league_fixture WHERE competition_id = ?;", [custom], 0))
+	# A club may have closed its doors since, and nobody can play against those.
+	var someone := int(repo.db.scalar("""SELECT MIN(f.id) FROM league_fixture f WHERE f.competition_id = ?
+		AND EXISTS (SELECT 1 FROM contract c WHERE c.organisation_id = f.home_id AND c.status = 'active')
+		AND EXISTS (SELECT 1 FROM contract c WHERE c.organisation_id = f.away_id AND c.status = 'active');""", [custom], 0))
 	var fixture := repo.league_fixture(someone)
 	var run := SeriesRun.begin(repo, fixture, repo.current_day(), dice, true)
 	run.start_map()

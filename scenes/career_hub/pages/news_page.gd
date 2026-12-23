@@ -17,6 +17,7 @@ func get_page_title() -> String:
 func build_page() -> void:
 	if add_no_career_notice():
 		return
+	storylines_card(Storylines.SHOWN)
 	var filters := add_row(8)
 	for entry: Array in FILTERS:
 		var importance := int(entry[1])

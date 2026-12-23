@@ -61,6 +61,15 @@ func memories(since_day: int) -> Dictionary[String, Array]:
 	return found
 
 
+## Players given a place in a five since [param since_day], or signed since then: {player_id: true}.
+func given_a_place(since_day: int) -> Dictionary[String, bool]:
+	var found: Dictionary[String, bool] = {}
+	for row: Dictionary in db.rows("""SELECT player_id FROM memory WHERE kind = 'chance' AND day >= ?
+			UNION SELECT player_id FROM contract WHERE status = 'active' AND start_day >= ? AND start_day > 0;""", [since_day, since_day]):
+		found[str(row["player_id"])] = true
+	return found
+
+
 ## Whoever is in charge of a club's team ("" when nobody is).
 func manager_of(org_id: String) -> String:
 	return str(db.scalar("SELECT manager_id FROM team_approach WHERE organisation_id = ?;", [org_id], ""))

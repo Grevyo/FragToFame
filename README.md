@@ -549,6 +549,21 @@ from spawn, so rounds often start with a long-range fight.
       the game returns to 3D. Half-time does the same.
 - [ ] Back to the bench (Esc): the score, kills and endings are what you saw.
 
+### Manual test checklist (Talks with players)
+
+Start a new Manager Career (older saves lack this).
+
+- [ ] Bench someone ambitious and let the weeks run: the calendar stops, and Home shows that they want to talk, what they say and
+      what you can answer. A promise or a rise appears only when you decide line-ups or contracts.
+- [ ] Your news says how they took it; their page remembers it. Leave a talk unanswered for a week: it is remembered too.
+- [ ] Home shows what the dressing room thinks of you, and the owner's deadline after a warning.
+- [ ] News → a club in trouble warns its manager, and weeks later keeps or dismisses them.
+
+### Manual test checklist (Stories to follow)
+
+- [ ] After a few months, News and Home show **Stories to follow**. Follow one for some weeks: it changes and ends when the thing itself does.
+- [ ] On the first of a month, News names the player and the team of the month.
+
 ### Manual test checklist (Life stories)
 
 Start a new career (older saves lack this) and take a holiday of a few months.

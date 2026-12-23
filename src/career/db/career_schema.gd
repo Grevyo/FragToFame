@@ -24,6 +24,7 @@ extends RefCounted
 ##   person             an AI professional's personality, drive, goal and mood (never for humans)
 ##   relationship       how two players get on (-100..100)
 ##   memory, past_goal  what has happened to an AI professional and what they wanted before ([LifeStore])
+##   player_talk        unhappy players and what their manager told them ([TalkStore])
 ##   city, venue, club, staff, staff_ability, staff_contract, past_club, amateur: the world around
 ##   the players, shared with world databases ([FoundationStore])
 ##   team_week, team_session  what every team does between matches; player_condition, player_map,
@@ -34,7 +35,7 @@ extends RefCounted
 ##   team_approach  how a team plays and how far the owner trusts its manager ([ManagementStore])
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 33
+const CURRENT_VERSION: int = 34
 ## The first version in which the human may be a manager instead of a player.
 const MANAGER_VERSION: int = 26
 
@@ -568,6 +569,8 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	PressStore.TABLES,
 	# v33 — what people remember, and what they have wanted from their careers.
 	LifeStore.TABLES,
+	# v34 — talks between unhappy players and their managers.
+	TalkStore.TABLES,
 ]
 
 

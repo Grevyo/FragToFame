@@ -115,12 +115,16 @@ func _test_development_rules() -> void:
 
 func _test_market_rules() -> void:
 	section("Market decisions")
-	check(WorldMarket.renewal_chance(24, 80, 1, false) > WorldMarket.renewal_chance(24, 80, 1, true),
+	check(float(WorldMarket.worth_keeping(24, 80, 1, false)["chance"]) > float(WorldMarket.worth_keeping(24, 80, 1, true)["chance"]),
 		"starters are kept more often than substitutes")
-	check(WorldMarket.renewal_chance(34, 80, 1, false) < WorldMarket.renewal_chance(26, 80, 1, false),
+	check(float(WorldMarket.worth_keeping(34, 80, 1, false)["chance"]) < float(WorldMarket.worth_keeping(26, 80, 1, false)["chance"]),
 		"veterans are let go more often")
-	check(WorldMarket.renewal_chance(25, 60, 1, false) < WorldMarket.renewal_chance(25, 78, 1, false),
+	check(float(WorldMarket.worth_keeping(25, 60, 1, false)["chance"]) < float(WorldMarket.worth_keeping(25, 78, 1, false)["chance"]),
 		"a player well below the tier's level is rarely kept")
+	check(float(WorldMarket.worth_keeping(19, 70, 1, true)["chance"]) > float(WorldMarket.worth_keeping(26, 70, 1, true)["chance"])
+		and str(WorldMarket.worth_keeping(35, 80, 1, false)["why"]).contains("younger"), "someone young on the bench is kept for later, and clubs say why")
+	check(WorldMarket.stands_by({&"loyalty": 18}, 60) > WorldMarket.stands_by({&"loyalty": 18}, -60) and WorldMarket.stands_by({}, -60) == 0.0,
+		"nobody changes a winning team")
 	check(WorldMarket.salary_for(1, 85) > WorldMarket.salary_for(1, 70) and WorldMarket.salary_for(1, 70) > WorldMarket.salary_for(3, 70),
 		"salaries rise with rating and tier")
 	check(WorldMarket.needed_role([&"igl", &"sniper"]) == &"entry", "an organisation looks for the first missing role")

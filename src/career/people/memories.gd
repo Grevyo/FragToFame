@@ -11,6 +11,7 @@ extends RefCounted
 const KINDS: Dictionary[String, Array] = {
 	"title": [26, "ambition", "Won the %d with %c", "still enjoying a title"],
 	"top_title": [38, "ambition", "Won the %d with %c, among the best in the world", "still enjoying a great title"],
+	"honoured": [9, "ego", "Named player of the month at %c", "proud of a prize"],
 	"lost_final": [-12, "ambition", "Lost the final of the %d with %c", "a lost final still hurts"],
 	"promoted": [12, "ambition", "Went up a tier with %c", "proud of going up"],
 	"relegated": [-11, "ambition", "Went down a tier with %c", "going down still hurts"],
@@ -24,6 +25,8 @@ const KINDS: Dictionary[String, Array] = {
 	"mentored": [10, "sociability", "Taken under the wing of %p at %c", "looked after by a teammate"],
 	"promise_kept": [16, "loyalty", "Was promised %d at %c, and got it%by", "the club kept its word"],
 	"promise_broken": [-30, "ambition", "Was promised %d at %c and was let down%by", "a broken promise"],
+	"heard": [16, "loyalty", "Talked about %d at %c%by, and was heard", "their manager listened"],
+	"brushed_off": [-18, "ego", "Talked about %d at %c%by, and was brushed off", "their manager did not listen"],
 	"blocked": [-14, "ambition", "Wanted to leave %c, who turned a bid down%by", "the club turned down a bid"],
 }
 ## Memories that last: twice as long as the rest.
@@ -59,6 +62,21 @@ static func about_club(memories: Array, person: Dictionary, org_id: String, toda
 static func about_leader(memories: Array, person: Dictionary, staff_id: String, elsewhere_than: String, today: int) -> Dictionary:
 	return _summed(memories, person, today, func(memory: Dictionary) -> bool:
 		return not staff_id.is_empty() and str(memory["other_id"]) == staff_id and str(memory["organisation_id"]) != elsewhere_than)
+
+
+## Who thinks what of the people they have worked for: {staff_id: {player_id: what is left of it all}}.
+static func followers(repo: CareerRepository, today: int) -> Dictionary[String, Dictionary]:
+	var people := repo.people()
+	var found: Dictionary[String, Dictionary] = {}
+	var all := repo.life.memories(today - REACH)
+	for player_id: String in all:
+		for memory: Dictionary in all[player_id]:
+			var leader := str(memory["other_id"])
+			if leader.is_empty() or str(memory["kind"]) == "mentored" or not people.has(player_id):
+				continue
+			var by: Dictionary = found.get_or_add(leader, {})
+			by[player_id] = float(by.get(player_id, 0.0)) + faded(memory, people[player_id], today)
+	return found
 
 
 static func _summed(memories: Array, person: Dictionary, today: int, counts: Callable) -> Dictionary:

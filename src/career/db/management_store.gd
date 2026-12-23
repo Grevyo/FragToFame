@@ -45,8 +45,17 @@ func approach(org_id: String) -> Dictionary:
 
 
 func set_approach(org_id: String, manager_id: String, since_day: int, style: Dictionary, suits: float, trust: float, day: int) -> bool:
-	return db.execute("INSERT OR REPLACE INTO team_approach VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);", [org_id, manager_id, since_day,
+	return db.execute("""INSERT INTO team_approach (organisation_id, manager_id, since_day, pace, daring, structure, suits, trust, reviewed_day)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(organisation_id) DO UPDATE SET
+		warned_day = CASE WHEN manager_id = excluded.manager_id THEN warned_day ELSE 0 END, manager_id = excluded.manager_id,
+		since_day = excluded.since_day, pace = excluded.pace, daring = excluded.daring, structure = excluded.structure, suits = excluded.suits,
+		trust = excluded.trust, reviewed_day = excluded.reviewed_day;""", [org_id, manager_id, since_day,
 		style[TeamStyle.PACE], style[TeamStyle.DARING], style[TeamStyle.STRUCTURE], suits, clampf(trust, 0.0, 100.0), day])
+
+
+## The owner gives the manager until later to turn things around (0: the warning is off the table).
+func set_warned(org_id: String, day: int) -> bool:
+	return db.execute("UPDATE team_approach SET warned_day = ? WHERE organisation_id = ?;", [day, org_id])
 
 
 func set_trust(org_id: String, trust: float) -> bool:

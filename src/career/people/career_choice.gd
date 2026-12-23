@@ -16,6 +16,7 @@ const LOOKING_FOR: Dictionary[String, String] = {
 	"worn out by the schedule": "to get their joy in the game back", "recent form": "to find their form again",
 	"hurt by losing their place": "after losing their place", "a broken promise": "after a broken promise",
 	"going down still hurts": "after going down", "the club turned down a bid": "after being held back once",
+	"their manager did not listen": "after falling out with the manager",
 }
 
 

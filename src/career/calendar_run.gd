@@ -11,6 +11,7 @@ extends RefCounted
 enum Kind { CONTINUE, HOLIDAY }
 
 const STOPPED: String = "You stopped the calendar."
+const TALK: String = "%s wants to talk to you. Answer from Home."
 const PRESS: String = "The press want a word with you. Answer from Home."
 
 var kind: Kind = Kind.CONTINUE
@@ -211,6 +212,9 @@ static func news_for(career_repo: CareerRepository, human_id: String, today: int
 	for story: Dictionary in career_repo.news_on(today, WorldSimulation.HEADLINE, true):
 		if story["human_id"] == null or human_id.is_empty() or str(story["human_id"]) == human_id:
 			return str(story["headline"])
+	var talk := PlayerTalks.waiting(career_repo, human_id)
+	if not talk.is_empty() and int(talk["day"]) == today:
+		return TALK % talk["nickname"]
 	var question := PressRoom.waiting(career_repo, human_id)
 	return PRESS if not question.is_empty() and int(question["day"]) == today else ""
 

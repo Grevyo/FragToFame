@@ -74,6 +74,8 @@ static func _for_club(repo: CareerRepository, club: String, action: StringName, 
 			return ManagerDeals.open_renewal(repo, club, first)
 		&"lend":
 			return ManagerDeals.lend(repo, club, first)
+		&"talk":
+			return PlayerTalks.answer(repo, repo.manager.manager_of(club), whole(args, 0), text(args, 1))
 		&"release":
 			return ManagerDeals.release(repo, club, first)
 		&"promote_youth":

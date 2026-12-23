@@ -124,6 +124,20 @@ func _test_career(app: Node) -> void:
 	check(HumanManager.set_role(repo, club, bench[0], other).is_empty() and repo.active_contract(bench[0]).role == other
 		and repo.active_contract(starters[1]).role == role, "roles change hands")
 
+	# An unhappy substitute knocks on the door.
+	var unhappy := starters[0]
+	repo.db.execute("UPDATE person SET happiness = -20, wants_move = 0, mood_reason = 'wants more playing time' WHERE player_id = ?;", [unhappy])
+	check(PlayerTalks.waiting(repo, me).is_empty(), "nobody is waiting to talk")
+	var talk_id := repo.talks.open(unhappy, club, me, repo.current_day(), repo.current_day() + PlayerTalks.ANSWER_DAYS, PlayerTalks.TOPIC_PLACE)
+	var talk := PlayerTalks.waiting(repo, me)
+	check((talk["options"] as Dictionary).has(PlayerTalks.PLACE) and not (talk["options"] as Dictionary).has(PlayerTalks.LET_GO), "a substitute can be promised a place")
+	check(str(await session.act(&"talk", [talk_id, PlayerTalks.RAISE])) != "", "only what is on the table can be answered")
+	check(str(await session.act(&"talk", [talk_id, PlayerTalks.PLACE])).is_empty() and repo.market.promises().has(unhappy)
+		and PlayerTalks.waiting(repo, me).is_empty(), "the manager promises a place and will be held to it")
+	check(int(repo.person(unhappy)["happiness"]) > -20, "which helps")
+	repo.market.drop_promise(unhappy)
+	talk_id = repo.talks.open(unhappy, club, me, repo.current_day(), repo.current_day() + PlayerTalks.ANSWER_DAYS, PlayerTalks.TOPIC_LEVEL)
+
 	check(repo.end_contract(repo.active_contract(starters[2]).id, "terminated", 1) and repo.lineup(club).size() == 5, "a gap in the five is filled from the bench")
 	check(HumanManager.promote(repo, club, starters[0]).is_empty() and not repo.active_contract(starters[0]).is_substitute, "until the manager fills it")
 	check(not HumanManager.promote(repo, club, bench[0]).is_empty(), "but no sixth starter")
@@ -185,7 +199,7 @@ func _test_career(app: Node) -> void:
 	if session.club_id() == club:
 		check(repo.db.execute("UPDATE team_approach SET trust = 1, since_day = -200 WHERE organisation_id = ?;", [club]), "an owner has had enough")
 		check(repo.add_organisation_money(club, 500000, repo.current_day(), "income", "Test"), "and can afford it")
-		check(CareerCalendar.advance_to(repo, repo.current_day() + 8, dice), "a week later")
+		check(CareerCalendar.advance_to(repo, repo.current_day() + 15, dice), "a warning and two weeks later")
 	check(session.club_id().is_empty() and repo.world.staff_contracts(me)[0]["status"] == "terminated", "the manager is out")
 	await _pages(app, "without a club")
 	var offered := false
@@ -436,6 +450,10 @@ func _test_deals(repo: CareerRepository, club: String, dice: RandomNumberGenerat
 	check(ManagerDeals.receive_bid(repo, club, buyer, row, 100000, day, dice), "and bids")
 	var bid := repo.deals.open_for(club, own)
 	check(str(bid["stage"]) == "offered" and repo.active_contract(own).organisation_id == club, "nothing happens without the manager")
+	# Someone this unhappy goes to whoever will have them.
+	repo.db.execute("UPDATE person SET happiness = -50, wants_move = 1, loyalty = 1 WHERE player_id = ?;", [own])
+	repo.db.execute("DELETE FROM memory WHERE player_id = ?;", [own])
+	repo.db.execute("DELETE FROM relationship WHERE ? IN (a_id, b_id);", [own])
 	answer = ManagerDeals.ask_more(repo, str(bid["id"]), 105000)
 	check(bool(answer["signed"]) and repo.active_contract(own).organisation_id == buyer.id, "who gets a little more and sells (%s)" % answer["message"])
 

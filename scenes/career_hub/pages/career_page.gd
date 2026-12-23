@@ -184,6 +184,25 @@ func story_table(parent: Control, stories: Array[Dictionary], empty_text: String
 	link_table(parent, PackedStringArray(["Date", "Story", "Player", "Team"]), rows)
 
 
+## Stories that are still going on ([Storylines]), up to [param most].
+func storylines_card(most: int) -> void:
+	var stories := Storylines.current(career().repo, career().repo.current_day())
+	if stories.is_empty():
+		return
+	var card := UIFactory.card(self, "Stories to follow")
+	for story: Dictionary in stories.slice(0, most):
+		var row := UIFactory.hbox(12)
+		var title := player_link(str(story["player_id"]), str(story["title"])) if not str(story["player_id"]).is_empty() \
+			else team_link(str(story["organisation_id"]), str(story["title"]))
+		title.custom_minimum_size.x = 300
+		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		row.add_child(title)
+		var text := UIFactory.label(str(story["text"]), &"", true)
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(text)
+		card.add_child(row)
+
+
 static var _map_names: Dictionary[String, String] = {}
 
 

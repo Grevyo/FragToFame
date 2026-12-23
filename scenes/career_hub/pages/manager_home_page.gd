@@ -27,13 +27,35 @@ func build_page() -> void:
 		card.add_child(link("Free jobs", &"manager_career", {}))
 	else:
 		_next_match(repo, club)
+		_talk_card(repo, session.human_manager_id)
 		press_card(session.human_manager_id)
 		var row := add_row()
 		_standing(UIFactory.card(row, str(me["org_name"])), repo, club)
 		_results(UIFactory.card(row, "Latest results"), repo, club)
+	storylines_card(3)
 	var news := UIFactory.card(self, "Latest news")
 	story_table(news, repo.news(5, WorldSimulation.NOTABLE), "No notable news yet. Press Continue (top right).")
 	news.add_child(link("All news", &"news", {}))
+
+
+## The player who wants a word, and what can be said.
+func _talk_card(repo: CareerRepository, staff_id: String) -> void:
+	var talk := PlayerTalks.waiting(repo, staff_id)
+	if talk.is_empty():
+		return
+	var card := UIFactory.card(self, "%s wants to talk" % talk["nickname"])
+	card.add_child(player_link(str(talk["player_id"]), "About %s" % PlayerTalks.WORDS[str(talk["topic"])][1]))
+	card.add_child(UIFactory.label("\"%s\"" % talk["words"], &"", true))
+	var status := UIFactory.label("Until %s. No answer is an answer too. What works depends on who they are, on what is between you, and on how often they have asked." % \
+		GameDate.format(int(talk["expires_day"])), &"MutedLabel", true)
+	var row := UIFactory.hbox(8)
+	var names: Dictionary[String, String] = talk["options"]
+	for answer: String in names:
+		var button := UIFactory.button(names[answer])
+		button.pressed.connect(func() -> void: decide(self, status, &"talk", [int(talk["id"]), answer]))
+		row.add_child(button)
+	card.add_child(row)
+	card.add_child(status)
 
 
 func _next_match(repo: CareerRepository, club: String) -> void:
@@ -76,11 +98,14 @@ func _standing(card: VBoxContainer, repo: CareerRepository, club: String) -> voi
 	var position := repo.circuit.position_of(club)
 	var rows: Array[PackedStringArray] = [
 		PackedStringArray(["World ranking", WorldSeasons.ordinal(position) if position > 0 else "Unranked"]),
-		PackedStringArray(["Form", CareerNewsPage.form_label(repo.organisation_form(club))])]
+		PackedStringArray(["Form", CareerNewsPage.form_label(repo.organisation_form(club))]),
+		PackedStringArray(["The dressing room", PlayerTalks.room_word(PlayerTalks.dressing_room(repo, club, career().human_manager_id, repo.current_day()))])]
 	if not plan.is_empty():
 		rows.append(PackedStringArray(["The owner expects", "%s in the world or better" % WorldSeasons.ordinal(int(plan["target"]))]))
 	if not approach.is_empty():
 		rows.append(PackedStringArray(["Your position", JobSecurity.word(float(approach["trust"]), int(owner_row.get("patience", 10)))]))
+		if int(approach["warned_day"]) > 0:
+			rows.append(PackedStringArray(["The owner's deadline", GameDate.format(JobSecurity.warning_ends(int(approach["warned_day"]), int(owner_row.get("patience", 10))))]))
 		rows.append(PackedStringArray(["How the team plays", TeamStyle.describe(TeamStyle.parse(approach))]))
 	UIFactory.key_value_grid(card, rows)
 	var row := UIFactory.hbox(8)

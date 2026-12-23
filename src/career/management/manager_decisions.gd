@@ -16,6 +16,9 @@ const FORM_WEIGHT: float = 14.0
 const FORM_MAPS: float = 15.0
 const FORM_DAYS: int = 60
 const YOUNG_AGE: int = 23
+## Someone given a place keeps it at least this long unless a substitute is better by this many points more.
+const SETTLING_DAYS: int = 100
+const SETTLING_POINTS: float = 5.0
 const FRESH_TRUST: float = 60.0
 
 
@@ -140,6 +143,7 @@ static func review_lineups(repo: CareerRepository, day: int) -> bool:
 	var in_charge := leaders(repo)
 	var ratings := repo.management.ratings_since(day - FORM_DAYS)
 	var promises := repo.market.promises()
+	var given := repo.life.given_a_place(day - SETTLING_DAYS)
 	for entry: Dictionary in repo.organisations():
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
 		if repo.manager.runs(org.id, HumanManager.LINEUP):
@@ -156,6 +160,8 @@ static func review_lineups(repo: CareerRepository, day: int) -> bool:
 			var worth := view(float(member["rating"]), player.age(day), ratings.get(player.id, {}), manager) \
 				+ SquadPromises.weight(promises.get(player.id, {}), org.id, manager)
 			if not (member["contract"] as CareerRecords.ContractRecord).is_substitute:
+				if given.has(player.id):
+					worth += SETTLING_POINTS
 				if worth < lowest:
 					lowest = worth
 					weakest = member
@@ -166,7 +172,7 @@ static func review_lineups(repo: CareerRepository, day: int) -> bool:
 			continue
 		var newcomer := challenger["player"] as CareerRecords.PlayerRecord
 		var starter := weakest["player"] as CareerRecords.PlayerRecord
-		if highest < lowest + takeover_margin(newcomer.age(day), starter.age(day), manager):
+		if highest < lowest + takeover_margin(newcomer.age(day), starter.age(day), manager) + maxf(repo.organisation_form(org.id), 0.0) / 15.0:
 			continue
 		if not repo.set_contract_substitute((weakest["contract"] as CareerRecords.ContractRecord).id, true) \
 				or not repo.set_contract_substitute((challenger["contract"] as CareerRecords.ContractRecord).id, false) \

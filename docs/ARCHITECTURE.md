@@ -853,6 +853,15 @@ versioned performance ratings, career opinions and reputation remain separate.
 - **`CareerChoice`** is the only place where someone decides about a club. `weigh` (a transfer), `takes` (a free agent),
   `staying` (a renewal) and `ManagerDeals.interest` share `personal`: memories of the club and of its leader, and the
   bonds there. It returns the strongest reason in words, which the news uses.
+- **`PlayerTalks`** (`TalkStore`, `repo.talks`, save schema v34): on Mondays some unhappy players speak to whoever leads
+  their team. `taken` (pure) says how an answer is received, `options` what may be answered, `decide` what an AI leader
+  says; a human's players wait on Home until answered (`HumanActions` `&"talk"`) or are ignored. Talks leave memories tied
+  to the person, so `CareerChoice` and `WorldMarket` (`Memories.followers`) see them at any club, and
+  `dressing_room` feeds `JobSecurity`.
+- **`JobSecurity`** warns first (`team_approach.warned_day`), then keeps or dismisses the manager when the time is up.
+- **`Storylines`** (`StoryStore`, `repo.stories`, no tables of its own) works out what is going on right now from the career
+  whenever a page asks, so a story can never disagree with the world. Only its endings are written, as news
+  (`after_series`, `monthly`).
 - **Feedback:**
   - `WorldMarket` adds `CareerChoice.staying` and `sell_modifier`, and asks `CareerChoice.weigh` before a
     transfer.

@@ -12,6 +12,8 @@ signal left(reason: String)
 signal world_changed()
 signal people_changed()
 signal moving_changed(on: bool)
+## The host is starting a match this friend plays in: where to join it, and what it is.
+signal match_called(address: String, port: int, code: String, title: String)
 
 enum State { OFFLINE, CONNECTING, CHOOSING, LOADING, READY }
 
@@ -38,6 +40,7 @@ var protocol_version: int = CareerProtocol.PROTOCOL_VERSION
 var _is_player: bool = false
 var _peer: ENetMultiplayerPeer
 var _code: String = ""
+var _address: String = ""
 var _image := PackedByteArray()
 var _parts := PackedByteArray()
 var _next_part: int = 0
@@ -63,6 +66,7 @@ func connect_to_host(address: String, code: String, port: int = CareerProtocol.D
 		identity = CoopIdentity.of_this_game()
 	_peer = peer
 	_code = code
+	_address = address
 	_since = 0.0
 	state = State.CONNECTING
 	return OK
@@ -187,6 +191,7 @@ func _handle(message: Dictionary) -> void:
 	match type:
 		CareerProtocol.GREET:
 			world_id = str(CareerProtocol.field(message, "world_id", ""))
+			CareerProtocol.be_patient(_peer, MultiplayerPeer.TARGET_PEER_SERVER)
 			if int(CareerProtocol.field(message, "schema", 0)) != CareerSchema.CURRENT_VERSION or not Ids.is_file_id(world_id):
 				leave("Your games are different versions.")
 				return
@@ -217,6 +222,11 @@ func _handle(message: Dictionary) -> void:
 		CareerProtocol.MOVING:
 			moving = bool(CareerProtocol.field(message, "on", false))
 			moving_changed.emit(moving)
+		CareerProtocol.KICK_OFF:
+			var match_port := int(CareerProtocol.field(message, "port", 0))
+			if state == State.READY and match_port > 0 and match_port < 65536:
+				match_called.emit(_address, match_port, str(CareerProtocol.field(message, "code", "")).left(64),
+					str(CareerProtocol.field(message, "title", "")).left(120))
 
 
 func _receive_part(message: Dictionary) -> void:

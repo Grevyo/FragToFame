@@ -16,6 +16,8 @@ const BOMB_PICKUP_RADIUS: float = 1.2
 const DEFUSE_RADIUS: float = 1.6
 const OPPONENTS_BOTS: StringName = &"bots"
 const OPPONENTS_PASSIVE: StringName = &"passive"
+## Another computer runs the match: this one shows it and plays its own player.
+const OPPONENTS_FOLLOWED: StringName = &"followed"
 
 var state: MatchState
 var document: MapDocument
@@ -31,6 +33,8 @@ var combatants: Dictionary[String, TargetDummy] = {}
 var squad: BotSquad = null
 var opponents: StringName = OPPONENTS_PASSIVE
 var local_player_id: String = HUMAN_ID
+## The match with friends in it (null when playing alone).
+var friends: MatchFriends = null
 ## True while plant/defuse is requested. Read from the interact key while player input is
 ## enabled; scripts and tests may set it directly while input is disabled.
 var interact_held: bool = false
@@ -62,39 +66,42 @@ func begin(setup: MatchSetup, rules: MatchRules, doc: MapDocument, player_node: 
 			_starting_side = MatchRules.SIDE_DEFENCE
 		_starting_spawn = int(options.get("playtest_spawn", 0))
 	state = MatchState.new(setup, rules, _starting_side)
-	for member: Dictionary in setup.home_lineup:
-		if bool(member.get("is_human", false)):
-			local_player_id = str(member["player_id"])
-			break
+	local_player_id = str(options.get("local_player", _first_human(setup)))
+	if options.has("friends"):
+		friends = MatchFriends.new(self, options["friends"] as Dictionary)
+		add_child(friends)
 	player.weapons.shooter_id = local_player_id
 	player.health.owner_id = local_player_id
-	state.add_player(local_player_id, "You", MatchState.HOME, true)
-	player.weapons.shot_attempted.connect(state.record_shot.bind(local_player_id))
-	player.weapons.utility_thrown.connect(func(id: StringName) -> void: state.record_throw(local_player_id, id))
-	player.health.damaged.connect(state.record_damage.bind(local_player_id))
-	level.utility.combatant_flashed.connect(state.record_flash)
+	if friends == null:
+		state.add_player(local_player_id, "You", MatchState.HOME, true)
+	else:
+		friends.add_people()
+	player.set_team(BotSquad.TEAM_KEYS[local_team()])
+	if opponents != OPPONENTS_FOLLOWED:
+		_record(local_player_id, player, player.health)
+		level.utility.combatant_flashed.connect(state.record_flash)
 	if opponents == OPPONENTS_BOTS:
 		var skill := StringName(str(options.get("skill", "normal")))
 		squad = BotSquad.new(self, skill)
 		add_child(squad)
-		squad.add_players(MatchState.HOME, rules.team_size - 1)
-		squad.add_players(MatchState.AWAY, rules.team_size)
-		player.set_team(BotSquad.TEAM_KEYS[MatchState.HOME])
+		for team_index: int in 2:
+			squad.add_players(team_index, rules.team_size - humans(team_index).size())
 		level.build_navigation()
 		squad.spawn_bots()
 		squad.call_made.connect(_on_call_made)
 		for bot: BotController in squad.bots.values():
-			bot.weapons.shot_attempted.connect(state.record_shot.bind(bot.bot_id))
-			var thrower := bot.bot_id
-			bot.weapons.utility_thrown.connect(func(id: StringName) -> void: state.record_throw(thrower, id))
-			bot.health.damaged.connect(state.record_damage.bind(bot.bot_id))
-		if bool(options.get("career_fixture", false)):
+			_record(bot.bot_id, bot, bot.health)
+		if friends != null:
+			hud.set_notice("%s · MR%d · %s vs %s" % [setup.competition, setup.max_rounds, setup.home_team_name, setup.away_team_name])
+		elif bool(options.get("career_fixture", false)):
 			hud.set_notice("%s · MR%d · vs %s" % [setup.competition, setup.max_rounds, setup.away_team_name])
 		elif not setup.away_lineup.is_empty():
 			hud.set_notice("PRACTICE · vs %s · bots play from their career abilities" % setup.away_team_name)
 		else:
 			hud.set_notice("PRACTICE · %dv%d with bots (%s)" % [
 				rules.team_size, rules.team_size, skill])
+	elif opponents == OPPONENTS_FOLLOWED:
+		hud.set_notice("%s · MR%d · %s vs %s" % [setup.competition, setup.max_rounds, setup.home_team_name, setup.away_team_name])
 	else:
 		for i: int in rules.team_size:
 			state.add_player("target_%d" % (i + 1), "Target %d" % (i + 1), MatchState.AWAY)
@@ -108,7 +115,61 @@ func begin(setup: MatchSetup, rules: MatchRules, doc: MapDocument, player_node: 
 	state.match_ended.connect(_on_match_ended)
 	state.player_killed.connect(_on_player_killed)
 	player.health.died.connect(_on_player_died)
-	state.start()
+	if friends != null:
+		friends.begin()  # The match starts once everyone's game is ready.
+	else:
+		state.start()
+
+
+static func _first_human(setup: MatchSetup) -> String:
+	for member: Dictionary in setup.home_lineup:
+		if bool(member.get("is_human", false)):
+			return str(member["player_id"])
+	return HUMAN_ID
+
+
+## Writes what [param body] (player [param id]) does into the match's record.
+func _record(id: String, body: CombatantMovementBody, health: Health) -> void:
+	body.weapons.shot_attempted.connect(state.record_shot.bind(id))
+	body.weapons.utility_thrown.connect(func(utility: StringName) -> void: state.record_throw(id, utility))
+	health.damaged.connect(state.record_damage.bind(id))
+
+
+## A friend whose body this computer keeps joined the match's record.
+func record_puppet(puppet: MatchPuppet) -> void:
+	_record(puppet.player_id, puppet, puppet.health)
+
+
+## Everyone whose body another computer moves, by player ID.
+func puppets() -> Dictionary[String, MatchPuppet]:
+	var none: Dictionary[String, MatchPuppet] = {}
+	return friends.puppets if friends != null else none
+
+
+## A friend left: a bot plays on for them.
+func replace_with_bot(puppet: MatchPuppet) -> BotController:
+	var bot := squad.take_over(puppet)
+	_record(bot.bot_id, bot, bot.health)
+	return bot
+
+
+## The people on a team, in the order they take its spawns (bots take the ones after them).
+func humans(team_index: int) -> Array[String]:
+	return state.teams[team_index].player_ids.filter(func(id: String) -> bool: return state.get_player(id).is_human)
+
+
+func local_team() -> int:
+	return human().team
+
+
+## Where a human player starts the round: [feet position, yaw].
+func spawn_for(player_id: String) -> Array:
+	var team_index := state.get_player(player_id).team
+	var spawns := level.spawn_points(String(state.teams[team_index].side))
+	var first := human_spawn_index(spawns.size()) if team_index == MatchState.HOME else 0
+	var slot := maxi(humans(team_index).find(player_id), 0)
+	var spawn := spawns[(first + slot) % spawns.size()]
+	return [(spawn[0] as Vector3) + Vector3(0.9 * floorf(float(slot) / spawns.size()), 0, 0), float(spawn[1])]
 
 
 func human() -> MatchState.PlayerState:
@@ -133,7 +194,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if player.input_enabled:
 		interact_held = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed(InputActions.INTERACT)
-	state.tick(delta)
+	if state.following:
+		state.run_clock(delta)
+	else:
+		state.tick(delta)
 	if squad != null:
 		squad.physics_update(delta)
 	if player.is_on_floor():
@@ -143,7 +207,7 @@ func _physics_process(delta: float) -> void:
 	_update_bomb_pickup()
 	if bomb != null and state.is_bomb_planted:
 		bomb.time_left = state.bomb_time_left
-	player.frozen = state.phase == MatchState.Phase.FREEZE or plant_progress > 0.0 or defuse_progress > 0.0
+	player.frozen = state.phase == MatchState.Phase.FREEZE or state.phase == MatchState.Phase.WAITING or plant_progress > 0.0 or defuse_progress > 0.0
 	if is_buy_menu_open() and not can_open_buy_menu():
 		close_buy_menu()
 	_update_hud()
@@ -188,41 +252,67 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Whether the player can make team calls now: bots on their team and a round being played.
 func can_call() -> bool:
-	if squad == null or state == null:
+	if state == null or (squad == null and not state.following):
 		return false
 	if state.phase != MatchState.Phase.LIVE and state.phase != MatchState.Phase.FREEZE:
 		return false
-	return state.teams[MatchState.HOME].player_ids.any(func(id: String) -> bool: return squad.bots.has(id))
+	return state.teams[local_team()].player_ids.any(func(id: String) -> bool: return not state.get_player(id).is_human)
 
 
 ## The calls the player can make on their current side, in menu order.
 func call_options() -> Array[TeamCall]:
-	var options: Array[TeamCall] = []
-	if squad != null:
-		options = TeamCall.menu(human_side(), squad.site_letters())
-	return options
+	return call_options_for(local_player_id)
+
+
+func call_options_for(player_id: String) -> Array[TeamCall]:
+	var letters: Array[String] = []
+	for site: Dictionary in document.pieces_of_type("bombsite"):
+		var letter := str(site.get("props", {}).get("site", "A"))
+		if not letters.has(letter):
+			letters.append(letter)
+	letters.sort()
+	return TeamCall.menu(state.side_of(player_id), letters)
+
+
+## A call by the human player [param player_id] for their own team.
+func call_by(player_id: String, index: int) -> bool:
+	var options := call_options_for(player_id)
+	if squad == null or index < 0 or index >= options.size():
+		return false
+	options[index].caller = player_id
+	return squad.issue_call(state.get_player(player_id).team, options[index])
 
 
 ## Makes the call at [param index] of [method call_options] for the player's team; the menu closes.
 func make_call(index: int) -> bool:
 	hud.hide_call_menu()
-	var options := call_options()
-	if index < 0 or index >= options.size() or not can_call():
+	if index < 0 or index >= call_options().size() or not can_call():
 		return false
-	var call := options[index]
-	call.caller = local_player_id
-	return squad.issue_call(MatchState.HOME, call)
+	if state.following:
+		friends.link.send_call(index)
+		return true
+	return call_by(local_player_id, index)
 
 
 func _on_call_made(team_index: int, call: TeamCall) -> void:
-	if team_index != MatchState.HOME:
+	show_call(team_index, call.caller, leader_of_team(team_index), call.label(), call.reason)
+
+
+## The player ID of a bot team's leader ("" without one).
+func leader_of_team(team_index: int) -> String:
+	return squad.tactics[team_index].leader_id() if squad != null and squad.tactics[team_index] != null else ""
+
+
+## Shows a team's call to the player when it is their team's.
+func show_call(team_index: int, caller: String, leader: String, label: String, reason: String) -> void:
+	if team_index != local_team():
 		return
 	var who := "IGL"
-	if call.caller == local_player_id:
-		who = "You"
-	elif squad.tactics[team_index] != null:
-		who = "%s (IGL)" % _feed_name(squad.tactics[team_index].leader_id())
-	hud.show_call("%s: %s%s" % [who, call.label(), "  ·  " + call.reason if not call.reason.is_empty() else ""])
+	if not caller.is_empty():
+		who = _feed_name(caller)
+	elif not leader.is_empty():
+		who = "%s (IGL)" % _feed_name(leader)
+	hud.show_call("%s: %s%s" % [who, label, "  ·  " + reason if not reason.is_empty() else ""])
 
 
 ## Called by the runtime on Esc. Returns true if the director consumed it (closing the buy menu).
@@ -267,8 +357,17 @@ func try_buy(item_id: StringName) -> String:
 	var error := ""
 	if not MapZones.is_in_buy_zone(level.gameplay, String(human_side()), feet_position()):
 		error = "you are not in your buy zone"
+	elif state.following:
+		friends.link.send_want(item_id)
+		return ""  # The computer running the match answers ([method on_bought]).
 	else:
 		error = state.buy(local_player_id, item_id)
+	on_bought(item_id, error)
+	return error
+
+
+## The outcome of a purchase by the player ([param error] is empty when it went through).
+func on_bought(item_id: StringName, error: String) -> void:
 	if error.is_empty():
 		_apply_purchase(item_id)
 		last_buy_message = "Bought %s" % ShopCatalog.display_name(item_id)
@@ -278,7 +377,6 @@ func try_buy(item_id: StringName) -> String:
 		SoundPlayer.play_ui(&"ui_denied")
 	if is_buy_menu_open():
 		_refresh_buy_menu()
-	return error
 
 
 func _apply_purchase(item_id: StringName) -> void:
@@ -333,8 +431,8 @@ func _update_plant(delta: float) -> void:
 	if not (can_plant and interact_held):
 		plant_progress = 0.0
 		return
-	plant_progress += delta
-	if plant_progress >= state.rules.plant_time:
+	plant_progress = minf(plant_progress + delta, state.rules.plant_time)
+	if plant_progress >= state.rules.plant_time and not state.following:
 		plant_progress = 0.0
 		state.plant_bomb(local_player_id, feet_position())
 
@@ -346,14 +444,14 @@ func _update_defuse(delta: float) -> void:
 	if not (can_defuse and interact_held):
 		defuse_progress = 0.0
 		return
-	defuse_progress += delta
-	if defuse_progress >= state.defuse_duration(local_player_id):
+	defuse_progress = minf(defuse_progress + delta, state.defuse_duration(local_player_id))
+	if defuse_progress >= state.defuse_duration(local_player_id) and not state.following:
 		defuse_progress = 0.0
 		state.defuse_bomb(local_player_id)
 
 
 func _update_bomb_pickup() -> void:
-	if not state.is_bomb_dropped or player.health.is_dead or human_side() != MatchRules.SIDE_ATTACK:
+	if state.following or not state.is_bomb_dropped or player.health.is_dead or human_side() != MatchRules.SIDE_ATTACK:
 		return
 	if feet_position().distance_to(state.bomb_position) <= BOMB_PICKUP_RADIUS:
 		state.pick_up_bomb(local_player_id)
@@ -402,7 +500,7 @@ func _on_round_started(round_number: int) -> void:
 	last_buy_message = ""
 	if squad != null:
 		squad.on_round_started()
-	else:
+	elif opponents == OPPONENTS_PASSIVE:
 		_place_combatants()
 	_place_human()
 	sandbox_hud.set_death_state(-1.0)
@@ -413,8 +511,7 @@ func _on_round_started(round_number: int) -> void:
 
 func _place_human() -> void:
 	var me := human()
-	var spawns := level.spawn_points(String(human_side()))
-	var spawn := spawns[human_spawn_index(spawns.size())]
+	var spawn := spawn_for(local_player_id)
 	player.set_spawn(spawn[0] as Vector3, float(spawn[1]))
 	player.respawn()
 	player.weapons.set_loadout(me.loadout())
@@ -474,7 +571,8 @@ func _feed_name(player_id: String) -> String:
 func _on_player_died(info: DamageInfo) -> void:
 	if state.phase == MatchState.Phase.MATCH_END:
 		return
-	state.record_kill(local_player_id, info.source_id, info.weapon_id, info.is_headshot(), _last_safe_position)
+	if not state.following:
+		state.record_kill(local_player_id, info.source_id, info.weapon_id, info.is_headshot(), _last_safe_position)
 	plant_progress = 0.0
 	defuse_progress = 0.0
 	sandbox_hud.show_death_message("You will respawn next round")
@@ -512,12 +610,22 @@ func _on_match_ended(result: MatchResult) -> void:
 	player.input_enabled = false
 	player.frozen = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var won := result.winner_side() == "home"
+	var won := result.winner_side() == ("home" if local_team() == MatchState.HOME else "away")
 	hud.show_match_end("VICTORY" if won else "DEFEAT",
 		"Final score %d – %d (%d rounds)\n%s vs %s" % [
 			result.home_score, result.away_score, result.rounds_played,
 			state.teams[MatchState.HOME].display_name, state.teams[MatchState.AWAY].display_name])
 	match_finished.emit(result)
+
+
+## A friend's game lost the computer that runs the match: it cannot go on here.
+func on_match_lost(reason: String) -> void:
+	close_buy_menu()
+	state.phase = MatchState.Phase.MATCH_END
+	player.input_enabled = false
+	player.frozen = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.show_match_end("MATCH OVER", "The connection ended: %s." % reason)
 
 
 # --- HUD -------------------------------------------------------------------------------------

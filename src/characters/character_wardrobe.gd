@@ -7,6 +7,9 @@ extends RefCounted
 ## Chance that an optional slot is filled when randomising (costumes are rarer).
 const OPTIONAL_CHANCE: float = 0.55
 const COSTUME_CHANCE: float = 0.12
+## A random look always wears these, unless a costume covers them; a body without clothes for the
+## first two is never picked at random.
+const CLOTHING_SLOTS: Array[String] = ["upper_body", "lower_body", "footwear"]
 ## Chance that an item channel keeps the model's own colour when randomising.
 const FACTORY_COLOUR_CHANCE: float = 0.45
 
@@ -133,7 +136,7 @@ static func randomise(catalog: CharacterCatalog, rng: RandomNumberGenerator, bod
 	if body_id.is_empty():
 		var choices: Array[String] = []
 		for id: String in catalog.body_ids():
-			if catalog.is_available(id):
+			if catalog.is_available(id) and can_dress(catalog, id, allowed):
 				choices.append(id)
 		body_id = choices[rng.randi_range(0, choices.size() - 1)] if not choices.is_empty() else ""
 	var appearance := CharacterAppearance.new()
@@ -147,7 +150,7 @@ static func randomise(catalog: CharacterCatalog, rng: RandomNumberGenerator, bod
 				candidates.append(item_id)
 		if candidates.is_empty() or not covered_by(catalog, appearance, slot_id).is_empty():
 			continue
-		var chance := 1.0 if catalog.is_required(body_id, slot_id) else (COSTUME_CHANCE if slot_id == "costume" else OPTIONAL_CHANCE)
+		var chance := 1.0 if catalog.is_required(body_id, slot_id) or CLOTHING_SLOTS.has(slot_id) else (COSTUME_CHANCE if slot_id == "costume" else OPTIONAL_CHANCE)
 		if rng.randf() < chance:
 			equip(catalog, appearance, candidates[rng.randi_range(0, candidates.size() - 1)])
 	for item_id: String in appearance.items.values():
@@ -162,6 +165,13 @@ static func randomise(catalog: CharacterCatalog, rng: RandomNumberGenerator, bod
 		appearance.skin_texture = str(textures[rng.randi_range(0, textures.size() - 1)]["id"])
 	sanitize(catalog, appearance, allowed)
 	return appearance
+
+
+## Whether a top and bottoms are available for [param body_id].
+static func can_dress(catalog: CharacterCatalog, body_id: String, allowed: Callable = Callable()) -> bool:
+	return ["upper_body", "lower_body"].all(func(slot_id: String) -> bool:
+		return catalog.body_slots(body_id).has(slot_id) and catalog.items_for(slot_id, body_id).any(func(item_id: String) -> bool:
+			return catalog.is_available(item_id) and (not allowed.is_valid() or bool(allowed.call(item_id)))))
 
 
 ## Paints every worn item's team channels: "primary" and "secondary" (team uniforms).

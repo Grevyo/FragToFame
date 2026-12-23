@@ -10,6 +10,7 @@ signal moving_changed(on: bool)
 signal joined()
 signal needs_human(clubs: Array, problem: String)
 signal left(reason: String)
+signal match_called(address: String, port: int, code: String, title: String)
 
 var host: CareerSyncHost
 var client: CareerSyncClient
@@ -30,6 +31,7 @@ func _ready() -> void:
 	client.joined.connect(joined.emit)
 	client.needs_human.connect(needs_human.emit)
 	client.left.connect(left.emit)
+	client.match_called.connect(match_called.emit)
 
 
 func is_hosting() -> bool:

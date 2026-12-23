@@ -33,6 +33,8 @@ const SCENE_PATHS: Dictionary[StringName, String] = {
 
 ## Emitted after the open career moves to a later day.
 signal career_day_changed()
+## The career host called this game to a match ([method open_match_call]).
+signal match_call_changed()
 
 var current_scene_id: StringName = SCENE_MAIN_MENU
 ## Map to load in the FPS runtime instead of the default sandbox arena (set by the editor).
@@ -50,6 +52,12 @@ var pending_match_rules: MatchRules = null
 var pending_match_map: MapDocument = null
 ## Runtime options for the pending match, e.g. {"opponents": "bots", "skill": "normal"}.
 var pending_match_options: Dictionary = {}
+## A friend's match the FPS runtime should join when it next loads: {address, port, code, player_id}.
+var pending_shared: Dictionary = {}
+## The match a friend's computer called this game to: {address, port, code, title, until (msec)}.
+var match_call: Dictionary = {}
+## Who to call once the match this game runs is open: {ids, port, code, title}.
+var _to_call: Dictionary = {}
 ## Training drill the FPS runtime should run when it next loads: {drill, map, career}.
 var pending_training: Dictionary = {}
 ## The most recent training outcome produced by the FPS runtime.
@@ -88,6 +96,7 @@ func _ready() -> void:
 func _follow_friends() -> void:
 	CareerSync.joined.connect(_on_joined_friend)
 	CareerSync.left.connect(_on_left_friend)
+	CareerSync.match_called.connect(_on_match_called)
 
 
 ## Switches the active top-level scene. Returns OK, or an error if the ID is unknown or loading fails.
@@ -349,6 +358,8 @@ func schedule_career_fixture(map_id: String = MapTemplates.SANDBOX_ARENA_ID) -> 
 		return "Open a career first."
 	if map_by_id(map_id) == null:
 		return "The chosen map is unavailable."
+	if CareerSync.is_hosting():
+		return CareerFixtures.schedule(career.repo, career.human_player_id, map_id, CareerSync.host.friends_here())
 	return await career.act(&"schedule", [map_id])
 
 
@@ -366,8 +377,10 @@ func start_career_fixture(fixture_id: String) -> String:
 	var map := map_by_id(setup.map_id)
 	if map == null:
 		return "The required fixture map is unavailable."
-	var err := start_match(setup, MatchRules.competitive(setup.max_rounds), map,
-		{"opponents": "bots", "career_fixture": true})
+	var options := {"opponents": "bots", "career_fixture": true}
+	if CareerSync.is_hosting():
+		_invite_friends(setup, options)
+	var err := start_match(setup, MatchRules.competitive(setup.max_rounds), map, options)
 	if err != OK:
 		return "Could not open the FPS runtime: %s." % error_string(err)
 	_active_fixture_id = fixture_id
@@ -514,6 +527,72 @@ func start_match(setup: MatchSetup, rules: MatchRules, map: MapDocument, options
 	if error != OK:
 		consume_pending_match()
 	return error
+
+
+## Joins a match a friend's computer runs ([SharedMatch]). Nothing is recorded here: the
+## computer that runs the match does that.
+func join_shared_match(address: String, port: int, code: String, player_id: String) -> Error:
+	_active_fixture_id = ""
+	_active_fixture_save_id = ""
+	_training_save_id = ""
+	_scrim_opponent = ""
+	playtest_map = null
+	pending_shared = {"address": address, "port": port, "code": code, "player_id": player_id}
+	var error := go_to(SCENE_FPS_SANDBOX)
+	if error != OK:
+		pending_shared = {}
+	return error
+
+
+## Friends who are here and in the line-ups play the match themselves, on this computer's match.
+func _invite_friends(setup: MatchSetup, options: Dictionary) -> void:
+	_to_call = {}
+	var friends := CareerMatches.let_in(setup, CareerSync.host.friends_here())
+	if friends.is_empty():
+		return
+	var ids: Array[String] = []
+	for friend: Dictionary in friends:
+		ids.append(str(friend["player_id"]))
+	var port := CareerSync.host.port + 1
+	var code := Crypto.new().generate_random_bytes(8).hex_encode()
+	options["shared"] = {"friends": friends, "own_name": career.repo.human_name(career.human_player_id), "port": port, "code": code}
+	_to_call = {"ids": ids, "port": port, "code": code,
+		"title": "%s: %s vs %s" % [setup.competition, setup.home_team_name, setup.away_team_name]}
+
+
+## The FPS runtime opened the match for friends (or could not: bots then play for them).
+func shared_match_opened(open: bool) -> void:
+	if open and not _to_call.is_empty() and CareerSync.is_hosting():
+		CareerSync.host.call_to_match(_to_call["ids"] as Array[String], int(_to_call["port"]), str(_to_call["code"]), str(_to_call["title"]))
+	_to_call = {}
+
+
+## The career host is starting a match this game's player is in. The hub asks ([signal match_call_changed]).
+func _on_match_called(address: String, port: int, code: String, title: String) -> void:
+	match_call = {"address": address, "port": port, "code": code, "title": title,
+		"until": Time.get_ticks_msec() + int(MatchFriends.WAIT_SECONDS * 1000.0)}
+	match_call_changed.emit()
+
+
+## The call still open ({} when there is none or the host has stopped waiting).
+func open_match_call() -> Dictionary:
+	if not match_call.is_empty() and Time.get_ticks_msec() >= int(match_call["until"]):
+		match_call = {}
+	return match_call
+
+
+func answer_match_call() -> Error:
+	var call := open_match_call()
+	match_call = {}
+	if call.is_empty() or not has_career():
+		return ERR_UNAVAILABLE
+	return join_shared_match(str(call["address"]), int(call["port"]), str(call["code"]), career.human_player_id)
+
+
+func consume_pending_shared() -> Dictionary:
+	var invitation := pending_shared
+	pending_shared = {}
+	return invitation
 
 
 func has_pending_match() -> bool:

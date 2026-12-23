@@ -87,8 +87,7 @@ static func scout_report(seen: Dictionary, truth: Dictionary, confidence: int, m
 ## [param counts] is empty for a simulated match: the result still moves ELO and reputation,
 ## but there is no performance rating or evidence to change opinions.
 static func apply_amateur_result(repo: CareerRepository, fixture: CareerFixture,
-		result: MatchResult, counts: Dictionary) -> bool:
-	var id := fixture.player_id
+		result: MatchResult, counts: Dictionary, id: String = fixture.player_id) -> bool:
 	var day := fixture.scheduled_day
 	var prior_elo := current_elo(repo, id)
 	var won := result.home_score > result.away_score

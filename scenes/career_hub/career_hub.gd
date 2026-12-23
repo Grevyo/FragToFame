@@ -76,6 +76,8 @@ var _page_title: Label
 var _page_holder: MarginContainer
 var _scroll: ScrollContainer
 var _days_pass: Control
+## Asks whether to join the match a friend is starting (null when nothing is asked).
+var match_call_dialog: ConfirmationDialog
 
 
 func _ready() -> void:
@@ -85,8 +87,34 @@ func _ready() -> void:
 	CareerSync.people_changed.connect(_on_people_changed)
 	CareerSync.world_changed.connect(_on_world_changed)
 	CareerSync.moving_changed.connect(_on_moving_changed)
+	App.match_call_changed.connect(_on_match_called)
 	_on_people_changed()
 	grant_character_unlocks()
+	_on_match_called()
+
+
+## A friend is starting a match this player is in: a bot plays for them unless they join.
+func _on_match_called() -> void:
+	var call := App.open_match_call()
+	if match_call_dialog != null:
+		match_call_dialog.queue_free()
+		match_call_dialog = null
+	if call.is_empty() or not is_inside_tree():
+		return
+	match_call_dialog = ConfirmationDialog.new()
+	match_call_dialog.title = "Your match is starting"
+	match_call_dialog.dialog_text = "%s\n\nYour friend is waiting for you. Without you a bot plays your part." % call["title"]
+	match_call_dialog.ok_button_text = "Join the match"
+	match_call_dialog.cancel_button_text = "Not this time"
+	match_call_dialog.confirmed.connect(_join_match)
+	match_call_dialog.canceled.connect(func() -> void: App.match_call = {})
+	add_child(match_call_dialog)
+	match_call_dialog.popup_centered.call_deferred(Vector2i(480, 0))
+
+
+func _join_match() -> void:
+	if App.answer_match_call() != OK:
+		status_label.text = "The match has already begun without you."
 
 
 ## Character items earned by what the human has done in this career, added to the player's

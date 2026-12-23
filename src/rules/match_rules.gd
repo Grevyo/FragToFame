@@ -84,6 +84,17 @@ func winning_score(loser_score: int) -> int:
 	return max_rounds + (block + 1) * overtime_max_rounds + 1
 
 
+## The rules another computer sent ([method to_dict]); unknown or odd values keep the default.
+static func from_dict(data: Dictionary) -> MatchRules:
+	var rules := MatchRules.new()
+	var known := rules.to_dict()
+	for key: String in known:
+		var value: Variant = data.get(key)
+		if typeof(value) == typeof(known[key]) and float(value) > 0.0:
+			rules.set(key, value)
+	return rules
+
+
 func to_dict() -> Dictionary:
 	return {
 		"max_rounds": max_rounds, "overtime_max_rounds": overtime_max_rounds, "team_size": team_size,

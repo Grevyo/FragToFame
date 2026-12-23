@@ -47,6 +47,31 @@ static func _with_human_first(lineup: Array[Dictionary], human_id: String,
 	return result
 
 
+## Another human in a match is played by the computer, as good as the world thinks they are, unless
+## they come and play it themself ([method let_in]).
+static func play_for(repo: CareerRepository, member: Dictionary) -> void:
+	member["is_human"] = false
+	var believed: Dictionary = {}
+	var seen := repo.perceived(str(member["player_id"]))
+	for ability: StringName in seen:
+		believed[String(ability)] = int(seen[ability])
+	member["abilities"] = believed
+
+
+## Lets [param here] (human IDs) play their own part of [param setup] instead of the computer.
+## Returns who does: [{player_id, name, team}], team 0 = home. The world's idea of their abilities
+## stays with them, for the bot that plays on should they leave.
+static func let_in(setup: MatchSetup, here: Array[String]) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for team: int in 2:
+		for member: Dictionary in setup.lineup(team):
+			var id := str(member["player_id"])
+			if here.has(id) and not bool(member.get("is_human", false)):
+				member["is_human"] = true
+				found.append({"player_id": id, "name": str(member["name"]), "team": team})
+	return found
+
+
 ## What a setup needs besides line-ups: both teams' colours and the way their managers have them play.
 static func dress(repo: CareerRepository, setup: MatchSetup) -> void:
 	CareerKits.apply(repo, setup)

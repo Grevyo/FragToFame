@@ -66,8 +66,8 @@ func _opened(card: VBoxContainer) -> void:
 	UIFactory.key_value_grid(card, [
 		PackedStringArray(["Code", host.code]),
 		PackedStringArray(["Your address in this network", ", ".join(_addresses())]),
-		PackedStringArray(["Port", "%d (UDP)" % host.port])])
-	card.add_child(UIFactory.label("Friends elsewhere need your internet address, and your router has to pass this port on to this computer. Only give the code to people you want in.",
+		PackedStringArray(["Ports", "%d and %d (UDP)" % [host.port, host.port + 1]])])
+	card.add_child(UIFactory.label("Friends elsewhere need your internet address, and your router has to pass these two ports on to this computer (the second is for matches you play together). Only give the code to people you want in.",
 		&"MutedLabel", true))
 	var row := UIFactory.hbox(10)
 	card.add_child(row)

@@ -102,6 +102,8 @@ var regroup_site: String = ""
 ## Teams (by index) a human has made a call for this round.
 var _human_led: Array[bool] = [false, false]
 var _regroup_grace: float = 0.0
+## Teams (by index) a bot joined during the match: their leader plans with it from the next round.
+var _new_leader: Array[bool] = [false, false]
 ## The push: attackers alive when it started and when it started (live seconds; -1 before).
 var _alive_at_push: int = 0
 var _push_started: float = -1.0
@@ -151,27 +153,14 @@ func spawn_bots() -> void:
 	knowledge = [TeamKnowledge.from_sim_map(sim_map), TeamKnowledge.from_sim_map(sim_map)]
 	for id: String in director.state.players:
 		var player_state := director.state.get_player(id)
-		if player_state.is_human:
-			continue
-		var bot := BotController.new()
-		bot.setup(id, player_state.display_name, TEAM_KEYS[player_state.team], skills[id] if skills.has(id) else BotSkill.preset(skill_name),
-			director.state.setup.team_colour(player_state.team, TEAM_COLORS[player_state.team]))
-		director.level.add_child(bot)
-		bot.health.died.connect(_on_bot_died.bind(bot))
-		bot.utility_finished.connect(_on_utility_finished.bind(bot))
-		bot.knowledge = knowledge[player_state.team] if not knowledge[player_state.team].places.is_empty() else null
-		bots[id] = bot
-		_listen_to(bot, id)
-	var level: float = {&"easy": 35.0, &"normal": 55.0, &"hard": 80.0}.get(skill_name, 55.0)
+		if not player_state.is_human:
+			_spawn_bot(player_state)
 	for team_index: int in 2:
-		var ids: Array[String] = []
-		for id: String in bots:
-			if director.state.get_player(id).team == team_index:
-				ids.append(id)
-		tactics[team_index] = BotTactics.create(sim_map, ids, director.state.setup.lineup(team_index), level, rng)
-		if tactics[team_index] != null:
-			tactics[team_index].team.style = TeamStyle.parse(director.state.setup.style(team_index))
+		_appoint_leader(team_index)
 	_listen_to(director.player, director.local_player_id)
+	var puppets := director.puppets()
+	for id: String in puppets:
+		_listen_to(puppets[id], id)
 	director.level.utility.grenade_bounced.connect(func(_utility: StringName, at: Vector3, _speed: float) -> void:
 		make_noise(at, &"bounce", ""))
 	director.level.utility.detonated.connect(func(utility: StringName, at: Vector3, thrower: String) -> void:
@@ -181,10 +170,64 @@ func spawn_bots() -> void:
 			retake.on_detonated(utility, thrower)
 		if EquipmentCatalog.utility_kind(utility) == EquipmentCatalog.KIND_FRAG:
 			make_noise(at, &"explosion", thrower))
+	share_enemies()
+
+
+func _spawn_bot(player_state: MatchState.PlayerState) -> BotController:
+	var id := player_state.id
+	var bot := BotController.new()
+	bot.setup(id, player_state.display_name, TEAM_KEYS[player_state.team], skills[id] if skills.has(id) else BotSkill.preset(skill_name),
+		director.state.setup.team_colour(player_state.team, TEAM_COLORS[player_state.team]))
+	director.level.add_child(bot)
+	bot.health.died.connect(_on_bot_died.bind(bot))
+	bot.utility_finished.connect(_on_utility_finished.bind(bot))
+	bot.knowledge = knowledge[player_state.team] if not knowledge[player_state.team].places.is_empty() else null
+	bots[id] = bot
+	_listen_to(bot, id)
+	return bot
+
+
+func _appoint_leader(team_index: int) -> void:
+	var level: float = {&"easy": 35.0, &"normal": 55.0, &"hard": 80.0}.get(skill_name, 55.0)
+	var ids: Array[String] = []
+	for id: String in bots:
+		if director.state.get_player(id).team == team_index:
+			ids.append(id)
+	tactics[team_index] = BotTactics.create(_sim_map, ids, director.state.setup.lineup(team_index), level, rng)
+	if tactics[team_index] != null:
+		tactics[team_index].team.style = TeamStyle.parse(director.state.setup.style(team_index))
+
+
+## Everyone's health, for every bot to look for enemies in (the two bodies' teams sort them out).
+func share_enemies() -> void:
 	var everyone := healths()
 	everyone.append(director.player.health)
+	for puppet: MatchPuppet in director.puppets().values():
+		everyone.append(puppet.health)
 	for bot: BotController in bots.values():
 		bot.enemies = everyone
+
+
+## A bot plays on for [param puppet], whose player left: from where they stand, with what they
+## carry. The team's leader counts it in from the next round.
+func take_over(puppet: MatchPuppet) -> BotController:
+	var player_state := director.state.get_player(puppet.player_id)
+	player_state.is_human = false
+	for entry: Dictionary in director.state.setup.lineup(player_state.team):
+		if str(entry.get("player_id", "")) == player_state.id and not (entry.get("abilities", {}) as Dictionary).is_empty():
+			skills[player_state.id] = BotSkill.from_abilities(
+				BotSkill.on_the_day(entry["abilities"] as Dictionary, float(entry.get("condition", 0.0))))
+	var bot := _spawn_bot(player_state)
+	bot.respawn_at(puppet.global_position, puppet.global_rotation.y)
+	bot.weapons.set_loadout(player_state.loadout())
+	bot.health.armour = puppet.health.armour
+	bot.health.has_helmet = puppet.health.has_helmet
+	bot.health.current = maxi(puppet.health.current, 1)
+	bot.frozen = true
+	if puppet.health.is_dead:
+		bot.health.kill()
+	_new_leader[player_state.team] = true
+	return bot
 
 
 # --- Hearing -----------------------------------------------------------------------------------
@@ -256,13 +299,16 @@ func on_round_started() -> void:
 		team_knowledge.reset()
 	noises.clear()
 	for team_index: int in 2:
+		if _new_leader[team_index]:
+			_new_leader[team_index] = false
+			_appoint_leader(team_index)
 		_team_buy(team_index)
 	for team_index: int in 2:
 		var side := state.teams[team_index].side
 		var spawns := director.level.spawn_points(String(side))
 		var is_home := team_index == MatchState.HOME
 		var first_spawn := director.human_spawn_index(spawns.size()) if is_home else 0
-		var slot := 1 if is_home else 0
+		var slot := director.humans(team_index).size()
 		for id: String in state.teams[team_index].player_ids:
 			if not bots.has(id):
 				continue
@@ -302,7 +348,7 @@ func freeze_all() -> void:
 
 func physics_update(delta: float) -> void:
 	var state := director.state
-	var frozen := state.phase == MatchState.Phase.FREEZE or state.phase == MatchState.Phase.MATCH_END
+	var frozen := state.phase != MatchState.Phase.LIVE and state.phase != MatchState.Phase.ROUND_END
 	for bot: BotController in bots.values():
 		bot.frozen = frozen
 	if frozen:
@@ -763,14 +809,6 @@ func _call_retake(leader: BotTactics, team_index: int, forced: bool = false) -> 
 
 
 # --- Mid-round calls ---------------------------------------------------------------------------
-
-## The bombsite letters of the map, in order.
-func site_letters() -> Array[String]:
-	var letters: Array[String] = []
-	letters.assign(_site_positions.keys())
-	letters.sort()
-	return letters
-
 
 ## Makes [param call] for the team [param team_index] during a live round (or the freeze); the
 ## team's bots obey it at once. A call with a caller (a human) puts that player in charge of the

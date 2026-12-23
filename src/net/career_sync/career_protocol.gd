@@ -6,7 +6,7 @@ extends RefCounted
 ## "type", serialised with var_to_bytes (objects are never allowed). Completely separate from in-match
 ## netcode (see MatchSession).
 
-const PROTOCOL_VERSION: int = 4
+const PROTOCOL_VERSION: int = 5
 const DEFAULT_PORT: int = 24560
 const MAX_CLIENTS: int = 16
 ## The world travels in parts of this size.
@@ -30,6 +30,18 @@ const WORLD: String = "world"          # {revision, sha, part, parts, bytes}: a 
 const ANSWER: String = "answer"        # {id, answer}
 const PEOPLE: String = "people"        # {people: [{human_id, name, club, ready, here, host}]}
 const MOVING: String = "moving"        # {on}: the days are passing
+const KICK_OFF: String = "kick_off"    # {port, code, title}: the host is starting a match you are in
+
+
+## A game that loads a map says nothing for many seconds and is still there: only a longer silence
+## counts as gone (milliseconds). Leaving properly is noticed at once either way.
+const PATIENCE_MSEC: int = 45000
+
+
+static func be_patient(peer: ENetMultiplayerPeer, peer_id: int) -> void:
+	var line := peer.get_peer(peer_id)
+	if line != null:
+		line.set_timeout(0, PATIENCE_MSEC, PATIENCE_MSEC * 2)
 
 
 static func make(type: String, payload: Dictionary = {}) -> Dictionary:

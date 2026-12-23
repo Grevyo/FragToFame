@@ -29,6 +29,10 @@ var last_death: DamageInfo = null
 ## Every Health in the scene tree joins this group, so area effects (grenades) can find them.
 const GROUP: StringName = &"combatant_health"
 
+## Set when another computer decides this combatant's health (a match played together): damage
+## done here is only reported to it, func(info: DamageInfo), and [method take] brings the answer.
+var decided_elsewhere: Callable = Callable()
+
 
 func _ready() -> void:
 	current = max_health
@@ -38,6 +42,9 @@ func _ready() -> void:
 ## Applies [param info]; returns the damage actually removed. Ignored once dead.
 func apply_damage(info: DamageInfo) -> int:
 	if is_dead or info.amount <= 0:
+		return 0
+	if decided_elsewhere.is_valid():
+		decided_elsewhere.call(info)
 		return 0
 	var split := DamageModel.armour_split(info.amount, info.armour_penetration, info.zone, armour, has_helmet)
 	info.armour_damage = split[1]
@@ -50,6 +57,20 @@ func apply_damage(info: DamageInfo) -> int:
 		last_death = info
 		died.emit(info)
 	return info.applied
+
+
+## Damage as the computer that decides it says it happened: what is left afterwards.
+func take(info: DamageInfo, health_left: int, armour_left: int, helmet: bool) -> void:
+	if is_dead:
+		return
+	current = health_left
+	armour = armour_left
+	has_helmet = helmet
+	damaged.emit(info)
+	if current <= 0:
+		is_dead = true
+		last_death = info
+		died.emit(info)
 
 
 ## Kills outright (e.g. falling out of the world).

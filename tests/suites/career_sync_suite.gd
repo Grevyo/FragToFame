@@ -290,6 +290,11 @@ func _test_player() -> void:
 	played.map_id = setup.map_id
 	var elo := CareerDevelopment.current_elo(repo, me)
 	check(not str(await kay.session.act(&"result", [played.to_dict(), ["nonsense"]])).is_empty() and _booked(repo, me) != null, "nonsense is not a result")
+	var calls: Array = []
+	kay.match_called.connect(func(address: String, port: int, code: String, title: String) -> void: calls.append([address, port, code, title]))
+	var called: Array[String] = [me]
+	_host.call_to_match(called, 24999, "abcd", "Alphas vs Betas")
+	check(await wait_until(func() -> bool: return calls == [[BIND, 24999, "abcd", "Alphas vs Betas"]], WAIT), "the host calls them to a match")
 	var word := str(await kay.session.act(&"result", [played.to_dict(), []]))
 	check(word.is_empty() and _booked(repo, me) == null and _booked(kay.session.repo, me) == null and repo.current_day() == day,
 		"a match played on their computer is saved, and the day stays (%s)" % word)
@@ -340,6 +345,29 @@ func _test_one_world() -> void:
 
 
 ## The host is a professional and a friend manages their club.
+## An amateur match with a friend on the side: only a free one, and it counts for both.
+func _test_amateurs_together(career: CareerSession, friend: String) -> void:
+	var repo := career.repo
+	var own := career.human_player_id
+	var company: Array[String] = [friend, "ply_nobody"]
+	check(CareerFixtures._free_friends(repo, own, repo.human_club(own), company).is_empty(), "a friend without the player's club is not in its amateur side")
+	var other := HumanCareer.create(repo, {"first_name": "Lou", "last_name": "Fay", "nickname": "loufay", "nation_id": "gb", "age": 20,
+		"preferred_role": "support", "difficulty": "standard"}, repo.next_player_slot(), [] as Array[String])
+	repo.manager.add_member("l".repeat(64), other, 0)
+	company.append(other)
+	check(CareerFixtures.schedule(repo, friend, MapTemplates.SANDBOX_ARENA_ID, company).is_empty(), "two free agents look for a match")
+	var setup := repo.pending_fixture(friend).setup
+	check(setup.home_lineup.size() == 5 and setup.away_lineup.size() == 5
+		and setup.home_lineup.any(func(member: Dictionary) -> bool: return str(member["player_id"]) == other), "and are on one side")
+	var here: Array[String] = [other]
+	var let := CareerMatches.let_in(setup, here)
+	check(let.size() == 1 and str(let[0]["name"]) == "loufay" and int(let[0]["team"]) == MatchState.HOME
+		and CareerMatches.let_in(setup, here).is_empty(), "the friend plays their own part")
+	var elo := CareerDevelopment.current_elo(repo, other)
+	var outcome := CareerMatchSimulator.simulate_pending(repo, friend, null, false)
+	check(bool(outcome["ok"]) and CareerDevelopment.current_elo(repo, other) != elo, "the result counts for both (%s)" % outcome["message"])
+
+
 func _test_player_at_a_friends_club() -> void:
 	section("A player and a friend as their manager")
 	var career := _saves.create_career("Player", {"first_name": "Kit", "last_name": "Hale", "nickname": "kite", "nation_id": "gb",
@@ -385,6 +413,7 @@ func _test_player_at_a_friends_club() -> void:
 	theirs.role = &"rifler"
 	theirs.monthly_salary = 500
 	theirs.end_day = 700
+	_test_amateurs_together(career, second)
 	check(repo.sign_contract(theirs) and repo.humans_at(club).size() == 3, "and so does another friend")
 	var fixture: CareerFixture = null
 	for attempt: int in 40:

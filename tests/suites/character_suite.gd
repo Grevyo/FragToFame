@@ -166,12 +166,16 @@ func _test_wardrobe() -> void:
 	CharacterWardrobe.sanitize(catalog, nobody)
 	check(catalog.is_available(nobody.body), "an unknown body becomes an installed one")
 	var stable := true
+	var undressed := 0
 	var bodies: Dictionary[String, int] = {}
 	for seed_value: int in 60:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
 		var random := CharacterWardrobe.randomise(catalog, rng)
 		bodies[random.body] = 1
+		for slot_id: String in CharacterWardrobe.CLOTHING_SLOTS:
+			if random.item_in(slot_id).is_empty() and CharacterWardrobe.covered_by(catalog, random, slot_id).is_empty():
+				undressed += 1
 		var again := random.duplicate_appearance()
 		if not CharacterWardrobe.sanitize(catalog, again).is_empty() or not again.equals(random):
 			stable = false
@@ -180,7 +184,9 @@ func _test_wardrobe() -> void:
 					and CharacterWardrobe.covered_by(catalog, random, slot_id).is_empty():
 				stable = false
 	check(stable, "60 random looks are all wearable as made")
-	check(bodies.size() >= 3, "randomising uses every installed base character (%d seen)" % bodies.size())
+	var dressable := catalog.body_ids().filter(func(id: String) -> bool:
+		return catalog.is_available(id) and CharacterWardrobe.can_dress(catalog, id))
+	check(bodies.size() == dressable.size() and undressed == 0, "randomising uses every base character with clothes, and dresses them (%d seen)" % bodies.size())
 	var team := CharacterWardrobe.default_appearance(catalog, QM)
 	CharacterWardrobe.apply_team_colours(catalog, team, Color.RED, Color.BLUE)
 	var painted := 0

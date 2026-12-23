@@ -148,7 +148,7 @@ static func _transfer_offer(repo: CareerRepository, human: CareerRecords.PlayerR
 	var candidates: Array[Dictionary] = []
 	for entry: Dictionary in repo.organisations():
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
-		if org.tier >= current.tier or suitors.has(org.id) or repo.organisation_has_human(org.id):
+		if org.tier >= current.tier or suitors.has(org.id) or not repo.manager.manager_of(org.id).is_empty():
 			continue
 		if not CareerOffers.would_consider(org.tier, seen, perceived):
 			continue

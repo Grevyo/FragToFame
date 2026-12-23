@@ -184,7 +184,7 @@ static func _interested_organisation(repo: CareerRepository, player_id: String, 
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
 		if suitors.has(org.id) or org.tier > best_tier or not would_consider(org.tier, seen, perceived):
 			continue
-		if repo.organisation_has_human(org.id) or repo.lineup(org.id).size() < CareerFixtures.TEAM_SIZE - 1:
+		if not repo.manager.manager_of(org.id).is_empty() or repo.lineup(org.id).size() < CareerFixtures.TEAM_SIZE - 1:
 			continue
 		if org.tier < best_tier:
 			best_tier = org.tier

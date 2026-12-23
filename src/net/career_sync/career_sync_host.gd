@@ -133,6 +133,13 @@ func set_moving(on: bool) -> void:
 	_tell_people()
 
 
+## Calls friends to a match this game runs on [param match_port], which only opens to [param word].
+func call_to_match(human_ids: Array[String], match_port: int, word: String, title: String) -> void:
+	for peer_id: int in _friends:
+		if human_ids.has(str(_friends[peer_id]["human_id"])):
+			_send(peer_id, CareerProtocol.make(CareerProtocol.KICK_OFF, {"port": match_port, "code": word, "title": title}))
+
+
 func _tell_people() -> void:
 	_to_everyone(CareerProtocol.make(CareerProtocol.PEOPLE, {"people": people()}))
 	people_changed.emit()
@@ -206,6 +213,7 @@ func _exit_tree() -> void:
 # --- Friends ---------------------------------------------------------------------------------
 
 func _on_peer_connected(peer_id: int) -> void:
+	CareerProtocol.be_patient(_peer, peer_id)
 	_friends[peer_id] = {"let_in": false, "key": "", "human_id": "", "ready": false}
 	_send(peer_id, CareerProtocol.make(CareerProtocol.GREET, {"world_id": world_id, "schema": CareerSchema.CURRENT_VERSION}))
 

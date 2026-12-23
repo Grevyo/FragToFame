@@ -96,6 +96,8 @@ var bomb_position: Vector3 = Vector3.ZERO
 var last_round_winner: int = -1
 var last_round_reason: StringName = &""
 var events: Array[Dictionary] = []
+## True when another computer runs this match and this state only shows it ([method follow]).
+var following: bool = false
 
 
 ## [param match_setup] is the contract from orchestration; its MR value overrides the rules'.
@@ -221,6 +223,78 @@ func tick(delta: float) -> void:
 			phase_time_left -= delta
 			if phase_time_left <= 0.0:
 				_after_round()
+
+
+# --- A match played together ------------------------------------------------------------------
+
+## The match as it stands, for a computer that follows it.
+func mirror() -> Dictionary:
+	var sides: Array = []
+	for team: TeamState in teams:
+		sides.append([String(team.side), team.score, team.loss_streak])
+	var people: Dictionary = {}
+	for id: String in players:
+		var player := players[id]
+		people[id] = [player.is_human, player.money, player.alive, player.armour, player.helmet, player.has_kit,
+			String(player.primary), String(player.secondary), PackedStringArray(player.utility), player.kills, player.deaths]
+	return {"phase": phase, "left": phase_time_left, "live": live_elapsed, "round": round_number, "time": match_time,
+		"planted": is_bomb_planted, "bomb_left": bomb_time_left, "carrier": bomb_carrier_id, "dropped": is_bomb_dropped,
+		"bomb": bomb_position, "winner": last_round_winner, "reason": String(last_round_reason), "teams": sides,
+		"players": people}
+
+
+## Takes over what [method mirror] says on the computer that runs the match.
+func follow(data: Dictionary) -> void:
+	following = true
+	phase = int(data["phase"]) as Phase
+	phase_time_left = float(data["left"])
+	live_elapsed = float(data["live"])
+	round_number = int(data["round"])
+	match_time = float(data["time"])
+	is_bomb_planted = bool(data["planted"])
+	bomb_time_left = float(data["bomb_left"])
+	bomb_carrier_id = str(data["carrier"])
+	is_bomb_dropped = bool(data["dropped"])
+	bomb_position = data["bomb"] as Vector3
+	last_round_winner = int(data["winner"])
+	last_round_reason = StringName(str(data["reason"]))
+	for i: int in teams.size():
+		var side := (data["teams"] as Array)[i] as Array
+		teams[i].side = StringName(str(side[0]))
+		teams[i].score = int(side[1])
+		teams[i].loss_streak = int(side[2])
+	var people := data["players"] as Dictionary
+	for id: String in people:
+		var player := get_player(id)
+		if player == null:
+			continue
+		var row := people[id] as Array
+		player.is_human = bool(row[0])
+		player.money = int(row[1])
+		player.alive = bool(row[2])
+		player.armour = int(row[3])
+		player.helmet = bool(row[4])
+		player.has_kit = bool(row[5])
+		player.primary = StringName(str(row[6]))
+		player.secondary = StringName(str(row[7]))
+		player.utility.clear()
+		for item: String in row[8] as PackedStringArray:
+			player.utility.append(StringName(item))
+		player.kills = int(row[9])
+		player.deaths = int(row[10])
+
+
+## Runs only the clocks between two mirrors; nothing is decided here.
+func run_clock(delta: float) -> void:
+	if phase == Phase.WAITING or phase == Phase.MATCH_END:
+		return
+	match_time += delta
+	if phase == Phase.LIVE:
+		live_elapsed += delta
+	if phase == Phase.LIVE and is_bomb_planted:
+		bomb_time_left = maxf(bomb_time_left - delta, 0.0)
+	else:
+		phase_time_left = maxf(phase_time_left - delta, 0.0)
 
 
 ## Buys [param item_id] for [param player_id]. Returns "" on success or a reason it failed.

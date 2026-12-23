@@ -11,13 +11,14 @@ const TEAM_SIZE: int = 5
 
 
 ## Keep the pending fixture and its original roster until the player completes it.
-static func schedule(repo: CareerRepository, player_id: String, map_id: String) -> String:
+## [param company]: friends who are here; those who are free play on the player's side.
+static func schedule(repo: CareerRepository, player_id: String, map_id: String, company: Array[String] = []) -> String:
 	if repo.pending_fixture(player_id) != null:
 		return ""
 	var human := repo.get_player(player_id)
 	if human == null or not human.is_human or human.status != "active":
 		return "An active career player is required to schedule a fixture."
-	var setup := _amateur_setup(repo, human, map_id)
+	var setup := _amateur_setup(repo, human, map_id, company)
 	if setup == null:
 		return "The world database needs an opposing organisation with five AI starters."
 	var fixture := CareerFixture.new()
@@ -74,9 +75,13 @@ static func record_result(repo: CareerRepository, player_id: String, result: Mat
 			return false
 		# Simulated (dev) matches count for ELO and reputation too (owner, 2026-11-17); with no
 		# telemetry they move no opinions.
-		if fixture.setup.competition == COMPETITION and (not totals.is_empty() or simulated) \
-				and not CareerDevelopment.apply_amateur_result(repo, fixture, result, totals.get(player_id, {}) as Dictionary):
-			return false
+		if fixture.setup.competition == COMPETITION and (not totals.is_empty() or simulated):
+			for member: Dictionary in fixture.setup.home_lineup:
+				var id := str(member["player_id"])
+				if repo.human_profile(id).is_empty():
+					continue
+				if not CareerDevelopment.apply_amateur_result(repo, fixture, result, totals.get(id, {}) as Dictionary, id):
+					return false
 		var series_map := repo.series_map_for_fixture(fixture.setup.fixture_id)
 		if not series_map.is_empty():
 			var finished: Array[bool] = []
@@ -103,7 +108,8 @@ static func _covers_lineups(setup: MatchSetup, totals: Dictionary[String, Dictio
 	return true
 
 
-static func _amateur_setup(repo: CareerRepository, human: CareerRecords.PlayerRecord, map_id: String) -> MatchSetup:
+static func _amateur_setup(repo: CareerRepository, human: CareerRecords.PlayerRecord, map_id: String,
+		company: Array[String]) -> MatchSetup:
 	var contract := repo.active_contract(human.id)
 	var own_id := contract.organisation_id if contract != null else ""
 	var organisations := repo.organisations()
@@ -136,16 +142,36 @@ static func _amateur_setup(repo: CareerRepository, human: CareerRecords.PlayerRe
 	setup.max_rounds = MAX_ROUNDS
 	setup.map_id = map_id
 	setup.home_lineup.append(repo.match_player(human.id, human.nickname, human.preferred_role, true))
+	for friend: CareerRecords.PlayerRecord in _free_friends(repo, human.id, own_id, company):
+		var member := repo.match_player(friend.id, friend.nickname, friend.preferred_role, false)
+		CareerMatches.play_for(repo, member)
+		setup.home_lineup.append(member)
 	setup.away_lineup.assign(lineups[index])
 	_fill_home(repo, setup, own_id)
 	CareerMatches.dress(repo, setup)
 	return setup
 
 
+## The friends who can join an amateur match: professionals without a match of their own waiting,
+## who are at the same club or, like the player, at none.
+static func _free_friends(repo: CareerRepository, player_id: String, own_id: String,
+		company: Array[String]) -> Array[CareerRecords.PlayerRecord]:
+	var found: Array[CareerRecords.PlayerRecord] = []
+	for id: String in company:
+		var friend := repo.get_player(id)
+		if friend == null or id == player_id or not friend.is_human or friend.status != "active" \
+				or repo.pending_fixture(id) != null or found.size() >= TEAM_SIZE - 1:
+			continue
+		var contract := repo.active_contract(id)
+		if (contract.organisation_id if contract != null else "") == own_id:
+			found.append(friend)
+	return found
+
+
 static func _fill_home(repo: CareerRepository, setup: MatchSetup, own_id: String) -> void:
 	if not own_id.is_empty():
 		for teammate: Dictionary in repo.lineup(own_id, TEAM_SIZE):
-			if not bool(teammate["is_human"]):
+			if not bool(teammate["is_human"]) and setup.home_lineup.size() < TEAM_SIZE:
 				setup.home_lineup.append(teammate)
 	var available := TEAM_SIZE - setup.home_lineup.size()
 	if available <= 0:

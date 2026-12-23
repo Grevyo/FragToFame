@@ -99,7 +99,7 @@ static func _schedule_map(repo: CareerRepository, human: CareerRecords.PlayerRec
 	for lineup: Array[Dictionary] in [setup.home_lineup, setup.away_lineup]:
 		for member: Dictionary in lineup:
 			if bool(member["is_human"]) and str(member["player_id"]) != human.id:
-				_play_for(repo, member)
+				CareerMatches.play_for(repo, member)
 	CareerMatches.dress(repo, setup)
 	var fixture := CareerFixture.new()
 	fixture.player_id = human.id
@@ -107,16 +107,6 @@ static func _schedule_map(repo: CareerRepository, human: CareerRecords.PlayerRec
 	fixture.kick_off = kick_off if kick_off >= 0 else int(series.get("kick_off", MatchTimes.DEFAULT_KICK_OFF))
 	fixture.setup = setup
 	return repo.insert_fixture(fixture) and repo.insert_series_map(int(series["id"]), map_number, setup.fixture_id, human_home)
-
-
-## Another human in this match is played by the computer, as good as the world thinks they are.
-static func _play_for(repo: CareerRepository, member: Dictionary) -> void:
-	member["is_human"] = false
-	var believed: Dictionary = {}
-	var seen := repo.perceived(str(member["player_id"]))
-	for ability: StringName in seen:
-		believed[String(ability)] = int(seen[ability])
-	member["abilities"] = believed
 
 
 ## Adds the names [method _schedule_map] needs to a bare league fixture row.

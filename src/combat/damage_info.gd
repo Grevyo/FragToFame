@@ -31,5 +31,35 @@ static func world(amount_value: int) -> DamageInfo:
 	return info
 
 
+## The event as sent to another computer in a match played together.
+func to_array() -> Array:
+	return [amount, applied, armour_damage, armour_penetration, String(cause), String(zone), String(weapon_id),
+		source_id, distance, position, direction]
+
+
+## The event from [method to_array], or null when it is not one.
+static func from_array(data: Array) -> DamageInfo:
+	var types: Array[int] = [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING, TYPE_STRING,
+		TYPE_STRING, TYPE_FLOAT, TYPE_VECTOR3, TYPE_VECTOR3]
+	if data.size() != types.size():
+		return null
+	for i: int in types.size():
+		if typeof(data[i]) != types[i] or (data[i] is float and not is_finite(data[i] as float)):
+			return null
+	var info := DamageInfo.new()
+	info.amount = int(data[0])
+	info.applied = int(data[1])
+	info.armour_damage = int(data[2])
+	info.armour_penetration = float(data[3])
+	info.cause = StringName(str(data[4]))
+	info.zone = StringName(str(data[5]))
+	info.weapon_id = StringName(str(data[6]))
+	info.source_id = str(data[7])
+	info.distance = float(data[8])
+	info.position = data[9] as Vector3
+	info.direction = data[10] as Vector3
+	return info
+
+
 func is_headshot() -> bool:
 	return zone == DamageModel.ZONE_HEAD

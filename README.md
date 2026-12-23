@@ -142,7 +142,7 @@ private networks if you want LAN friends to join; local two-instance testing wor
 
 Co-op career (two computers in one network, or two instances with separate user folders):
 
-- [ ] Host: open a career, **Friends → Open to friends**. The page shows a code, addresses and a port.
+- [ ] Host: open a career, **Friends → Open to friends**. The page shows a code, addresses and two ports.
 - [ ] Friend: **Careers → Join a friend** with address and code. A wrong code is turned away.
 - [ ] Friend: choose **A manager**, a name, a background and a club, **Start here**. The hub opens in the host's world;
       both see the other on **Friends**, and the news tells of the new manager.
@@ -152,6 +152,10 @@ Co-op career (two computers in one network, or two instances with separate user 
 - [ ] Second friend (or the same with another user folder): choose **A player**. Schedule an amateur match, play
       it, and see it saved. The days do not pass while it is waiting to be played.
 - [ ] Close the host during that match: the match goes on, and after joining again **Retry saving result** saves it.
+- [ ] Host as **a player**, friend as **a player**, both without a club: the host schedules an amateur match and starts it. The
+      friend is asked to join; both are in one team, see each other move, shoot and die, buy and plant, and the
+      result counts for both.
+- [ ] Same again, and the friend leaves mid-match: a bot plays on for them. **Not this time** gives a bot from the start.
 - [ ] Friend: **Friends → Leave**, then join again: same manager, no questions. While they are away the host
       continues alone.
 - [ ] Host: **Close to friends** or quit. The friend is told and is back on the Careers screen.

@@ -60,7 +60,8 @@ src/core/input_actions.gd       InputActions: action names + default bindings, r
   orchestration/              MatchSetup / MatchResult contracts
   net/career_sync/            CAREER SYNC (co-op): CareerProtocol, CareerSyncHost, CareerSyncClient,
                               CoopIdentity, career_sync_service.gd (autoload "CareerSync")
-  net/match/                  IN-MATCH NETCODE: MatchSession (listen server), RemotePlayerAvatar
+  net/match/                  IN-MATCH NETCODE: SharedMatch (a competitive match with friends), MatchPuppet;
+                              MatchSession (free-roam listen server), RemotePlayerAvatar
   world/block_builder.gd      BlockBuilder: textured static box geometry helper
   maps/                       MAPS: PieceCatalog, PieceShapes, MapMaterials, MapDocument (f2f.map v2),
                               MapBuilder, MapValidator, MapStorage, MapAutosave, MapTemplates,
@@ -159,7 +160,7 @@ Two networks that share nothing but the ENet library:
 | Lifetime | Autoload `CareerSync`, survives scene changes | Lives inside the FPS scene, ends with it |
 | Version check | Protocol version and save schema, both ways → `REJECT` | `_rpc_welcome(protocol)` → client leaves on mismatch |
 
-**Co-op careers (M15, `src/net/career_sync/`, protocol v4).** One save, on the career host's computer.
+**Co-op careers (M15, `src/net/career_sync/`, protocol v5).** One save, on the career host's computer.
 Friends are professionals or managers in the same world.
 - **The world.** A friend has an exact copy of the save file, so every career page reads it like any
   other career. `SavePages` compares the file as SQLite sees it (after `CareerDatabase.settle`) page by page; only changed pages travel, compressed, in parts of
@@ -180,6 +181,11 @@ Friends are professionals or managers in the same world.
   a local one. A result that could not be handed in is kept until the friend is back in the career. One
   human plays a series; another human in it is played by the computer from their perceived abilities.
   A match of a friend who is away is simulated when the day passes (`CalendarDay`).
+- **Matches together.** When the career host starts a match with friends in its line-ups who are here,
+  `CareerMatches.let_in` gives them their own part back, the FPS runtime opens a `SharedMatch` on the
+  career port + 1, and the host calls them (`KICK_OFF`: port, one-time code, title). The two systems
+  meet only in `App`. Amateur matches take free friends along (`CareerFixtures._free_friends`), and
+  count for every human in them; a series is booked for the save's own player first.
 - **Days.** They pass when everyone here is ready (`READY`, `PEOPLE`). The host runs the calendar
   (`CalendarRun.friends` also stops it for what friends need), refuses decisions meanwhile
   (`MOVING`) and sends the world once at the end. Friends who are away are not waited for; their
@@ -189,10 +195,30 @@ Friends are professionals or managers in the same world.
   save belongs to the human without a key (`own_player_id`, `ManagerStore.human_id`). The career's code, new each time it is opened,
   lets people in. `world_news.human_id` marks news for one human (`CareerRepository.reader`).
 - **Limits.** The connection is not encrypted and the copy holds the whole save, hidden abilities
-  included: it is for friends. Clubs run by friends do not trade with each other yet, and friends
-  are not in the same FPS match yet.
+  included: it is for friends. Clubs run by friends do not trade with each other yet, and only the
+  career host can run a match friends share: a match without the host's own player is played alone.
+- **Patience.** Loading a map keeps a game silent for seconds, so both connections count a peer as gone
+  only after `PATIENCE_MSEC` (45 s) without an answer; leaving properly is noticed at once.
 
-**Match authority (proof only).** Clients are authoritative for their own position; the host
+**A match played together (M15, `SharedMatch`, protocol v1).** `MatchFriends` puts it into `MatchDirector`.
+- **Host.** Runs the whole match: `MatchState`, economy, bots, health and bomb. Each friend is a
+  `MatchPuppet`, a combatant body moved by their states, that bots see, hear and shoot like anyone.
+- **Friend.** The same director with opponents `followed`: everyone else is a puppet, `MatchState.follow`
+  takes over the host's `mirror()`, and what happened there (`happened`) is re-emitted as the state's
+  own signals, so HUD, sounds and banners are the same code. Bots, navigation and rules do not run.
+- **Authority.** A friend's own movement and aim are theirs, and a hit counts where the shooter saw it (no
+  lag compensation needed among friends). The host checks weapon, distance, team and life and
+  works out the damage itself; `Health.decided_elsewhere` makes damage on a friend's side a report only.
+  Buys, plants, defuses, pick-ups, team calls and flashes are decided by the host. Grenades fly in
+  every game from the same throw; only the host's hurt or blind (`UtilityField.shows_only`).
+- **Traffic.** Positions are unreliable, 30 Hz up and 20 Hz down, five players per packet, tagged with their
+  round so none leaks into the next. Everything else is reliable and in order. The map travels with
+  the welcome, true abilities do not.
+- **Joining and leaving.** The host waits up to 90 s for friends to load; a bot plays for whoever is missing or
+  leaves, on the spot and with the same health and gear. There is no way back into a running match. If
+  the host leaves, the match is over and nothing is recorded.
+
+**Free-roam session (Milestone 2 proof).** Clients are authoritative for their own position; the host
 relays snapshots at 20 Hz (clients send at 30 Hz). Server-authoritative movement, hit registration
 and lag compensation are deliberately deferred to the FPS milestones.
 
@@ -1567,7 +1593,7 @@ keycodes so WASD works on non-QWERTY layouts.
 | Map editor **(M3, M16)** | Modular pieces, group editing, prefabs, snapping, materials, lighting, navigation validation, playtest | `src/maps/` + Creation Studio; see the M16 section. Sharing is M17. |
 | Tactical Play Creator **(M8)** | Five starts, ordered routes, editing, persistence and preview | Tactic documents are bound to saved map revisions. Roles, utility, triggers and playbooks are later work. |
 | Content loader **(planned)** | Official vs custom content, IDs, versions, dependencies | Saves record content manifest. |
-| Co-op career **(friends as players and managers, M15)** | Career host authority, exact copies, decisions, led matches, shared calendar | See Networking above. Friends in one FPS match are planned. |
+| Co-op career **(friends as players and managers, M15)** | Career host authority, exact copies, decisions, led matches, shared calendar | See Networking above. Friends share the career host's matches (`SharedMatch`). |
 | Match netcode **(proof)** | Listen server on a player's PC, player state sync | `MatchSession`; position + facing only. |
 | Persistence & backup **(career: M9)** | Staged file replacement, rotating backups, migrations | Career: SQLite transactions, verified snapshots, migrations and recovery. Maps and templates retain the previous file during publication. |
 
@@ -1690,6 +1716,7 @@ keycodes so WASD works on non-QWERTY layouts.
 | 2026-12-22 | Map surfaces are kept on disk after painting (`SurfaceCache`), not shipped as image files | Painting them was most of a match's loading time; keeping the generator as the only source means no baked files to fall out of date |
 | 2026-12-22 | `validate.ps1` runs each suite in its own process with its own `user://`, several at a time | Half the time, and a test can no longer pass because of what the owner has saved on this computer |
 | 2026-12-23 | Friends in a co-op career read an exact copy of the host's save, sent as changed file pages | Every page and query works unchanged and cannot drift; sending rows or events would need a second description of ~60 tables. The cost is that friends hold the full save |
+| 2026-12-23 | In a shared match the host decides health and rules, each player their own movement and hits | Private co-op needs no anti-cheat (GAME_VISION), and shots feel local at any ping. A fully authoritative server with prediction and rewinding would cost far more for no gain here |
 | 2026-12-23 | A match led by a friend is replayed by the host from its seed and steps | The host never has to believe a result, and the friend gets no network delay between rounds |
 
 ### Surface relief (2026-11-20)

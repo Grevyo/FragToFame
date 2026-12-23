@@ -58,6 +58,9 @@ func _ready() -> void:
 
 
 func _load_level() -> void:
+	if not App.pending_shared.is_empty():
+		_join_shared(App.consume_pending_shared())
+		return
 	if App.has_pending_match():
 		_start_match()
 		return
@@ -111,13 +114,73 @@ func _start_match() -> void:
 	match_director = MatchDirector.new()
 	match_director.name = "MatchDirector"
 	add_child(match_director)
+	var shared: Dictionary = _match_options.get("shared", {})
+	if not shared.is_empty():
+		_match_options["friends"] = {"link": _add_link(), "list": shared["friends"], "own_name": shared["own_name"]}
 	match_director.begin(setup, rules, doc, player, level, hud, _match_options)
+	if not shared.is_empty():
+		var error := match_director.friends.open(int(shared["port"]), str(shared["code"]), str(shared.get("bind", "*")))
+		if error != OK:
+			match_director.friends.wait_left = 0.0
+			hud.push_feed("Friends cannot join: port %d is not available (%s)" % [int(shared["port"]), error_string(error)])
+		App.shared_match_opened(error == OK)
+		hud.practice_button.visible = false
 	match_director.hud.main_menu_requested.connect(_on_main_menu_requested)
 	match_director.hud.play_again_requested.connect(_on_practice_match_requested)
 	match_director.hud.set_career_fixture(career_fixture)
 	if editor_playtest:
 		match_director.hud.main_menu_button.text = "Return to Creation Studio"
 	match_director.match_finished.connect(_on_match_finished)
+
+
+func _add_link() -> SharedMatch:
+	var link := SharedMatch.new()
+	link.name = "SharedMatch"
+	add_child(link)
+	return link
+
+
+## A match a friend's computer runs: connect, load what it sends, and follow it.
+func _join_shared(invitation: Dictionary) -> void:
+	hud.set_mode("JOINING THE MATCH…", false, true, true)
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	set_process(false)
+	_match_options = {"career_fixture": true, "shared": invitation}
+	var link := _add_link()
+	link.welcomed.connect(func(data: Dictionary) -> void: _follow_match(link, data, str(invitation["player_id"])))
+	link.ended.connect(func(reason: String) -> void:
+		if match_director == null and is_inside_tree():
+			App.career_notice = "The match could not be joined: %s." % reason
+			_on_main_menu_requested())
+	var look := CharacterAvatar.player_look()
+	var error := link.join(str(invitation["address"]), int(invitation["port"]), str(invitation["code"]),
+		str(invitation["player_id"]), look.to_dict() if look != null else {})
+	if error != OK:
+		App.career_notice = "The match could not be joined: %s." % error_string(error)
+		_on_main_menu_requested.call_deferred()
+
+
+func _follow_match(link: SharedMatch, data: Dictionary, own_id: String) -> void:
+	var setup := MatchSetup.from_fixture(data.get("setup", {}) as Dictionary)
+	var doc := MapDocument.from_dict(data.get("map", {}) as Dictionary)
+	if doc == null or match_director != null:
+		link.leave("its map could not be read")
+		return
+	level.load_map(doc, false)
+	MapLighting.apply_atmosphere(doc.lighting, sun, world_environment.environment)
+	MapLighting.apply(doc.lighting, sun, world_environment.environment)
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	set_process(true)
+	hud.set_mode("%s · %s" % [setup.competition.to_upper(), doc.name], false, true, true)
+	match_director = MatchDirector.new()
+	match_director.name = "MatchDirector"
+	add_child(match_director)
+	match_director.begin(setup, MatchRules.from_dict(data.get("rules", {}) as Dictionary), doc, player, level, hud,
+		{"opponents": MatchDirector.OPPONENTS_FOLLOWED, "local_player": own_id,
+		"friends": {"link": link, "people": data.get("people", [])}})
+	match_director.hud.main_menu_requested.connect(_on_main_menu_requested)
+	match_director.hud.set_career_fixture(true)
+	hud.practice_button.visible = false
 
 
 func _start_training() -> void:
@@ -392,6 +455,7 @@ func pause() -> void:
 		_sandbox_bots.set_paused(true)
 	if match_director != null:
 		match_director.close_buy_menu()
+	if match_director != null and match_director.friends == null:
 		match_director.paused = true
 		# Pause only the local practice simulation. The menu and career networking stay active.
 		level.process_mode = Node.PROCESS_MODE_DISABLED

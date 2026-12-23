@@ -9,6 +9,8 @@ extends Node3D
 ## Bullets pass through smoke; only sight is blocked.
 
 signal utility_thrown(thrower_id: String, utility_id: StringName)
+## The same throw with how it left the hand, so another computer can fly it too.
+signal launched(thrower_id: String, utility_id: StringName, origin: Vector3, velocity: Vector3)
 signal detonated(utility_id: StringName, position: Vector3, thrower_id: String)
 ## A grenade in flight bounced off something at [param speed] m/s (sound listens).
 signal grenade_bounced(utility_id: StringName, position: Vector3, speed: float)
@@ -63,6 +65,9 @@ class Fire extends RefCounted:
 
 
 var friendly_fire: bool = false
+## True when another computer decides what grenades do (a match played together): they fly, burst
+## and block sight here, but hurt and blind nobody.
+var shows_only: bool = false
 ## Builds the model shown in flight for a utility ID (set by the runtime; may stay empty).
 var model_factory: Callable
 var grenades: Array[ThrownGrenade] = []
@@ -79,7 +84,11 @@ func _ready() -> void:
 static func find(node: Node) -> UtilityField:
 	if node == null or not node.is_inside_tree():
 		return null
-	return node.get_tree().get_first_node_in_group(GROUP) as UtilityField
+	var world := node.get_viewport().find_world_3d()
+	for field: Node in node.get_tree().get_nodes_in_group(GROUP):
+		if (field as UtilityField).get_world_3d() == world:
+			return field as UtilityField
+	return null
 
 
 ## Throws [param id] from [param origin] at [param start_velocity]. [param exclude] keeps the
@@ -93,6 +102,7 @@ func throw(id: StringName, origin: Vector3, start_velocity: Vector3, thrower_id:
 	grenade.sync(0.0)
 	grenades.append(grenade)
 	utility_thrown.emit(thrower_id, id)
+	launched.emit(thrower_id, id, origin, start_velocity)
 	return grenade
 
 
@@ -361,9 +371,11 @@ func _burn(fire: Fire) -> void:
 
 func _targets() -> Array[Health]:
 	var list: Array[Health] = []
+	if shows_only:
+		return list
 	for node: Node in get_tree().get_nodes_in_group(Health.GROUP):
 		var health := node as Health
-		if health != null and not health.is_dead and health.body() != null:
+		if health != null and not health.is_dead and health.body() != null and health.body().get_world_3d() == get_world_3d():
 			list.append(health)
 	return list
 

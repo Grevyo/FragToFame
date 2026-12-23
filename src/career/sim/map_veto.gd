@@ -18,7 +18,7 @@ const COMFORT_WORTH: float = 6.0
 ## The maps of a series in playing order. The veto is held once and kept, so both the calendar and
 ## the human's next map read the same answer.
 static func maps_for(repo: CareerRepository, fixture: Dictionary, day: int) -> Array[String]:
-	var pool := CareerLeagueMatches.MAP_POOL
+	var pool := repo.map_pool()
 	var best_of := int(fixture["best_of"])
 	if pool.size() < maxi(best_of, 2):
 		return played_maps(run(pool, best_of, {}, {}), best_of)

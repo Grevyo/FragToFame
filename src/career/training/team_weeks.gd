@@ -83,7 +83,7 @@ static func ensure(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 				(scrims.get_or_add(place, []) as Array).append([org.id, org.tier * 1000 - int(entry["reputation"])])
 				continue
 			if not repo.team.insert_session(org.id, place.x, place.y, activity,
-					_map_to_practise(squad, knowledge) if activity == TeamSessions.MAP else "", next_opponent if activity == TeamSessions.REVIEW else ""):
+					_map_to_practise(repo.map_pool(), squad, knowledge) if activity == TeamSessions.MAP else "", next_opponent if activity == TeamSessions.REVIEW else ""):
 				return false
 	return _arrange_scrims(repo, scrims, rng)
 
@@ -94,10 +94,10 @@ static func _arrange_scrims(repo: CareerRepository, scrims: Dictionary[Vector2i,
 		var teams := scrims[place]
 		teams.sort_custom(func(a: Array, b: Array) -> bool: return int(a[1]) < int(b[1]))
 		var index := rng.randi_range(0, 1) if teams.size() % 2 == 1 else 0
-		if index == 1 and not repo.team.insert_session(str(teams[0][0]), place.x, place.y, TeamSessions.MAP, _any_map(rng), ""):
+		if index == 1 and not repo.team.insert_session(str(teams[0][0]), place.x, place.y, TeamSessions.MAP, _any_map(repo.map_pool(), rng), ""):
 			return false
 		while index < teams.size():
-			var map_id := _any_map(rng)
+			var map_id := _any_map(repo.map_pool(), rng)
 			if index + 1 == teams.size():
 				if not repo.team.insert_session(str(teams[index][0]), place.x, place.y, TeamSessions.MAP, map_id, ""):
 					return false
@@ -108,17 +108,17 @@ static func _arrange_scrims(repo: CareerRepository, scrims: Dictionary[Vector2i,
 	return true
 
 
-static func _any_map(rng: RandomNumberGenerator) -> String:
-	return CareerLeagueMatches.MAP_POOL[rng.randi() % CareerLeagueMatches.MAP_POOL.size()]
+static func _any_map(pool: Array[String], rng: RandomNumberGenerator) -> String:
+	return pool[rng.randi() % pool.size()]
 
 
 ## The map to work on: the one the squad knows least, except the one it would always ban when the
 ## pool leaves room for that.
-static func _map_to_practise(squad: Array, knowledge: Dictionary[String, Dictionary]) -> String:
+static func _map_to_practise(pool: Array[String], squad: Array, knowledge: Dictionary[String, Dictionary]) -> String:
 	var known: Dictionary[String, float] = {}
-	for map_id: String in CareerLeagueMatches.MAP_POOL:
+	for map_id: String in pool:
 		known[map_id] = _squad_knowledge(squad, knowledge, map_id)
-	var order := CareerLeagueMatches.MAP_POOL.duplicate()
+	var order := pool.duplicate()
 	order.sort_custom(func(a: String, b: String) -> bool: return known[a] < known[b] if known[a] != known[b] else a < b)
 	return order[1 if order.size() > MapVeto.EARLY_BANS + MapVeto.USUAL_LENGTH else 0]
 
@@ -160,9 +160,9 @@ static func _situation(repo: CareerRepository, org: CareerRecords.OrganisationRe
 	now.understanding = system / squad.size()
 	now.young = young / squad.size()
 	var known := 0.0
-	for map_id: String in CareerLeagueMatches.MAP_POOL:
+	for map_id: String in repo.map_pool():
 		known += _squad_knowledge(squad, knowledge, map_id)
-	now.map_knowledge = known / CareerLeagueMatches.MAP_POOL.size()
+	now.map_knowledge = known / repo.map_pool().size()
 	now.manager = club.managers.get(org.id, {})
 	var staff: Array = club.staff.get(org.id, [])
 	now.care = TeamSessions.leader(TeamSessions.RECOVERY, staff)

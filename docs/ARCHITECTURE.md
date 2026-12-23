@@ -649,6 +649,8 @@ reported per slot. The same route data can be consumed by future M7 play executi
   (`inspect`), installs (`install`) and takes out (`remove`). Content goes to where the game keeps it anyway
   (`MapStorage`, `TacticStorage`, `WorldDatabases`), so nothing else knows about packs. `user://community/packs.json`
   remembers installed packs with each file's hash (how it knows what the player changed) and packs made here.
+- A world brings the community maps it is played on into its pack. `prepare_maps` bakes the simulation graphs of
+  installed maps, so careers can use them at once.
 - The screen is `scenes/community/community_content.gd` (`App.SCENE_COMMUNITY`).
 
 ### Watching a simulated match (Milestone 20)
@@ -918,7 +920,12 @@ season's entrants, seeds and fixtures.
   money and results against opponents of a level, fading over a year; reputation stands in until there
   are enough results. Kept in `world_ranking` and `ranking_history`, never mixed with reputation.
 - **`MapVeto`** chooses a series' maps from what both line-ups know and how they have done on each map
-  (`series_veto`). `CareerLeagueMatches.MAP_POOL` is every official map; each needs a baked sim map.
+  (`series_veto`). The maps are the world's own: `CareerMaps` (`src/career`) keeps a list in the world database's
+  metadata (`map_pool`, ID and name, 3 to 12; none stored = the official maps), `CareerStart` copies it into the
+  career first of all, and everything asks `CareerRepository.map_pool()`. A community map counts once its simulation
+  graph is baked (saving it in the Studio or installing its pack does that). A career does not start without the
+  world's maps and names the missing ones; a map deleted later drops out of the pool. In co-op every friend who
+  plays a match needs the map file, so a world with community maps is shared as a pack.
 - **`TeamTravel`:** two days before a team's first series at a venue the journey adds tiredness by
   distance and is paid for by the club.
 - `CompetitionStore` (`repo.circuit`) holds the tables of save schema v22 and world schema v3; formats and rules

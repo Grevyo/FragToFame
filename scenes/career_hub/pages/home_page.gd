@@ -106,9 +106,9 @@ func _refresh_fixture_card() -> void:
 		var map_ids: Array[String] = []
 		var map_option := OptionButton.new()
 		map_option.tooltip_text = "Map for this fixture"
-		for entry: Dictionary in OfficialMaps.listing():
-			map_option.add_item("%s (official)" % entry["name"])
-			map_ids.append(str(entry["map_id"]))
+		for map_id: String in career().repo.map_pool():
+			map_option.add_item("%s%s" % [map_name(map_id), " (official)" if OfficialMaps.is_official(map_id) else ""])
+			map_ids.append(map_id)
 		map_option.add_item("Sandbox Arena (dev)")
 		map_ids.append(MapTemplates.SANDBOX_ARENA_ID)
 		_fixture_card.add_child(map_option)
@@ -224,7 +224,4 @@ func negotiate_offer(offer_id: String) -> String:
 
 
 func _map_name(map_id: String) -> String:
-	for entry: Dictionary in OfficialMaps.listing():
-		if str(entry["map_id"]) == map_id:
-			return str(entry["name"])
-	return "Sandbox Arena (development map)" if map_id == MapTemplates.SANDBOX_ARENA_ID else map_id
+	return "Sandbox Arena (development map)" if map_id == MapTemplates.SANDBOX_ARENA_ID else map_name(map_id)

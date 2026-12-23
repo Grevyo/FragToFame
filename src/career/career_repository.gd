@@ -12,6 +12,7 @@ const ContractRecord := CareerRecords.ContractRecord
 const CompetitionRecord := CareerRecords.CompetitionRecord
 
 var db := CareerDatabase.new()
+var _map_pool: Array[String] = []
 ## The human manager who reads the news here: stories meant for someone else are left out ("" = all).
 var reader: String = ""
 ## Clubs, staff, places, earlier careers and the amateur scene.
@@ -79,6 +80,14 @@ func meta_value(key: String, fallback: String = "") -> String:
 func set_meta_value(key: String, value: Variant) -> bool:
 	return db.execute("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value;",
 		[key, str(value)])
+
+
+## The maps this world's matches are played on ([CareerMaps]).
+func map_pool() -> Array[String]:
+	if _map_pool.is_empty():
+		_map_pool = CareerMaps.pool_from(meta_value(CareerMaps.META_KEY))
+		_map_pool.make_read_only()
+	return _map_pool
 
 
 func current_day() -> int:

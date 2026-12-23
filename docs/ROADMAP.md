@@ -1267,6 +1267,9 @@ Planned scope:
 - [x] Packs are data to distrust: sizes, checksums and formats are checked before unpacking, IDs may not be paths,
       official maps cannot be replaced, maps must be playable, worlds go through the full import check.
 - [x] Installed packs are remembered and can be taken out; what you changed since stays.
+- [x] Worlds choose the maps they are played on (Database Editor → overview), official and community ones; a world's
+      pack brings them along, and a career in it uses them for vetoes, matches, training and plans.
+- [ ] A friend who joins a co-op career without its community maps is told which pack to install.
 - [ ] Coats and character presets in packs (Coats wait for the owner's artwork and a rule on what images are allowed).
 - [ ] Steam Workshop (with Milestone 18).
 
@@ -1356,6 +1359,7 @@ Planned scope:
 | 2026-12-23 | Match viewer (Milestone 20): the manager watches their match in 3D, round by round as it is simulated, with an action camera, player, overhead and free cameras, and time-outs from there. |
 | 2026-12-23 | Balance pass three (Milestone 21 stage H): better force buys, F2F rating v2 centred on 1.00, holders a little stronger; harness plays more even matches so its numbers move less with the seed. |
 | 2026-12-23 | Community content (Milestone 17): content packs with maps, tactics and worlds, looked into before anything is installed, updated by version and taken out again. |
+| 2026-12-23 | Worlds choose their maps (Milestone 17): official and community maps, copied into the career; a world with homemade maps travels as one pack. |
 | 2026-12-23 | Rivalries and interviews (Milestone 14, vision section 5): club rivalries grow from shared history and weigh on nerves, transfers and news; humans answer the press themselves before and after big matches, and teammates, rivals and the next result react. Save schema v32, co-op protocol 8. |
 | 2026-12-23 | Competition formats (Milestone 13): the F2F Universal Ladder for every organisation, Swiss stages, double elimination and groups with it; every competition sets its series lengths, rounds per half and overtime, also in the Database Editor. In the shipped world the Masters are now Swiss, the Invitational double elimination and the Championship starts with double elimination groups. |
 | 2026-12-23 | Co-op careers: friends play their matches together also when the host's player is not in them; people in a shared match no longer start on top of each other. Shared databases have version numbers. |

@@ -27,6 +27,9 @@ const WHOLE_ERROR: float = 0.6
 ## Fills [param repo] (open, empty, migrated) from [param world]. Returns "" or an error; nothing
 ## is written on failure.
 static func populate(repo: CareerRepository, world: WorldDatabase) -> String:
+	var missing := CareerMaps.missing(world.meta_value(CareerMaps.META_KEY))
+	if not missing.is_empty():
+		return "this world is played on maps you do not have: %s. Install them first (Community Content)" % ", ".join(missing)
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var today := repo.current_day()
@@ -55,7 +58,10 @@ static func populate(repo: CareerRepository, world: WorldDatabase) -> String:
 	var places := world.place_rows()
 
 	var ok := repo.transaction(func() -> bool:
-		if not repo.seed_reference_data():
+		# Before anything else: teams start out knowing something of the maps.
+		var pool := world.meta_value(CareerMaps.META_KEY)
+		if not repo.seed_reference_data() \
+				or not repo.set_meta_value(CareerMaps.META_KEY, pool if not pool.is_empty() else CareerMaps.to_text(CareerMaps.OFFICIAL)):
 			return false
 		for found: Dictionary in organisations:
 			var org := CareerRecords.OrganisationRecord.from_row(found.merged({"active": 1}))

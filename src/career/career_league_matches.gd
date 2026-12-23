@@ -7,10 +7,6 @@ extends RefCounted
 ## fixture's home team (the FPS runtime plays the human at home); [code]human_home[/code]
 ## records which side that is in the league table.
 
-## Official maps series are played on; which of them, and in what order, is up to the [MapVeto].
-const MAP_POOL: Array[String] = [OfficialMaps.DEFAULT_ID, "map_f2f_switchyard", "map_f2f_cluts", "map_f2f_rooftops",
-	"map_f2f_kestrel_keep", "map_f2f_barnwell", "map_f2f_saffra"]
-
 
 ## Daily: books the first map of the oldest due series for every contracted human with no
 ## pending match. Returns false if a write failed.

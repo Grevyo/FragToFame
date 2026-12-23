@@ -536,6 +536,8 @@ from spawn, so rounds often start with a long-range fight.
       Save the pack…: the message says 2 items (the tactic and its map).
 - [ ] Give the file to a friend (or use another Windows account): Open a pack… shows what is in it, Install what
       is ticked, and the map is under FPS Sandbox → Your maps.
+- [ ] Build and save a map with both spawns and two bombsites, then Database Editor → your database → Maps matches are
+      played on: tick it. Publish, start a career in that world, and series are played on it.
 - [ ] Take out: says what is deleted and what stays, and then does that.
 
 ### Manual test checklist (Watching a match in 3D)

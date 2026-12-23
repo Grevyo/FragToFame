@@ -262,7 +262,7 @@ func _test_ranking() -> void:
 
 func _test_veto() -> void:
 	section("Map veto")
-	check(CareerLeagueMatches.MAP_POOL == OfficialMaps.ids() and CareerLeagueMatches.MAP_POOL.all(func(id: String) -> bool: return SimMap.for_map(id) != null),
+	check(CareerMaps.OFFICIAL == OfficialMaps.ids() and CareerMaps.OFFICIAL.all(func(id: String) -> bool: return SimMap.for_map(id) != null),
 		"every official map is in the pool and can be simulated")
 	var pool: Array[String] = ["a", "b", "c", "d", "e", "f", "g"]
 	var home: Dictionary[String, float] = {"a": 90.0, "b": 60.0, "c": 50.0, "d": 50.0, "e": 50.0, "f": 40.0, "g": 10.0}
@@ -323,7 +323,7 @@ func _test_year(app: Node) -> void:
 	check(int(repo.db.scalar("""SELECT COUNT(*) FROM league_fixture a JOIN league_fixture b ON a.id < b.id AND a.scheduled_day = b.scheduled_day
 		AND (a.home_id IN (b.home_id, b.away_id) OR a.away_id IN (b.home_id, b.away_id));""", [], 0)) == 0, "nobody had to play two series on one day")
 	var used := repo.db.rows("SELECT map_id, COUNT(*) AS maps FROM sim_map GROUP BY map_id;")
-	check(used.size() == CareerLeagueMatches.MAP_POOL.size(), "every map of the pool is played")
+	check(used.size() == CareerMaps.OFFICIAL.size(), "every map of the pool is played")
 	check(int(repo.db.scalar("SELECT COUNT(*) FROM league_fixture f LEFT JOIN series_veto v ON v.league_fixture_id = f.id WHERE f.home_maps IS NOT NULL AND v.steps_json IS NULL;", [], 0)) == 0,
 		"every series had its veto")
 	var quiet := 0

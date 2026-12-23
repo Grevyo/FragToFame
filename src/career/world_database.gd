@@ -235,7 +235,7 @@ func summary() -> Dictionary:
 		"organisations": organisation_count(), "players": player_count(), "competitions": competition_count()}
 
 
-## Content hash of every table (metadata excluded): equal fingerprints = identical worlds.
+## Content hash of every table (metadata excluded, except the maps it is played on): equal fingerprints = identical worlds.
 func fingerprint() -> String:
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)
@@ -245,6 +245,9 @@ func fingerprint() -> String:
 	for table: Array[Dictionary] in tables:
 		for found: Dictionary in table:
 			ctx.update(str(found).to_utf8_buffer())
+	var maps := meta_value(CareerMaps.META_KEY)
+	if not maps.is_empty():
+		ctx.update(maps.to_utf8_buffer())
 	return ctx.finish().hex_encode()
 
 
@@ -260,6 +263,9 @@ func validate() -> Array[String]:
 		problems.append("the database has an invalid ID")
 	if meta_value("name").strip_edges().is_empty():
 		problems.append("the database has no name")
+	var maps := CareerMaps.problem(meta_value(CareerMaps.META_KEY))
+	if not maps.is_empty():
+		problems.append(maps)
 	if organisation_count() < 2:
 		problems.append("at least two organisations are needed")
 	for found: Dictionary in organisation_rows():

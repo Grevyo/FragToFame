@@ -22,6 +22,7 @@ func run() -> void:
 	_test_worlds(anna, bo)
 	_test_bad_files(anna, bo)
 	await _test_screen(anna, bo)
+	_test_world_maps()
 	_clean(ProjectSettings.globalize_path(ROOT))
 
 
@@ -214,6 +215,67 @@ func _test_screen(anna: ContentLibrary, bo: ContentLibrary) -> void:
 	check(not bo.installed.has(pack_id) and bo.maps.load_map("map_anna_yard") == null, "taken out from the list")
 	other.queue_free()
 	await wait_frames(2)
+
+
+## A map of one's own, a world played on it, both in one pack, and a career in that world. Careers look
+## for maps in the player's own folder, so this part uses it and cleans up.
+func _test_world_maps() -> void:
+	section("Worlds with maps of their own")
+	var library := ContentLibrary.new(null, null, WorldDatabases.new(ROOT.path_join("cleo/databases")), ROOT.path_join("cleo/packs.json"))
+	var map := OfficialMaps.load_map("map_f2f_kestrel_keep")
+	map.map_id = "map_test_cleo_keep"
+	map.name = "Cleo's Keep"
+	check(library.maps.save(map) == OK and not CareerMaps.can_play(map.map_id), "a saved map is not ready for careers by itself")
+	var errors: Array[String] = []
+	var shipped := library.worlds.open_database(WorldDatabases.default_path(), errors)
+	var draft := WorldDbDraft.start(shipped, "Cleo's World", "Cleo", errors, ROOT.path_join("cleo/drafts"))
+	shipped.close()
+	check(draft != null and draft.map_pool() == CareerMaps.OFFICIAL, "a world is played on the official maps")
+	check(not draft.set_map(map.map_id, true).is_empty(), "a map without a simulation graph is refused")
+	library.prepare_maps([_key(ContentPack.MAP, map.map_id)], tree.root)
+	check(CareerMaps.can_play(map.map_id) and CareerMaps.name_of(map.map_id) == "Cleo's Keep", "until its graph is made")
+	check(draft.publish(library.worlds).is_empty(), "the world is published")
+	var version := draft.world.version()
+	check(draft.set_map(map.map_id, true).is_empty(), "then the world takes it")
+	for official: String in CareerMaps.OFFICIAL.slice(2):
+		draft.set_map(official, false)
+	check(draft.map_pool().size() == 3 and not draft.set_map(map.map_id, false).is_empty(), "three maps are the least")
+	check(draft.publish(library.worlds).is_empty() and draft.world.version() == version + 1, "other maps make a new version")
+	var key := _key(ContentPack.WORLD, draft.world.database_id())
+	draft.close()
+	var path := ROOT.path_join("cleo.f2fpack")
+	var made := library.make(path, "Cleo", "Cleo", "", [key])
+	check(str(made["error"]).is_empty() and (made["pack"] as ContentPack).items.size() == 2, "a world brings its map along")
+
+	_forget(library, map.map_id)
+	var saves := CareerSaves.new(ROOT.path_join("cleo/careers"), library.worlds)
+	var profile := {"first_name": "Cleo", "last_name": "Rook", "nickname": "Cleo", "nation_id": "se", "preferred_role": &"support", "difficulty": &"standard", "age": 20}
+	var world_path := "%s/%s.f2fdb" % [library.worlds.user_dir, key.get_slice(":", 1)]
+	var refused := saves.create_career("Without", profile, world_path)
+	check(refused.error.contains("Cleo's Keep"), "without the map no career starts, and it says which (%s)" % refused.error)
+	var pack := ContentPack.open(path)
+	check((library.install(pack, _keys(pack))["problems"] as Array).is_empty(), "the pack brings it")
+	library.prepare_maps(_keys(pack), tree.root)
+	var session := saves.create_career("With", profile, world_path)
+	check(session.error.is_empty(), "and a career starts (%s)" % session.error)
+	if session.error.is_empty():
+		var repo := session.repo
+		check(repo.map_pool().size() == 3 and repo.map_pool().has(map.map_id), "played on the world's maps")
+		var dice := RandomNumberGenerator.new()
+		dice.seed = 5
+		check(CareerCalendar.advance_to(repo, 28, dice), "four weeks pass")
+		var used := repo.db.rows("SELECT map_id, COUNT(*) AS maps FROM sim_map GROUP BY map_id;")
+		check(used.size() == 3 and used.any(func(entry: Dictionary) -> bool: return str(entry["map_id"]) == map.map_id), "and nothing else (%s)" % [used])
+		session.close()
+	check(library.remove(pack.id).is_empty() and not CareerMaps.can_play(map.map_id), "taken out, it is gone with its graph")
+	_forget(library, map.map_id)
+
+
+func _forget(library: ContentLibrary, map_id: String) -> void:
+	for file: String in [library.maps.path_for(map_id), library.maps.path_for(map_id) + ".bak", SimMap.LOCAL_DIR.path_join(map_id + ".json")]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
+	SimMap.clear_cache()
 
 
 func _clean(folder: String) -> void:

@@ -75,7 +75,7 @@ func made_as(name: String) -> Dictionary:
 
 
 ## Writes a pack of [param keys] (from [method shareable]) to [param path]. A tactic for a map of the
-## player's own brings the map along. A pack made again under its name keeps its ID and gets the next
+## player's own brings the map along, and so does a world played on it. A pack made again under its name keeps its ID and gets the next
 ## version. Returns {"error", "pack"}.
 func make(path: String, name: String, author: String, description: String, keys: Array[String]) -> Dictionary:
 	var pack := ContentPack.new()
@@ -94,6 +94,10 @@ func make(path: String, name: String, author: String, description: String, keys:
 			var map_key := "%s:%s" % [ContentPack.MAP, TacticStorage.read(str(all[key]["path"])).map_id]
 			if all.has(map_key) and not wanted.has(map_key):
 				wanted.append(map_key)
+		elif key.begins_with(ContentPack.WORLD + ":") and all.has(key):
+			for map_key: String in _maps_of_world(str(all[key]["path"])):
+				if all.has(map_key) and not wanted.has(map_key):
+					wanted.append(map_key)
 	for kind: String in ContentPack.KINDS:
 		for key: String in wanted:
 			if not key.begins_with(kind + ":"):
@@ -108,6 +112,17 @@ func make(path: String, name: String, author: String, description: String, keys:
 		made[pack.id] = {"name": pack.name, "author": pack.author, "description": pack.description, "version": pack.version}
 		_save_record()
 	return {"error": error, "pack": pack if error.is_empty() else null}
+
+
+## Item keys of the maps a world is played on.
+func _maps_of_world(path: String) -> Array[String]:
+	var keys: Array[String] = []
+	var world := worlds.open_database(path)
+	if world != null:
+		for map_id: String in CareerMaps.parse(world.meta_value(CareerMaps.META_KEY)):
+			keys.append("%s:%s" % [ContentPack.MAP, map_id])
+		world.close()
+	return keys
 
 
 func _item_from(entry: Dictionary) -> ContentPack.Item:
@@ -177,6 +192,19 @@ func install(pack: ContentPack, keys: Array[String]) -> Dictionary:
 	return {"installed": done, "problems": problems}
 
 
+## Works out the simulation graphs of maps just installed, so a world can be played on them. A map
+## without spawns and bombsites has none. The map is built under [param host] for a moment.
+func prepare_maps(keys: Array[String], host: Node) -> void:
+	for key: String in keys:
+		var doc := maps.load_map(key.get_slice(":", 1)) if key.begins_with(ContentPack.MAP + ":") else null
+		if doc == null or doc.pieces_of_type("spawn_attack").is_empty() or doc.pieces_of_type("spawn_defence").is_empty() \
+				or doc.pieces_of_type("bombsite").is_empty():
+			continue
+		var folder := SimGraphBuilder.output_dir(doc, maps.directory.path_join("sim"))
+		if not SimGraphBuilder.is_current(doc, folder):
+			SimGraphBuilder.bake_to(doc, host, folder)
+
+
 ## What of an installed pack would be deleted and what stays because the player changed it or another
 ## pack brought it too: {"delete": names, "keep": names}.
 func removal(pack_id: String) -> Dictionary:
@@ -195,6 +223,9 @@ func remove(pack_id: String) -> String:
 			var path := _path(key.get_slice(":", 0), key.get_slice(":", 1))
 			if DirAccess.remove_absolute(path) != OK:
 				failed.append(str(_items_of(pack_id)[key]["name"]))
+			elif key.begins_with(ContentPack.MAP + ":"):
+				DirAccess.remove_absolute(maps.directory.path_join("sim").path_join(key.get_slice(":", 1) + ".json"))
+				SimMap.clear_cache()
 	if failed.is_empty():
 		installed.erase(pack_id)
 		_save_record()

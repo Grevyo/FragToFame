@@ -171,6 +171,10 @@ func _test_editor(library: WorldDatabases) -> void:
 	(editor.get("name_edit") as LineEdit).text = "On screen"
 	check(str(editor.call("create_draft")).is_empty(), "a copy of the shipped world opens")
 	var draft := editor.get("draft") as WorldDbDraft
+	var boxes := editor.get("map_boxes") as Dictionary
+	check(boxes.size() >= CareerMaps.OFFICIAL.size() and (boxes[CareerMaps.OFFICIAL[0]] as CheckBox).button_pressed, "the maps it is played on are ticked")
+	(boxes[CareerMaps.OFFICIAL[0]] as CheckBox).button_pressed = false
+	check(draft.map_pool().size() == CareerMaps.OFFICIAL.size() - 1 and not draft.map_pool().has(CareerMaps.OFFICIAL[0]), "and can be left out")
 	for id: StringName in [&"organisations", &"players", &"competitions"]:
 		editor.call("show_page", id)
 		var page := editor.get("records") as RecordsPage

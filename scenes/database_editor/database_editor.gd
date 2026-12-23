@@ -21,6 +21,9 @@ var _title: Label
 var _tabs: HBoxContainer
 var _body: VBoxContainer
 var _sources: Array[String] = []
+## Ticks of the maps the world is played on, by map ID.
+var map_boxes: Dictionary[String, CheckBox] = {}
+
 var _export_dialog: FileDialog
 var _confirm: ConfirmationDialog
 var _to_delete: String = ""
@@ -211,6 +214,35 @@ func _build_overview() -> void:
 		_export_dialog.popup_centered_ratio())
 	actions.add_child(share)
 	state.add_child(actions)
+	_build_maps(UIFactory.card(_body, "Maps matches are played on"))
+
+
+## Ticks for every map there is, and for those the world names but this computer does not have.
+func _build_maps(card: VBoxContainer) -> void:
+	map_boxes.clear()
+	card.add_child(UIFactory.label("%d to %d maps, official ones or your own. A map of yours is on the list once it is saved in the Creation Studio with both spawns and a bombsite." % [
+		CareerMaps.LEAST, CareerMaps.MOST], &"MutedLabel", true))
+	var flow := HFlowContainer.new()
+	card.add_child(flow)
+	var pool := draft.map_pool()
+	var names: Dictionary[String, String] = {}
+	for entry: Dictionary in CareerMaps.available():
+		names[str(entry["map_id"])] = str(entry["name"]) + ("" if bool(entry["official"]) else "  ·  yours")
+	var stored := CareerMaps.parse(draft.world.meta_value(CareerMaps.META_KEY))
+	for map_id: String in pool:
+		if not names.has(map_id):
+			names[map_id] = "%s  ·  not on this computer" % stored.get(map_id, map_id)
+	for map_id: String in names:
+		var box := CheckBox.new()
+		box.text = names[map_id]
+		box.button_pressed = pool.has(map_id)
+		box.toggled.connect(func(on: bool) -> void:
+			var error := draft.set_map(map_id, on)
+			_say(error)
+			if not error.is_empty():
+				box.set_pressed_no_signal(not on))
+		flow.add_child(box)
+		map_boxes[map_id] = box
 
 
 ## Saves what is being edited. False when it is refused.

@@ -172,7 +172,7 @@ func _map_choice(card: VBoxContainer, repo: CareerRepository, map_id: String) ->
 	var row := UIFactory.hbox(8)
 	card.add_child(row)
 	var choices: Array[String] = [""]
-	choices.append_array(CareerLeagueMatches.MAP_POOL)
+	choices.append_array(repo.map_pool())
 	for choice: String in choices:
 		var text := "Every map" if choice.is_empty() else map_name(choice)
 		if not choice.is_empty() and not repo.manager.map_plan(_club, choice).is_empty():

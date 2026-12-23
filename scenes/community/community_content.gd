@@ -62,7 +62,9 @@ func open_pack(path: String) -> bool:
 
 ## Installs what is ticked of the opened pack.
 func install_pack() -> Dictionary:
-	var result := library.install(opened, _ticked(install_boxes))
+	var keys := _ticked(install_boxes)
+	var result := library.install(opened, keys)
+	library.prepare_maps(keys, self)
 	var done := result["installed"] as Array
 	var lines: Array[String] = ["Installed %s." % _count(done.size()) if not done.is_empty() else "Nothing was installed."]
 	lines.append_array(result["problems"] as Array)
@@ -206,7 +208,7 @@ func _build() -> void:
 
 func _build_share(parent: VBoxContainer) -> void:
 	var card := UIFactory.card(parent, "Share yours")
-	card.add_child(UIFactory.label("Tick what goes in the pack. A tactic brings your own map along.", &"MutedLabel", true))
+	card.add_child(UIFactory.label("Tick what goes in the pack. Tactics and worlds bring the maps of yours they need along.", &"MutedLabel", true))
 	_share_list = UIFactory.vbox(6)
 	card.add_child(_share_list)
 	card.add_child(HSeparator.new())

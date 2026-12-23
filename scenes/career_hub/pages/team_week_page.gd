@@ -160,7 +160,7 @@ func _map_order(repo: CareerRepository, org_id: String) -> Array[String]:
 		ids.append(str(member["player_id"]))
 	var known: Dictionary[String, float] = {}
 	var order: Array[String] = []
-	for map_id: String in CareerLeagueMatches.MAP_POOL:
+	for map_id: String in repo.map_pool():
 		known[map_id] = repo.team.readiness(ids, map_id).x
 		order.append(map_id)
 	order.sort_custom(func(a: String, b: String) -> bool: return known[a] < known[b])
@@ -227,12 +227,8 @@ func _maps(repo: CareerRepository, org_id: String) -> void:
 	var ids: Array[String] = []
 	for member: Dictionary in repo.lineup(org_id):
 		ids.append(str(member["player_id"]))
-	for map_id: String in CareerLeagueMatches.MAP_POOL:
-		var map_name := map_id
-		for entry: Dictionary in OfficialMaps.listing():
-			if str(entry["map_id"]) == map_id:
-				map_name = str(entry["name"])
-		UIFactory.rating_bar(card, "%s: how well the line-up knows it" % map_name, roundi(repo.team.readiness(ids, map_id).x * 100.0))
+	for map_id: String in repo.map_pool():
+		UIFactory.rating_bar(card, "%s: how well the line-up knows it" % map_name(map_id), roundi(repo.team.readiness(ids, map_id).x * 100.0))
 
 
 func _history(repo: CareerRepository, org_id: String, start: int, today: int) -> void:

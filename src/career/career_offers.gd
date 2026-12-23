@@ -247,7 +247,7 @@ static func _trial_setup(repo: CareerRepository, player_id: String, found: Dicti
 	setup.away_team_id = opponent.id
 	setup.away_team_name = opponent.name
 	setup.max_rounds = TRIAL_MAX_ROUNDS
-	setup.map_id = CareerLeagueMatches.MAP_POOL[0]
+	setup.map_id = repo.map_pool()[0]
 	setup.home_lineup.append(repo.match_player(human.id, human.nickname, human.preferred_role, true))
 	setup.home_lineup.append_array(teammates)
 	setup.away_lineup.assign(opponent_lineup)

@@ -89,6 +89,32 @@ func describe(name: String, author: String, description: String) -> String:
 			and world.set_meta_value("description", description.strip_edges())))
 
 
+## The maps the world is played on ([CareerMaps]); the official ones when it names none.
+func map_pool() -> Array[String]:
+	var pool: Array[String] = []
+	pool.assign(CareerMaps.parse(world.meta_value(CareerMaps.META_KEY)).keys())
+	return pool if not pool.is_empty() else CareerMaps.OFFICIAL.duplicate()
+
+
+## Adds or takes out one map.
+func set_map(map_id: String, played: bool) -> String:
+	var pool := map_pool()
+	if played and not pool.has(map_id):
+		if not CareerMaps.can_play(map_id):
+			return "That map cannot be played here."
+		pool.append(map_id)
+	elif not played:
+		pool.erase(map_id)
+	if pool.size() < CareerMaps.LEAST or pool.size() > CareerMaps.MOST:
+		return "A world needs %d to %d maps." % [CareerMaps.LEAST, CareerMaps.MOST]
+	# Names of maps that are not here come from what is stored.
+	var known := CareerMaps.parse(world.meta_value(CareerMaps.META_KEY))
+	var list: Array[Dictionary] = []
+	for id: String in pool:
+		list.append({"id": id, "name": CareerMaps.name_of(id) if CareerMaps.can_play(id) else known.get(id, id)})
+	return _saved(world.transaction(func() -> bool: return world.set_meta_value(CareerMaps.META_KEY, JSON.stringify(list))))
+
+
 ## What keeps a career from starting in this world.
 func problems() -> Array[String]:
 	var found := world.validate()

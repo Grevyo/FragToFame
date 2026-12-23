@@ -189,10 +189,9 @@ static var _map_names: Dictionary[String, String] = {}
 
 ## Display name of a map id (cached; development maps fall back to their id).
 static func map_name(map_id: String) -> String:
-	if _map_names.is_empty():
-		for entry: Dictionary in OfficialMaps.listing():
-			_map_names[str(entry["map_id"])] = str(entry["name"])
-	return _map_names.get(map_id, map_id)
+	if not _map_names.has(map_id):
+		_map_names[map_id] = CareerMaps.name_of(map_id)
+	return _map_names[map_id]
 
 
 ## Shows "no career open" with a way to open one. Returns true when there is no career.

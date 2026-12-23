@@ -292,7 +292,7 @@ static func set_style(repo: CareerRepository, org_id: String, style: Dictionary)
 static func set_map_plan(repo: CareerRepository, org_id: String, map_id: String, style: Dictionary) -> String:
 	if not repo.manager.runs(org_id, TACTICS):
 		return "You do not decide this."
-	if not CareerLeagueMatches.MAP_POOL.has(map_id):
+	if not repo.map_pool().has(map_id):
 		return "Choose a map that is played."
 	var ok := repo.manager.drop_map_plan(org_id, map_id) if style.is_empty() else repo.manager.set_map_plan(org_id, map_id, TeamStyle.parse(style))
 	return "" if ok else "The plan could not be saved."

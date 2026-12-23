@@ -169,6 +169,10 @@ static func _build_labels(theme: Theme) -> void:
 	_label_variation(theme, &"StatValueLabel", 32, TEXT)
 	_label_variation(theme, &"AccentLabel", 16, ACCENT)
 	_label_variation(theme, &"WarningLabel", 14, WARNING)
+	# Text straight on the 3D view, readable against any wall.
+	_label_variation(theme, &"HudTextLabel", 18, TEXT)
+	theme.set_color(&"font_outline_color", &"HudTextLabel", BG)
+	theme.set_constant(&"outline_size", &"HudTextLabel", 6)
 	_label_variation(theme, &"LogoLabel", 26, ACCENT)
 	# The tear-off calendar page shown while days pass (career hub).
 	_label_variation(theme, &"CalendarMonthLabel", 18, BG)

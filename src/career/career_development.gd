@@ -146,7 +146,7 @@ static func _opponent_elo(setup: MatchSetup) -> float:
 		for value: Variant in abilities.values():
 			sum += int(value)
 			samples += 1
-	return 600.0 + 8.0 * float(sum) / samples if samples > 0 else 1000.0
+	return AmateurMatches.ELO_BASE + AmateurMatches.ELO_PER_LEVEL * float(sum) / samples if samples > 0 else 1000.0
 
 
 static func _update_opinion(opinions: Dictionary[StringName, int], ability: StringName,

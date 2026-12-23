@@ -118,21 +118,24 @@ func _refresh_fixture_card() -> void:
 		_fixture_card.add_child(retry)
 	elif fixture == null:
 		_fixture_card.add_child(UIFactory.label(
-			"Schedule a 5v5 amateur matchmaking game. Results build your ELO and reputation, which "
+			"Schedule a 5v5 amateur matchmaking game with people of your level. Results build your ELO and reputation, which "
 			+ "organisations watch when deciding whom to invite to trials. " + ("The days go on when everyone is ready."
 			if CareerSync.has_company() else "The calendar advances after the final score is saved."), &"MutedLabel", true))
 		var map_ids: Array[String] = []
 		var map_option := OptionButton.new()
+		map_option.add_item("Any map")
+		map_ids.append("")
 		map_option.tooltip_text = "Map for this fixture"
 		for map_id: String in career().repo.map_pool():
 			map_option.add_item("%s%s" % [map_name(map_id), " (official)" if OfficialMaps.is_official(map_id) else ""])
 			map_ids.append(map_id)
-		map_option.add_item("Sandbox Arena (dev)")
-		map_ids.append(MapTemplates.SANDBOX_ARENA_ID)
+		if OS.is_debug_build():
+			map_option.add_item("Sandbox Arena (dev)")
+			map_ids.append(MapTemplates.SANDBOX_ARENA_ID)
 		_fixture_card.add_child(map_option)
 		var schedule := UIFactory.button("Schedule amateur match", &"PrimaryAction")
 		schedule.pressed.connect(func() -> void:
-			var problem: String = await App.schedule_career_fixture(map_ids[maxi(0, map_option.selected)])
+			var problem: String = await App.schedule_career_fixture(_chosen_map(map_ids, map_option.selected))
 			if not is_inside_tree():
 				return
 			if problem.is_empty():
@@ -150,13 +153,21 @@ func _refresh_fixture_card() -> void:
 		var play := UIFactory.button("Play fixture", &"PrimaryAction")
 		play.pressed.connect(func() -> void: _fixture_status.text = App.start_career_fixture(setup.fixture_id))
 		buttons.add_child(play)
-		if OS.is_debug_build() and not session.is_guest():
-			var simulate := UIFactory.button("Simulate match (dev)")
-			simulate.tooltip_text = "Development option: resolve this match like a world series (perceived ratings for you). The result counts for ELO and reputation; no match statistics are recorded."
+		if App.can_skip_matches() and not session.is_guest():
+			var simulate := UIFactory.button("Simulate match (testing)")
+			simulate.tooltip_text = "Testing option: resolve this match like a world series (perceived ratings for you). The result counts for ELO and reputation; no match statistics are recorded."
 			simulate.pressed.connect(simulate_fixture)
 			buttons.add_child(simulate)
 		_fixture_card.add_child(buttons)
 	_fixture_card.add_child(_fixture_status)
+
+
+## The map picked for an amateur match; "Any map" draws one from the world's pool.
+func _chosen_map(map_ids: Array[String], index: int) -> String:
+	if index > 0:
+		return map_ids[index]
+	var pool := career().repo.map_pool()
+	return pool[randi() % pool.size()]
 
 
 ## Trial invitations and contract offers with Accept / Decline, plus a short history.
@@ -175,6 +186,10 @@ func refresh_offers() -> void:
 		var signed := repo.active_contract(session.human_player_id) != null
 		var seen := CareerOffers.visibility(repo.reputation(session.human_player_id),
 			CareerDevelopment.current_elo(repo, session.human_player_id), repo.recent_ratings(session.human_player_id))
+		var played := repo.amateur_matches_since(session.human_player_id, repo.current_day() - CareerOffers.WATCHED_DAYS)
+		if not signed and played < CareerOffers.SEEN_ENOUGH:
+			offers_card.add_child(UIFactory.label("Clubs have to see you play before they invite you to a trial: %d of %d amateur matches in the last month."
+				% [played, CareerOffers.SEEN_ENOUGH], &"", true))
 		offers_card.add_child(UIFactory.label(("You are under contract. Higher-tier organisations may bid for you once your visibility (%d / 100) reaches their level; renewal talks open %d days before your contract ends."
 			% [roundi(seen), CareerHumanContracts.RENEWAL_NOTICE]) if signed else
 			"No offers right now. Visibility %d / 100: tier 4 organisations look from %d, tier 3 from %d, tier 2 from %d, tier 1 from %d."

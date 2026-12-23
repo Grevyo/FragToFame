@@ -82,7 +82,8 @@ scenes/
   career_hub/pages/*.gd       One CareerPage subclass per section
   fps_sandbox/                Map-driven level, first-person controller (crouch, health, weapons),
                               target dummies, weapon effects/viewmodel, HUD + pause overlay,
-                              MatchDirector + MatchHud + BombDevice (competitive matches)
+                              MatchDirector + MatchHud + BombDevice (competitive matches),
+                              MatchScoreboard (hold Tab), MatchSpectator (teammates after dying)
   database_editor/            World databases: drafts, organisations, players, competitions, publishing
   creation_studio/            Map editor: scene controller, MapEditorView, StudioUI, fly camera, grid
 tests/run_tests.gd            Headless test runner (SceneTree script) over tests/suites/*
@@ -1188,7 +1189,10 @@ series via `apply_series(..., played = true)`).
 
 **Path to pro.** `CareerOffers.daily` runs inside the world day:
 - Lapsed offers expire.
-- An unsigned human may be invited to a trial by the best tier that can see them. Visibility is
+- An unsigned human with at least 3 amateur matches in the last 30 days may be invited to a trial
+  by the best tier that can see them. The daily chance (`invitation_chance`) grows with matches
+  played and with how far they stand out for that tier, and falls with each recent failed trial.
+  Visibility is
   half their reputation, plus (ELO − 800) / 20, plus recent form; their perceived level must be
   within 12 of the tier's norm.
 
@@ -1196,7 +1200,16 @@ Offers live in `career_offer`. The status flow is pending → accepted (trial bo
 failed, or declined / expired / withdrawn. A partial unique index allows one open approach per
 organisation.
 
-A trial is an ordinary `CareerFixture`. `CareerFixtures.record_result` finds it through
+**Amateur matches.** `AmateurMatches.fill` finds nine others for an unsigned human near the level
+their ELO says ((ELO − 600) / 8) from the amateur scene and unsigned professionals, and splits them
+into two even mixes. Amateurs have no `player` row, so `career_match_stat` skips them; their part is
+in the match's raw events only. A signed human plays amateur matches against organisations.
+
+**Testing help.** `App.can_skip_matches()` allows "Simulate match (testing)" in the editor and in
+builds with the `playtest` export feature (the owner's local build), never in a public one.
+
+A trial is an ordinary `CareerFixture`, against a random club of the nearest tier on a random map
+of the pool. A simulated trial is judged on the simulated rating. `CareerFixtures.record_result` finds it through
 `career_offer.fixture_id`, and `apply_trial_result` decides the contract offer. Signing benches
 the weakest AI starter.
 

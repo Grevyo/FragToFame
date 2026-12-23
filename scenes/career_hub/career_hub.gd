@@ -595,8 +595,8 @@ func _build_holiday_panel() -> void:
 		holiday_choice.add_item(str(option[0]))
 	box.add_child(holiday_choice)
 	holiday_simulate = CheckBox.new()
-	holiday_simulate.text = "Simulate my matches (development)"
-	holiday_simulate.visible = OS.is_debug_build()
+	holiday_simulate.text = "Simulate my matches (testing)"
+	holiday_simulate.visible = App.can_skip_matches()
 	box.add_child(holiday_simulate)
 	var go_button := UIFactory.button("Go on holiday", &"AccentButton")
 	go_button.pressed.connect(func() -> void:

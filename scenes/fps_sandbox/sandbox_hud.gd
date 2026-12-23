@@ -44,6 +44,12 @@ var _debug_label: Label
 var _location_label: Label
 var _practice_map_ids: Array[String] = [""]
 var _hint_panel: PanelContainer
+var _stats_panel: PanelContainer
+var _debug_panel: PanelContainer
+var _right_column: VBoxContainer
+## A match shows no readouts for development, and the controls only before its first round.
+var _in_match: bool = false
+var _hint_wanted: bool = true
 var _title_label: Label
 var _pause_message: Label
 var _network_section: VBoxContainer
@@ -114,7 +120,7 @@ func set_paused(paused: bool) -> void:
 	pause_overlay.visible = paused
 	if not paused:
 		close_controls()
-	_hint_panel.visible = not paused
+	_hint_panel.visible = not paused and _hint_wanted
 	if paused:
 		resume_button.grab_focus.call_deferred()
 
@@ -122,6 +128,12 @@ func set_paused(paused: bool) -> void:
 ## Shows the map title; in playtest mode also offers the return-to-editor button.
 func set_mode(title: String, playtest: bool, in_match: bool = false, career_fixture: bool = false) -> void:
 	_title_label.text = title
+	_in_match = in_match
+	_debug_label.visible = not in_match
+	_stats_panel.visible = not in_match
+	_debug_panel.visible = not in_match or _location_label.visible or _network_badge.visible
+	# Below the score, however long the names of the teams are.
+	_right_column.offset_top = 124.0 if in_match else 16.0
 	editor_button.visible = playtest
 	practice_button.text = "Restart practice match" if in_match else "Start practice match (MR3 · 5v5 with bots)"
 	map_option.visible = not in_match and not playtest
@@ -132,6 +144,13 @@ func set_mode(title: String, playtest: bool, in_match: bool = false, career_fixt
 	if career_fixture:
 		practice_button.text = "Restart fixture"
 		main_menu_button.text = "Return to Career Hub"
+
+
+## The list of controls at the top left (off once a match is under way).
+func show_controls_hint(wanted: bool) -> void:
+	if wanted != _hint_wanted:
+		_hint_wanted = wanted
+		_hint_panel.visible = wanted and not pause_overlay.visible
 
 
 ## Selects the sandbox weapons by ID and applies them. Returns false for an ID that is not offered.
@@ -174,6 +193,7 @@ func set_debug_text(text: String) -> void:
 func set_location_text(text: String) -> void:
 	_location_label.text = text
 	_location_label.visible = not text.is_empty()
+	_debug_panel.visible = not _in_match or _location_label.visible or _network_badge.visible
 
 
 func location_text() -> String:
@@ -259,7 +279,7 @@ func set_training_stats(text: String) -> void:
 
 ## Adds a line to the kill feed (top right); lines expire after a few seconds.
 func push_feed(text: String) -> void:
-	var line := UIFactory.label(text, &"AccentLabel")
+	var line := UIFactory.label(text, &"HudTextLabel")
 	_feed.add_child(line)
 	while _feed.get_child_count() > 5:
 		var oldest := _feed.get_child(0)
@@ -333,7 +353,7 @@ func _build_hint() -> void:
 	column.add_child(_title_label)
 	column.add_child(UIFactory.label("WASD move · Mouse look · Space jump · Shift walk · Ctrl/C crouch", &"MutedLabel"))
 	column.add_child(UIFactory.label("LMB fire · R reload · 1 primary · 2 secondary · wheel switch", &"MutedLabel"))
-	column.add_child(UIFactory.label("Matches: B buy · hold E plant / defuse", &"MutedLabel"))
+	column.add_child(UIFactory.label("Matches: B buy · hold E plant / defuse · hold Tab scoreboard", &"MutedLabel"))
 	column.add_child(UIFactory.label("Esc pause / release mouse · Click to recapture", &"MutedLabel"))
 	_hint_panel.add_child(column)
 	add_child(_hint_panel)
@@ -341,6 +361,7 @@ func _build_hint() -> void:
 
 func _build_debug() -> void:
 	var panel := PanelContainer.new()
+	_debug_panel = panel
 	panel.theme_type_variation = &"HudPanel"
 	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	panel.offset_left = 16
@@ -420,6 +441,7 @@ func _build_combat_panels() -> void:
 
 	# Training stats + kill feed (top right).
 	var right := UIFactory.vbox(6)
+	_right_column = right
 	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	right.offset_left = -420
 	right.offset_right = -16
@@ -427,6 +449,7 @@ func _build_combat_panels() -> void:
 	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var stats_panel := PanelContainer.new()
+	_stats_panel = stats_panel
 	stats_panel.theme_type_variation = &"HudPanel"
 	stats_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stats_label = UIFactory.label("", &"MutedLabel")

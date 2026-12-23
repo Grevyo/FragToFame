@@ -94,7 +94,7 @@ func is_finished() -> bool:
 ## Days the run is allowed to go (for a progress bar); 0 when open-ended.
 func planned_days() -> int:
 	if kind == Kind.CONTINUE:
-		return CareerCalendar.CONTINUE_LIMIT
+		return _quiet_limit()
 	return target_day - start_day if requested_days != 0 else 0
 
 
@@ -197,8 +197,17 @@ func _end_of_continue_day() -> void:
 		reason = _news_for_friends(today)
 	if not reason.is_empty():
 		outcome = {"days": days, "reason": reason, "ok": true}
-	elif days >= CareerCalendar.CONTINUE_LIMIT:
-		outcome = {"days": days, "reason": CareerCalendar.QUIET_MONTH, "ok": true}
+	elif days >= _quiet_limit():
+		outcome = {"days": days, "reason": CareerCalendar.QUIET_WEEK if _is_free_agent() else CareerCalendar.QUIET_MONTH, "ok": true}
+
+
+func _is_free_agent() -> bool:
+	return not repo.human_profile(player_id).is_empty() and repo.active_contract(player_id) == null
+
+
+## Days a Continue may run when nothing happens.
+func _quiet_limit() -> int:
+	return CareerCalendar.FREE_AGENT_LIMIT if _is_free_agent() else CareerCalendar.CONTINUE_LIMIT
 
 
 ## Why [param human_id] is needed on the morning of [param today], or "": their team's match, else the

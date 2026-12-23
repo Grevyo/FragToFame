@@ -24,6 +24,7 @@ var document: MapDocument
 var player: FirstPersonController
 var level: SandboxLevel
 var sandbox_hud: SandboxHud
+var spectator: MatchSpectator
 var hud: MatchHud
 ## The dropped or planted bomb in the world (null while someone carries it).
 var bomb: BombDevice
@@ -59,6 +60,8 @@ func begin(setup: MatchSetup, rules: MatchRules, doc: MapDocument, player_node: 
 	hud = MatchHud.new()
 	hud.name = "MatchHud"
 	add_child(hud)
+	spectator = MatchSpectator.new(player.camera)
+	add_child(spectator)
 	hud.item_chosen.connect(func(id: StringName) -> void: try_buy(id))
 	hud.buy_menu_closed.connect(close_buy_menu)
 	if bool(options.get("editor_playtest", false)):
@@ -205,6 +208,7 @@ func _physics_process(delta: float) -> void:
 		state.tick(delta)
 	if squad != null:
 		squad.physics_update(delta)
+	_update_spectator(delta)
 	if player.is_on_floor():
 		_last_safe_position = player.global_position
 	_update_plant(delta)
@@ -216,6 +220,33 @@ func _physics_process(delta: float) -> void:
 	if is_buy_menu_open() and not can_open_buy_menu():
 		close_buy_menu()
 	_update_hud()
+
+
+func _update_spectator(delta: float) -> void:
+	if not player.health.is_dead:
+		return
+	var living := living_teammates()
+	spectator.update(living, delta)
+	if spectator.is_active():
+		if player.input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed(InputActions.FIRE):
+			spectator.next(living)
+		sandbox_hud.set_death_state(-1.0)
+
+
+## The bodies of the player's living teammates, bots and friends, by player ID.
+func living_teammates() -> Dictionary[String, CombatantMovementBody]:
+	var bodies: Dictionary[String, CombatantMovementBody] = {}
+	for id: String in state.teams[local_team()].player_ids:
+		if squad != null and squad.bots.has(id) and not squad.bots[id].health.is_dead:
+			bodies[id] = squad.bots[id]
+		elif puppets().has(id) and not puppets()[id].health.is_dead:
+			bodies[id] = puppets()[id]
+	return bodies
+
+
+## Where the player looks from: their own eyes, or the camera that follows a teammate.
+func view_position() -> Vector3:
+	return spectator.camera.global_position if spectator.is_active() else player.camera.global_position
 
 
 ## The team-call menu takes the number keys before anything else sees them (they also pick
@@ -508,6 +539,7 @@ func _on_round_started(round_number: int) -> void:
 	elif opponents == OPPONENTS_PASSIVE:
 		_place_combatants()
 	_place_human()
+	spectator.stop()
 	sandbox_hud.set_death_state(-1.0)
 	var side_text := "ATTACK" if human_side() == MatchRules.SIDE_ATTACK else "DEFEND"
 	var extra := " · you carry the bomb" if state.bomb_carrier_id == local_player_id else ""
@@ -581,6 +613,7 @@ func _on_player_died(info: DamageInfo) -> void:
 	plant_progress = 0.0
 	defuse_progress = 0.0
 	sandbox_hud.show_death_message("You will respawn next round")
+	spectator.start()
 
 
 func _on_round_ended(winner: int, reason: StringName) -> void:
@@ -662,9 +695,13 @@ func _update_hud() -> void:
 	else:
 		hud.set_progress("", -1.0)
 	hud.set_hint(_context_hint())
+	hud.set_players(state, local_player_id, Input.is_action_pressed(InputActions.SCOREBOARD))
+	sandbox_hud.show_controls_hint(state.round_number <= 1 and state.phase == MatchState.Phase.FREEZE)
 
 
 func _context_hint() -> String:
+	if spectator.is_active() and state.phase != MatchState.Phase.MATCH_END:
+		return "Watching %s · fire for the next teammate" % _feed_name(spectator.watching)
 	if state.phase == MatchState.Phase.MATCH_END or player.health.is_dead:
 		return ""
 	if plant_progress > 0.0 or defuse_progress > 0.0:

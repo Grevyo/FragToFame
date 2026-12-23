@@ -66,6 +66,7 @@ func _test_hub(app: Node) -> void:
 		and (int(week["days"]) == 7 or repo.pending_fixture(human_id) != null),
 		"a one-week holiday runs seven days unless your match stops it (%s)" % week["reason"])
 	var inbox_start := repo.current_day()
+	repo.add_news(inbox_start + 4, "world", WorldSimulation.HEADLINE, "Something the holiday should stop for.")
 	var inbox := CareerCalendar.holiday(repo, human_id, 0, false)
 	var stopped_on := repo.news_on(repo.current_day(), WorldSimulation.HEADLINE)
 	check(int(inbox["days"]) > 0 and repo.current_day() - inbox_start <= CareerCalendar.HOLIDAY_INBOX_LIMIT

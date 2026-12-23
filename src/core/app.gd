@@ -318,7 +318,7 @@ func begin_holiday(days: int, simulate_matches: bool = false) -> CalendarRun:
 	var problem := _calendar_blocker()
 	if not problem.is_empty():
 		return CalendarRun.refused(problem, true)
-	return CalendarRun.holiday_run(career.repo, career.human_player_id, days, simulate_matches and OS.is_debug_build())
+	return CalendarRun.holiday_run(career.repo, career.human_player_id, days, simulate_matches and can_skip_matches())
 
 
 ## Announces the new date after a finished run and returns its outcome.
@@ -359,7 +359,13 @@ func decline_career_offer(offer_id: String) -> String:
 	return await career.act(&"decline_offer", [offer_id])
 
 
-## DEVELOPMENT OPTION: simulates the pending career match (and the rest of a league series)
+## Whether the player may have their own matches simulated: a help for testing, in the editor and in builds
+## made with the "playtest" feature (the owner's local build).
+func can_skip_matches() -> bool:
+	return OS.is_debug_build() or OS.has_feature("playtest")
+
+
+## TESTING OPTION: simulates the pending career match (and the rest of a league series)
 ## instead of playing it. Returns {ok, message}.
 func simulate_career_fixture() -> Dictionary:
 	if not has_career():

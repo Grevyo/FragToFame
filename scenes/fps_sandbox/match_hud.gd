@@ -15,6 +15,9 @@ var buy_panel: Control
 var end_panel: Control
 var main_menu_button: Button
 var play_again_button: Button
+## Everyone in the match, while the scoreboard key is held.
+var scoreboard: MatchScoreboard
+var _end_scoreboard: MatchScoreboard
 
 var _home_label: Label
 var _away_label: Label
@@ -53,6 +56,12 @@ func _ready() -> void:
 	_build_calls()
 	_build_buy_panel()
 	_build_end_panel()
+	scoreboard = MatchScoreboard.new()
+	scoreboard.visible = false
+	scoreboard.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	scoreboard.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	scoreboard.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(scoreboard)
 
 
 func _process(delta: float) -> void:
@@ -219,6 +228,15 @@ func show_match_end(title: String, detail: String) -> void:
 	focused.grab_focus.call_deferred()
 
 
+## Shows or hides the table of everyone in the match; it stays up on the match-end screen.
+func set_players(state: MatchState, local_id: String, held: bool) -> void:
+	scoreboard.visible = held and not end_panel.visible and not buy_panel.visible
+	if scoreboard.visible:
+		scoreboard.show_match(state, local_id)
+	if end_panel.visible:
+		_end_scoreboard.show_match(state, local_id)
+
+
 func set_career_fixture(active: bool) -> void:
 	play_again_button.visible = not active
 	if active:
@@ -310,11 +328,11 @@ func _build_center() -> void:
 	_progress_box.visible = false
 	add_child(_progress_box)
 
-	_hint_label = UIFactory.label("", &"AccentLabel")
+	_hint_label = UIFactory.label("", &"HudTextLabel")
 	_hint_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_hint_label.offset_left = -300
 	_hint_label.offset_right = 300
-	_hint_label.offset_top = 40
+	_hint_label.offset_top = 170
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_label.visible = false
@@ -406,6 +424,9 @@ func _build_end_panel() -> void:
 	column.add_child(_end_title)
 	_end_detail = UIFactory.label("", &"MutedLabel", true)
 	column.add_child(_end_detail)
+	_end_scoreboard = MatchScoreboard.new()
+	_end_scoreboard.theme_type_variation = &"HudPanel"
+	column.add_child(_end_scoreboard)
 	play_again_button = UIFactory.button("Play again", &"AccentButton")
 	play_again_button.pressed.connect(play_again_requested.emit)
 	column.add_child(play_again_button)

@@ -26,6 +26,12 @@ if (-not (Test-Path $presets) -or -not (Select-String -Path $presets -SimpleMatc
     exit 2
 }
 
+# The owner tests on this build: "playtest" lets them have their own career matches simulated.
+if (-not (Select-String -Path $presets -Pattern '^custom_features="[^"]*playtest' -Quiet)) {
+    Write-Host "The '$preset' preset needs the custom feature 'playtest' (Project > Export > Features)." -ForegroundColor Red
+    exit 2
+}
+
 $target = Join-Path $project 'builds\Windows'
 $exe = Join-Path $target 'FragToFame.exe'
 $pck = Join-Path $target 'FragToFame.pck'

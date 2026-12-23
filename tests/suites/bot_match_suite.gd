@@ -68,6 +68,24 @@ func run() -> void:
 			bought += 1
 	check(bought == 5, "every bot buys armour with its round-1 money (%d/5)" % bought)
 
+	section("Bot match: watching teammates after dying")
+	var watch := director.spectator
+	var living := director.living_teammates()
+	check(living.size() == 2 and not living.has("bot_away_1"), "only living teammates can be watched")
+	watch.start()
+	watch.update(living, 0.5)
+	check(not watch.is_active(), "the view stays where the player fell for a moment")
+	watch.update(living, 2.0)
+	var first := watch.watching
+	check(living.has(first) and watch.camera.current and not player.camera.visible, "then it follows a teammate")
+	watch.next(living)
+	check(living.has(watch.watching) and watch.watching != first, "and moves on to the next one")
+	living.erase(watch.watching)
+	watch.update(living, 2.0)
+	check(watch.watching == first, "somebody else is shown when the watched teammate dies")
+	watch.stop()
+	check(player.camera.current and player.camera.visible and not watch.is_active(), "a new round returns the player's own eyes")
+
 	section("Bot match: objectives (combat disabled)")
 	# Blind every bot for round 1 so the objective layer is tested on its own: the human dies,
 	# a bot teammate must recover the bomb and plant it, and the defending bots must defuse.

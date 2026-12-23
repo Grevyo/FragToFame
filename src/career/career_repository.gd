@@ -550,6 +550,9 @@ func store_fixture_statistics(fixture: CareerFixture, result: MatchResult,
 	for lineup: Array[Dictionary] in [fixture.setup.home_lineup, fixture.setup.away_lineup]:
 		for player: Dictionary in lineup:
 			var player_id := str(player["player_id"])
+			# Amateurs are not professionals: their part stays in the recorded events only.
+			if get_player(player_id) == null:
+				continue
 			var counts := totals[player_id]
 			var keys := [result.fixture_id, player_id]
 			if not db.execute("INSERT INTO career_match_stat VALUES (?, ?, ?);", keys + [JSON.stringify(counts)]):
@@ -565,6 +568,12 @@ func performance_totals(player_id: String) -> Dictionary:
 	for counter: String in MatchStatistics.COUNTERS:
 		stats_sql.append("COALESCE(SUM(json_extract(counts_json, '$.%s')), 0) AS %s" % [counter, counter])
 	return db.row("SELECT %s FROM career_match_stat WHERE player_id = ?;" % ", ".join(stats_sql), [player_id])
+
+
+## Amateur matches a player has finished since [param since_day].
+func amateur_matches_since(player_id: String, since_day: int) -> int:
+	return int(db.scalar("""SELECT COUNT(*) FROM career_fixture WHERE player_id = ? AND submission_id IS NOT NULL AND scheduled_day >= ?
+		AND json_extract(setup_json, '$.competition') = ?;""", [player_id, since_day, CareerFixtures.COMPETITION], 0))
 
 
 ## Recent recorded fixtures with per-match counts and their original rating version.

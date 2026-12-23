@@ -39,9 +39,9 @@ func build_page() -> void:
 	continue_button = UIFactory.button("Continue")
 	continue_button.pressed.connect(continue_shown)
 	buttons.add_child(continue_button)
-	if OS.is_debug_build() and session.repo.pending_fixture(session.human_player_id) != null:
-		simulate_button = UIFactory.button("Simulate match (dev)")
-		simulate_button.tooltip_text = "Development option: resolve your match like a world series and keep testing days."
+	if App.can_skip_matches() and session.repo.pending_fixture(session.human_player_id) != null:
+		simulate_button = UIFactory.button("Simulate match (testing)")
+		simulate_button.tooltip_text = "Testing option: resolve your match like a world series and keep testing days."
 		simulate_button.pressed.connect(simulate_match)
 		buttons.add_child(simulate_button)
 	day_card.add_child(buttons)

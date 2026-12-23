@@ -10,7 +10,7 @@ extends RefCounted
 ## records no statistics or performance rating and changes no opinions. It does count like a
 ## played result (owner, 2026-11-17): amateur matches move ELO and reputation, league series
 ## move the human's reputation with their organisation's. League series simulate every
-## remaining map; trials judge a win as a pass.
+## remaining map; trials judge the simulated line.
 
 const MAX_MAPS: int = 5
 
@@ -75,7 +75,8 @@ static func simulate_pending(repo: CareerRepository, player_id: String, rng: Ran
 			score = map_score(dice, home, away, setup.max_rounds)
 		var result := MatchResult.create(setup.fixture_id, score.x, score.y, MatchResult.SOURCE_SIMULATION)
 		result.map_id = setup.map_id
-		var problem := CareerFixtures.record_result(repo, player_id, result, true, day_ends)
+		var own_line: Dictionary = (played.get("players", {}) as Dictionary).get(player_id, {})
+		var problem := CareerFixtures.record_result(repo, player_id, result, true, day_ends, float(own_line.get("rating", -1.0)))
 		if not problem.is_empty():
 			return {"ok": false, "message": problem, "maps": lines.size()}
 		if not _store_lines(repo, fixture, setup, played, score, this_series):
@@ -86,7 +87,7 @@ static func simulate_pending(repo: CareerRepository, player_id: String, rng: Ran
 		lines.append("%s %d–%d %s" % [setup.home_team_name, score.x, score.y, setup.away_team_name])
 	if lines.is_empty():
 		return {"ok": false, "message": "There is no match to simulate.", "maps": 0}
-	return {"ok": true, "message": "Simulated (dev): " + "; ".join(lines) + ".", "maps": lines.size()}
+	return {"ok": true, "message": "Simulated: " + "; ".join(lines) + ".", "maps": lines.size()}
 
 
 ## One map of a career fixture through the match engine (home side starts on attack), with each

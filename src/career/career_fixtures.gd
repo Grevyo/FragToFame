@@ -33,8 +33,9 @@ static func schedule(repo: CareerRepository, player_id: String, map_id: String, 
 ## [param allow_simulated]: accept a [constant MatchResult.SOURCE_SIMULATION] result (the
 ## development "simulate match" option, [CareerMatchSimulator]). [param day_ends]: a finished match moves
 ## the world to the next day; not while friends are here, who may have a match of their own to play.
+## [param simulated_rating]: how the player did in a simulated match (it has no statistics), for a trial's verdict.
 static func record_result(repo: CareerRepository, player_id: String, result: MatchResult,
-		allow_simulated: bool = false, day_ends: bool = true) -> String:
+		allow_simulated: bool = false, day_ends: bool = true, simulated_rating: float = -1.0) -> String:
 	if result == null:
 		return "Missing match result."
 	var problem := result.validate()
@@ -92,7 +93,7 @@ static func record_result(repo: CareerRepository, player_id: String, result: Mat
 				return true  # The next map of the series is played the same day.
 		var trial := repo.offer_for_fixture(fixture.setup.fixture_id)
 		if not trial.is_empty() and not CareerOffers.apply_trial_result(repo, trial, result,
-				totals.get(player_id, {}) as Dictionary):
+				totals.get(player_id, {}) as Dictionary, simulated_rating):
 			return false
 		# Days passed while playing resolve their other series and new seasons too.
 		return not day_ends or CareerCalendar.advance_to(repo, maxi(repo.current_day(), fixture.scheduled_day + 1)))
@@ -112,6 +113,10 @@ static func _covers_lineups(setup: MatchSetup, totals: Dictionary[String, Dictio
 static func _amateur_setup(repo: CareerRepository, human: CareerRecords.PlayerRecord, map_id: String,
 		company: Array[String]) -> MatchSetup:
 	var contract := repo.active_contract(human.id)
+	if contract == null:
+		var mix := _matchmaking_setup(repo, human, map_id, company)
+		if mix != null:
+			return mix
 	var own_id := contract.organisation_id if contract != null else ""
 	var organisations := repo.organisations()
 	organisations.reverse()
@@ -149,6 +154,30 @@ static func _amateur_setup(repo: CareerRepository, human: CareerRecords.PlayerRe
 		setup.home_lineup.append(member)
 	setup.away_lineup.assign(lineups[index])
 	_fill_home(repo, setup, own_id)
+	CareerMatches.dress(repo, setup)
+	return setup
+
+
+## A player without a club plays with and against people of their own level ([AmateurMatches]). Null when the world
+## has nobody for it.
+static func _matchmaking_setup(repo: CareerRepository, human: CareerRecords.PlayerRecord, map_id: String,
+		company: Array[String]) -> MatchSetup:
+	var setup := MatchSetup.new()
+	setup.fixture_id = Ids.generate("fix")
+	setup.competition = COMPETITION
+	setup.home_team_id = "mix_" + human.id
+	setup.home_team_name = "Amateur Mix"
+	setup.max_rounds = MAX_ROUNDS
+	setup.map_id = map_id
+	setup.home_lineup.append(repo.match_player(human.id, human.nickname, human.preferred_role, true))
+	for friend: CareerRecords.PlayerRecord in _free_friends(repo, human.id, "", company):
+		var member := repo.match_player(friend.id, friend.nickname, friend.preferred_role, false)
+		CareerMatches.play_for(repo, member)
+		setup.home_lineup.append(member)
+	var dice := RandomNumberGenerator.new()
+	dice.randomize()
+	if not AmateurMatches.fill(repo, setup, human.id, dice):
+		return null
 	CareerMatches.dress(repo, setup)
 	return setup
 

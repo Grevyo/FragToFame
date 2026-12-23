@@ -9,6 +9,9 @@ const BLOCKED_BY_FIXTURE: String = "You have a match scheduled. Play it before m
 ## Continue never runs further than this without stopping.
 const CONTINUE_LIMIT: int = 31
 const MATCH_DAY: String = "Match day: your scheduled match is today."
+## A player without a club decides every week what to do next.
+const FREE_AGENT_LIMIT: int = 7
+const QUIET_WEEK: String = "A quiet week. Play amateur matches from Home so that clubs can see you."
 const QUIET_MONTH: String = "A month passed with nothing that needs you."
 ## A holiday "until the next inbox message" ends after this many days at the latest.
 const HOLIDAY_INBOX_LIMIT: int = 365

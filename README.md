@@ -398,6 +398,19 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] Quit and reopen the career. The score and date persist. Scheduling another match creates
       a new fixture on the new date. Ordinary practice from Teams stays off the career calendar.
 
+### Manual test checklist (A month as a player)
+
+- [ ] Start a **Standard** player career. **Home → Offers** says clubs have to see you in 3 amateur
+      matches first. **Any map** is the first choice for a match; the opponents are amateurs
+      ("somebody's mix"), different every time and harder as your ELO rises.
+- [ ] In the match, hold **Tab**: both teams with kills and deaths, and money for your own team.
+      The controls list goes away after the first buy time. The final scoreboard is on the end screen.
+- [ ] Die in a round: after a moment you watch a teammate; **fire** moves to the next one. The next
+      round starts from your own eyes.
+- [ ] Press **Continue** with nothing planned: it stops after a week and suggests a match. After
+      three matches or more, a club that has watched you may invite you to a trial.
+- [ ] To move faster, **Simulate match (testing)** on Home plays a match for you.
+
 ### Manual test checklist (Milestone 11 — recorded statistics)
 
 - [ ] Play a career fixture. Take several shots, land hits and complete the match. Return to
@@ -454,10 +467,10 @@ from spawn, so rounds often start with a long-range fight.
 ### Manual test checklist (Milestone 14 — path to pro)
 
 - [ ] Start a **Hyped prospect** career. Home shows an **Offers** card with your visibility.
-      Play an amateur match or two, then press **Continue** on the Calendar until an organisation
+      Play at least three amateur matches, then press **Continue** on the Calendar until an organisation
       invites you to a trial (a headline stops Continue).
 - [ ] On Home, **Accept trial**. "Your next match" shows the trial alongside four of that
-      organisation's starters. Play it on Kilnmarket.
+      organisation's starters. Play it on the map it names.
 - [ ] Play well (or win): a contract offer arrives. Play badly: the organisation passes and a
       headline says so. **Sign** the offer. Home says you are under contract, and the Teams page
       lists you in the organisation's starting five.
@@ -634,7 +647,7 @@ Start a new career (older saves lack this) and take a holiday of a few months.
 ### Manual test checklist (Simulate match — development option)
 
 - [ ] With a match pending (amateur, trial or league), Home → "Your next match" and the Calendar
-      show **Simulate match (dev)**. Pressing it reports the score(s) and moves the day on.
+      show **Simulate match (testing)**. Pressing it reports the score(s) and moves the day on.
 - [ ] For a league series, one press simulates every map and the series score appears in
       Competitions. Your reputation on Home can change with the result.
 - [ ] Simulating an amateur match changes your ELO on Home (up for a win, down for a loss).

@@ -64,6 +64,18 @@ func run() -> void:
 	var any_dummy: TargetDummy = director.combatants.values()[0]
 	check(any_dummy.global_position.distance_to(defence_spawn) < 4.0, "combatants stand at the defence spawns")
 
+	var table := MatchScoreboard.rows(state, 0, true, MatchDirector.HUMAN_ID)
+	var theirs := MatchScoreboard.rows(state, 1, false, MatchDirector.HUMAN_ID)
+	check(table.any(func(row: Dictionary) -> bool: return bool(row["you"]) and str(row["money"]).begins_with("$"))
+		and theirs.size() == state.teams[1].player_ids.size() and theirs.all(func(row: Dictionary) -> bool: return str(row["money"]).is_empty()),
+		"the scoreboard lists everyone, and money only for the own team")
+	Input.action_press(InputActions.SCOREBOARD)
+	await wait_physics_frames(2)
+	check(director.hud.scoreboard.visible, "holding the key shows it")
+	Input.action_release(InputActions.SCOREBOARD)
+	await wait_physics_frames(2)
+	check(not director.hud.scoreboard.visible, "and letting go hides it")
+
 	section("Practice match: buying")
 	check(director.can_open_buy_menu(), "buy menu available at spawn during freeze")
 	director.open_buy_menu()

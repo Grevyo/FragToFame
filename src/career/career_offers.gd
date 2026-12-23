@@ -13,8 +13,17 @@ extends RefCounted
 const TIER_VISIBILITY: Dictionary[int, float] = {4: 10.0, 3: 25.0, 2: 45.0, 1: 65.0}
 ## An organisation only considers a human whose perceived level is within this of its tier's norm.
 const LEVEL_MARGIN: int = 12
-## Daily chance that some interested organisation acts, while the human has room for offers.
-const DAILY_INTEREST: float = 0.15
+## Nobody invites a stranger: clubs have to see a player this often within this many days first.
+const SEEN_ENOUGH: int = 3
+const WATCHED_DAYS: int = 30
+## Matches after which most of those who look have seen them.
+const WELL_WATCHED: float = 6.0
+## Daily chance of an invitation from a club that could just about notice the player, and from one that cannot miss them.
+const INTEREST: Vector2 = Vector2(0.1, 0.35)
+## Visibility above a tier's bar at which nobody there can miss a player.
+const UNMISSABLE: float = 20.0
+## What is left of the interest after each trial that led to nothing: word gets around.
+const TURNED_DOWN: float = 0.6
 const MAX_OPEN: int = 2
 ## Days an invitation or offer stays open, and before the same organisation asks again.
 const OPEN_DAYS: int = 7
@@ -54,6 +63,15 @@ static func would_consider(tier: int, visibility_score: float, perceived: int) -
 	return visibility_score >= TIER_VISIBILITY.get(tier, 100.0) and perceived >= typical - LEVEL_MARGIN
 
 
+## Chance (0..1) that a club of [param tier] invites a player today: how often they were seen, how far they stand out
+## for that level, and how many trials led to nothing lately. Pure.
+static func invitation_chance(tier: int, visibility_score: float, matches: int, turned_down: int) -> float:
+	if matches < SEEN_ENOUGH:
+		return 0.0
+	var stands_out := clampf((visibility_score - TIER_VISIBILITY.get(tier, 100.0)) / UNMISSABLE, 0.0, 1.0)
+	return (1.0 - exp(-matches / WELL_WATCHED)) * lerpf(INTEREST.x, INTEREST.y, stands_out) * pow(TURNED_DOWN, turned_down)
+
+
 ## True when a trial performance earns a contract offer.
 static func trial_passed(rating: float, won: bool) -> bool:
 	return rating >= TRIAL_PASS_RATING or (won and rating >= TRIAL_PASS_WITH_WIN)
@@ -75,16 +93,22 @@ static func daily(repo: CareerRepository, day: int, rng: RandomNumberGenerator) 
 			if not CareerHumanContracts.daily(repo, human, contract, day, rng):
 				return false
 			continue
-		if repo.offers(human.id, true).size() >= MAX_OPEN or rng.randf() >= DAILY_INTEREST:
+		var matches := repo.amateur_matches_since(human.id, day - WATCHED_DAYS)
+		if matches < SEEN_ENOUGH or repo.offers(human.id, true).size() >= MAX_OPEN:
 			continue
 		var org := _interested_organisation(repo, human.id, day, rng)
 		if org.is_empty():
+			continue
+		var turned_down := repo.offers(human.id).filter(func(o: Dictionary) -> bool:
+			return str(o["status"]) == "failed" and int(o["created_day"]) >= day - COOLDOWN_DAYS).size()
+		if rng.randf() >= invitation_chance(int(org["tier"]), visibility(repo.reputation(human.id),
+				CareerDevelopment.current_elo(repo, human.id), repo.recent_ratings(human.id)), matches, turned_down):
 			continue
 		var invitation := {"id": Ids.seeded("ofr", rng), "player_id": human.id, "organisation_id": org["id"],
 			"kind": KIND_TRIAL, "role": String(human.preferred_role), "monthly_salary": 0, "years": 1,
 			"created_day": day, "expires_day": day + OPEN_DAYS}
 		if not repo.insert_offer(invitation) or not repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE,
-				"%s invite you to a trial. Accept it from Home within %d days." % [org["name"], OPEN_DAYS],
+				"%s have watched your last matches and invite you to a trial. Accept it from Home within %d days." % [org["name"], OPEN_DAYS],
 				human.id, str(org["id"]), human.id):
 			return false
 	return true
@@ -153,11 +177,12 @@ static func decline(repo: CareerRepository, player_id: String, offer_id: String)
 
 ## Called once when the trial match result is saved (inside its transaction). Passing earns a
 ## contract offer; failing closes the door for a while.
-static func apply_trial_result(repo: CareerRepository, trial: Dictionary, result: MatchResult, counts: Dictionary) -> bool:
+static func apply_trial_result(repo: CareerRepository, trial: Dictionary, result: MatchResult, counts: Dictionary,
+		simulated_rating: float = -1.0) -> bool:
 	var player_id := str(trial["player_id"])
 	var day := repo.current_day()
 	var won := result.home_score > result.away_score
-	var rating := MatchStatistics.rating(counts) if not counts.is_empty() else (1.0 if won else 0.7)
+	var rating := MatchStatistics.rating(counts) if not counts.is_empty() else (simulated_rating if simulated_rating >= 0.0 else (1.0 if won else 0.7))
 	var org_id := str(trial["organisation_id"])
 	if not trial_passed(rating, won):
 		return repo.set_offer_status(str(trial["id"]), "failed", day) and repo.add_news(day, WorldSimulation.NEWS_OFFER,
@@ -225,20 +250,25 @@ static func _trial_setup(repo: CareerRepository, player_id: String, found: Dicti
 	for member: Dictionary in repo.lineup(org_id):
 		if not bool(member["is_human"]) and teammates.size() < CareerFixtures.TEAM_SIZE - 1:
 			teammates.append(member)
-	var opponent: CareerRecords.OrganisationRecord = null
-	var opponent_lineup: Array[Dictionary] = []
+	var opponents: Array[Dictionary] = []
 	var best_gap := 99
+	var dice := RandomNumberGenerator.new()
+	dice.randomize()
 	for entry: Dictionary in repo.organisations():
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
-		if org.id == org_id or absi(org.tier - tier) >= best_gap:
+		if org.id == org_id or absi(org.tier - tier) > best_gap:
 			continue
 		var lineup := repo.lineup(org.id)
 		if lineup.size() == CareerFixtures.TEAM_SIZE and lineup.all(func(p: Dictionary) -> bool: return not bool(p["is_human"])):
-			opponent = org
-			opponent_lineup = lineup
-			best_gap = absi(org.tier - tier)
-	if human == null or opponent == null or teammates.is_empty():
+			if absi(org.tier - tier) < best_gap:
+				best_gap = absi(org.tier - tier)
+				opponents.clear()
+			opponents.append({"org": org, "lineup": lineup})
+	if human == null or opponents.is_empty() or teammates.is_empty():
 		return null
+	var found_opponent := opponents[dice.randi() % opponents.size()]
+	var opponent := found_opponent["org"] as CareerRecords.OrganisationRecord
+	var maps := repo.map_pool()
 	var setup := MatchSetup.new()
 	setup.fixture_id = Ids.generate("fix")
 	setup.competition = "%s · %s" % [TRIAL_COMPETITION, found["org_name"]]
@@ -247,10 +277,10 @@ static func _trial_setup(repo: CareerRepository, player_id: String, found: Dicti
 	setup.away_team_id = opponent.id
 	setup.away_team_name = opponent.name
 	setup.max_rounds = TRIAL_MAX_ROUNDS
-	setup.map_id = repo.map_pool()[0]
+	setup.map_id = maps[dice.randi() % maps.size()]
 	setup.home_lineup.append(repo.match_player(human.id, human.nickname, human.preferred_role, true))
 	setup.home_lineup.append_array(teammates)
-	setup.away_lineup.assign(opponent_lineup)
+	setup.away_lineup.assign(found_opponent["lineup"] as Array)
 	CareerMatches.dress(repo, setup)
 	return setup
 

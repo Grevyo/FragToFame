@@ -62,6 +62,10 @@ func _test_rules() -> void:
 	check(not CareerOffers.would_consider(2, 80.0, 40), "visibility alone is not enough without the level")
 	check(CareerOffers.trial_passed(1.1, false) and CareerOffers.trial_passed(0.9, true) and not CareerOffers.trial_passed(0.8, true),
 		"a trial needs a good rating, a little less in a win")
+	check(CareerOffers.invitation_chance(4, 30.0, 2, 0) == 0.0 and CareerOffers.invitation_chance(4, 30.0, 8, 0) > CareerOffers.invitation_chance(4, 12.0, 8, 0)
+		and CareerOffers.invitation_chance(4, 30.0, 8, 0) > CareerOffers.invitation_chance(4, 30.0, 3, 0)
+		and CareerOffers.invitation_chance(4, 30.0, 8, 0) > CareerOffers.invitation_chance(4, 30.0, 8, 2),
+		"interest grows with matches seen and standing out, and falls with trials that led to nothing")
 
 
 ## Plays the pending fixture with a score and no telemetry. Returns the record_result message.
@@ -74,6 +78,46 @@ func _play(repo: CareerRepository, player_id: String, human_wins: bool) -> Strin
 		MatchResult.SOURCE_FPS_RUNTIME)
 	result.map_id = fixture.setup.map_id
 	return CareerFixtures.record_result(repo, player_id, result)
+
+
+## Three amateur matches: who is in them, and that they are what clubs go by.
+func _test_matchmaking(repo: CareerRepository, player_id: String) -> void:
+	var opponents: Dictionary[String, bool] = {}
+	for number: int in CareerOffers.SEEN_ENOUGH:
+		var elo := CareerDevelopment.current_elo(repo, player_id)
+		check(CareerFixtures.schedule(repo, player_id, repo.map_pool()[0]).is_empty(), "amateur match %d is found" % (number + 1))
+		var setup := repo.pending_fixture(player_id).setup
+		var ids: Dictionary[String, bool] = {}
+		var signed := 0
+		var sides: Array[float] = []
+		for lineup: Array[Dictionary] in [setup.home_lineup, setup.away_lineup]:
+			var total := 0.0
+			for member: Dictionary in lineup:
+				ids[str(member["player_id"])] = true
+				signed += 1 if repo.active_contract(str(member["player_id"])) != null else 0
+				var own := 0.0
+				for value: Variant in (member["abilities"] as Dictionary).values():
+					own += float(value) / (member["abilities"] as Dictionary).size()
+				total += own
+			sides.append(total / (4.0 if sides.is_empty() else 5.0))
+		check(ids.size() == 10 and signed == 0, "ten different people without a club play it")
+		check(absf(sides[0] - sides[1]) < 8.0, "the sides are even (%.0f and %.0f, ELO %d)" % [sides[0], sides[1], elo])
+		opponents[setup.away_team_name] = true
+		check(_play(repo, player_id, number < 2).is_empty(), "and its result counts")
+	check(opponents.size() > 1, "the opposition changes")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 8
+	var strength: Array[float] = []
+	for elo: int in [820, 950]:
+		repo.set_amateur_rating(player_id, elo, 0, repo.current_day())
+		var setup := MatchSetup.new()
+		setup.home_lineup.append(repo.match_player(player_id, "You", &"rifler", true))
+		check(AmateurMatches.fill(repo, setup, player_id, dice) and setup.home_lineup.size() == 5 and setup.away_lineup.size() == 5, "a match at ELO %d" % elo)
+		strength.append(CareerMatchSimulator.lineup_strength(setup.away_lineup, {}))
+	check(strength[1] > strength[0] + 5.0 and absf(strength[0] - AmateurMatches.level_of(820)) < 8.0,
+		"a higher ELO meets better people (%.0f, then %.0f)" % [strength[0], strength[1]])
+	repo.db.execute("DELETE FROM career_amateur_rating WHERE player_id = ?;", [player_id])
+	check(repo.amateur_matches_since(player_id, 0) == CareerOffers.SEEN_ENOUGH, "clubs could see all of them")
 
 
 func _test_path(app: Node) -> void:
@@ -89,6 +133,11 @@ func _test_path(app: Node) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 41
 	var day := repo.current_day()
+	for attempt: int in 60:
+		CareerOffers.daily(repo, day, dice)
+	check(repo.offers(player_id, true).is_empty(), "nobody invites a player they have never seen")
+	_test_matchmaking(repo, player_id)
+	day = repo.current_day()
 	var ran := true
 	for attempt: int in 120:
 		if not repo.offers(player_id, true).is_empty():

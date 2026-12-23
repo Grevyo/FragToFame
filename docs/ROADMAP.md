@@ -25,7 +25,7 @@ Legend: ✅ done · 🔶 in progress / awaiting acceptance · ⬜ not started ·
 | 14 | World progression, transfers, rookies, retirement | 12, 13 | 🔶 living world, path to pro, transfers and finances |
 | 15 | Full cooperative career integration | 2, 10, 14 | 🔶 friends as players and managers, matches together; awaiting manual test |
 | 16 | Official content creation (5–7 maps) | 3, 6, 8 | 🔶 first map; awaiting manual test |
-| 17 | Community content import/export | 3, 9, 16 | ⬜ |
+| 17 | Community content import/export | 3, 9, 16 | 🔶 |
 | 18 | Steam integration, testing, release preparation | all | ⬜ |
 | 19 | Database and Competition Editor | 9, 13 | 🔶 editor done; default world to be curated |
 | 20 | Manager Career mode | 9, 13, 14 (live viewing: 7) | 🔶 in progress |
@@ -440,6 +440,8 @@ Stages (each validated and committed on its own):
         neutral, so the whole world drifted down a little);
       - `HOLD_ADVANTAGE` 0.06 → 0.09: attack 54% of rounds. Maps may favour a side (owner), so the
         per-map target only catches broken ones (0.18);
+      - the same seed now plays the same match in every process: `RoundPlanner` sorted `StringName`s, which
+        Godot orders by memory address (`in_order` sorts by name);
       - blowouts between even teams 35%, at the edge of the band and over it on some seeds. Money
         makes about half of them: with full buys every round it is 21%. The rest is the short half.
 
@@ -1252,6 +1254,22 @@ Planned scope:
       speeds, skip, and time-outs from there. It is a replay of the real result, not bots playing it again.
   - [ ] The same for world series and past matches (they are not kept second by second).
 
+## Milestone 17 — Community content import/export 🔶
+
+**Goal:** Anything made with the shipped editors can be passed on and used by someone else.
+
+- [x] Content packs (`.f2fpack`): one file with any mix of maps, tactics and world databases, made on the
+      Community Content screen (main menu). A tactic brings its map along; a pack made again keeps its ID and
+      gets the next version.
+- [x] Opening a pack shows what is in it and what each item would do (new, newer, already here, differs from
+      yours, refused and why) before anything is installed. Content changed here is never replaced unasked, and
+      a replaced file is kept as `.bak`.
+- [x] Packs are data to distrust: sizes, checksums and formats are checked before unpacking, IDs may not be paths,
+      official maps cannot be replaced, maps must be playable, worlds go through the full import check.
+- [x] Installed packs are remembered and can be taken out; what you changed since stays.
+- [ ] Coats and character presets in packs (Coats wait for the owner's artwork and a rule on what images are allowed).
+- [ ] Steam Workshop (with Milestone 18).
+
 ---
 
 ## Progress log
@@ -1337,6 +1355,7 @@ Planned scope:
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
 | 2026-12-23 | Match viewer (Milestone 20): the manager watches their match in 3D, round by round as it is simulated, with an action camera, player, overhead and free cameras, and time-outs from there. |
 | 2026-12-23 | Balance pass three (Milestone 21 stage H): better force buys, F2F rating v2 centred on 1.00, holders a little stronger; harness plays more even matches so its numbers move less with the seed. |
+| 2026-12-23 | Community content (Milestone 17): content packs with maps, tactics and worlds, looked into before anything is installed, updated by version and taken out again. |
 | 2026-12-23 | Rivalries and interviews (Milestone 14, vision section 5): club rivalries grow from shared history and weigh on nerves, transfers and news; humans answer the press themselves before and after big matches, and teammates, rivals and the next result react. Save schema v32, co-op protocol 8. |
 | 2026-12-23 | Competition formats (Milestone 13): the F2F Universal Ladder for every organisation, Swiss stages, double elimination and groups with it; every competition sets its series lengths, rounds per half and overtime, also in the Database Editor. In the shipped world the Masters are now Swiss, the Invitational double elimination and the Championship starts with double elimination groups. |
 | 2026-12-23 | Co-op careers: friends play their matches together also when the host's player is not in them; people in a shared match no longer start on top of each other. Shared databases have version numbers. |

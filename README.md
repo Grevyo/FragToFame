@@ -530,6 +530,14 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] A month of Continue takes a moment longer than before (every map is played round by
       round), with no errors in the console.
 
+### Manual test checklist (Community content)
+
+- [ ] Main menu → **Community Content**: your maps, tactics and worlds are listed. Tick a tactic, name the pack,
+      Save the pack…: the message says 2 items (the tactic and its map).
+- [ ] Give the file to a friend (or use another Windows account): Open a pack… shows what is in it, Install what
+      is ticked, and the map is under FPS Sandbox → Your maps.
+- [ ] Take out: says what is deleted and what stays, and then does that.
+
 ### Manual test checklist (Watching a match in 3D)
 
 - [ ] Manager Career, on a match day: Home → Match Day → Start the map → **Watch in 3D**. The map loads and the

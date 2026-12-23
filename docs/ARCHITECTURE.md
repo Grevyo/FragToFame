@@ -639,6 +639,18 @@ reported per slot. The same route data can be consumed by future M7 play executi
   human's simulated matches (`CareerMatchSimulator`, kept). The hub page `match_view`
   (`CareerMatchViewPage`, args `{key}`) reads it through `CareerRepository.sim_timeline`.
 
+### Community content packs (Milestone 17)
+
+- **`ContentPack`** (`src/community`): the `.f2fpack` file. Magic, manifest (JSON, `format_version` 1), then each
+  item's bytes, each compressed on its own. Not a zip on purpose: the manifest states every item's unpacked size and
+  SHA-256, and `PackedByteArray.decompress` never gives more than the size asked for, so a hostile file cannot
+  unpack to more than the limits. Data only, nothing in a pack can run.
+- **`ContentLibrary`**: lists what the player can share, makes packs (`make`), says what a pack would do
+  (`inspect`), installs (`install`) and takes out (`remove`). Content goes to where the game keeps it anyway
+  (`MapStorage`, `TacticStorage`, `WorldDatabases`), so nothing else knows about packs. `user://community/packs.json`
+  remembers installed packs with each file's hash (how it knows what the player changed) and packs made here.
+- The screen is `scenes/community/community_content.gd` (`App.SCENE_COMMUNITY`).
+
 ### Watching a simulated match (Milestone 20)
 
 The 3D match viewer is a replay, never a second simulation: the round is over before it is shown, so what is

@@ -37,7 +37,7 @@ func save(tactic: TacticDocument, map: MapDocument) -> String:
 		return "Could not stage the tactic: %s." % error_string(FileAccess.get_open_error())
 	var written := file.store_string(JSON.stringify(tactic.to_dict(), "\t", true, true))
 	file.close()
-	if not written or _read(staged) == null:
+	if not written or read(staged) == null:
 		DirAccess.remove_absolute(staged)
 		return "Could not verify the staged tactic."
 	var installed := FileReplacement.install(staged, target, target + ".bak")
@@ -52,7 +52,7 @@ func save(tactic: TacticDocument, map: MapDocument) -> String:
 ## [code]warnings[/code] naming each step that no longer fits (see TacticCompatibility); pass a
 ## MapAnalysis to include reachability. The file is never modified.
 func load_path(path: String, map: MapDocument, analysis: MapAnalysis = null) -> Dictionary:
-	var tactic := _read(path)
+	var tactic := read(path)
 	var warnings: Array[String] = []
 	if tactic == null or path.get_file() != tactic.tactic_id + EXTENSION:
 		return {"tactic": null, "warnings": warnings,
@@ -79,13 +79,14 @@ func list_for_map(map_id: String) -> Array[Dictionary]:
 		if not file_name.ends_with(EXTENSION):
 			continue
 		var path := directory.path_join(file_name)
-		var tactic := _read(path)
+		var tactic := read(path)
 		if tactic != null and tactic.map_id == map_id and file_name == tactic.tactic_id + EXTENSION:
 			found.append({"path": path, "tactic": tactic})
 	return found
 
 
-static func _read(path: String) -> TacticDocument:
+## The tactic in a file, or null when it is unreadable.
+static func read(path: String) -> TacticDocument:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() > MAX_FILE_BYTES:
 		return null

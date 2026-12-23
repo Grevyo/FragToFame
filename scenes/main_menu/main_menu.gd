@@ -5,6 +5,7 @@ var career_button: Button
 var sandbox_button: Button
 var studio_button: Button
 var database_button: Button
+var community_button: Button
 var controls_button: Button
 var armoury_button: Button
 ## Developer tools (marked as such): the Character Creator.
@@ -34,7 +35,7 @@ func _build() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
-	var column := UIFactory.vbox(14)
+	var column := UIFactory.vbox(8)
 	column.custom_minimum_size.x = 520
 	center.add_child(column)
 
@@ -46,13 +47,14 @@ func _build() -> void:
 	column.add_child(subtitle)
 
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 36
+	gap.custom_minimum_size.y = 12
 	column.add_child(gap)
 
 	career_button = _menu_button(column, "Career Hub", _on_career_pressed)
 	sandbox_button = _menu_button(column, "FPS Sandbox", _on_sandbox_pressed)
 	studio_button = _menu_button(column, "Creation Studio", _on_studio_pressed)
 	database_button = _menu_button(column, "Database Editor", func() -> void: App.go_to(App.SCENE_DATABASE_EDITOR))
+	community_button = _menu_button(column, "Community Content", func() -> void: App.go_to(App.SCENE_COMMUNITY))
 	armoury_button = _menu_button(column, "Armoury", func() -> void: App.go_to(App.SCENE_ARMOURY))
 	controls_button = _menu_button(column, "Controls", func() -> void: App.go_to(App.SCENE_CONTROLS))
 	character_creator_button = _menu_button(column, "Character Creator  ·  developer tool",

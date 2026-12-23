@@ -170,7 +170,7 @@ func refresh_offers() -> void:
 			text += " · %s%d-year %s, %s a month%s" % ["transfer for %s · " % CareerCatalog.format_money(int(offer["fee"]))
 				if kind == CareerHumanContracts.KIND_TRANSFER else "", int(offer["years"]),
 				"extension" if kind == CareerHumanContracts.KIND_RENEWAL else "contract",
-				CareerCatalog.format_money(int(offer["monthly_salary"])), " (final)" if int(offer["negotiated"]) == 1 else ""]
+				CareerCatalog.format_money(int(offer["monthly_salary"])), "" if int(offer["negotiated"]) == 0 else (" (final)" if FriendDeals.behind(repo, offer).is_empty() else " (you asked for more)")]
 		text += " · open until %s" % GameDate.format(int(offer["expires_day"]))
 		var caption := UIFactory.label(text, &"", true)
 		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL

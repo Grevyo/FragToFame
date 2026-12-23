@@ -58,6 +58,7 @@ var back_button: Button
 var forward_button: Button
 ## Why the last Continue / Holiday stopped (shown under the top bar).
 var status_label: Label
+var _match_notice: String = ""
 var holiday_panel: PopupPanel
 var holiday_choice: OptionButton
 var holiday_simulate: CheckBox
@@ -229,11 +230,23 @@ func _on_people_changed() -> void:
 		continue_button.tooltip_text = "Run days until something needs you."
 		return
 	var here := CareerSync.people().filter(func(person: Dictionary) -> bool: return bool(person["here"]))
+	_show_who_waits(here)
 	var ready_count := here.filter(func(person: Dictionary) -> bool: return bool(person["ready"])).size()
 	continue_button.text = "%s  %d/%d" % ["Ready  ✓" if CareerSync.is_ready_on() else "Ready?", ready_count, here.size()]
 	continue_button.tooltip_text = "The days pass when everyone here is ready. Press again if you are not done yet."
 	if CareerSync.is_hosting() and CareerSync.host.everyone_ready() and not CareerSync.host.moving:
 		_continue_together()
+
+
+## Says that a friend is at the match against this manager's team, for as long as they are missed there.
+func _show_who_waits(here: Array[Dictionary]) -> void:
+	var notice := ""
+	for person: Dictionary in here:
+		if str(person.get("waits_for", "")) == App.career.human_id():
+			notice = "%s is at the match against your team. Go to Match Day to lead yours." % person["name"]
+	if not notice.is_empty() or status_label.text == _match_notice:
+		status_label.text = notice
+	_match_notice = notice
 
 
 ## The host runs the calendar for everybody; it stops for whoever is needed first.

@@ -1,6 +1,6 @@
 class_name ManagerDeals
 extends RefCounted
-## Transfers and contracts in a human manager's hands. Clubs and players weigh the same things as in the
+## Transfers and contracts in a human manager's hands (dealings between humans: [FriendDeals]). Clubs and players weigh the same things as in the
 ## world's own market ([WorldMarket]): how much a club needs a player, how long the contract runs, how the
 ## player feels, who negotiates; but here they say what they want and can be talked to. The owner's budgets
 ## ([ClubBoard]) bind the human as they bind everyone.
@@ -97,7 +97,7 @@ static func bid(repo: CareerRepository, org_id: String, player_id: String, fee: 
 	var player := repo.get_player(player_id)
 	var contract := repo.active_contract(player_id)
 	var day := repo.current_day()
-	if player == null or player.is_human or player.status != "active" or (contract != null and contract.organisation_id == org_id):
+	if player == null or player.status != "active" or (contract != null and contract.organisation_id == org_id):
 		return "This player cannot be signed."
 	if not repo.deals.open_for(org_id, player_id).is_empty():
 		return "You are already in talks."
@@ -107,21 +107,19 @@ static func bid(repo: CareerRepository, org_id: String, player_id: String, fee: 
 		return "The squad is full (%d). Someone has to leave first." % WorldMarket.MAX_SQUAD
 	if repo.deals.failed_since(org_id, player_id, "buy", day - COOL_OFF):
 		return "The last talks broke down. Give it some time."
-	if interest(repo, player_id, org_id) < NOT_INTERESTED:
+	if not player.is_human and interest(repo, player_id, org_id) < NOT_INTERESTED:
 		return "%s is not interested in joining." % player.nickname
 	var rng := _dice()
 	if contract == null:
-		return _saved(repo.deals.insert(Ids.seeded("dea", rng), org_id, player_id, "buy", "", "terms", 0, day, day, day + TALKS_DAYS))
-	# Two humans' clubs do not trade yet: the world would have to answer for the other one.
-	if repo.organisation_has_human(contract.organisation_id):
-		return "%s is at a friend's club. Clubs run by friends cannot trade with each other yet." % player.nickname
+		return saved(repo.deals.insert(Ids.seeded("dea", rng), org_id, player_id, "buy", "", "terms", 0, day, day, day + TALKS_DAYS))
 	if day - contract.start_day < WorldMarket.SETTLE_DAYS:
 		return "%s joined %s only recently and is not for sale." % [player.nickname, repo.get_organisation(contract.organisation_id).name]
-	var problem := _fee_problem(repo, org_id, fee)
+	var problem := fee_problem(repo, org_id, fee)
 	if fee <= 0 or not problem.is_empty():
 		return problem if fee > 0 else "Name a fee."
-	return _saved(repo.deals.insert(Ids.seeded("dea", rng), org_id, player_id, "buy", contract.organisation_id, "bid", fee, day,
-		day + rng.randi_range(THINKING.x, THINKING.y), day + TALKS_DAYS))
+	return saved(repo.transaction(func() -> bool:
+		return repo.deals.insert(Ids.seeded("dea", rng), org_id, player_id, "buy", contract.organisation_id, "bid", fee, day,
+			day + rng.randi_range(THINKING.x, THINKING.y), day + TALKS_DAYS) and FriendDeals.announce_bid(repo, org_id, player_id, fee)))
 
 
 ## Pays what their club asked for. "" or why not.
@@ -129,18 +127,24 @@ static func meet_price(repo: CareerRepository, deal_id: String) -> String:
 	var deal := repo.deals.deal(deal_id)
 	if deal.is_empty() or str(deal["stage"]) != "counter":
 		return "This is no longer on the table."
-	var problem := _fee_problem(repo, str(deal["organisation_id"]), int(deal["fee"]))
-	return problem if not problem.is_empty() else _saved(repo.deals.move_on(deal_id, "terms", int(deal["fee"]), repo.current_day()))
+	var problem := fee_problem(repo, str(deal["organisation_id"]), int(deal["fee"]))
+	return problem if not problem.is_empty() else saved(repo.deals.move_on(deal_id, "terms", int(deal["fee"]), repo.current_day()))
 
 
 static func break_off(repo: CareerRepository, deal_id: String) -> String:
 	var deal := repo.deals.deal(deal_id)
 	if deal.is_empty() or str(deal["stage"]) in ["done", "failed"]:
 		return "This is already over."
-	return _saved(repo.deals.move_on(deal_id, "failed", int(deal["fee"]), repo.current_day(), "You broke off the talks"))
+	return saved(repo.transaction(func() -> bool: return _fail(repo, deal, repo.current_day(), "You broke off the talks")))
 
 
-static func _fee_problem(repo: CareerRepository, org_id: String, fee: int) -> String:
+## Ends talks without a result; an offer a friend has not answered goes with them.
+static func _fail(repo: CareerRepository, deal: Dictionary, day: int, note: String) -> bool:
+	return (str(deal["kind"]) == "sell" or FriendDeals.withdraw(repo, str(deal["organisation_id"]), str(deal["player_id"]))) \
+		and repo.deals.move_on(str(deal["id"]), "failed", int(deal["fee"]), day, note)
+
+
+static func fee_problem(repo: CareerRepository, org_id: String, fee: int) -> String:
 	var plan := repo.board.plan(org_id)
 	if not plan.is_empty() and fee > int(plan["transfer_budget"]):
 		return "The owner allows %s for transfers." % CareerCatalog.format_money(int(plan["transfer_budget"]))
@@ -151,28 +155,30 @@ static func _fee_problem(repo: CareerRepository, org_id: String, fee: int) -> St
 static func offer_terms(repo: CareerRepository, deal_id: String, salary: int, years: int, promise: String) -> Dictionary:
 	var deal := repo.deals.deal(deal_id)
 	if deal.is_empty() or str(deal["stage"]) != "terms":
-		return _said(false, false, "These talks are over.")
+		return said(false, false, "These talks are over.")
 	if years < WorldMarket.MIN_YEARS or years > WorldMarket.MAX_YEARS or not PROMISE_WORTH.has(promise) or salary <= 0:
-		return _said(false, false, "Choose a salary and 1 to 3 years.")
+		return said(false, false, "Choose a salary and 1 to 3 years.")
 	var org_id := str(deal["organisation_id"])
 	var player_id := str(deal["player_id"])
 	var renewal := str(deal["kind"]) == "renew"
 	var problem := _wage_problem(repo, org_id, player_id, salary, renewal)
 	if problem.is_empty() and not renewal:
-		problem = _fee_problem(repo, org_id, int(deal["fee"]))
+		problem = fee_problem(repo, org_id, int(deal["fee"]))
 		if repo.roster(org_id).size() >= WorldMarket.MAX_SQUAD:
 			problem = "The squad is full. Someone has to leave first."
 	if not problem.is_empty():
-		return _said(false, false, problem)
+		return said(false, false, problem)
+	if repo.get_player(player_id).is_human:
+		return FriendDeals.offer_contract(repo, deal, salary, years)
 	var wanted := demand(repo, player_id, org_id, promise)
 	if salary >= wanted:
 		var done := repo.transaction(func() -> bool: return _agree(repo, deal, salary, years, promise))
-		return _said(done, done, "%s signs." % deal["nickname"] if done else "The contract could not be saved: %s" % repo.db.last_error)
+		return said(done, done, "%s signs." % deal["nickname"] if done else "The contract could not be saved: %s" % repo.db.last_error)
 	var last := int(deal["tries"]) + 1 >= PATIENCE
 	var kept := repo.deals.count_try(deal_id) and (not last or repo.deals.move_on(deal_id, "failed", int(deal["fee"]), repo.current_day(), "No agreement on terms"))
 	if last:
-		return _said(kept, false, "%s walks away from the table." % deal["nickname"])
-	return _said(kept, false, "%s wants %s a month%s." % [deal["nickname"], CareerCatalog.format_money(wanted),
+		return said(kept, false, "%s walks away from the table." % deal["nickname"])
+	return said(kept, false, "%s wants %s a month%s." % [deal["nickname"], CareerCatalog.format_money(wanted),
 		"" if not promise.is_empty() else ", or a promise and a little less"])
 
 
@@ -235,9 +241,9 @@ static func open_renewal(repo: CareerRepository, org_id: String, player_id: Stri
 		return "The player is on loan."
 	if repo.deals.failed_since(org_id, player_id, "renew", day - COOL_OFF):
 		return "The last talks broke down. Give it some time."
-	if interest(repo, player_id, org_id) < -25.0:
+	if not repo.get_player(player_id).is_human and interest(repo, player_id, org_id) < -25.0:
 		return "They want to leave and will not talk about staying."
-	return _saved(repo.deals.insert(Ids.seeded("dea", _dice()), org_id, player_id, "renew", "", "terms", 0, day, day, day + TALKS_DAYS))
+	return saved(repo.deals.insert(Ids.seeded("dea", _dice()), org_id, player_id, "renew", "", "terms", 0, day, day, day + TALKS_DAYS))
 
 
 ## What letting a player go today costs.
@@ -252,12 +258,14 @@ static func release(repo: CareerRepository, org_id: String, player_id: String) -
 	var loan: Dictionary = repo.market.loans().get(player_id, {})
 	if not loan.is_empty():
 		return "The player is on loan."
+	if repo.pending_fixture(player_id) != null:
+		return "They have a match to play first."
 	var day := repo.current_day()
 	var cost := release_cost(contract, day)
 	if repo.organisation_balance(org_id) < cost:
 		return "The club cannot pay the contract off (%s)." % CareerCatalog.format_money(cost)
 	var nickname := repo.get_player(player_id).nickname
-	return _saved(repo.transaction(func() -> bool:
+	return saved(repo.transaction(func() -> bool:
 		return repo.end_contract(contract.id, "terminated", day) and _drop_talks(repo, org_id, player_id, day) \
 			and (cost <= 0 or repo.add_organisation_money(org_id, -cost, day, "expense", "Paid off %s" % nickname)) \
 			and repo.add_news(day, WorldSimulation.NEWS_RELEASE, WorldSimulation.NOTABLE, "%s release %s." % [repo.get_organisation(org_id).name, nickname], player_id, org_id)))
@@ -273,6 +281,8 @@ static func lend(repo: CareerRepository, org_id: String, player_id: String) -> S
 	for member: Dictionary in repo.roster(org_id):
 		if (member["player"] as CareerRecords.PlayerRecord).id != player_id:
 			continue
+		if (member["player"] as CareerRecords.PlayerRecord).is_human:
+			return "A friend is not lent to another club."
 		var contract := member["contract"] as CareerRecords.ContractRecord
 		if not contract.is_substitute or (member["player"] as CareerRecords.PlayerRecord).age(day) > Loans.OLDEST or repo.market.loans().has(player_id):
 			return "Only substitutes of up to %d go on loan." % Loans.OLDEST
@@ -283,13 +293,13 @@ static func lend(repo: CareerRepository, org_id: String, player_id: String) -> S
 		var host := Loans.host_for(repo, repo.organisations(), repo.market.reports(), ManagerDecisions.leaders(repo), member, org, day, rng)
 		if host.is_empty():
 			return "No club would start them at the moment."
-		return _saved(repo.transaction(func() -> bool: return _drop_talks(repo, org_id, player_id, day) and Loans.lend(repo, member, org, host, day, rng)))
+		return saved(repo.transaction(func() -> bool: return _drop_talks(repo, org_id, player_id, day) and Loans.lend(repo, member, org, host, day, rng)))
 	return "Choose a player of your team."
 
 
 static func _drop_talks(repo: CareerRepository, org_id: String, player_id: String, day: int) -> bool:
 	var deal := repo.deals.open_for(org_id, player_id)
-	return deal.is_empty() or repo.deals.move_on(str(deal["id"]), "failed", int(deal["fee"]), day, "The player left")
+	return deal.is_empty() or _fail(repo, deal, day, "The player left")
 
 
 # --- Bids for our players --------------------------------------------------------------------
@@ -318,7 +328,7 @@ static func _ceiling(repo: CareerRepository, deal: Dictionary) -> int:
 static func answer_bid(repo: CareerRepository, deal_id: String, accept: bool) -> Dictionary:
 	var deal := repo.deals.deal(deal_id)
 	if deal.is_empty() or str(deal["stage"]) != "offered":
-		return _said(false, false, "This bid is no longer open.")
+		return said(false, false, "This bid is no longer open.")
 	if accept:
 		return _sell(repo, deal, int(deal["fee"]))
 	var day := repo.current_day()
@@ -328,31 +338,33 @@ static func answer_bid(repo: CareerRepository, deal_id: String, accept: bool) ->
 	var ok := repo.transaction(func() -> bool:
 		return repo.deals.move_on(deal_id, "failed", int(deal["fee"]), day, "You turned it down") \
 			and (not sour or repo.set_person_mood(player_id, int(person["happiness"]) - 10, true, "the club turned down a bid", day)))
-	return _said(ok, false, "Turned down.%s" % (" %s wanted to go and is unhappy about it." % deal["nickname"] if sour else ""))
+	return said(ok, false, "Turned down.%s" % (" %s wanted to go and is unhappy about it." % deal["nickname"] if sour else ""))
 
 
 ## Asks the bidder for [param fee]. They pay, stay at their bid, or lose interest.
 static func ask_more(repo: CareerRepository, deal_id: String, fee: int) -> Dictionary:
 	var deal := repo.deals.deal(deal_id)
 	if deal.is_empty() or str(deal["stage"]) != "offered":
-		return _said(false, false, "This bid is no longer open.")
+		return said(false, false, "This bid is no longer open.")
 	if fee <= int(deal["fee"]):
-		return _said(false, false, "That is not more.")
+		return said(false, false, "That is not more.")
 	if int(deal["tries"]) > 0:
-		return _said(false, false, "They have said what they will pay.")
+		return said(false, false, "They have said what they will pay.")
 	var most := _ceiling(repo, deal)
 	if fee <= most:
 		return _sell(repo, deal, fee)
 	if fee > most * 1.5:
 		var gone := repo.deals.move_on(deal_id, "failed", int(deal["fee"]), repo.current_day(), "They lost interest at your price")
-		return _said(gone, false, "%s lose interest." % deal["other_name"])
-	return _said(repo.deals.count_try(deal_id), false, "%s stay at %s." % [deal["other_name"], CareerCatalog.format_money(int(deal["fee"]))])
+		return said(gone, false, "%s lose interest." % deal["other_name"])
+	return said(repo.deals.count_try(deal_id), false, "%s stay at %s." % [deal["other_name"], CareerCatalog.format_money(int(deal["fee"]))])
 
 
 static func _sell(repo: CareerRepository, deal: Dictionary, fee: int) -> Dictionary:
 	var day := repo.current_day()
 	var player_id := str(deal["player_id"])
 	var seller_id := str(deal["organisation_id"])
+	if repo.get_player(player_id).is_human:
+		return FriendDeals.let_talk(repo, deal, fee)
 	var buyer := repo.get_organisation(str(deal["other_id"]))
 	var target: Dictionary = {}
 	for found: Dictionary in repo.transfer_pool(day + 1):
@@ -366,14 +378,14 @@ static func _sell(repo: CareerRepository, deal: Dictionary, fee: int) -> Diction
 			weakest = member
 	if target.is_empty() or weakest.is_empty() or not buyer.active or repo.organisation_balance(buyer.id) < fee:
 		repo.deals.move_on(str(deal["id"]), "failed", fee, day, "They can no longer do it")
-		return _said(false, false, "The move can no longer happen.")
+		return said(false, false, "The move can no longer happen.")
 	var rng := _dice()
 	if not CareerPeople.accepts_move(repo.person(player_id), int(target["tier"]), buyer.tier, rng):
 		repo.deals.move_on(str(deal["id"]), "failed", fee, day, "The player chose to stay")
-		return _said(true, false, "%s does not want to join %s and stays." % [deal["nickname"], buyer.name])
+		return said(true, false, "%s does not want to join %s and stays." % [deal["nickname"], buyer.name])
 	var ok := repo.transaction(func() -> bool:
 		return WorldMarket.transfer(repo, rng, target, buyer, weakest, squad.size(), fee, day) and repo.deals.move_on(str(deal["id"]), "done", fee, day, "Sold"))
-	return _said(ok, ok, "%s joins %s for %s." % [deal["nickname"], buyer.name, CareerCatalog.format_money(fee)] if ok else "The sale could not be saved.")
+	return said(ok, ok, "%s joins %s for %s." % [deal["nickname"], buyer.name, CareerCatalog.format_money(fee)] if ok else "The sale could not be saved.")
 
 
 # --- Every day -------------------------------------------------------------------------------
@@ -388,23 +400,23 @@ static func daily(repo: CareerRepository, day: int, _rng: RandomNumberGenerator)
 		var contract := repo.active_contract(str(deal["player_id"]))
 		var current := contract.organisation_id if contract != null else ""
 		var expected: String = org_id if str(deal["kind"]) != "buy" else ("" if deal["other_id"] == null else str(deal["other_id"]))
-		if current != expected or not humans.has(org_id) or (str(deal["kind"]) == "buy" and humans.has(current)):
-			if not repo.deals.move_on(id, "failed", fee, day, "The player's situation changed"):
+		if current != expected or not humans.has(org_id):
+			if not _fail(repo, deal, day, "The player's situation changed"):
 				return false
 			continue
 		if int(deal["expires_day"]) < day:
-			if not repo.deals.move_on(id, "failed", fee, day, "Nobody followed it up"):
+			if not _fail(repo, deal, day, "Nobody followed it up"):
 				return false
 			continue
-		if str(deal["stage"]) != "bid" or int(deal["answer_day"]) > day:
+		if str(deal["stage"]) != "bid" or int(deal["answer_day"]) > day or FriendDeals.between_friends(repo, deal):
 			continue
 		var price := asking_price(repo, str(deal["player_id"]), org_id)
 		var stage := "terms" if fee >= price else ("counter" if fee >= price * INSULT else "failed")
-		var said: String = {"terms": "%s accept your bid for %s. Now talk to the player." % [deal["other_name"], deal["nickname"]],
+		var answer: String = {"terms": "%s accept your bid for %s. Now talk to the player." % [deal["other_name"], deal["nickname"]],
 			"counter": "%s want %s for %s." % [deal["other_name"], CareerCatalog.format_money(price), deal["nickname"]],
 			"failed": "%s turn down your bid for %s out of hand." % [deal["other_name"], deal["nickname"]]}[stage]
 		if not repo.deals.move_on(id, stage, price if stage == "counter" else fee, day, "They turned the bid down" if stage == "failed" else "") \
-				or not repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, said, str(deal["player_id"]), org_id, humans[org_id]):
+				or not repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, answer, str(deal["player_id"]), org_id, humans[org_id]):
 			return false
 	return true
 
@@ -425,11 +437,13 @@ static func monthly(repo: CareerRepository, day: int) -> bool:
 	return true
 
 
-static func _said(ok: bool, signed: bool, message: String) -> Dictionary:
+## An answer in talks ([constant HumanActions.TALKS]).
+static func said(ok: bool, signed: bool, message: String) -> Dictionary:
 	return {"ok": ok, "signed": signed, "message": message}
 
 
-static func _saved(ok: bool) -> String:
+## "" when [param ok], else that it was not saved.
+static func saved(ok: bool) -> String:
 	return "" if ok else "That could not be saved."
 
 

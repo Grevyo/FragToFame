@@ -156,14 +156,15 @@ func _test_career(app: Node) -> void:
 	var run := CalendarRun.continue_run(repo, "", dice)
 	run.run_all()
 	check(bool(run.outcome["ok"]), "Continue works without a player (%s)" % run.outcome["reason"])
+	# Other news may stop the calendar in between.
 	var match_day := false
 	for attempt: int in 40:
 		run = CalendarRun.continue_run(repo, "", dice)
 		run.run_all()
-		if not repo.manager.last_series(club, 1).is_empty():
-			match_day = true
+		if str(run.outcome["reason"]).begins_with("Won") or str(run.outcome["reason"]).begins_with("Lost"):
+			match_day = not repo.manager.last_series(club, 1).is_empty()
 			break
-	check(match_day and (str(run.outcome["reason"]).begins_with("Won") or str(run.outcome["reason"]).begins_with("Lost")), "and stops at the team's matches (%s)" % run.outcome["reason"])
+	check(match_day, "and stops at the team's matches (%s)" % run.outcome["reason"])
 	check(repo.sim_maps(int(repo.manager.last_series(club, 1)[0]["id"])).size() > 0, "which can be watched round by round")
 	# A run of bad luck may not cost the job here: the match day tests need the club.
 	while repo.current_day() < 70:
@@ -207,6 +208,7 @@ func _test_career(app: Node) -> void:
 	check(not HumanManager.answer(repo, str(offers[0]["id"]), true).is_empty(), "an offer is answered once")
 	check(float(repo.management.approach(next_club)["trust"]) == ManagerDecisions.FRESH_TRUST, "with a fresh start")
 	await _pages(app, "with a club")
+	await _test_friends_on_screen(app, repo, next_club)
 	check(repo.db.execute("UPDATE staff_contract SET end_day = ? WHERE staff_id = ? AND status = 'active';", [repo.current_day() + 45, me]), "a contract runs out")
 	check(HumanManager.monthly(repo, repo.current_day(), dice) and str(repo.manager.offers(me)[0]["kind"]) == "renewal", "the club offers a new one in time")
 	check(HumanManager.answer(repo, str(repo.manager.offers(me)[0]["id"]), true).is_empty() and int(session.manager()["end_day"]) > repo.current_day() + 100, "which is signed")
@@ -417,6 +419,42 @@ func _test_deals(repo: CareerRepository, club: String, dice: RandomNumberGenerat
 	check((repo.market.reports().get(club, {}) as Dictionary).has(far), "and report back")
 	var last := (repo.roster(club)[0]["player"] as CareerRecords.PlayerRecord).id
 	check(repo.db.execute("UPDATE contract SET end_day = ? WHERE player_id = ? AND status = 'active';", [day + 100, last]) and ManagerDeals.open_renewal(repo, club, last).is_empty(), "more talks are open")
+
+
+## What a manager sees of a friend's bid, and of talks with a friend who plays.
+func _test_friends_on_screen(app: Node, repo: CareerRepository, club: String) -> void:
+	var day := repo.current_day()
+	var errors: Array[String] = []
+	var other := ""
+	for entry: Dictionary in repo.organisations():
+		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		if org.id != club and other.is_empty():
+			other = org.id
+	var boss := HumanManager.create(repo, PROFILE.merged({"first_name": "Bo", "organisation_id": other}, true), repo.manager.next_slot(), errors)
+	var friend := HumanCareer.create(repo, {"first_name": "Lou", "last_name": "Fay", "nickname": "loufay", "nation_id": "gb", "age": 20,
+		"preferred_role": "support", "difficulty": "standard"}, repo.next_player_slot(), errors)
+	check(not boss.is_empty() and not friend.is_empty(), "friends join as a manager and as a player (%s)" % ", ".join(errors))
+	var ours := (repo.roster(club)[0]["player"] as CareerRecords.PlayerRecord)
+	check(repo.deals.insert(Ids.generate("dea"), other, ours.id, "buy", club, "bid", 30000, day, day, day + 20)
+		and repo.deals.insert(Ids.generate("dea"), club, friend, "buy", "", "terms", 0, day, day, day + 20), "both have business with us")
+	check(FriendDeals.offer_contract(repo, repo.deals.open_for(club, friend), 250, 1)["ok"] as bool, "the player has an offer")
+	var hub := tree.current_scene
+	hub.call("navigate", &"transfers", {})
+	await wait_frames(2)
+	var page := hub.get("current_page") as Control
+	check(_shows(page, "A bid for %s" % ours.nickname) and _shows(page, "waits for their answer") and _shows(page, FriendDeals.DECIDES), "transfers show both")
+	hub.call("navigate", &"player", {"player_id": friend})
+	await wait_frames(2)
+	check(_shows(hub.get("current_page") as Control, "Talks with loufay"), "and so does the friend's page")
+	hub.call("navigate", &"inbox", {})
+	await wait_frames(2)
+	check(_shows(hub.get("current_page") as Control, "made a bid"), "the inbox points at the bid")
+	check(ManagerDeals.break_off(repo, str(repo.deals.open_for(club, friend)["id"])).is_empty() and HumanManager.resign(repo, boss).is_empty(), "both go their way")
+
+
+func _shows(root: Node, text: String) -> bool:
+	return root.find_children("*", "Label", true, false).any(func(found: Node) -> bool: return (found as Label).text.contains(text)) \
+		or root.find_children("*", "LinkButton", true, false).any(func(found: Node) -> bool: return (found as LinkButton).text.contains(text))
 
 
 func _pages(app: Node, when: String) -> void:

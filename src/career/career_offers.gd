@@ -97,6 +97,9 @@ static func accept(repo: CareerRepository, player_id: String, offer_id: String) 
 	if found.is_empty() or str(found["player_id"]) != player_id or str(found["status"]) != "pending":
 		return "This offer is no longer open."
 	var kind := str(found["kind"])
+	if kind != CareerHumanContracts.KIND_RENEWAL and not FriendDeals.behind(repo, found).is_empty() \
+			and repo.roster(str(found["organisation_id"])).size() >= WorldMarket.MAX_SQUAD:
+		return "%s have no room in the squad at the moment." % found["org_name"]
 	if kind == CareerHumanContracts.KIND_TRANSFER or kind == CareerHumanContracts.KIND_RENEWAL:
 		return CareerHumanContracts.accept(repo, player_id, found)
 	if repo.active_contract(player_id) != null:
@@ -122,6 +125,8 @@ static func negotiate(repo: CareerRepository, player_id: String, offer_id: Strin
 		dice.randomize()
 	var current := int(found["monthly_salary"])
 	var asked := maxi(current + 50, roundi(current * (1.0 + RAISE_SHARE) / 50.0) * 50)
+	if not FriendDeals.behind(repo, found).is_empty():
+		return FriendDeals.ask_salary(repo, found, asked)
 	var org_id := str(found["organisation_id"])
 	var granted := dice.randf() < RAISE_CHANCE and WorldFinance.can_afford(repo.organisation_balance(org_id), 0, asked)
 	var salary := asked if granted else current
@@ -139,7 +144,8 @@ static func decline(repo: CareerRepository, player_id: String, offer_id: String)
 		return "This offer is no longer open."
 	var day := repo.current_day()
 	var ok := repo.transaction(func() -> bool:
-		return repo.set_offer_status(offer_id, "declined", day) and repo.add_news(day, WorldSimulation.NEWS_OFFER,
+		return repo.set_offer_status(offer_id, "declined", day) and FriendDeals.tell_manager(repo, found,
+			"%s turns down your offer. You can make another." % repo.get_player(player_id).nickname) and repo.add_news(day, WorldSimulation.NEWS_OFFER,
 			WorldSimulation.MINOR, "You turned down %s's %s." % [found["org_name"], _offer_noun(str(found["kind"]))],
 			player_id, str(found["organisation_id"]), player_id))
 	return "" if ok else "Could not decline the offer."
@@ -249,8 +255,8 @@ static func _trial_setup(repo: CareerRepository, player_id: String, found: Dicti
 	return setup
 
 
-## Signs the human as a starter. The organisation's weakest AI starter becomes a substitute when
-## the five is full, and every other open offer is withdrawn.
+## Signs the human as a starter. The organisation's weakest starter becomes a substitute when the five is
+## full; where another human picks the team, the newcomer starts on the bench instead. Every other open offer is withdrawn.
 static func sign_human(repo: CareerRepository, player_id: String, found: Dictionary) -> String:
 	var day := repo.current_day()
 	var org_id := str(found["organisation_id"])
@@ -259,7 +265,9 @@ static func sign_human(repo: CareerRepository, player_id: String, found: Diction
 		for entry: Dictionary in repo.roster(org_id):
 			if not (entry["contract"] as CareerRecords.ContractRecord).is_substitute:
 				starters.append(entry)
-		if starters.size() >= CareerFixtures.TEAM_SIZE:
+		var full := starters.size() >= CareerFixtures.TEAM_SIZE
+		var picked := repo.manager.runs(org_id, HumanManager.LINEUP)
+		if full and not picked:
 			var weakest := starters[starters.size() - 1]["contract"] as CareerRecords.ContractRecord
 			if not repo.set_contract_substitute(weakest.id, true):
 				return false
@@ -269,6 +277,7 @@ static func sign_human(repo: CareerRepository, player_id: String, found: Diction
 		contract.organisation_id = org_id
 		contract.role = StringName(str(found["role"]))
 		contract.monthly_salary = int(found["monthly_salary"])
+		contract.is_substitute = full and picked
 		contract.start_day = day
 		contract.end_day = day + int(found["years"]) * GameDate.DAYS_PER_YEAR
 		if not repo.sign_contract(contract) or not repo.set_offer_status(str(found["id"]), "accepted", day):
@@ -278,8 +287,8 @@ static func sign_human(repo: CareerRepository, player_id: String, found: Diction
 					and not repo.set_offer_status(str(other["id"]), "withdrawn", day):
 				return false
 		return repo.add_news(day, WorldSimulation.NEWS_SIGNING, WorldSimulation.HEADLINE,
-			"You sign for %s until %s. Their league series are now yours to play." % [found["org_name"],
-				GameDate.format(contract.end_day)], player_id, org_id, player_id) and tell_friends(repo, player_id, "%s sign %s." % [
+			"You sign for %s until %s. %s" % [found["org_name"], GameDate.format(contract.end_day),
+				"Your manager picks the team." if picked else "Their league series are now yours to play."], player_id, org_id, player_id) and FriendDeals.close(repo, found) and tell_friends(repo, player_id, "%s sign %s." % [
 					found["org_name"], repo.human_name(player_id)], org_id))
 	return "" if ok else "Could not sign the contract: %s" % repo.db.last_error
 

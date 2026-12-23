@@ -1,9 +1,9 @@
 class_name LiveMatch
 extends RefCounted
-## A match day led by the human manager: their team's series played round by round ([SeriesRun]) with
-## talks and changes at half-time, in time-outs and between maps. The other manager answers in kind.
-## Everything is saved in one go at the end ([method save]); a manager who walks out leaves the rest of
-## the match to their staff ([method finish_alone]).
+## A match day led by a human manager, or by two who meet: a series played round by round ([SeriesRun])
+## with talks and changes at half-time, in time-outs and between maps. A manager of the world answers in
+## kind. Everything is saved in one go at the end ([method save]); when nobody leads any more, the rest is
+## played without them ([method finish_alone]). [LedMatch] says who may do what, and when.
 
 enum Stage { BEFORE_MAP, PLAYING, BREAK, OVER }
 
@@ -15,9 +15,12 @@ const MOST_ROUNDS: int = 200
 
 var repo: CareerRepository
 var run: SeriesRun
+## The team it is watched from; what is done without naming a team is done for this one.
 var club: String
-## The human who leads it.
-var manager_id: String
+## Teams led by a human now.
+var led: Dictionary[String, bool] = {}
+## Humans who led in it: the result is no news to them.
+var leaders: Array[String] = []
 var stage: Stage = Stage.BEFORE_MAP
 ## Why play is stopped ("Half-time", "Time-out").
 var break_name: String = ""
@@ -26,10 +29,10 @@ var notes: PackedStringArray = []
 ## Time-outs left on this map: {org_id: count}.
 var timeouts: Dictionary[String, int] = {}
 var saved: bool = false
-## Whether the manager may talk during the break that is on.
-var can_talk: bool = false
+## How each team took what was said in this break: {org_id: [{id, name, value}]}; absent until spoken to.
+var said: Dictionary[String, Array] = {}
 
-## What the manager did, in order: [name, arguments...], rounds in a row as ["rounds", count]. With the
+## What happened, in order: [name, arguments..., team], rounds in a row as ["rounds", count]. With the
 ## same dice and the same world [method replay] ends the same way.
 var steps: Array[Array] = []
 
@@ -50,48 +53,70 @@ static func today(career_repo: CareerRepository, staff_id: String, dice: RandomN
 		var live := LiveMatch.new()
 		live.repo = career_repo
 		live.club = org_id
-		live.manager_id = staff_id
+		live.led[org_id] = true
+		live.leaders.append(staff_id)
 		live.run = SeriesRun.begin(career_repo, fixture, int(fixture["scheduled_day"]), dice, true)
-		var leaders := ManagerDecisions.leaders(career_repo)
+		var in_charge := ManagerDecisions.leaders(career_repo)
 		for team: MatchEngine.SimTeam in [live.run.home, live.run.away]:
-			live._motivation[team.id] = float((leaders.get(team.id, {}) as Dictionary).get(&"motivation", 30))
+			live._motivation[team.id] = float((in_charge.get(team.id, {}) as Dictionary).get(&"motivation", 30))
 			for player: MatchEngine.SimPlayer in team.players:
 				live._people[player.id] = career_repo.person(player.id)
 		return live
 	return null
 
 
-## Plays the match again as the manager led it on another machine ([member steps]). False when the steps
-## do not lead to the end of the match.
+## The same match for every game that starts from the same number.
+static func seeded(career_repo: CareerRepository, staff_id: String, dice_seed: int) -> LiveMatch:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = dice_seed
+	return today(career_repo, staff_id, dice)
+
+
+## Lets everything in [param taken] happen again. False when something of it cannot.
 func replay(taken: Array) -> bool:
-	for step: Variant in taken:
-		if not step is Array or (step as Array).is_empty() or stage == Stage.OVER:
-			return false
-		var what := step as Array
-		var given: Variant = what[1] if what.size() > 1 else null
-		match str(what[0]):
-			"start":
-				start_map()
-			"rounds":
-				for round_number: int in clampi(int(given) if given is int else 0, 0, MOST_ROUNDS):
-					play_round()
-			"timeout":
-				call_timeout()
-			"resume":
-				resume()
-			"talk":
-				talk(str(given))
-			"style":
-				if given is Dictionary:
-					change_style(given as Dictionary)
-			"substitute":
-				if what.size() > 2:
-					substitute(str(given), str(what[2]))
-			"alone":
-				finish_alone()
-			_:
-				return false
-	return stage == Stage.OVER
+	return taken.all(func(step: Variant) -> bool: return step is Array and take(step as Array).is_empty())
+
+
+## Lets one of [member steps] happen. "" or why not.
+func take(step: Array) -> String:
+	var no := "That is not possible now."
+	if step.is_empty() or stage == Stage.OVER:
+		return no
+	match str(step[0]):
+		"start":
+			if stage != Stage.BEFORE_MAP:
+				return no
+			start_map()
+		"rounds":
+			if stage != Stage.PLAYING:
+				return no
+			for round_number: int in clampi(HumanActions.whole(step, 1), 1, MOST_ROUNDS):
+				play_round()
+		"resume":
+			if stage != Stage.BREAK:
+				return no
+			resume()
+		"alone":
+			finish_alone()
+		"timeout":
+			return "" if call_timeout(HumanActions.text(step, 1)) else no
+		"talk":
+			return "" if not talk(HumanActions.text(step, 1), HumanActions.text(step, 2)).is_empty() else no
+		"style":
+			return change_style(step[1] as Dictionary, HumanActions.text(step, 2)) if step.size() > 1 and step[1] is Dictionary else no
+		"substitute":
+			return substitute(HumanActions.text(step, 1), HumanActions.text(step, 2), HumanActions.text(step, 3))
+		"comes":
+			_note_step(step)
+			led[HumanActions.text(step, 1)] = true
+			if not leaders.has(HumanActions.text(step, 2)):
+				leaders.append(HumanActions.text(step, 2))
+		"goes":
+			_note_step(step)
+			led.erase(HumanActions.text(step, 1))
+		_:
+			return no
+	return ""
 
 
 func _note_step(step: Array) -> void:
@@ -102,7 +127,11 @@ func _note_step(step: Array) -> void:
 
 
 func own_team() -> MatchEngine.SimTeam:
-	return run.home if run.home.id == club else run.away
+	return _team(club)
+
+
+func _team(id: String) -> MatchEngine.SimTeam:
+	return run.home if run.home.id == id else run.away
 
 
 func rival() -> MatchEngine.SimTeam:
@@ -148,25 +177,29 @@ func play_round() -> void:
 	var played := run.engine.rounds_log.size()
 	if played == run.engine.max_rounds:
 		_stop("Half-time")
-		_rival_talks()
-	elif rival().loss_streak >= RIVAL_STOPS_AT and timeouts[rival().id] > 0:
-		timeouts[rival().id] -= 1
-		notes.append("Round %d: %s take a time-out." % [played, rival().name])
-		_rival_talks()
+	for team: MatchEngine.SimTeam in [run.home, run.away]:
+		if led.has(team.id):
+			continue
+		if stage == Stage.BREAK:
+			_staff_talk(team)
+		elif team.loss_streak >= RIVAL_STOPS_AT and timeouts[team.id] > 0:
+			timeouts[team.id] -= 1
+			notes.append("Round %d: %s take a time-out." % [played, team.name])
+			_staff_talk(team)
 
 
 func _stop(why: String) -> void:
 	stage = Stage.BREAK
 	break_name = why
-	can_talk = true
+	said.clear()
 
 
-func call_timeout() -> bool:
-	if stage != Stage.PLAYING or timeouts[club] <= 0:
+func call_timeout(team_id: String = club) -> bool:
+	if stage != Stage.PLAYING or timeouts.get(team_id, 0) <= 0:
 		return false
-	_note_step(["timeout"])
-	timeouts[club] -= 1
-	notes.append("Round %d: you take a time-out." % run.engine.rounds_log.size())
+	_note_step(["timeout", team_id])
+	timeouts[team_id] -= 1
+	notes.append("Round %d: %s take a time-out." % [run.engine.rounds_log.size(), _team(team_id).name])
 	_stop("Time-out")
 	return true
 
@@ -175,10 +208,9 @@ func resume() -> void:
 	if stage == Stage.BREAK:
 		_note_step(["resume"])
 		stage = Stage.PLAYING
-		can_talk = false
 
 
-## The rest without the human: no more talks from either side.
+## The rest without a human: no more talks from either side.
 func finish_alone() -> void:
 	if stage == Stage.OVER:
 		return
@@ -194,13 +226,14 @@ func finish_alone() -> void:
 
 # --- What the manager does -------------------------------------------------------------------
 
-## Speaks to the team in a break. Returns how each player took it: [{id, name, value}].
-func talk(kind: String) -> Array[Dictionary]:
-	if stage != Stage.BREAK or not can_talk or not TeamTalk.KINDS.has(kind):
+## Speaks to a team in a break, once. Returns how each player took it: [{id, name, value}].
+func talk(kind: String, team_id: String = club) -> Array[Dictionary]:
+	if stage != Stage.BREAK or said.has(team_id) or not led.has(team_id) or not TeamTalk.KINDS.has(kind):
 		return []
-	can_talk = false
-	_note_step(["talk", kind])
-	return _talk(own_team(), kind)
+	_note_step(["talk", kind, team_id])
+	var answers := _talk(_team(team_id), kind)
+	said[team_id] = answers
+	return answers
 
 
 func _talk(team: MatchEngine.SimTeam, kind: String) -> Array[Dictionary]:
@@ -220,9 +253,8 @@ func _reaction(team: MatchEngine.SimTeam, player: MatchEngine.SimPlayer, kind: S
 	return TeamTalk.reaction(kind, _people.get(player.id, {}), TeamTalk.playing(line.x, line.y, run.engine.rounds_log.size()), TeamTalk.rattled(player, team))
 
 
-## The other manager says what suits their players, if they read them well.
-func _rival_talks() -> void:
-	var team := rival()
+## A manager of the world says what suits their players, if they read them well.
+func _staff_talk(team: MatchEngine.SimTeam) -> void:
 	var best := ""
 	var most := -INF
 	for kind: String in TeamTalk.KINDS:
@@ -239,24 +271,24 @@ func _rival_talks() -> void:
 
 ## Plays differently for the rest of this map. Outside their system the players are less sure of
 ## themselves. "" or why not.
-func change_style(style: Dictionary) -> String:
+func change_style(style: Dictionary, team_id: String = club) -> String:
 	if stage != Stage.BREAK:
 		return "Changes are made at half-time and in time-outs."
-	if not repo.manager.runs(club, HumanManager.TACTICS):
+	if not repo.manager.runs(team_id, HumanManager.TACTICS):
 		return "Your staff decide how the team plays."
-	var team := own_team()
+	var team := _team(team_id)
 	var wanted := TeamStyle.parse(style)
-	_note_step(["style", wanted])
+	_note_step(["style", wanted, team_id])
 	CareerSeriesEngine.play_differently(team, wanted, CareerSeriesEngine.nature_of(team), 0.0)
 	return ""
 
 
-## Our substitutes who can come in.
-func bench() -> Array[Dictionary]:
+## Substitutes who can come in.
+func bench(team_id: String = club) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
-	var playing := SeriesRun.ids_of(own_team())
-	var conditions := repo.team.squad_conditions(club)
-	for member: Dictionary in repo.roster(club):
+	var playing := SeriesRun.ids_of(_team(team_id))
+	var conditions := repo.team.squad_conditions(team_id)
+	for member: Dictionary in repo.roster(team_id):
 		var player := member["player"] as CareerRecords.PlayerRecord
 		if not playing.has(player.id) and not PlayerCondition.is_out(conditions.get(player.id, {}), run.day):
 			found.append(member)
@@ -264,13 +296,13 @@ func bench() -> Array[Dictionary]:
 
 
 ## Changes a player between maps. "" or why not.
-func substitute(out_id: String, in_id: String) -> String:
+func substitute(out_id: String, in_id: String, team_id: String = club) -> String:
 	if stage != Stage.BEFORE_MAP:
 		return "Players are changed between maps."
-	if not repo.manager.runs(club, HumanManager.LINEUP):
+	if not repo.manager.runs(team_id, HumanManager.LINEUP):
 		return "Your staff pick the team."
-	var team := own_team()
-	for member: Dictionary in bench():
+	var team := _team(team_id)
+	for member: Dictionary in bench(team_id):
 		var player := member["player"] as CareerRecords.PlayerRecord
 		if player.id != in_id:
 			continue
@@ -282,7 +314,7 @@ func substitute(out_id: String, in_id: String) -> String:
 			team.players[index] = CareerSeriesEngine.sim_player(repo, entry)
 			team.chemistry = CareerSeriesEngine.chemistry(repo, team.players)
 			_people[player.id] = repo.person(player.id)
-			_note_step(["substitute", out_id, in_id])
+			_note_step(["substitute", out_id, in_id, team_id])
 			return ""
 	return "They cannot play."
 
@@ -318,5 +350,5 @@ func save() -> bool:
 	saved = repo.transaction(func() -> bool:
 		return run.conclude() and repo.store_league_score(int(fixture["id"]), run.score.x, run.score.y) \
 			and WorldSimulation.apply_series(repo, run.home.id, run.away.id, run.score, int(fixture["best_of"]), int(fixture["tier"]), run.day, run.rng) \
-			and repo.manager.set_seen_series(manager_id, int(fixture["id"])))
+			and leaders.all(func(human: String) -> bool: return repo.manager.set_seen_series(human, int(fixture["id"]))))
 	return saved

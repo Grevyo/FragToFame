@@ -182,6 +182,16 @@ func _test_career(app: Node) -> void:
 		"a human below the organisation's level is told they will be released")
 
 	section("Benched and recalled")
+	# Five others, all fit: whoever sits on the bench has no gap to fill.
+	var others := 0
+	for member: Dictionary in repo.roster(extended.organisation_id):
+		var theirs := member["contract"] as CareerRecords.ContractRecord
+		if theirs.id != extended.id:
+			repo.set_contract_substitute(theirs.id, others >= CareerFixtures.TEAM_SIZE)
+			others += 1
+	for free: Dictionary in repo.free_agent_pool().slice(0, maxi(CareerFixtures.TEAM_SIZE - others, 0)):
+		WorldMarket.put_on_contract(repo, dice, str(free["id"]), extended.organisation_id, &"rifler", false, 100, repo.current_day(), 2)
+	repo.db.execute("DELETE FROM player_condition WHERE organisation_id = ?;", [extended.organisation_id])
 	check(repo.set_contract_substitute(extended.id, true) and not repo.organisation_has_human_starter(extended.organisation_id),
 		"a benched human's organisation is simulated without them")
 	for ability: StringName in CareerCatalog.ABILITIES:

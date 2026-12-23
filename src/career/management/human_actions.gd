@@ -79,11 +79,20 @@ static func _for_club(repo: CareerRepository, club: String, action: StringName, 
 		&"watch":
 			var ok := repo.deals.watch(club, first, repo.current_day()) if yes(args, 1) else repo.deals.unwatch(club, first)
 			return "" if ok else "That could not be saved."
-	if str(repo.deals.deal(first).get("organisation_id", "")) != club:
+	var deal := repo.deals.deal(first)
+	if not deal.is_empty() and str(deal["other_id"]) == club and FriendDeals.between_friends(repo, deal):
+		match action:
+			&"answer_bid":
+				return FriendDeals.answer(repo, first, yes(args, 1))
+			&"ask_more":
+				return FriendDeals.ask(repo, first, whole(args, 1))
+	if str(deal.get("organisation_id", "")) != club:
 		return refused(action, NOT_YOURS)
 	match action:
 		&"meet_price":
 			return ManagerDeals.meet_price(repo, first)
+		&"raise_bid":
+			return FriendDeals.raise_bid(repo, first, whole(args, 1))
 		&"break_off":
 			return ManagerDeals.break_off(repo, first)
 		&"answer_bid":

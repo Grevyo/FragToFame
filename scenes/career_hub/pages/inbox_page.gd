@@ -33,6 +33,10 @@ func build_page() -> void:
 			row.add_child(link("Match day: %s vs %s" % [next["home_name"], next["away_name"]], &"match_day", {}))
 			row.add_child(UIFactory.label("·", &"MutedLabel"))
 			row.add_child(link("Pick the team", &"squad", {}))
+		for deal: Dictionary in repo.deals.asked_of(session.club_id()):
+			if FriendDeals.between_friends(repo, deal):
+				anything = true
+				needs.add_child(link("%s: %s made a bid" % [deal["nickname"], deal["org_name"]], &"transfers", {}))
 		for deal: Dictionary in repo.deals.open(session.club_id()):
 			if CareerTransfersPage.needs_answer(deal):
 				anything = true

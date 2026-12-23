@@ -13,6 +13,8 @@ signal world_changed()
 signal people_changed()
 signal moving_changed(on: bool)
 ## The host is starting a match this friend plays in: where to join it, and what it is.
+## Something happened in the match this friend leads a team in ([member led]).
+signal match_moved()
 signal match_called(address: String, port: int, code: String, title: String)
 
 enum State { OFFLINE, CONNECTING, CHOOSING, LOADING, READY }
@@ -36,6 +38,13 @@ var identity: CoopIdentity
 var copies_root: String = ROOT
 ## Announced to the host. Only changed by tests.
 var protocol_version: int = CareerProtocol.PROTOCOL_VERSION
+
+## This game's copy of the match its manager is at, and what is known about it ([method LedMatch.state]).
+var led: LiveMatch
+var led_state: Dictionary = {}
+var _led_number: int = 0
+## What happened before the copy was ready.
+var _early: Array[Dictionary] = []
 
 var _is_player: bool = false
 var _peer: ENetMultiplayerPeer
@@ -92,6 +101,8 @@ func leave(reason: String = "You left the career.") -> void:
 	_parts.clear()
 	_next_part = 0
 	_news_waits = false
+	led = null
+	led_state = {}
 	if was_on:
 		left.emit(reason)
 
@@ -115,16 +126,49 @@ func act(action: StringName, args: Array = []) -> Variant:
 	return HumanActions.refused(action, LOST) if answer == null else answer
 
 
-## Asks to lead today's match with [param dice_seed]. "" when the host has set it up too.
-func lead(dice_seed: int) -> String:
-	var answer: Variant = await _ask(CareerProtocol.LEAD, {"seed": dice_seed})
+## Comes to today's match, which runs on the host's computer; [member led] follows it from the same
+## start. "" or why not.
+func lead() -> String:
+	led = null
+	_early.clear()
+	var answer: Variant = await _ask(CareerProtocol.LEAD, {})
+	if not answer is Dictionary:
+		return LOST if answer == null else str(answer)
+	var found := answer as Dictionary
+	var live := LiveMatch.seeded(session.repo, str(CareerProtocol.field(found, "opened_by", "")), int(CareerProtocol.field(found, "seed", 0)))
+	if live == null or not live.replay(CareerProtocol.field(found, "steps", [])):
+		leave_match()
+		return "The match could not be followed."
+	live.club = session.club_id()
+	led = live
+	led_state = CareerProtocol.field(found, "state", {})
+	_led_number = int(CareerProtocol.field(found, "number", 0))
+	for message: Dictionary in _early:
+		_follow(message)
+	_early.clear()
+	return ""
+
+
+## Asks for something to happen in the match ([method LedMatch.ask]). "" or why not.
+func wish(what: Array) -> String:
+	var answer: Variant = await _ask(CareerProtocol.WISH, {"what": what})
 	return LOST if answer == null else str(answer)
 
 
-## Hands in the finished match. "" or what the host says about it.
-func led(live: LiveMatch) -> String:
-	var answer: Variant = await _ask(CareerProtocol.LED, {"steps": live.steps, "score": live.run.score})
-	return LOST if answer == null else str(answer)
+func leave_match() -> void:
+	led = null
+	led_state = {}
+	if is_in():
+		_send(CareerProtocol.make(CareerProtocol.LEAVE))
+
+
+func _follow(message: Dictionary) -> void:
+	var number := int(CareerProtocol.field(message, "number", 0))
+	if number > _led_number:
+		_led_number = number
+		led.take(CareerProtocol.field(message, "step", []))
+	led_state = CareerProtocol.field(message, "state", {})
+	match_moved.emit()
 
 
 func _ask(type: String, payload: Dictionary) -> Variant:
@@ -222,6 +266,11 @@ func _handle(message: Dictionary) -> void:
 		CareerProtocol.MOVING:
 			moving = bool(CareerProtocol.field(message, "on", false))
 			moving_changed.emit(moving)
+		CareerProtocol.MATCH:
+			if led != null:
+				_follow(message)
+			elif _waiting > 0:
+				_early.append(message)
 		CareerProtocol.KICK_OFF:
 			var match_port := int(CareerProtocol.field(message, "port", 0))
 			if state == State.READY and match_port > 0 and match_port < 65536:

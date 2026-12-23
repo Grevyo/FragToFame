@@ -800,7 +800,7 @@ Second slice — the human path to pro (`CareerOffers`, `CareerLeagueMatches`):
 
 **Goal:** Friends live in one career world, each with a human of their own.
 
-First part, friends as managers, second part, friends as players, and third part, matches together:
+First part, friends as managers, second part, friends as players, third part, matches together, fourth part, dealing with each other, and fifth part, both leading when their clubs meet:
 
 - [x] Several human managers in one save, each with their own club, inbox, offers and private news
       (save schema v29).
@@ -816,13 +816,14 @@ First part, friends as managers, second part, friends as players, and third part
 - [x] Friends in one FPS match with the career host, as teammates or opponents: amateur matches, and series of
       a club they share or of their clubs against each other. Bots fill the rest and play on for who leaves.
 - [x] Clubs with a friend among their players make offers too, so friends can end up in one team.
+- [x] Clubs run by friends trade players: bids, prices and counter-bids that the two managers answer themselves.
+- [x] A manager signs, renews and sells friends who play; the friend signs, declines or asks for more.
+- [x] When two friends' clubs meet, both lead their own team in the same match.
 - [ ] Manual test with two computers.
 
 Next:
 
 - [ ] Friends' matches without the host's player in one FPS match (now each is played alone).
-- [ ] Playing for a club that a friend manages by signing for them (offers and talks between friends).
-- [ ] Trades between clubs run by friends; both leading when their clubs meet.
 
 ---
 
@@ -1327,6 +1328,7 @@ Planned scope:
 | 2026-12-23 | Co-op careers, first part (M15): friends join a career as managers of other clubs. The host keeps the one save; friends see an exact copy, decide from their own computers, lead their own matches, and the days pass when everyone is ready. Replaces the Milestone 2 career-sync proof. Tested with a host and two friends over loopback and with two running games on one computer. |
 | 2026-12-23 | Co-op careers, second part (M15): friends can also join as professionals. They get offers, sign, train and play their matches on their own computer, and it all counts in the host's world. The days wait for their matches; when they are away the world plays for them. |
 | 2026-12-23 | Co-op careers, third part (M15): friends play the career host's matches together in the FPS runtime, in one team or against each other. The host's computer runs the match; a bot takes over for anyone who leaves. Random characters are now always dressed. |
+| 2026-12-23 | Co-op careers, fourth part (M15): friends' clubs trade with each other, and managers sign friends who play. Everyone answers for themselves. Fifth part: when their clubs meet, both managers lead in the same match, which runs on the host's computer. |
 | 2026-12-22 | The team week (owner request; living world stage C): every team trains, scrims, studies opponents and rests by a weekly plan made by its manager; tiredness, confidence, injuries, map knowledge and a learned system follow from it and count in matches. Development now comes from the sessions players really took part in, not an estimate. New Team Week page; the human can play the team's scrims and practice. Three worlds simulated for six years: skill by tier holds, 40 to 50 reported injuries a year, under-23 starters end at about 32 (27 before). Still open: the match calendar is empty for half the year, and organisations still pile up money. |
 | 2026-12-21 | Tighter maps (owner request): lanes, open ground and sightlines on all seven official maps brought to competitive proportions, measured by the new `MapSpace` and held there by tests; Barnwell's leaking perimeter sealed. A backup that is not a database is refused before SQLite opens it (the add-on crashed on one). `tools/build_local.ps1` keeps a playable build ready. |
 | 2026-12-21 | Fixed drawn floors and walls going invisible on Switchyard, Cluts, Rooftops and Barnwell (lost when map meshes were joined; every official map is now checked), and matches no longer force fullscreen: the window stays as it is in the menus unless the player asks. |

@@ -35,7 +35,10 @@ func _check_career(app: Node) -> void:
 	_check_scout_report()
 	check(CareerDevelopment.current_elo(repo, player_id) == 1200,
 		"starting amateur ELO reflects the career difficulty")
+	# Far enough from what the drill below will show, whoever the player turned out to be.
 	var human_before := repo.perceived(player_id)
+	human_before[&"aim"] = 40
+	check(repo.set_perceived(player_id, human_before, repo.perceived_confidence(player_id), repo.current_day()), "the world underrates the player's aim")
 	var reputation := repo.reputation(player_id)
 	app.call("open_career_hub")
 	await wait_frames(3)
@@ -50,7 +53,7 @@ func _check_career(app: Node) -> void:
 	var trained := repo.perceived(player_id)
 	var moved := trained[&"aim"] - human_before[&"aim"]
 	var gap := flick.score - human_before[&"aim"]
-	check(message.begins_with("Saved") and signi(moved) == signi(gap) and absi(moved) <= absi(gap) and (moved != 0 or absi(gap) < 3),
+	check(message.begins_with("Saved") and signi(moved) == signi(gap) and absi(moved) <= absi(gap) and moved != 0,
 		"a played drill is evidence: perceived aim moves toward the drill score (%d → %d, score %d)" % [human_before[&"aim"], trained[&"aim"], flick.score])
 	CareerTraining.record(repo, player_id, flick)
 	var sessions := repo.training_sessions(player_id)

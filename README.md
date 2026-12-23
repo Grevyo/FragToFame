@@ -156,6 +156,11 @@ Co-op career (two computers in one network, or two instances with separate user 
       friend is asked to join; both are in one team, see each other move, shoot and die, buy and plant, and the
       result counts for both.
 - [ ] Same again, and the friend leaves mid-match: a bot plays on for them. **Not this time** gives a bot from the start.
+- [ ] Host and friend as managers: bid for a player of the other club (player page). The other one sees it under Inbox and
+      Transfers, asks for more or accepts; then the buyer agrees terms with the player.
+- [ ] Host and friend as managers of clubs that meet: one opens Match Day, the other sees a notice in the top bar and comes too.
+      Both press start; rounds run by themselves; each talks to their own team in breaks. One leaves: their staff take over.
+- [ ] A manager offers a contract to a friend who plays; the friend answers from Home.
 - [ ] Friend: **Friends → Leave**, then join again: same manager, no questions. While they are away the host
       continues alone.
 - [ ] Host: **Close to friends** or quit. The friend is told and is back on the Careers screen.

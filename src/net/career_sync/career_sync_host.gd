@@ -28,8 +28,8 @@ var trouble: String = ""
 
 ## peer_id -> {let_in: bool, key: String, human_id: String, ready: bool}
 var _friends: Dictionary[int, Dictionary] = {}
-## Matches being led by friends: {human_id: LiveMatch}.
-var _matches: Dictionary[String, LiveMatch] = {}
+## Matches with a manager in the room, the host's own too.
+var _matches: Array[LedMatch] = []
 var _image := PackedByteArray()
 var _sha: String = ""
 var _seen_changes: int = -1
@@ -90,7 +90,8 @@ func friends_here() -> Array[String]:
 	return found
 
 
-## The humans of this world: [{human_id, name, club, ready, here, host}], the host first.
+## The humans of this world: [{human_id, name, club, player, ready, here, host, waits_for}], the host first.
+## waits_for is the manager who is missing at the match this one leads.
 func people() -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	if session == null or not session.is_ok():
@@ -104,7 +105,7 @@ func people() -> Array[Dictionary]:
 		var org := session.repo.get_organisation(session.repo.human_club(id))
 		found.append({"human_id": id, "name": session.repo.human_name(id), "club": org.name if org != null else "",
 			"player": not session.repo.human_profile(id).is_empty(), "ready": bool(ready_now.get(id, false)),
-			"here": ready_now.has(id), "host": id == session.human_id()})
+			"here": ready_now.has(id), "host": id == session.human_id(), "waits_for": _waits_for(id)})
 	return found
 
 
@@ -122,11 +123,14 @@ func set_ready(on: bool) -> void:
 func set_moving(on: bool) -> void:
 	if not is_running() or moving == on:
 		return
+	if on:
+		for led: LedMatch in _matches.duplicate():
+			led.everyone_goes()
+		_matches.clear()
 	moving = on
 	if not on:
 		publish()
 		host_ready = false
-		_matches.clear()
 		for peer_id: int in _friends:
 			_friends[peer_id]["ready"] = false
 	_to_everyone(CareerProtocol.make(CareerProtocol.MOVING, {"on": on}))
@@ -199,6 +203,8 @@ func _process(delta: float) -> void:
 		var message := CareerProtocol.decode(_peer.get_packet())
 		if not message.is_empty():
 			_handle(sender, message)
+	for led: LedMatch in _matches.duplicate():
+		led.pass_time(delta)
 	_watch += delta
 	if _watch >= WATCH_SECONDS and _peer != null and not moving:
 		_watch = 0.0
@@ -220,8 +226,9 @@ func _on_peer_connected(peer_id: int) -> void:
 
 func _on_peer_disconnected(peer_id: int) -> void:
 	if _friends.has(peer_id):
-		_matches.erase(str(_friends[peer_id]["human_id"]))
+		var human_id := str(_friends[peer_id]["human_id"])
 		_friends.erase(peer_id)
+		leave_match(human_id)
 		if friends_here().is_empty():
 			host_ready = false
 		_tell_people()
@@ -253,9 +260,12 @@ func _handle(sender: int, message: Dictionary) -> void:
 			_answer(sender, message, HumanActions.refused(action, DAYS_PASS) if moving
 				else HumanActions.run(session.repo, human_id, action, given))
 		CareerProtocol.LEAD:
-			_answer(sender, message, DAYS_PASS if moving else _lead(human_id, int(CareerProtocol.field(message, "seed", 0))))
-		CareerProtocol.LED:
-			_answer(sender, message, DAYS_PASS if moving else _led(human_id, message))
+			_answer(sender, message, DAYS_PASS if moving else _invitation(human_id))
+		CareerProtocol.WISH:
+			var led := match_of(human_id)
+			_answer(sender, message, LedMatch.NOT_HERE if led == null else led.ask(human_id, CareerProtocol.field(message, "what", [])))
+		CareerProtocol.LEAVE:
+			leave_match(human_id)
 		CareerProtocol.READY:
 			friend["ready"] = bool(CareerProtocol.field(message, "on", false)) and not moving
 			_tell_people()
@@ -350,45 +360,69 @@ func _answer(peer_id: int, message: Dictionary, answer: Variant) -> void:
 		_tell_people()
 
 
-# --- Matches led from afar -------------------------------------------------------------------
+# --- Matches with a manager in the room ------------------------------------------------------
 
-## Both games set the match up from the same world and the same dice. "" or why not.
-func _lead(human_id: String, dice_seed: int) -> String:
-	var live := _set_up(human_id, dice_seed)
-	if live == null:
+## The match [param human_id] is leading a team in now, or null.
+func match_of(human_id: String) -> LedMatch:
+	for led: LedMatch in _matches:
+		if led.here.has(human_id):
+			return led
+	return null
+
+
+## Brings [param human_id] to today's match of their club: into the one the other manager has opened, or
+## a new one. Null when there is none left to play.
+func enter_match(human_id: String) -> LedMatch:
+	leave_match(human_id)
+	for led: LedMatch in _matches:
+		if led.concerns(human_id) and led.come(human_id):
+			_tell_people()
+			return led
+	var opened := LedMatch.open(session.repo, human_id, randi())
+	if opened == null:
+		return null
+	_matches.append(opened)
+	opened.stepped.connect(_on_stepped.bind(opened))
+	opened.changed.connect(_tell_match.bind(opened, 0, []))
+	_tell_people()
+	return opened
+
+
+func leave_match(human_id: String) -> void:
+	var led := match_of(human_id)
+	if led == null:
+		return
+	led.go(human_id)
+	if led.closed:
+		_matches.erase(led)
+	_tell_people()
+
+
+func _waits_for(human_id: String) -> String:
+	var led := match_of(human_id)
+	return "" if led == null else led.missing()
+
+
+## Everything a friend's game needs to be at the match, or why there is none.
+func _invitation(human_id: String) -> Variant:
+	var led := enter_match(human_id)
+	if led == null:
 		return "Your team has nothing left to play today."
-	for other: String in _matches:
-		if other != human_id and int(_matches[other].run.fixture["id"]) == int(live.run.fixture["id"]):
-			return "The other manager is leading this match already."
-	_matches[human_id] = live
-	return ""
+	return {"seed": led.dice_seed, "opened_by": led.opened_by, "steps": led.live.steps.duplicate(true), "number": led.count, "state": led.state()}
 
 
-## Whether a friend is leading the series [param fixture_id] now.
-func is_led(fixture_id: int) -> bool:
-	return _matches.values().any(func(live: LiveMatch) -> bool: return int(live.run.fixture["id"]) == fixture_id)
+func _on_stepped(step: Array, number: int, led: LedMatch) -> void:
+	_tell_match(led, number, step)
+	if led.closed:
+		_matches.erase(led)
+		world_changed.emit()
+		_tell_people()
 
 
-func _set_up(human_id: String, dice_seed: int) -> LiveMatch:
-	var dice := RandomNumberGenerator.new()
-	dice.seed = dice_seed
-	return LiveMatch.today(session.repo, human_id, dice)
-
-
-## Plays the match the way it was led and writes it into the world. "" or what to tell the manager.
-func _led(human_id: String, message: Dictionary) -> String:
-	if not _matches.has(human_id):
-		return "This match is no longer open."
-	var live := _matches[human_id]
-	_matches.erase(human_id)
-	var steps: Array = CareerProtocol.field(message, "steps", [])
-	if not live.replay(steps):
-		return "The match could not be followed. It is still to be played."
-	if not live.save():
-		return "This match has been played already."
-	if live.run.score != (CareerProtocol.field(message, "score", Vector2i(-1, -1)) as Vector2i):
-		return "On the host's side it ended %d–%d, and that is what counts." % [live.maps_won().x, live.maps_won().y]
-	return ""
+func _tell_match(led: LedMatch, number: int, step: Array) -> void:
+	for peer_id: int in _friends:
+		if led.here.has(str(_friends[peer_id]["human_id"])):
+			_send(peer_id, CareerProtocol.make(CareerProtocol.MATCH, {"number": number, "step": step, "state": led.state()}))
 
 
 # --- Sending ---------------------------------------------------------------------------------

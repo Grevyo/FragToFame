@@ -43,10 +43,12 @@ func run() -> void:
 		await _test_decisions(anna, bo)
 		await _test_days(anna, bo)
 		await _test_match(anna)
+		await _test_match_between_friends(anna, bo)
 		await _test_player()
 		await _test_coming_back(anna, bo)
 	_test_one_world()
 	_test_player_at_a_friends_club()
+	_test_deals_between_friends()
 	for client: CareerSyncClient in [anna, bo]:
 		client.queue_free()
 	_host.queue_free()
@@ -181,7 +183,12 @@ func _pass_days(until: int) -> CalendarRun:
 	_host.set_moving(true)
 	var run := CalendarRun.continue_run(_career.repo, "", _dice())
 	run.friends = _host.friends_here()
+	var shown := Time.get_ticks_msec()
 	while run.step():
+		# The hub shows frames meanwhile, which keeps the connections alive.
+		if Time.get_ticks_msec() - shown > 50:
+			await tree.process_frame
+			shown = Time.get_ticks_msec()
 		if _career.repo.current_day() >= until and until > 0:
 			run.stop_requested = true
 	_host.set_moving(false)
@@ -201,7 +208,7 @@ func _test_days(anna: CareerSyncClient, bo: CareerSyncClient) -> void:
 	var held: Variant = await anna.session.act(&"resign")
 	check(str(held) == CareerSyncHost.DAYS_PASS, "nothing is decided while they pass")
 	_host.set_moving(false)
-	var run := _pass_days(0)
+	var run := await _pass_days(0)
 	check(bool(run.outcome["ok"]) and _career.repo.current_day() > day, "days pass (%s)" % run.outcome["reason"])
 	await wait_until(func() -> bool: return _same(anna) and _same(bo) and not anna.moving and not bo.moving, WAIT)
 	check(_same(anna) and _same(bo) and anna.session.repo.current_day() == _career.repo.current_day(), "and everyone is at the same morning")
@@ -219,34 +226,74 @@ func _test_match(anna: CareerSyncClient) -> void:
 		if not next.is_empty() and int(next["scheduled_day"]) == _career.repo.current_day():
 			break
 		_career.repo.management.set_trust(anna.session.club_id(), 90.0)
-		_pass_days(0)
+		await _pass_days(0)
 	await wait_until(func() -> bool: return _same(anna), WAIT)
-	var refusal := await anna.lead(77)
-	check(refusal.is_empty(), "the host sets the match up (%s)" % refusal)
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 77
-	var live := LiveMatch.today(anna.session.repo, anna.human_id, dice)
-	check(live != null and _host.is_led(int(live.run.fixture["id"])), "and it is theirs to lead")
-	if live == null:
+	var refusal := await anna.lead()
+	check(refusal.is_empty() and anna.led != null, "the match opens on the host's computer (%s)" % refusal)
+	if anna.led == null:
 		return
+	var live := anna.led
+	var match_now := _host.match_of(anna.human_id)
+	check(match_now != null and live != match_now.live and live.club == anna.session.club_id(), "and is theirs to lead")
 	while live.stage != LiveMatch.Stage.OVER:
 		match live.stage:
 			LiveMatch.Stage.BEFORE_MAP:
-				live.start_map()
+				await anna.wish(["start"])
 			LiveMatch.Stage.PLAYING:
-				live.play_round()
-				if live.run.round_score() == Vector2i(1, 1):
-					live.call_timeout()
+				await anna.wish(["rounds", 5])
+				if live.run.round_score().x + live.run.round_score().y == 5:
+					check((await anna.wish(["timeout"])).is_empty() and live.stage == LiveMatch.Stage.BREAK, "a time-out from afar")
 			LiveMatch.Stage.BREAK:
-				live.talk(TeamTalk.CALM)
-				live.change_style({"pace": 70.0, "daring": 40.0, "structure": 60.0})
-				live.resume()
-	var word := await anna.led(live)
-	check(word.is_empty(), "the match on the host's side ends the same (%s)" % word)
+				await anna.wish(["talk", TeamTalk.CALM])
+				await anna.wish(["style", {"pace": 70.0, "daring": 40.0, "structure": 60.0}])
+				await anna.wish(["resume"])
+	check(match_now.closed and match_now.live.run.score == live.run.score and match_now.live.steps == live.steps, "both games saw the same match")
 	var fixture := _career.repo.manager.series_on(anna.session.club_id(), _career.repo.current_day())
-	check(Vector2i(int(fixture["home_maps"]), int(fixture["away_maps"])) == live.run.score, "and is in the world")
-	check(_career.repo.sim_maps(int(fixture["id"])).size() == live.run.finished.size() and _same(anna), "with every map, for everyone")
-	check(not (await anna.led(live)).is_empty() and not (await anna.lead(5)).is_empty(), "once")
+	check(Vector2i(int(fixture["home_maps"]), int(fixture["away_maps"])) == live.run.score, "and it is in the world")
+	check(await wait_until(func() -> bool: return _same(anna), WAIT) and _career.repo.sim_maps(int(fixture["id"])).size() == live.run.finished.size(), "with every map, for everyone")
+	check(not (await anna.wish(["start"])).is_empty() and not (await anna.lead()).is_empty(), "once")
+
+
+## Two friends' clubs meet: each leads their own team, and nobody speaks for the other.
+func _test_match_between_friends(anna: CareerSyncClient, bo: CareerSyncClient) -> void:
+	section("Friends lead against each other")
+	var repo := _career.repo
+	var ours := anna.session.club_id()
+	var theirs := bo.session.club_id()
+	repo.management.set_trust(ours, 90.0)
+	repo.management.set_trust(theirs, 90.0)
+	# A series of ours to come, in a competition where the two have not met.
+	var next := repo.db.row("""SELECT f.* FROM league_fixture f WHERE (f.home_id = ? OR f.away_id = ?) AND f.home_maps IS NULL AND f.scheduled_day > ?
+		AND NOT EXISTS (SELECT 1 FROM league_fixture g WHERE g.competition_id = f.competition_id AND g.season_year = f.season_year AND g.id <> f.id
+			AND MIN(g.home_id, g.away_id) = MIN(?, ?) AND MAX(g.home_id, g.away_id) = MAX(?, ?)) ORDER BY f.scheduled_day LIMIT 1;""",
+		[ours, ours, repo.current_day(), ours, theirs, ours, theirs])
+	check(not next.is_empty() and repo.db.execute("INSERT OR IGNORE INTO league_entrant VALUES (?, ?, ?);", [next["competition_id"], next["season_year"], theirs]) and repo.db.execute("DELETE FROM league_fixture WHERE scheduled_day = ? AND home_maps IS NULL AND (home_id = ? OR away_id = ?);", [
+		repo.current_day(), theirs, theirs]) and repo.db.execute("UPDATE league_fixture SET home_id = ?, away_id = ?, scheduled_day = ? WHERE id = ?;", [
+		ours, theirs, repo.current_day(), int(next["id"])]), "their clubs meet today")
+	await wait_until(func() -> bool: return _host.publish() and _same(anna) and _same(bo), WAIT)
+	check((await anna.lead()).is_empty() and _host.people().any(func(person: Dictionary) -> bool: return str(person["waits_for"]) == bo.human_id), "one comes, the other is missed")
+	var real := _host.match_of(anna.human_id)
+	await anna.wish(["start"])
+	await anna.wish(["rounds", 3])
+	check((await bo.lead()).is_empty() and bo.led.run.round_score() == anna.led.run.round_score() and bo.led.club == theirs, "the other comes later and sees what has happened")
+	check(await wait_until(func() -> bool: return anna.led.led.size() == 2, WAIT) and real.missing().is_empty(), "both lead now")
+	check(not (await anna.wish(["rounds", 5])).is_empty(), "nobody hurries the other")
+	var before := real.count
+	check(await wait_until(func() -> bool: return real.count >= before + 2, WAIT), "rounds follow by themselves")
+	check((await bo.wish(["timeout"])).is_empty() and real.live.timeouts[theirs] == LiveMatch.TIMEOUTS - 1 and real.live.timeouts[ours] == LiveMatch.TIMEOUTS, "a time-out belongs to who takes it")
+	check((await bo.wish(["talk", TeamTalk.CALM])).is_empty() and (await anna.wish(["talk", TeamTalk.DEMAND])).is_empty() and not (await anna.wish(["talk", TeamTalk.CALM])).is_empty(),
+		"each speaks to their own team, once")
+	check((await bo.wish(["resume"])).is_empty() and real.live.stage == LiveMatch.Stage.BREAK and real.ready.has(theirs), "one is ready")
+	await anna.wish(["resume"])
+	check(real.live.stage == LiveMatch.Stage.PLAYING, "both are: play goes on")
+	check(await wait_until(func() -> bool: return bo.led.steps == real.live.steps and anna.led.steps == real.live.steps, WAIT), "everyone saw the same")
+	bo.leave_match()
+	check(await wait_until(func() -> bool: return anna.led.led.size() == 1, WAIT) and not real.closed, "one leaves, their staff take over")
+	check((await anna.wish(["rounds", 2])).is_empty(), "the other has the pace again")
+	var copy := anna.led
+	anna.leave_match()
+	check(await wait_until(func() -> bool: return real.closed, WAIT) and real.problem.is_empty() and copy != null, "when nobody is left the match is played out")
+	check(repo.manager.is_played(int(next["id"])) and repo.manager.has_seen(bo.human_id, int(next["id"])), "and is in the world")
 
 
 func _booked(repo: CareerRepository, player_id: String) -> CareerFixture:
@@ -282,7 +329,7 @@ func _test_player() -> void:
 		"training on their computer counts in the world (%s)" % line.left(60))
 	check(str(await kay.session.act(&"schedule", [MapTemplates.SANDBOX_ARENA_ID])).is_empty() and _booked(kay.session.repo, me) != null, "a match is booked")
 	var day := repo.current_day()
-	var run := _pass_days(0)
+	var run := await _pass_days(0)
 	check(repo.current_day() == day and str(run.outcome["reason"]).contains("kayo"), "and the days wait for it (%s)" % run.outcome["reason"])
 	await wait_until(func() -> bool: return not kay.moving and _same(kay), WAIT)
 	var setup := _booked(kay.session.repo, me).setup
@@ -303,7 +350,7 @@ func _test_player() -> void:
 	var missed := _booked(repo, me).setup.fixture_id
 	kay.leave()
 	await wait_until(func() -> bool: return _host.friends_here().size() == 2, WAIT)
-	run = _pass_days(0)
+	run = await _pass_days(0)
 	check(repo.current_day() > day and repo.fixture_by_id(missed).result != null, "without them the world plays it for them (%s)" % run.outcome["reason"])
 	kay.connect_to_host(BIND, "LETMEIN2", PORT)
 	check(await wait_until(kay.is_in, WAIT) and kay.session.human_player_id == me, "and they are who they were")
@@ -321,7 +368,7 @@ func _test_coming_back(anna: CareerSyncClient, bo: CareerSyncClient) -> void:
 	bo.set_ready(true)
 	_host.set_ready(true)
 	check(await wait_until(_host.everyone_ready, WAIT), "nobody waits for them")
-	_pass_days(0)
+	await _pass_days(0)
 	_asked.clear()
 	anna.connect_to_host(BIND, "LETMEIN2", PORT)
 	check(await wait_until(anna.is_in, WAIT) and anna.human_id == who and _asked.is_empty() and _same(anna), "and is known again when they come back")
@@ -366,6 +413,99 @@ func _test_amateurs_together(career: CareerSession, friend: String) -> void:
 	var elo := CareerDevelopment.current_elo(repo, other)
 	var outcome := CareerMatchSimulator.simulate_pending(repo, friend, null, false)
 	check(bool(outcome["ok"]) and CareerDevelopment.current_elo(repo, other) != elo, "the result counts for both (%s)" % outcome["message"])
+
+
+## Two friends' clubs trade, and one of them signs a friend who plays.
+func _test_deals_between_friends() -> void:
+	section("Friends' clubs deal with each other")
+	var career := _saves.create_career("Dealer", {"first_name": "Kit", "last_name": "Hale", "nickname": "kite", "nation_id": "gb",
+		"preferred_role": "rifler", "difficulty": "standard", "age": 19})
+	check(career.is_ok(), "a career (%s)" % career.error)
+	if not career.is_ok():
+		return
+	var repo := career.repo
+	var errors: Array[String] = []
+	var clubs: Array[String] = []
+	var bosses: Array[String] = []
+	for entry: Dictionary in repo.organisations():
+		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		if clubs.size() < 2 and org.tier == 3:
+			clubs.append(org.id)
+			bosses.append(HumanManager.create(repo, ANNA.merged({"organisation_id": org.id, "nickname": "boss%d" % clubs.size()}, true), repo.manager.next_slot(), errors))
+	var buyer := clubs[0]
+	var seller := clubs[1]
+	var day := repo.current_day()
+	check(repo.db.execute("UPDATE contract SET start_day = ?, end_day = ? WHERE organisation_id IN (?, ?) AND status = 'active';", [day - 400, day + 500, buyer, seller])
+		and repo.board.set_plan(buyer, 10, 900000, 900000, day) and repo.add_organisation_money(buyer, 5000000, day, "income", "test"), "two friends manage clubs (%s)" % str(errors))
+	while repo.roster(buyer).size() > 5:
+		ManagerDeals.release(repo, buyer, (repo.roster(buyer)[-1]["player"] as CareerRecords.PlayerRecord).id)
+	var target := ""
+	for member: Dictionary in repo.roster(seller):
+		var id := (member["player"] as CareerRecords.PlayerRecord).id
+		if ManagerDeals.interest(repo, id, buyer) >= ManagerDeals.NOT_INTERESTED:
+			target = id
+	check(not target.is_empty() and str(HumanActions.run(repo, bosses[0], &"bid", [target, 20000])).is_empty(), "one bids for a player of the other")
+	var deal := repo.deals.open_for(buyer, target)
+	var id := str(deal["id"])
+	check(repo.deals.asked_of(seller).size() == 1 and FriendDeals.between_friends(repo, deal), "who sees the bid")
+	check(ManagerDeals.daily(repo, day + 5, _dice()) and str(repo.deals.deal(id)["stage"]) == "bid", "and is not answered for")
+	check(not bool((HumanActions.run(repo, bosses[0], &"answer_bid", [id, true]) as Dictionary)["ok"]) and str(repo.deals.deal(id)["stage"]) == "bid",
+		"the buyer cannot accept their own bid")
+	check(bool((HumanActions.run(repo, bosses[1], &"ask_more", [id, 50000]) as Dictionary)["ok"]) and str(repo.deals.deal(id)["stage"]) == "counter", "the seller names a price")
+	check(str(HumanActions.run(repo, bosses[0], &"raise_bid", [id, 40000])).is_empty() and int(repo.deals.asked_of(seller)[0]["fee"]) == 40000, "the buyer bids again")
+	check(bool((HumanActions.run(repo, bosses[1], &"answer_bid", [id, true]) as Dictionary)["ok"]) and str(repo.deals.deal(id)["stage"]) == "terms", "which is accepted")
+	var before := repo.organisation_balance(seller)
+	var signed: Dictionary = HumanActions.run(repo, bosses[0], &"offer_terms", [id, ManagerDeals.demand(repo, target, buyer), 2, ""])
+	check(bool(signed["signed"]) and repo.active_contract(target).organisation_id == buyer and repo.organisation_balance(seller) == before + 40000,
+		"the player moves and the fee is paid (%s)" % signed["message"])
+	check(repo.deals.finished(seller, 5).size() == 1, "both have it among their recent talks")
+
+	var kite := career.human_player_id
+	check(str(HumanActions.run(repo, bosses[0], &"bid", [kite, 0])).is_empty(), "a friend who plays is approached")
+	id = str(repo.deals.open_for(buyer, kite)["id"])
+	var made: Dictionary = HumanActions.run(repo, bosses[0], &"offer_terms", [id, 300, 1, ""])
+	var offer := FriendDeals.open_offer(repo, buyer, kite)
+	check(bool(made["ok"]) and not bool(made["signed"]) and int(offer["monthly_salary"]) == 300 and repo.active_contract(kite) == null, "and gets an offer to answer")
+	var asked: Dictionary = HumanActions.run(repo, kite, &"negotiate", [str(offer["id"])])
+	check(not bool(asked["ok"]) and int(FriendDeals.open_offer(repo, buyer, kite)["monthly_salary"]) == 300, "asking for more is up to the friend")
+	made = HumanActions.run(repo, bosses[0], &"offer_terms", [id, 350, 2, ""])
+	check(repo.offers(kite, true).size() == 1 and int(FriendDeals.open_offer(repo, buyer, kite)["monthly_salary"]) == 350, "whose new offer replaces the old")
+	check(str(HumanActions.run(repo, kite, &"decline_offer", [str(FriendDeals.open_offer(repo, buyer, kite)["id"])])).is_empty() and str(repo.deals.deal(id)["stage"]) == "terms",
+		"a no does not end the talks")
+	HumanActions.run(repo, bosses[0], &"offer_terms", [id, 400, 2, ""])
+	var problem := str(HumanActions.run(repo, kite, &"accept_offer", [str(FriendDeals.open_offer(repo, buyer, kite)["id"])]))
+	var contract := repo.active_contract(kite)
+	check(problem.is_empty() and contract != null and contract.organisation_id == buyer and contract.monthly_salary == 400 and contract.is_substitute == (repo.roster(buyer).size() > 5)
+		and str(repo.deals.deal(id)["stage"]) == "done", "signing ends them (%s)" % problem)
+
+	check(repo.db.execute("UPDATE contract SET start_day = ? WHERE player_id = ?;", [day - 400, kite]), "time goes by")
+	while repo.roster(seller).size() > 5:
+		ManagerDeals.release(repo, seller, (repo.roster(seller)[-1]["player"] as CareerRecords.PlayerRecord).id)
+	check(repo.board.set_plan(seller, 10, 900000, 900000, day) and str(HumanActions.run(repo, bosses[1], &"bid", [kite, 5000])).is_empty(), "the other friend wants them too")
+	id = str(repo.deals.open_for(seller, kite)["id"])
+	HumanActions.run(repo, bosses[0], &"answer_bid", [id, true])
+	HumanActions.run(repo, bosses[1], &"offer_terms", [id, 500, 1, ""])
+	check(str(HumanActions.run(repo, bosses[1], &"break_off", [id])).is_empty() and repo.offers(kite, true).is_empty(), "breaking off takes the offer back")
+	check(repo.db.execute("DELETE FROM player_deal WHERE id = ?;", [id]) and str(HumanActions.run(repo, bosses[1], &"bid", [kite, 5000])).is_empty(), "a second try")
+	id = str(repo.deals.open_for(seller, kite)["id"])
+	HumanActions.run(repo, bosses[0], &"answer_bid", [id, true])
+	HumanActions.run(repo, bosses[1], &"offer_terms", [id, 500, 1, ""])
+	problem = str(HumanActions.run(repo, kite, &"accept_offer", [str(FriendDeals.open_offer(repo, seller, kite)["id"])]))
+	check(problem.is_empty() and repo.active_contract(kite).organisation_id == seller, "the friend changes clubs (%s)" % problem)
+
+	var world: CareerRecords.OrganisationRecord = null
+	for entry: Dictionary in repo.organisations():
+		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		if world == null and not clubs.has(org.id):
+			world = org
+	check(repo.add_organisation_money(world.id, 1000000, day, "income", "test"), "a rich club")
+	check(ManagerDeals.receive_bid(repo, seller, world, {"player_id": kite, "nickname": "kite"}, 10000, day, _dice()), "a club of the world bids for the friend")
+	id = str(repo.deals.open_for(seller, kite)["id"])
+	var let: Dictionary = HumanActions.run(repo, bosses[1], &"answer_bid", [id, true])
+	check(bool(let["ok"]) and str(FriendDeals.open_offer(repo, world.id, kite).get("kind", "")) == CareerHumanContracts.KIND_TRANSFER
+		and repo.active_contract(kite).organisation_id == seller, "accepting lets them talk; the friend decides (%s)" % let["message"])
+	check(repo.db.foreign_keys_are_valid(), "the world stays sound")
+	career.close()
 
 
 func _test_player_at_a_friends_club() -> void:

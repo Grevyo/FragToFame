@@ -1,22 +1,28 @@
 class_name CareerMatchDayPage
 extends CareerPage
 ## The manager's own match, live ([LiveMatch]): rounds as they are played, who is doing well and who is
-## rattled, and at half-time, in time-outs and between maps what the manager says and changes. Leaving the
-## page leaves the rest of the match to the staff.
+## rattled, and at half-time, in time-outs and between maps what the manager says and changes. It runs in
+## the game that owns the career ([LedMatch]); this page asks, and shows what happened. When a friend manages
+## the other team, both can lead. Leaving the page leaves the rest of the match to the staff.
 
 ## Seconds between rounds at each speed.
 const SPEEDS: Array[Array] = [["Slow", 2.4], ["Normal", 1.2], ["Fast", 0.4]]
 const SHOWN_ROUNDS: int = 8
 
+## The match as it is seen here: the real one, or a guest's copy of it.
 var live: LiveMatch
 var speed: int = 1
 
 var _body: VBoxContainer
 var _timer: Timer
 var _running: bool = false
-var _said: Array[Dictionary] = []
+var _playing: bool = false
+## The rounds went on by themselves until now, because both managers were here.
+var _together: bool = false
 var _status: String = ""
 var _sliders: Dictionary[StringName, HSlider] = {}
+## The match itself, null in a friend's career.
+var _led: LedMatch
 
 
 func get_page_title() -> String:
@@ -26,8 +32,6 @@ func get_page_title() -> String:
 func build_page() -> void:
 	if add_no_career_notice():
 		return
-	var dice := RandomNumberGenerator.new()
-	dice.randomize()
 	_body = UIFactory.vbox(18)
 	add_child(_body)
 	_timer = Timer.new()
@@ -35,65 +39,108 @@ func build_page() -> void:
 	_timer.timeout.connect(_on_time)
 	add_child(_timer)
 	if career().is_guest():
-		_set_up_afar(dice)
+		_come_from_afar()
 		return
-	live = LiveMatch.today(career().repo, career().human_manager_id, dice)
-	if live != null and CareerSync.host.is_led(int(live.run.fixture["id"])):
-		live = null
-		_status = "The other manager is leading this match already."
+	var me := career().human_manager_id
+	_led = CareerSync.host.enter_match(me) if CareerSync.is_hosting() else LedMatch.open(career().repo, me, randi())
+	if _led != null:
+		live = _led.live
+		live.club = career().club_id()
+		_led.stepped.connect(_on_stepped)
+		_led.changed.connect(_moved)
 	_draw_all()
 
 
-## In a friend's career the host sets up the same match with the same dice, to follow it afterwards.
-func _set_up_afar(dice: RandomNumberGenerator) -> void:
-	_body.add_child(UIFactory.label("Setting up the match…", &"MutedLabel"))
-	var dice_seed := dice.randi()
-	_status = await CareerSync.client.lead(dice_seed)
-	if career() == null:
+## In a friend's career the match runs on the host's computer; this game follows it.
+func _come_from_afar() -> void:
+	_body.add_child(UIFactory.label("Going to the match…", &"MutedLabel"))
+	var client := CareerSync.client
+	var problem := await client.lead()
+	# The page may have been closed in the meantime.
+	if not is_inside_tree() or career() == null:
+		if problem.is_empty():
+			client.leave_match()
 		return
-	if _status.is_empty():
-		dice.seed = dice_seed
-		live = LiveMatch.today(career().repo, career().human_manager_id, dice)
+	_status = problem
+	live = client.led
+	client.match_moved.connect(_moved)
 	_draw_all()
 
 
-## Ends the match without the manager and saves it (the page closes, or the calendar moves on).
+## Leaves the team to its staff (the page closes, or the calendar moves on). A match that has not begun
+## waits for the calendar as usual.
 func leaving() -> void:
-	if live == null or live.saved or career() == null or career().repo != live.repo:
+	if live == null:
 		return
-	_running = false
-	# Nobody has turned up yet: the match waits for the calendar as usual.
-	if live.run.map_number == 0:
+	var before := live
+	_stop_clock()
+	live = null
+	if career() != null and career().repo == before.repo and before.stage != LiveMatch.Stage.OVER:
 		if career().is_guest():
-			CareerSync.client.led(live)
-		live = null
-		return
-	live.finish_alone()
-	_save()
+			CareerSync.client.leave_match()
+		elif CareerSync.is_hosting():
+			CareerSync.host.leave_match(career().human_manager_id)
+		else:
+			_led.go(career().human_manager_id)
+	_led = null
+	_status = "You have left the match."
+	_draw_all.call_deferred()
 
 
 func _exit_tree() -> void:
 	leaving()
 
 
-func _save() -> void:
-	if live.saved:
-		return
-	if career().is_guest():
-		live.saved = true
-		_hand_in()
-	elif not live.save():
-		_status = "The match could not be saved: %s" % live.repo.db.last_error
-
-
-## The host writes the match into the world as it was led.
-func _hand_in() -> void:
-	_status = await CareerSync.client.led(live)
-	if live != null and career() != null:
-		_draw_all()
-
-
 # --- Playing ---------------------------------------------------------------------------------
+
+func _state() -> Dictionary:
+	return _led.state() if _led != null else CareerSync.client.led_state
+
+
+## Whether the other team's manager is at the match too: then the rounds follow each other for both.
+func _in_company() -> bool:
+	return (_state().get("here", []) as Array).size() > 1
+
+
+## Asks for something to happen in the match.
+func _wish(what: Array) -> void:
+	if live == null:
+		return
+	if _led != null:
+		_status = _led.ask(career().human_manager_id, what)
+	else:
+		var answer := await CareerSync.client.wish(what)
+		if not is_inside_tree():
+			return
+		_status = answer
+	_moved()
+
+
+func _on_stepped(_step: Array, _number: int) -> void:
+	_moved()
+
+
+## The match went on, here or on the host's computer.
+func _moved() -> void:
+	if live == null:
+		return
+	var playing := live.stage == LiveMatch.Stage.PLAYING
+	var company := _in_company()
+	if not playing or company:
+		_stop_clock()
+	elif not _playing or _together:
+		_running = true
+		_timer.start(float(SPEEDS[speed][1]))
+	_playing = playing
+	_together = company
+	_draw_all()
+
+
+func _stop_clock() -> void:
+	_running = false
+	if _timer != null:
+		_timer.stop()
+
 
 func run_on(on: bool) -> void:
 	_running = on
@@ -105,54 +152,37 @@ func run_on(on: bool) -> void:
 
 
 func _on_time() -> void:
-	if not _running:
-		return
-	step()
-	if _running:
+	if _running and live != null:
 		_timer.start(float(SPEEDS[speed][1]))
+		step()
 
 
-## Plays the next round and shows it.
+## Plays the next round.
 func step() -> void:
-	live.play_round()
-	_after()
+	_wish(["rounds", 1])
 
 
 ## Plays until something stops the game.
 func skip() -> void:
-	while live.stage == LiveMatch.Stage.PLAYING:
-		live.play_round()
-	_after()
-
-
-func _after() -> void:
-	if live.stage != LiveMatch.Stage.PLAYING:
-		_running = false
-		_timer.stop()
-		_said = []
-	if live.stage == LiveMatch.Stage.OVER:
-		_save()
-	_draw_all()
+	_wish(["rounds", LiveMatch.MOST_ROUNDS])
 
 
 func start_map() -> void:
-	_status = ""
-	live.start_map()
-	run_on(true)
+	_wish(["start"])
 
 
 func speak(kind: String) -> void:
-	_said = live.talk(kind)
-	_draw_all()
+	_wish(["talk", kind])
 
 
 func change_style() -> void:
 	var style: Dictionary = {}
 	for part: StringName in TeamStyle.PARTS:
 		style[part] = _sliders[part].value
-	var problem := live.change_style(style)
-	_status = problem if not problem.is_empty() else "The team knows what you want."
-	_draw_all()
+	await _wish(["style", style])
+	if live != null and _status.is_empty():
+		_status = "The team knows what you want."
+		_draw_all()
 
 
 # --- Drawing ---------------------------------------------------------------------------------
@@ -164,6 +194,10 @@ func _draw_all() -> void:
 	_sliders.clear()
 	if live == null and not _status.is_empty():
 		_body.add_child(UIFactory.label(_status, &"WarningLabel", true))
+		var row := UIFactory.hbox(12)
+		_body.add_child(row)
+		_button(row, "Go to the match", &"", refresh)
+		row.add_child(link("Home", &"home", {}))
 		return
 	if live == null:
 		var none := UIFactory.card(_body, "No match today")
@@ -171,6 +205,7 @@ func _draw_all() -> void:
 		none.add_child(link("Home", &"home", {}))
 		return
 	_head()
+	_company()
 	if not _status.is_empty():
 		_body.add_child(UIFactory.label(_status, &"WarningLabel", true))
 	match live.stage:
@@ -206,19 +241,37 @@ func _head() -> void:
 		return
 	var controls := UIFactory.hbox(8)
 	card.add_child(controls)
-	_button(controls, "Pause" if _running else "Play", &"AccentButton", func() -> void: run_on(not _running))
-	_button(controls, "Next round", &"", step)
-	_button(controls, "Skip to the next break", &"", skip)
+	var company := _in_company()
+	if not company:
+		_button(controls, "Pause" if _running else "Play", &"AccentButton", func() -> void: run_on(not _running))
+		_button(controls, "Next round", &"", step)
+		_button(controls, "Skip to the next break", &"", skip)
 	var left: int = live.timeouts[live.club]
-	_button(controls, "Time-out (%d left)" % left, &"", func() -> void:
-		if live.call_timeout():
-			_after()).disabled = left == 0
+	_button(controls, "Time-out (%d left)" % left, &"", func() -> void: _wish(["timeout"])).disabled = left == 0
+	if company:
+		return
 	var option := OptionButton.new()
 	for entry: Array in SPEEDS:
 		option.add_item(str(entry[0]))
 	option.select(speed)
 	option.item_selected.connect(func(index: int) -> void: speed = index)
 	controls.add_child(option)
+
+
+## Who leads the other team, when that is a friend.
+func _company() -> void:
+	var rival := live.rival().id
+	var human := live.repo.manager.manager_of(rival)
+	if human.is_empty() or live.stage == LiveMatch.Stage.OVER:
+		return
+	var who := live.repo.human_name(human)
+	var text := "%s leads %s." % [who, live.rival().name]
+	if not (_state().get("here", []) as Array).has(rival):
+		text = "%s manages %s but is not at the match: their staff lead the team until they come." % [who, live.rival().name]
+	elif live.stage != LiveMatch.Stage.PLAYING:
+		var waits := _state().get("ready", []) as Array
+		text += " They are ready." if waits.has(rival) else (" You are ready; they are not yet." if waits.has(live.club) else " Play goes on when both of you are ready.")
+	_body.add_child(UIFactory.label(text, &"AccentLabel", true))
 
 
 func _before_map() -> void:
@@ -232,9 +285,7 @@ func _next_map() -> void:
 	var row := UIFactory.hbox(8)
 	card.add_child(row)
 	_button(row, "Start the map", &"AccentButton", start_map)
-	_button(row, "Leave it to your staff", &"", func() -> void:
-		live.finish_alone()
-		_after())
+	_button(row, "Leave it to your staff", &"", _leave_it)
 	card.add_child(UIFactory.label("You can speak to the team at half-time and in time-outs. Leaving this page once the match has begun leaves the rest to your staff.", &"MutedLabel", true))
 	var bench := live.bench()
 	if bench.is_empty() or not live.repo.manager.runs(live.club, HumanManager.LINEUP):
@@ -248,21 +299,27 @@ func _next_map() -> void:
 		line.add_child(who)
 		for member: Dictionary in bench:
 			var other := member["player"] as CareerRecords.PlayerRecord
-			_button(line, "%s in" % other.nickname, &"", func() -> void:
-				_status = live.substitute(player.id, other.id)
-				_draw_all())
+			_button(line, "%s in" % other.nickname, &"", func() -> void: _wish(["substitute", player.id, other.id]))
+
+
+## The staff lead the rest; a friend on the other side plays on.
+func _leave_it() -> void:
+	if not _in_company():
+		_wish(["alone"])
+		return
+	leaving()
 
 
 func _break() -> void:
 	var card := UIFactory.card(_body, live.break_name)
-	if live.can_talk:
+	if not live.said.has(live.club):
 		var row := UIFactory.hbox(8)
 		card.add_child(row)
 		for kind: String in TeamTalk.KINDS:
 			_button(row, TeamTalk.NAMES[kind], &"", func() -> void: speak(kind))
-	elif not _said.is_empty():
+	else:
 		var parts: PackedStringArray = []
-		for answer: Dictionary in _said:
+		for answer: Dictionary in live.said[live.club]:
 			parts.append("%s: %s" % [answer["name"], TeamTalk.reaction_word(float(answer["value"]))])
 		card.add_child(UIFactory.label(" · ".join(parts), &"AccentLabel", true))
 	if live.repo.manager.runs(live.club, HumanManager.TACTICS):
@@ -288,13 +345,16 @@ func _break() -> void:
 		card.add_child(row)
 		_button(row, "Play this way now", &"", change_style)
 		row.add_child(UIFactory.label("The further from what they have drilled, the less sure they are.", &"MutedLabel"))
-	_button(card, "Back to the game", &"AccentButton", func() -> void:
-		_status = ""
-		live.resume()
-		run_on(true))
+	_button(card, "Back to the game", &"AccentButton", func() -> void: _wish(["resume"]))
 
 
 func _over() -> void:
+	var problem := str(_state().get("problem", ""))
+	if not problem.is_empty():
+		_body.add_child(UIFactory.label(problem, &"WarningLabel", true))
+	elif _state().get("score", live.run.score) != live.run.score:
+		var real: Vector2i = _state()["score"]
+		_body.add_child(UIFactory.label("On the host's computer it ended %d–%d, and that is what counts." % [real.x, real.y], &"WarningLabel", true))
 	var won := live.maps_won()
 	var card := UIFactory.card(_body, "You %s %d–%d" % ["win" if won.x > won.y else "lose", won.x, won.y])
 	var row := UIFactory.hbox(12)

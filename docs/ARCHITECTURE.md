@@ -160,7 +160,7 @@ Two networks that share nothing but the ENet library:
 | Lifetime | Autoload `CareerSync`, survives scene changes | Lives inside the FPS scene, ends with it |
 | Version check | Protocol version and save schema, both ways → `REJECT` | `_rpc_welcome(protocol)` → client leaves on mismatch |
 
-**Co-op careers (M15, `src/net/career_sync/`, protocol v5).** One save, on the career host's computer.
+**Co-op careers (M15, `src/net/career_sync/`, protocol v6).** One save, on the career host's computer.
 Friends are professionals or managers in the same world.
 - **The world.** A friend has an exact copy of the save file, so every career page reads it like any
   other career. `SavePages` compares the file as SQLite sees it (after `CareerDatabase.settle`) page by page; only changed pages travel, compressed, in parts of
@@ -173,14 +173,24 @@ Friends are professionals or managers in the same world.
   same function for the human of that connection, which checks that the club or talk is theirs
   (`PlayerActions` is the professional's half). The
   changed world is sent before the `ANSWER`, so the page that asked reads the result.
-- **Led matches.** `LiveMatch` depends only on the world and its dice. The friend sends a seed
-  (`LEAD`), both sides set the match up, the friend leads it on their own computer and sends the
-  steps (`LED`); the host replays them and writes its own result. One friend leads a series at a time.
+- **Led matches.** `LiveMatch` depends only on the world, its dice and the steps taken. The real one runs in a
+  `LedMatch` on the career host's computer; a friend who comes to it (`LEAD`) gets the seed and the steps so far, plays
+  them again and follows every further step (`MATCH`) with their own copy. Managers ask (`WISH`), the host decides the
+  order. When two friends' clubs meet both may lead: play starts and goes on when both are ready, rounds
+  follow each other on their own, and talks, time-outs and changes only reach one's own team. Whoever is
+  missing is announced (`waits_for`) and led by their staff until they come. A match without other humans uses
+  the same `LedMatch`, inside the page.
 - **Friends who play.** They play their matches, drills and scrims on their own computer against bots; the
   `MatchResult` with its events, or the `TrainingResult`, is handed in as a decision and checked like
   a local one. A result that could not be handed in is kept until the friend is back in the career. One
   human plays a series; another human in it is played by the computer from their perceived abilities.
   A match of a friend who is away is simulated when the day passes (`CalendarDay`).
+- **Friends deal with each other** (`FriendDeals`). A bid between clubs that friends manage is one
+  `player_deal` record, the buyer's; the seller answers the same one (`DealStore.asked_of`), and either
+  may name another fee until it is agreed, broken off or runs out. If the seller leaves transfers to their
+  staff, the world answers as usual. A friend who plays gets a manager's offer as a `career_offer`: they sign, decline or ask
+  for more, which only tells the manager. Where a human manages, the automatic renewals, benching and sales
+  of friends stop: the club's manager decides, and the player always has the last word on a move.
 - **Matches together.** When the career host starts a match with friends in its line-ups who are here,
   `CareerMatches.let_in` gives them their own part back, the FPS runtime opens a `SharedMatch` on the
   career port + 1, and the host calls them (`KICK_OFF`: port, one-time code, title). The two systems
@@ -195,7 +205,7 @@ Friends are professionals or managers in the same world.
   save belongs to the human without a key (`own_player_id`, `ManagerStore.human_id`). The career's code, new each time it is opened,
   lets people in. `world_news.human_id` marks news for one human (`CareerRepository.reader`).
 - **Limits.** The connection is not encrypted and the copy holds the whole save, hidden abilities
-  included: it is for friends. Clubs run by friends do not trade with each other yet, and only the
+  included: it is for friends. Only the
   career host can run a match friends share: a match without the host's own player is played alone.
 - **Patience.** Loading a map keeps a game silent for seconds, so both connections count a peer as gone
   only after `PATIENCE_MSEC` (45 s) without an answer; leaving properly is noticed at once.

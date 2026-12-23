@@ -29,7 +29,8 @@ const TABLES: PackedStringArray = [
 		PRIMARY KEY (organisation_id, player_id)
 	) WITHOUT ROWID;""",
 ]
-const _ROW: String = """SELECT d.*, p.nickname, o.name AS other_name FROM player_deal d JOIN player p ON p.id = d.player_id
+const _ROW: String = """SELECT d.*, p.nickname, o.name AS other_name, b.name AS org_name FROM player_deal d JOIN player p ON p.id = d.player_id
+	JOIN organisation b ON b.id = d.organisation_id
 	LEFT JOIN organisation o ON o.id = d.other_id """
 const _OPEN: String = "d.stage NOT IN ('done', 'failed')"
 
@@ -49,13 +50,20 @@ func open(org_id: String) -> Array[Dictionary]:
 	return db.rows(_ROW + "WHERE d.organisation_id = ? AND %s ORDER BY d.made_day, d.id;" % _OPEN, [org_id])
 
 
+## Bids of other humans' clubs for players of [param org_id], waiting for an answer.
+func asked_of(org_id: String) -> Array[Dictionary]:
+	return db.rows(_ROW + "WHERE d.other_id = ? AND d.kind = 'buy' AND d.stage = 'bid' ORDER BY d.made_day, d.id;", [org_id])
+
+
 ## The open talks of [param org_id] about a player, or {}.
 func open_for(org_id: String, player_id: String) -> Dictionary:
 	return db.row(_ROW + "WHERE d.organisation_id = ? AND d.player_id = ? AND %s ORDER BY d.made_day DESC LIMIT 1;" % _OPEN, [org_id, player_id])
 
 
+## Talks that are over, latest first; another human's bid for one of ours counts too.
 func finished(org_id: String, limit: int) -> Array[Dictionary]:
-	return db.rows(_ROW + "WHERE d.organisation_id = ? AND NOT (%s) ORDER BY d.answer_day DESC, d.id LIMIT ?;" % _OPEN, [org_id, limit])
+	return db.rows(_ROW + "WHERE (d.organisation_id = ? OR (d.kind = 'buy' AND d.other_id = ?)) AND NOT (%s) ORDER BY d.answer_day DESC, d.id LIMIT ?;" % _OPEN,
+		[org_id, org_id, limit])
 
 
 ## Whether talks of [param kind] about a player broke down after [param since_day] (with [param other_id],

@@ -32,7 +32,8 @@ const RESTORE_MARGIN: int = 3
 ## Daily, for a contracted human: renewal decisions and transfer interest.
 static func daily(repo: CareerRepository, human: CareerRecords.PlayerRecord, contract: CareerRecords.ContractRecord,
 		day: int, rng: RandomNumberGenerator) -> bool:
-	if contract.end_day - day == RENEWAL_NOTICE and contract.end_day - contract.start_day > RENEWAL_NOTICE:
+	if contract.end_day - day == RENEWAL_NOTICE and contract.end_day - contract.start_day > RENEWAL_NOTICE \
+			and not repo.manager.runs(contract.organisation_id, HumanManager.CONTRACTS):
 		if not _renewal(repo, human, contract, day, rng):
 			return false
 	if day - contract.start_day < SETTLE_DAYS or rng.randf() >= TRANSFER_INTEREST:
@@ -46,7 +47,7 @@ static func daily(repo: CareerRepository, human: CareerRecords.PlayerRecord, con
 static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
 	for human: CareerRecords.PlayerRecord in repo.human_players():
 		var contract := repo.active_contract(human.id)
-		if contract == null or repo.pending_fixture(human.id) != null:
+		if contract == null or repo.pending_fixture(human.id) != null or repo.manager.runs(contract.organisation_id, HumanManager.LINEUP):
 			continue
 		var ok := _restore(repo, human, contract, day, rng) if contract.is_substitute else _bench(repo, human, contract, day, rng)
 		if not ok:
@@ -95,7 +96,7 @@ static func accept(repo: CareerRepository, player_id: String, found: Dictionary)
 			var contract := _contract(player_id, buyer_id, current.role, current.is_substitute, int(found["monthly_salary"]),
 				day, current.end_day + int(found["years"]) * GameDate.DAYS_PER_YEAR)
 			return repo.end_contract(current.id, "expired", day) and repo.sign_contract(contract) \
-				and repo.set_offer_status(str(found["id"]), "accepted", day) \
+				and repo.set_offer_status(str(found["id"]), "accepted", day) and FriendDeals.close(repo, found) \
 				and repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE, "You extend with %s until %s." % [
 					found["org_name"], GameDate.format(contract.end_day)], player_id, buyer_id, player_id))
 		return "" if renewed else "Could not renew the contract: %s" % repo.db.last_error
@@ -159,6 +160,9 @@ static func _transfer_offer(repo: CareerRepository, human: CareerRecords.PlayerR
 		return true
 	var pick: Dictionary = candidates[rng.randi() % candidates.size()]
 	var buyer := pick["org"] as CareerRecords.OrganisationRecord
+	# Where a human sells, the club is asked before the player is.
+	if repo.manager.runs(current.id, HumanManager.TRANSFERS):
+		return ManagerDeals.receive_bid(repo, current.id, buyer, {"player_id": human.id, "nickname": human.nickname}, fee, day, rng)
 	var years := rng.randi_range(CareerOffers.CONTRACT_YEARS.x, CareerOffers.CONTRACT_YEARS.y)
 	var offer := {"id": Ids.seeded("ofr", rng), "player_id": human.id, "organisation_id": buyer.id, "kind": KIND_TRANSFER,
 		"role": String(human.preferred_role), "monthly_salary": int(pick["salary"]), "years": years, "created_day": day,

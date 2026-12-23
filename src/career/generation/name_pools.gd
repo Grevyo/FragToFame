@@ -122,4 +122,3 @@ const COMPETITION_WORDS: Array[String] = [
 	"Apex", "Summit", "Meridian", "Zenith", "Solstice", "Equinox", "Horizon", "Vanguard", "Paragon",
 	"Crown", "Keystone", "Pinnacle", "Aurora", "Northstar", "Tidewater", "Ironclad",
 ]
-const EVENT_SUFFIXES: Array[String] = ["Masters", "Invitational", "Classic", "Championship"]

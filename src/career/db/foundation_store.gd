@@ -156,9 +156,15 @@ func set_fans(org_id: String, fans: int) -> bool:
 	return db.execute("UPDATE club SET fans = ? WHERE organisation_id = ?;", [maxi(fans, 0), org_id])
 
 
-## Where a competition is hosted: name, capacity, city_name, nation_id ({} when it is played online).
+## A venue with its city: id, name, capacity, city_name, nation_id, or {}.
+func venue(venue_id: String) -> Dictionary:
+	return db.row("""SELECT v.id, v.name, v.capacity, t.name AS city_name, t.nation_id FROM venue v
+		JOIN city t ON t.id = v.city_id WHERE v.id = ?;""", [venue_id])
+
+
+## Where a competition is hosted: id, name, capacity, city_name, nation_id ({} when it is played online).
 func host_venue(competition_id: String) -> Dictionary:
-	return db.row("""SELECT v.name, v.capacity, t.name AS city_name, t.nation_id FROM competition_venue cv
+	return db.row("""SELECT v.id, v.name, v.capacity, t.name AS city_name, t.nation_id FROM competition_venue cv
 		JOIN venue v ON v.id = cv.venue_id JOIN city t ON t.id = v.city_id WHERE cv.competition_id = ?;""", [competition_id])
 
 

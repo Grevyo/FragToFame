@@ -130,17 +130,18 @@ func run() -> void:
 	await wait_frames(1)
 	var competitions := hub.get("current_page") as CareerCompetitionsPage
 	var competition_text := _text_of(competitions)
-	check(competition_text.contains("Northstar Pro Series") and competition_text.contains("League calendar")
+	check(competition_text.contains("Equinox Pro Series Spring") and competition_text.contains("League calendar")
 		and competition_text.contains("Awaiting result"), "Competitions shows the published pro league and open fixtures")
 	var choice := competitions.get("_choice") as OptionButton
 	for idx: int in choice.item_count:
-		if choice.get_item_text(idx) == "Oceania Challenger League":
+		if choice.get_item_text(idx) == "Horizon Masters":
 			choice.select(idx)
 			choice.item_selected.emit(idx)
 			break
-	check(_text_of(competitions).contains("of 6 required organisations"), "an undersubscribed league shows its eligible field")
+	check(_text_of(competitions).contains("The draw is published on") and _text_of(competitions).contains("places from the Europe Masters Qualifier"),
+		"an event shows when it is drawn and who leads into it")
 	for idx: int in choice.item_count:
-		if choice.get_item_text(idx) == "Vanguard Masters":
+		if choice.get_item_text(idx) == "Europe Winter Open":
 			choice.select(idx)
 			choice.item_selected.emit(idx)
 			break

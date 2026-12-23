@@ -66,8 +66,14 @@ func _test_calendar(app: Node) -> void:
 	var session := app.get("career") as CareerSession
 	var repo := session.repo
 	var player_id := session.human_player_id
-	var day_zero := repo.league_fixtures_between(0, 0, 1000)
-	check(not day_zero.is_empty() and repo.current_day() == 0, "regional leagues open on day one")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 2026
+	# The day the first leagues open.
+	var base := int(repo.db.scalar("""SELECT MIN(f.scheduled_day) FROM league_fixture f JOIN competition c ON c.id = f.competition_id
+		WHERE c.kind = 'league';""", [], 0))
+	check(CareerCalendar.advance_to(repo, base, dice), "the calendar runs up to the first league day")
+	var day_zero := repo.league_fixtures_between(base, base, 1000)
+	check(day_zero.size() > 1 and repo.current_day() == base, "several series are played that day")
 
 	# A human under contract: that organisation's series are theirs to play, never simulated.
 	var human_series := day_zero[0]
@@ -77,16 +83,14 @@ func _test_calendar(app: Node) -> void:
 	contract.player_id = player_id
 	contract.organisation_id = human_org
 	contract.role = &"support"
-	contract.start_day = 0
-	contract.end_day = 400
+	contract.start_day = base
+	contract.end_day = base + 400
 	check(repo.sign_contract(contract) and repo.organisation_has_human(human_org), "the test human joins a league organisation")
 
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 2026
-	check(CareerCalendar.advance_day(repo, player_id, dice).is_empty() and repo.current_day() == 1, "advancing moves to day 2")
+	check(CareerCalendar.advance_day(repo, player_id, dice).is_empty() and repo.current_day() == base + 1, "advancing moves to the next day")
 	var resolved := 0
 	var valid := true
-	for fixture: Dictionary in repo.league_fixtures_between(0, 0, 1000):
+	for fixture: Dictionary in repo.league_fixtures_between(base, base, 1000):
 		if int(fixture["id"]) == int(human_series["id"]):
 			check(fixture["home_maps"] == null, "the human organisation's series is left for them to play")
 			continue
@@ -97,31 +101,31 @@ func _test_calendar(app: Node) -> void:
 		if maxi(int(fixture["home_maps"]), int(fixture["away_maps"])) != 2:
 			valid = false
 	check(valid and resolved == day_zero.size() - 1, "every other series due that day gets a valid BO3 result (%d)" % resolved)
-	var later := repo.league_fixtures_between(1, 400, 5000)
+	var later := repo.league_fixtures_between(base + 1, base + 400, 5000)
 	check(later.all(func(f: Dictionary) -> bool: return f["home_maps"] == null), "series on later days are untouched")
 
 	section("Calendar conflicts and atomic days")
 	check(CareerFixtures.schedule(repo, player_id, MapTemplates.SANDBOX_ARENA_ID).is_empty(), "an amateur match is scheduled today")
-	check(CareerCalendar.advance_day(repo, player_id) == CareerCalendar.BLOCKED_BY_FIXTURE and repo.current_day() == 1,
+	check(CareerCalendar.advance_day(repo, player_id) == CareerCalendar.BLOCKED_BY_FIXTURE and repo.current_day() == base + 1,
 		"the day cannot pass while the player's match is unplayed")
 	repo.db.execute("DELETE FROM league_series_map;")
 	repo.db.execute("DELETE FROM career_fixture WHERE player_id = ? AND submission_id IS NULL;", [player_id])
 
 	# Block a simulated series a week or so in (series are spread through the week, so pick one).
-	var blocked := repo.league_fixtures_between(5, 29, 5000).filter(func(f: Dictionary) -> bool:
+	var blocked := repo.league_fixtures_between(base + 5, base + 29, 5000).filter(func(f: Dictionary) -> bool:
 		return str(f["home_id"]) != human_org and str(f["away_id"]) != human_org)
 	check(not blocked.is_empty(), "there is a simulated series to block")
-	var blocked_day := int(blocked[0]["scheduled_day"]) if not blocked.is_empty() else 7
+	var blocked_day := int(blocked[0]["scheduled_day"]) if not blocked.is_empty() else base + 7
 	check(repo.db.execute("""CREATE TRIGGER block_calendar_score BEFORE UPDATE OF home_maps ON league_fixture
 		WHEN NEW.id = %d BEGIN SELECT RAISE(ABORT, 'blocked series'); END;""" % (int(blocked[0]["id"]) if not blocked.is_empty() else -1)),
 		"installs a failing series write")
-	var before := repo.league_fixtures_between(1, blocked_day - 1, 5000).filter(func(f: Dictionary) -> bool: return f["home_maps"] != null).size()
-	check(not CareerCalendar.advance_to(repo, 30, dice) and repo.current_day() == 1
-		and repo.league_fixtures_between(1, blocked_day - 1, 5000).filter(func(f: Dictionary) -> bool: return f["home_maps"] != null).size() == before,
+	var before := repo.league_fixtures_between(base + 1, blocked_day - 1, 5000).filter(func(f: Dictionary) -> bool: return f["home_maps"] != null).size()
+	check(not CareerCalendar.advance_to(repo, base + 30, dice) and repo.current_day() == base + 1
+		and repo.league_fixtures_between(base + 1, blocked_day - 1, 5000).filter(func(f: Dictionary) -> bool: return f["home_maps"] != null).size() == before,
 		"a failed series write rolls back the whole jump, date included")
 	repo.db.execute("DROP TRIGGER block_calendar_score;")
-	check(CareerCalendar.advance_to(repo, 30, dice) and repo.current_day() == 30, "a multi-day jump succeeds once unblocked")
-	var unresolved := repo.unresolved_league_fixtures(30)
+	check(CareerCalendar.advance_to(repo, base + 30, dice) and repo.current_day() == base + 30, "a multi-day jump succeeds once unblocked")
+	var unresolved := repo.unresolved_league_fixtures(base + 30)
 	check(unresolved.size() >= 2 and unresolved.all(func(f: Dictionary) -> bool:
 			return str(f["home_id"]) == human_org or str(f["away_id"]) == human_org),
 		"after a month only the human organisation's weekly series are still open (%d)" % unresolved.size())
@@ -142,10 +146,10 @@ func _test_calendar(app: Node) -> void:
 	check(page != null and page.advance_button != null, "the Calendar page offers moving to the next day")
 	if page == null:
 		return
-	check(page.advance_day().is_empty() and repo.current_day() == 31, "the button advances the open career")
+	check(page.advance_day().is_empty() and repo.current_day() == base + 31, "the button advances the open career")
 	await wait_frames(1)
 	var labels := hub.find_children("*", "Label", true, false).map(func(n: Node) -> String: return (n as Label).text)
-	check(labels.any(func(t: String) -> bool: return t.contains(GameDate.format(31))), "the hub shows the new date")
+	check(labels.any(func(t: String) -> bool: return t.contains(GameDate.format(base + 31))), "the hub shows the new date")
 
 
 func _test_time_of_day() -> void:

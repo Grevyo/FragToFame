@@ -36,7 +36,8 @@ func _test_rules() -> void:
 				ordered = false
 		check(shares.size() == entrants and is_equal_approx(total, 1.0) and ordered,
 			"a %d-team pool is fully paid out, best place first" % entrants)
-	check(WorldSeasons.prize_for(1, 16, 1) > WorldSeasons.prize_for(2, 16, 1) and WorldSeasons.prize_for(1, 16, 17) == 0,
+	check(WorldSeasons.prize_for(WorldSeasons.pool_of(1, 0), 16, 1) > WorldSeasons.prize_for(WorldSeasons.pool_of(2, 0), 16, 1)
+		and WorldSeasons.pool_of(1, 5000) == 5000 and WorldSeasons.prize_for(1000000, 16, 17) == 0,
 		"top tiers pay more; there is no prize outside the table")
 	check(WorldSeasons.ordinal(1) == "1st" and WorldSeasons.ordinal(2) == "2nd" and WorldSeasons.ordinal(3) == "3rd"
 		and WorldSeasons.ordinal(11) == "11th" and WorldSeasons.ordinal(22) == "22nd", "positions read naturally")
@@ -53,8 +54,10 @@ func _test_career(app: Node) -> void:
 	var player_id := session.human_player_id
 	# The season that finishes first.
 	var finishing: Dictionary = {}
-	for row: Dictionary in repo.db.rows("""SELECT competition_id, season_year, MAX(scheduled_day) AS last_day
-			FROM league_fixture GROUP BY competition_id, season_year ORDER BY last_day LIMIT 1;"""):
+	repo.db.execute("UPDATE competition SET format = 'standard' WHERE kind = 'league';")
+	for row: Dictionary in repo.db.rows("""SELECT f.competition_id, f.season_year, MAX(f.scheduled_day) AS last_day
+			FROM league_fixture f JOIN competition c ON c.id = f.competition_id WHERE c.kind = 'league'
+			GROUP BY f.competition_id, f.season_year ORDER BY last_day LIMIT 1;"""):
 		finishing = row
 	check(not finishing.is_empty(), "the career has a league season")
 	if finishing.is_empty():
@@ -112,7 +115,7 @@ func _test_career(app: Node) -> void:
 	check(repo.sign_contract(contract), "the human joins the champions")
 	var balance_before := repo.player_balance(player_id)
 	var reputation_before := repo.reputation(player_id)
-	check(WorldSeasons.close_finished(repo, repo.current_day(), dice), "the season closes again for the test")
+	check(CareerCompetitions.advance(repo, repo.current_day()), "the season closes again for the test")
 	var bonus := repo.player_balance(player_id) - balance_before
 	check(bonus > 0 and bonus == roundi(int(record[0]["prize"]) * WorldSeasons.SQUAD_BONUS_SHARE / repo.roster(champion_id).size()),
 		"the human receives a share of the prize (%s)" % CareerCatalog.format_money(bonus))

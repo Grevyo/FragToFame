@@ -230,11 +230,12 @@ func _test_world(app: Node) -> void:
 		org_reputation_before[(entry["organisation"] as CareerRecords.OrganisationRecord).id] = int(entry["reputation"])
 
 	# The human joins an organisation on a short deal so its expiry is a headline.
-	# An organisation with no league series in its first weeks, so the contract is the first event.
+	# An organisation in no competition in its first weeks, so the contract is the first event.
 	var human_org := ""
 	for entry: Dictionary in repo.organisations():
 		var candidate := (entry["organisation"] as CareerRecords.OrganisationRecord).id
-		if repo.due_series_for(candidate, 25).is_empty():
+		if int(repo.db.scalar("""SELECT COUNT(*) FROM league_entrant e JOIN league_season s ON s.competition_id = e.competition_id
+				AND s.season_year = e.season_year WHERE e.organisation_id = ? AND s.start_day <= 25;""", [candidate], 0)) == 0:
 			human_org = candidate
 			break
 	var contract := CareerRecords.ContractRecord.new()

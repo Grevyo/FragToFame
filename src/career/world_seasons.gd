@@ -1,13 +1,12 @@
 class_name WorldSeasons
 extends RefCounted
-## Closes league seasons and cup editions. Once every series of a season is scored (or a cup's
-## final is decided), its final table is stored as the season record, the prize pool is paid by
+## Closes seasons. Once a league's last series is scored or a final is decided, the final table is stored as the season record, the prize pool is paid by
 ## finishing position, the podium gains reputation (and last place loses some), and the squads of
 ## the top three earn honours. A human in a paid squad receives a share of the prize as a bonus.
 ## Champions make the news; a human's own finish is a headline.
 ##
-## Promotion and relegation follow from final tables ([method _movement], and tier 4 open
-## winners in [method close_cup]). Tiers change by swaps, so each tier keeps its size.
+## Promotion and relegation follow from final tables ([method _movement]) and from
+## tier 4 opens. Tiers change by swaps, so each tier keeps its size.
 
 ## Prize pool by competition tier.
 const PRIZE_POOL: Dictionary[int, int] = {1: 1000000, 2: 300000, 3: 80000, 4: 15000}
@@ -48,11 +47,11 @@ static func prize_shares(entrants: int) -> Array[float]:
 	return shares
 
 
-static func prize_for(tier: int, entrants: int, position: int) -> int:
+static func prize_for(pool: int, entrants: int, position: int) -> int:
 	var shares := prize_shares(entrants)
 	if position < 1 or position > shares.size():
 		return 0
-	return roundi(PRIZE_POOL.get(tier, PRIZE_POOL[4]) * shares[position - 1] / 100.0) * 100
+	return roundi(pool * shares[position - 1] / 100.0) * 100
 
 
 static func ordinal(position: int) -> String:
@@ -66,72 +65,49 @@ static func season_name(season: Dictionary) -> String:
 	return "%s %s" % [season["name"], GameDate.format_year(GameDate.make(int(season["season_year"]), 1, 1))]
 
 
-## Daily: closes every league season whose series are all scored.
-static func close_finished(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
-	for season: Dictionary in repo.seasons_to_close():
-		if not _close(repo, season, day, rng):
-			return false
-	return true
-
-
-static func _close(repo: CareerRepository, season: Dictionary, day: int, _rng: RandomNumberGenerator) -> bool:
-	var competition_id := str(season["competition_id"])
-	var year := int(season["season_year"])
-	var table := CareerCompetitions.standings(repo.league_entrants(competition_id, year), repo.league_fixtures(competition_id, year))
-	var no_wording: Dictionary[String, String] = {}
-	if not _store(repo, season, table, no_wording, day):
+## Closes a season from its final placings ([method CompetitionStages.state]): {organisation_id, name,
+## won, lost, map_diff, finish (in words, when a knockout decided it)}. Leagues promote and
+## relegate; the winner of a tier 4 open moves up to tier 3.
+static func close(repo: CareerRepository, season: Dictionary, table: Array[Dictionary], day: int) -> bool:
+	if not _store(repo, season, table, day):
 		return false
 	if table.is_empty():
 		return true
-	var champion := table[0]
-	if not repo.add_news(day, WorldSimulation.NEWS_SEASON, WorldSimulation.NOTABLE if int(season["tier"]) <= 2 else WorldSimulation.MINOR,
-			"%s win the %s with %d wins." % [champion["name"], season_name(season), int(champion["won"])], "",
-			str(champion["organisation_id"])):
-		return false
-	return _movement(repo, season, table, day)
-
-
-## Closes a cup edition from its final placings ([method CareerCups.final_table]). The winner of
-## a regional open from tier 4 moves up to tier 3.
-static func close_cup(repo: CareerRepository, season: Dictionary, table: Array[Dictionary], day: int) -> bool:
-	var teams := table.size()
-	var finishes: Dictionary[String, String] = {}
-	for index: int in teams:
-		var row := table[index]
-		finishes[str(row["organisation_id"])] = "won" if index == 0 else ("reached the final" if index == 1
-			else "went out in the %s" % CareerCups.round_name(int(row["_out"]), teams).to_lower())
-	if not _store(repo, season, table, finishes, day):
-		return false
 	var name := season_name(season)
-	if not repo.add_news(day, WorldSimulation.NEWS_SEASON, WorldSimulation.NOTABLE if int(season["tier"]) <= 2 else WorldSimulation.MINOR,
-			"%s win the %s, beating %s in the final." % [table[0]["name"], name, table[1]["name"]], "",
-			str(table[0]["organisation_id"])):
-		return false
 	var champion_id := str(table[0]["organisation_id"])
+	var how := ", beating %s in the final" % table[1]["name"] if table[0].has("finish") else " with %d wins" % int(table[0]["won"])
+	if not repo.add_news(day, WorldSimulation.NEWS_SEASON, WorldSimulation.NOTABLE if int(season["tier"]) <= 2 else WorldSimulation.MINOR,
+			"%s win the %s%s." % [table[0]["name"], name, how], "", champion_id):
+		return false
+	if str(season["kind"]) == "league":
+		return _movement(repo, season, table, day)
 	var champion := repo.get_organisation(champion_id)
 	if int(season["tier"]) < 4 or champion == null or champion.tier < 4:
 		return true
 	var moved: Array[String] = [champion_id]
-	var down := repo.weakest_in_tier(3, _region(season), moved)
-	if down.is_empty():
-		down = repo.weakest_in_tier(3, "", moved)
-	return _swap(repo, champion_id, down, 3, day, "after winning the %s" % name, "to make room for %s" % champion.name)
+	var down := _going_down(repo, 3, season, moved)
+	return not _outranks(repo, champion_id, down) or _swap(repo, champion_id, down, 3, day, "after winning the %s" % name,
+		"to make room for %s" % champion.name)
+
+
+## The prize pool of a season or competition row.
+static func pool_of(tier: int, own_pool: int) -> int:
+	return own_pool if own_pool > 0 else int(PRIZE_POOL.get(tier, PRIZE_POOL[4]))
 
 
 ## Stores the record, pays prizes, applies reputation and honours, and tells a human how their
-## organisation did ([param finishes] replaces "finished 3rd" with cup wording).
-static func _store(repo: CareerRepository, season: Dictionary, table: Array[Dictionary],
-		finishes: Dictionary[String, String], day: int) -> bool:
+## organisation did.
+static func _store(repo: CareerRepository, season: Dictionary, table: Array[Dictionary], day: int) -> bool:
 	var competition_id := str(season["competition_id"])
 	var year := int(season["season_year"])
-	var tier := int(season["tier"])
+	var pool := pool_of(int(season["tier"]), int(season["prize_pool"]))
 	var name := season_name(season)
 	var human_orgs := _human_orgs(repo)
 	for index: int in table.size():
 		var row := table[index]
 		var position := index + 1
 		var org_id := str(row["organisation_id"])
-		var prize := prize_for(tier, table.size(), position)
+		var prize := prize_for(pool, table.size(), position)
 		if not repo.insert_league_record(competition_id, year, position, row, prize, day):
 			return false
 		if prize > 0 and not repo.add_organisation_money(org_id, prize, day, "prize", "%s · %s" % [name, ordinal(position)]):
@@ -145,7 +121,7 @@ static func _store(repo: CareerRepository, season: Dictionary, table: Array[Dict
 		if not _reward_squad(repo, competition_id, year, position, org_id, prize, day, name):
 			return false
 		if human_orgs.has(org_id):
-			var finish: String = finishes.get(org_id, "finished %s" % ordinal(position))
+			var finish: String = str(row.get("finish", "finished %s" % ordinal(position)))
 			if not repo.add_news(day, WorldSimulation.NEWS_SEASON, WorldSimulation.HEADLINE,
 					"%s: your organisation %s and earned %s in prize money." % [name, finish,
 					CareerCatalog.format_money(prize)], human_orgs[org_id], org_id):
@@ -174,7 +150,7 @@ static func _reward_squad(repo: CareerRepository, competition_id: String, year: 
 ## Promotion and relegation after a league of tier T:
 ## - up to T−1 (T ≥ 2): the best tier T finishers in the top half (one, or two in a field of
 ##   [constant TWO_SWAP_FIELD]+) swap with the worst tier T−1 entrant below them, or, when none
-##   played, the least reputable tier T−1 organisation of the league's region (then anywhere);
+##   played, the lowest-ranked tier T−1 organisation if they stand above it in the world ranking;
 ## - up to T (T ≤ 3): the best tier T+1 filler in the top half swaps the same way with tier T.
 static func _movement(repo: CareerRepository, season: Dictionary, table: Array[Dictionary], day: int) -> bool:
 	var tier := int(season["tier"])
@@ -211,9 +187,9 @@ static func _promote(repo: CareerRepository, season: Dictionary, table: Array[Di
 				down = candidate
 				break
 		if down.is_empty():
-			down = repo.weakest_in_tier(to_tier, _region(season), moved)
-		if down.is_empty():
-			down = repo.weakest_in_tier(to_tier, "", moved)
+			down = _going_down(repo, to_tier, season, moved)
+			if not _outranks(repo, up, down):
+				continue
 		if not down.is_empty():
 			moved.append(down)
 		if not _swap(repo, up, down, to_tier, day, "after finishing %s in the %s" % [ordinal(index + 1), name],
@@ -221,6 +197,18 @@ static func _promote(repo: CareerRepository, season: Dictionary, table: Array[Di
 			return false
 		done += 1
 	return true
+
+
+## Who makes room in [param tier]: its lowest-ranked organisation. The top two tiers play
+## worldwide, so it can be anyone there; below them it is a neighbour when there is one.
+static func _going_down(repo: CareerRepository, tier: int, season: Dictionary, moved: Array[String]) -> String:
+	var down := repo.weakest_in_tier(tier, _region(season), moved) if tier > 2 else ""
+	return down if not down.is_empty() else repo.weakest_in_tier(tier, "", moved)
+
+
+## Nobody loses their place to a team they never met unless that team stands higher in the world ranking.
+static func _outranks(repo: CareerRepository, up_id: String, down_id: String) -> bool:
+	return down_id.is_empty() or repo.circuit.position_of(up_id) <= repo.circuit.position_of(down_id)
 
 
 ## [param up_id] moves up to [param to_tier]; [param down_id] (when not "") drops to the tier below it.

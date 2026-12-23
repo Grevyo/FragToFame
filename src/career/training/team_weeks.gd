@@ -109,16 +109,15 @@ static func _any_map(rng: RandomNumberGenerator) -> String:
 	return CareerLeagueMatches.MAP_POOL[rng.randi() % CareerLeagueMatches.MAP_POOL.size()]
 
 
-## The map of the pool the squad knows least.
+## The map to work on: the one the squad knows least, except the one it would always ban when the
+## pool leaves room for that.
 static func _map_to_practise(squad: Array, knowledge: Dictionary[String, Dictionary]) -> String:
-	var weakest := ""
-	var least := INF
+	var known: Dictionary[String, float] = {}
 	for map_id: String in CareerLeagueMatches.MAP_POOL:
-		var known := _squad_knowledge(squad, knowledge, map_id)
-		if known < least:
-			least = known
-			weakest = map_id
-	return weakest
+		known[map_id] = _squad_knowledge(squad, knowledge, map_id)
+	var order := CareerLeagueMatches.MAP_POOL.duplicate()
+	order.sort_custom(func(a: String, b: String) -> bool: return known[a] < known[b] if known[a] != known[b] else a < b)
+	return order[1 if order.size() > MapVeto.EARLY_BANS + CareerCompetitions.LEAGUE_BEST_OF else 0]
 
 
 static func _squad_knowledge(squad: Array, knowledge: Dictionary[String, Dictionary], map_id: String) -> float:
@@ -235,6 +234,9 @@ static func run_day(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 	for fixture: Dictionary in repo.team.matches_between(day, day):
 		busy[str(fixture["home_id"])] = true
 		busy[str(fixture["away_id"])] = true
+	var journeys: Dictionary[String, float] = {}
+	if not TeamTravel.set_off(repo, club.squads, day, journeys):
+		return false
 	var sessions: Dictionary[String, Array] = {}
 	var levels: Dictionary[String, float] = {}
 	for session: Dictionary in repo.team.open_sessions(day):
@@ -253,14 +255,14 @@ static func run_day(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 		return false
 	for org_id: String in club.squads:
 		if not _squad_day(repo, org_id, club, sessions.get(org_id, []), float((weeks.get(org_id, {}) as Dictionary).get("bond", 0.0)),
-				conditions, knowledge, played, day, rng):
+				conditions, knowledge, played, journeys.get(org_id, 0.0), day, rng):
 			return false
 	return _rest_of_the_world(repo, club, conditions, day)
 
 
 static func _squad_day(repo: CareerRepository, org_id: String, club: _Clubs, sessions: Array, bond: float,
 		conditions: Dictionary[String, Dictionary], knowledge: Dictionary[String, Dictionary],
-		played: Dictionary[String, Dictionary], day: int, rng: RandomNumberGenerator) -> bool:
+		played: Dictionary[String, Dictionary], journey: float, day: int, rng: RandomNumberGenerator) -> bool:
 	var squad: Array = club.squads[org_id]
 	var home: Dictionary = club.clubs.get(org_id, {})
 	var staff: Array = club.staff.get(org_id, [])
@@ -277,14 +279,14 @@ static func _squad_day(repo: CareerRepository, org_id: String, club: _Clubs, ses
 		if not repo.team.finish_session(session, worth, _note(session)):
 			return false
 	for member: Dictionary in squad:
-		if not _member_day(repo, member, org_id, club, sessions, worths, care, conditions, knowledge, played, day, rng):
+		if not _member_day(repo, member, org_id, club, sessions, worths, care, conditions, knowledge, played, journey, day, rng):
 			return false
 	return true
 
 
 static func _member_day(repo: CareerRepository, member: Dictionary, org_id: String, club: _Clubs, sessions: Array, worths: Array[float],
 		care: float, conditions: Dictionary[String, Dictionary], knowledge: Dictionary[String, Dictionary],
-		played: Dictionary[String, Dictionary], day: int, rng: RandomNumberGenerator) -> bool:
+		played: Dictionary[String, Dictionary], journey: float, day: int, rng: RandomNumberGenerator) -> bool:
 	var id := str(member["player_id"])
 	var human := int(member["is_human"]) == 1
 	var age := GameDate.age(int(member["birth_day"]), day)
@@ -300,7 +302,7 @@ static func _member_day(repo: CareerRepository, member: Dictionary, org_id: Stri
 		maps_played += int(maps[map_id])
 		if not map_id.is_empty():
 			learned[map_id] = 1.0 - pow(1.0 - MAP_PLAYED, int(maps[map_id]))
-	var load_points := maps_played * PlayerCondition.MAP_LOAD
+	var load_points := maps_played * PlayerCondition.MAP_LOAD + journey
 	var boost := 0.0
 	var out := PlayerCondition.is_out(condition, day)
 	if out and not repo.team.add_practice(id, TeamSessions.OUT, 1.0):

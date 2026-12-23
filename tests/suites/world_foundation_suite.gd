@@ -147,7 +147,7 @@ func _test_world(app: Node) -> void:
 	check(int(repo.db.scalar("""SELECT COUNT(*) FROM past_club a JOIN past_club b ON b.person_id = a.person_id AND b.start_day > a.start_day
 		WHERE a.end_day > b.start_day;""", [], 0)) == 0, "or for two at once")
 	check(int(repo.db.scalar("""SELECT COUNT(*) FROM competition c LEFT JOIN competition_venue v ON v.competition_id = c.id
-		WHERE c.kind = 'cup' AND v.venue_id IS NULL;""", [], 0)) == 0, "every cup has a host venue")
+		WHERE c.at_venue = 1 AND v.venue_id IS NULL;""", [], 0)) == 0, "every event played at a venue has one")
 
 	section("Pages")
 	var hub := spawn_scene("res://scenes/career_hub/career_hub.tscn")

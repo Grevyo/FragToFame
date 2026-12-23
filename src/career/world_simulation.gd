@@ -80,9 +80,9 @@ static func day_phases(day: int) -> Array[Dictionary]:
 		return WorldFinance.ensure(repo, today) and WorldFoundation.ensure(repo, today, rng))]
 	if GameDate.day_of_year(day) == 0:
 		phases.append(_phase(6 * 60 + 30, "New year: new seasons", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-			return _new_year(repo, today, rng) and CareerCompetitions.ensure_league_seasons(repo, GameDate.year_of(today))))
+			return _new_year(repo, today, rng)))
 	phases.append(_phase(7 * 60, "Competitions", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-		return _season_openings(repo, today) and WorldSeasons.close_finished(repo, today, rng) and CareerCups.progress(repo, today)))
+		return CareerCompetitions.daily(repo, today) and _season_openings(repo, today)))
 	if GameDate.month_and_day(day).y == 1 and day > 0:
 		phases.append(_phase(8 * 60, "Monthly review", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 			return WorldDevelopment.monthly(repo, today, rng) and WorldMarket.review_lineups(repo, today) and _reputation_drift(repo, today, rng) \
@@ -201,7 +201,7 @@ static func _season_openings(repo: CareerRepository, day: int) -> bool:
 			if repo.is_league_entrant(str(season["competition_id"]), int(season["season_year"]), candidate):
 				org_id = candidate
 		var importance := HEADLINE if not org_id.is_empty() else (NOTABLE if int(season["tier"]) <= 2 else MINOR)
-		var headline := "The %s season starts today%s." % [season["name"], " with your organisation in it" if not org_id.is_empty() else ""]
+		var headline := "The %s%s starts today%s." % [season["name"], " season" if str(season["kind"]) == "league" else "", " with your organisation in it" if not org_id.is_empty() else ""]
 		if not repo.add_news(day, NEWS_SEASON, importance, headline, "", org_id):
 			return false
 	return true

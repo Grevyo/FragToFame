@@ -16,6 +16,8 @@ var db := CareerDatabase.new()
 var world := FoundationStore.new(db)
 ## Teams at work: weeks, sessions and what they leave on the players.
 var team := TeamStore.new(db)
+## Formats, qualification, the world ranking and map vetoes.
+var circuit := CompetitionStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current
@@ -78,6 +80,9 @@ func seed_reference_data() -> bool:
 	return transaction(func() -> bool:
 		for region_id: String in CareerCatalog.REGIONS:
 			db.execute("INSERT OR IGNORE INTO region (id, name) VALUES (?, ?);", [region_id, CareerCatalog.REGIONS[region_id]])
+		# Areas are kept beside regions so a competition can cover either.
+		for area_id: String in CareerCatalog.AREAS:
+			db.execute("INSERT OR IGNORE INTO region (id, name) VALUES (?, ?);", [area_id, CareerCatalog.region_name(area_id)])
 		for nation_id: String in CareerCatalog.NATIONS:
 			var entry: Array = CareerCatalog.NATIONS[nation_id]
 			db.execute("INSERT OR IGNORE INTO nation (id, name, region_id) VALUES (?, ?, ?);", [nation_id, entry[0], entry[1]])
@@ -504,11 +509,17 @@ func recent_performance(player_id: String, limit: int = 20) -> Array[Dictionary]
 # --- Competition definitions and published league seasons -------------------------------------
 
 func insert_competition(competition: CompetitionRecord) -> bool:
-	return db.execute("""INSERT INTO competition (id, name, short_name, kind, region_id, tier, team_count, start_month)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?);""",
+	return write_competition(db, competition)
+
+
+## Writes a definition into a save or a world database.
+static func write_competition(target: CareerDatabase, competition: CompetitionRecord) -> bool:
+	return target.execute("""INSERT INTO competition (id, name, short_name, kind, region_id, tier, team_count, start_month,
+			start_day, format, round_days, at_venue, prize_pool) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
 		[competition.id, competition.name, competition.short_name, competition.kind,
 			null if competition.region_id.is_empty() else competition.region_id, competition.tier,
-			competition.team_count, competition.start_month])
+			competition.team_count, competition.start_month, competition.start_day, competition.format, competition.round_days,
+			1 if competition.at_venue else 0, competition.prize_pool])
 
 
 func get_competition(id: String) -> CompetitionRecord:
@@ -526,16 +537,22 @@ func competitions() -> Array[CompetitionRecord]:
 
 
 
-## Organisations in the defined region and tier or higher, in invitation order.
-func eligible_organisations(competition: CompetitionRecord, start_day: int) -> Array[String]:
+## Active organisations of a competition's region or area between two tiers, best of the world
+## ranking first within each tier ([param by_tier]) or overall.
+func organisations_for(competition: CompetitionRecord, day: int, best_tier: int, worst_tier: int, by_tier: bool) -> Array[String]:
 	var ids: Array[String] = []
 	for found: Dictionary in db.rows("""SELECT o.id FROM organisation o
 			LEFT JOIN organisation_reputation r ON r.organisation_id = o.id
-		WHERE o.active = 1 AND o.founded_day <= ? AND o.tier <= ? AND (? = '' OR o.region_id = ?)
-		ORDER BY o.tier ASC, COALESCE(r.value, 0) DESC, o.id ASC;""",
-		[start_day, competition.tier, competition.region_id, competition.region_id]):
+			LEFT JOIN world_ranking w ON w.organisation_id = o.id
+		WHERE o.active = 1 AND o.founded_day <= ? AND o.tier BETWEEN ? AND ? AND instr(?, '|' || o.region_id || '|') > 0
+		ORDER BY %s COALESCE(w.position, 9999), COALESCE(r.value, 0) DESC, o.id;""" % ("o.tier," if by_tier else ""),
+		[day, best_tier, worst_tier, _region_list(competition.region_id)]):
 		ids.append(str(found["id"]))
 	return ids
+
+
+static func _region_list(region_id: String) -> String:
+	return "|%s|" % "|".join(CareerCatalog.regions_in(region_id))
 
 
 func league_season(competition_id: String, year: int) -> Dictionary:
@@ -561,12 +578,19 @@ func insert_league_season(competition_id: String, year: int, start_day: int, bes
 	for org_id: String in entrants:
 		if not db.execute("INSERT INTO league_entrant VALUES (?, ?, ?);", [competition_id, year, org_id]):
 			return false
+	return insert_league_fixtures(competition_id, year, fixtures)
+
+
+## Adds series to a season: round_number, scheduled_day, home_id, away_id and, when they have them,
+## kick_off, series_length (other than the season's best-of) and venue_id.
+func insert_league_fixtures(competition_id: String, year: int, fixtures: Array[Dictionary]) -> bool:
 	for fixture: Dictionary in fixtures:
 		if not db.execute("""INSERT INTO league_fixture
-				(competition_id, season_year, round_number, scheduled_day, kick_off, home_id, away_id)
-				VALUES (?, ?, ?, ?, ?, ?, ?);""", [
+				(competition_id, season_year, round_number, scheduled_day, kick_off, home_id, away_id, series_length, venue_id)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);""", [
 				competition_id, year, fixture["round_number"], fixture["scheduled_day"],
-				int(fixture.get("kick_off", MatchTimes.DEFAULT_KICK_OFF)), fixture["home_id"], fixture["away_id"]]):
+				int(fixture.get("kick_off", MatchTimes.DEFAULT_KICK_OFF)), fixture["home_id"], fixture["away_id"],
+				fixture.get("series_length"), fixture.get("venue_id")]):
 			return false
 	return true
 
@@ -587,7 +611,7 @@ func league_fixtures(competition_id: String, year: int) -> Array[Dictionary]:
 
 
 func league_fixture(fixture_id: int) -> Dictionary:
-	return db.row("""SELECT f.*, s.best_of FROM league_fixture f JOIN league_season s
+	return db.row("""SELECT f.*, COALESCE(f.series_length, s.best_of) AS best_of FROM league_fixture f JOIN league_season s
 		ON s.competition_id = f.competition_id AND s.season_year = f.season_year WHERE f.id = ?;""",
 		[fixture_id])
 
@@ -596,7 +620,7 @@ func league_fixture(fixture_id: int) -> Dictionary:
 ## competition tier.
 ## Unplayed series dated before [param before_day], in kick-off order, with names for the calendar.
 func unresolved_league_fixtures(before_day: int) -> Array[Dictionary]:
-	return db.rows("""SELECT f.id, f.home_id, f.away_id, f.scheduled_day, f.kick_off, s.best_of, c.tier,
+	return db.rows("""SELECT f.id, f.home_id, f.away_id, f.scheduled_day, f.kick_off, COALESCE(f.series_length, s.best_of) AS best_of, c.tier,
 		c.name AS competition_name, h.name AS home_name, a.name AS away_name FROM league_fixture f
 		JOIN league_season s ON s.competition_id = f.competition_id AND s.season_year = f.season_year
 		JOIN competition c ON c.id = f.competition_id
@@ -813,7 +837,7 @@ func nickname_taken(nickname: String) -> bool:
 
 ## League seasons whose first day is [param day]: competition_id, name, tier, season_year.
 func seasons_starting(day: int) -> Array[Dictionary]:
-	return db.rows("""SELECT s.competition_id, c.name, c.tier, s.season_year FROM league_season s
+	return db.rows("""SELECT s.competition_id, c.name, c.kind, c.tier, s.season_year FROM league_season s
 		JOIN competition c ON c.id = s.competition_id WHERE s.start_day = ? ORDER BY c.tier, c.name;""", [day])
 
 
@@ -901,7 +925,7 @@ func series_maps(league_fixture_id: int) -> Array[Dictionary]:
 ## Unscored series of [param org_id] scheduled on or before [param day], oldest first, with the
 ## competition's name and tier.
 func due_series_for(org_id: String, day: int) -> Array[Dictionary]:
-	return db.rows("""SELECT f.*, s.best_of, c.name AS competition_name, c.tier,
+	return db.rows("""SELECT f.*, COALESCE(f.series_length, s.best_of) AS best_of, c.name AS competition_name, c.tier,
 			h.name AS home_name, a.name AS away_name FROM league_fixture f
 		JOIN league_season s ON s.competition_id = f.competition_id AND s.season_year = f.season_year
 		JOIN competition c ON c.id = f.competition_id
@@ -983,15 +1007,6 @@ func set_offer_salary(offer_id: String, salary: int) -> bool:
 
 ## League seasons whose every series is scored and that have no final record yet:
 ## competition_id, season_year, name, tier.
-func seasons_to_close() -> Array[Dictionary]:
-	return db.rows("""SELECT s.competition_id, s.season_year, c.name, c.tier, c.region_id FROM league_season s
-		JOIN competition c ON c.id = s.competition_id
-		WHERE c.kind = 'league' AND EXISTS (SELECT 1 FROM league_fixture f WHERE f.competition_id = s.competition_id AND f.season_year = s.season_year)
-		AND NOT EXISTS (SELECT 1 FROM league_fixture f WHERE f.competition_id = s.competition_id
-			AND f.season_year = s.season_year AND f.home_maps IS NULL)
-		AND NOT EXISTS (SELECT 1 FROM league_record r WHERE r.competition_id = s.competition_id
-			AND r.season_year = s.season_year)
-		ORDER BY c.tier, s.competition_id, s.season_year;""")
 
 
 func insert_league_record(competition_id: String, year: int, position: int, row: Dictionary, prize: int, day: int) -> bool:
@@ -1079,31 +1094,6 @@ func _grouped_abilities(sql: String) -> Dictionary[String, Dictionary]:
 
 # --- Cups, promotion and relegation ----------------------------------------------------------
 
-## Organisations a cup invites: the competition's region (or everyone for an international cup),
-## from one tier above the cup's tier downwards, best tier and reputation first.
-func cup_candidates(competition: CompetitionRecord, start_day: int) -> Array[String]:
-	var ids: Array[String] = []
-	for found: Dictionary in db.rows("""SELECT o.id FROM organisation o
-			LEFT JOIN organisation_reputation r ON r.organisation_id = o.id
-		WHERE o.active = 1 AND o.founded_day <= ? AND o.tier >= ? AND (? = '' OR o.region_id = ?)
-		ORDER BY o.tier ASC, COALESCE(r.value, 0) DESC, o.id ASC LIMIT ?;""",
-		[start_day, maxi(1, competition.tier - 1), competition.region_id, competition.region_id, competition.team_count]):
-		ids.append(str(found["id"]))
-	return ids
-
-
-## Organisations one tier below a league that may fill its empty places (best reputation first).
-func league_fillers(competition: CompetitionRecord, start_day: int, limit: int) -> Array[String]:
-	var ids: Array[String] = []
-	if limit <= 0 or competition.tier >= 4:
-		return ids
-	for found: Dictionary in db.rows("""SELECT o.id FROM organisation o
-			LEFT JOIN organisation_reputation r ON r.organisation_id = o.id
-		WHERE o.active = 1 AND o.founded_day <= ? AND o.tier = ? AND (? = '' OR o.region_id = ?)
-		ORDER BY COALESCE(r.value, 0) DESC, o.id ASC LIMIT ?;""",
-		[start_day, competition.tier + 1, competition.region_id, competition.region_id, limit]):
-		ids.append(str(found["id"]))
-	return ids
 
 
 func insert_cup_seeds(competition_id: String, year: int, seeded: Array[String]) -> bool:
@@ -1122,19 +1112,6 @@ func cup_seeds(competition_id: String, year: int) -> Array[String]:
 	return ids
 
 
-## Cup editions that have not been completed yet.
-func open_cup_seasons() -> Array[Dictionary]:
-	return db.rows("""SELECT s.competition_id, s.season_year, s.start_day, s.best_of, c.name, c.tier, c.region_id
-		FROM league_season s JOIN competition c ON c.id = s.competition_id
-		WHERE c.kind = 'cup' AND NOT EXISTS (SELECT 1 FROM league_record r WHERE r.competition_id = s.competition_id
-			AND r.season_year = s.season_year)
-		ORDER BY s.start_day, s.competition_id;""")
-
-
-func insert_league_fixture(competition_id: String, year: int, round_number: int, day: int, home_id: String, away_id: String,
-		kick_off: int = MatchTimes.DEFAULT_KICK_OFF) -> bool:
-	return db.execute("""INSERT INTO league_fixture (competition_id, season_year, round_number, scheduled_day, kick_off, home_id, away_id)
-		VALUES (?, ?, ?, ?, ?, ?, ?);""", [competition_id, year, round_number, day, kick_off, home_id, away_id])
 
 
 ## Moves an organisation to another tier and records why.
@@ -1154,12 +1131,13 @@ func organisation_moves(org_id: String) -> Array[Dictionary]:
 	return db.rows("SELECT * FROM organisation_move WHERE organisation_id = ? ORDER BY day DESC, id DESC;", [org_id])
 
 
-## The least reputable active organisation of [param tier] (in [param region_id] when given),
-## skipping [param exclude]. "" when there is none.
+## The lowest-ranked active organisation of [param tier] (in the region or area [param region_id]
+## when given), skipping [param exclude]. "" when there is none.
 func weakest_in_tier(tier: int, region_id: String, exclude: Array[String]) -> String:
 	for found: Dictionary in db.rows("""SELECT o.id FROM organisation o LEFT JOIN organisation_reputation r ON r.organisation_id = o.id
-			WHERE o.active = 1 AND o.tier = ? AND (? = '' OR o.region_id = ?)
-			ORDER BY COALESCE(r.value, 0) ASC, o.id ASC;""", [tier, region_id, region_id]):
+			LEFT JOIN world_ranking w ON w.organisation_id = o.id
+			WHERE o.active = 1 AND o.tier = ? AND instr(?, '|' || o.region_id || '|') > 0
+			ORDER BY COALESCE(w.position, 9999) DESC, COALESCE(r.value, 0), o.id;""", [tier, _region_list(region_id)]):
 		if not exclude.has(str(found["id"])):
 			return str(found["id"])
 	return ""
@@ -1321,7 +1299,7 @@ func organisation_series(org_id: String, limit: int = 20, upcoming: bool = false
 
 ## One series with its competition and both organisations' names, or {}.
 func series_detail(series_id: int) -> Dictionary:
-	return db.row("""SELECT f.*, s.best_of, c.name AS competition_name, c.kind, c.tier, h.name AS home_name, a.name AS away_name
+	return db.row("""SELECT f.*, COALESCE(f.series_length, s.best_of) AS best_of, c.name AS competition_name, c.kind, c.tier, h.name AS home_name, a.name AS away_name
 		FROM league_fixture f JOIN league_season s ON s.competition_id = f.competition_id AND s.season_year = f.season_year
 		JOIN competition c ON c.id = f.competition_id
 		JOIN organisation h ON h.id = f.home_id JOIN organisation a ON a.id = f.away_id WHERE f.id = ?;""", [series_id])

@@ -144,13 +144,14 @@ static func play_series(repo: CareerRepository, fixture: Dictionary, day: int, r
 	@warning_ignore("integer_division")
 	var target := int(fixture["best_of"]) / 2 + 1
 	var engine := MatchEngine.new(rng, ROUNDS_PER_HALF)
+	var maps := MapVeto.maps_for(repo, fixture, day)
 	var score := Vector2i.ZERO
 	var lines: Dictionary[String, Array] = {}
 	var map_number := 0
 	var notes: PackedStringArray = []
 	while score.x < target and score.y < target:
 		map_number += 1
-		var map_id := CareerLeagueMatches.MAP_POOL[(map_number - 1) % CareerLeagueMatches.MAP_POOL.size()]
+		var map_id := maps[map_number - 1]
 		# The away side starts on attack on even maps.
 		var flipped := map_number % 2 == 0
 		engine.sim_map = SimMap.for_map(map_id)

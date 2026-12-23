@@ -34,8 +34,28 @@ const ROLE_TRAITS: Dictionary[StringName, Array] = {
 	&"sniper": [&"tr_passive", &"tr_calm", &"tr_clutch_player"],
 	&"rifler": [&"tr_spray_master", &"tr_steady", &"tr_adaptable"],
 }
-## International events: [tier, kind, team count, start month].
-const INTERNATIONAL_EVENTS: Array[Array] = [[1, "cup", 16, 3], [1, "cup", 8, 11], [2, "league", 16, 2]]
+## The season's competitions. `name`: "%s" is a word of its own for each event (`word` keeps two
+## editions together). `area`: once for the whole world ("") or once per area ("each"). `leads_to`:
+## places in other competitions, by key. See [CompetitionStages] for formats.
+const CIRCUIT: Array[Dictionary] = [
+	{"key": "opens_winter", "name": "%s Winter Open", "area": "each", "kind": "cup", "tier": 4, "teams": 16, "month": 1, "day": 8, "gap": 5},
+	{"key": "pro_spring", "name": "%s Pro Series Spring", "word": "pro", "kind": "league", "tier": 2, "teams": 16, "month": 2, "day": 1, "gap": 7,
+		"format": "playoffs", "venue": true, "leads_to": {"masters": 4, "championship": 1}},
+	{"key": "challenger_spring", "name": "%s Challenger League Spring", "area": "each", "kind": "league", "tier": 3, "teams": 16, "month": 2, "day": 1,
+		"gap": 7, "format": "playoffs"},
+	{"key": "cup", "name": "%s Cup", "kind": "cup", "tier": 2, "teams": 64, "month": 2, "day": 17, "gap": 12, "pool": 200000, "leads_to": {"championship": 1}},
+	{"key": "qualifiers", "name": "%s Masters Qualifier", "area": "each", "kind": "cup", "tier": 3, "teams": 8, "month": 5, "day": 18, "gap": 3,
+		"pool": 20000, "leads_to": {"masters": 2}},
+	{"key": "masters", "name": "%s Masters", "kind": "cup", "tier": 1, "teams": 16, "month": 6, "day": 5, "gap": 3, "format": "groups", "venue": true,
+		"leads_to": {"championship": 1}},
+	{"key": "opens_summer", "name": "%s Summer Open", "area": "each", "kind": "cup", "tier": 4, "teams": 16, "month": 7, "day": 6, "gap": 5},
+	{"key": "invitational", "name": "%s Invitational", "kind": "cup", "tier": 1, "teams": 8, "month": 7, "day": 10, "gap": 3, "venue": true, "pool": 250000},
+	{"key": "pro_autumn", "name": "%s Pro Series Autumn", "word": "pro", "kind": "league", "tier": 2, "teams": 16, "month": 8, "day": 1, "gap": 7,
+		"format": "playoffs", "venue": true, "leads_to": {"championship": 2}},
+	{"key": "challenger_autumn", "name": "%s Challenger League Autumn", "area": "each", "kind": "league", "tier": 3, "teams": 16, "month": 8, "day": 1,
+		"gap": 7, "format": "playoffs"},
+	{"key": "championship", "name": "%s Championship", "kind": "cup", "tier": 1, "teams": 8, "month": 12, "day": 3, "gap": 3, "format": "groups", "venue": true},
+]
 
 var world: WorldDatabase
 var rng := RandomNumberGenerator.new()
@@ -46,7 +66,6 @@ var today: int = 0
 var _used_nicknames: Dictionary[String, bool] = {}
 var _used_org_names: Dictionary[String, bool] = {}
 var _nations_by_region: Dictionary[String, Array] = {}
-var _regions_used: Dictionary[String, bool] = {}
 
 
 func _init(world_database: WorldDatabase, world_seed: int) -> void:
@@ -97,7 +116,6 @@ func _generate_organisation(tier: int) -> bool:
 	org.name = _unique_org_name()
 	org.short_name = _short_name(org.name)
 	org.region_id = _pick_region()
-	_regions_used[org.region_id] = true
 	org.tier = tier
 	org.founded_day = today - rng.randi_range(200, 3000)
 	org.colour = Color.from_hsv(rng.randf(), rng.randf_range(0.45, 0.8), rng.randf_range(0.55, 0.9)).to_html(false)
@@ -177,24 +195,29 @@ func _reputation_range(profile: Array) -> Vector2i:
 	return Vector2i(clampi(centre - half, 0, 100), clampi(centre + half, 0, 100))
 
 
-## Competition definitions: international events for the top tiers, a league and an open cup
-## for every region that has organisations. Scheduling and play arrive with Milestone 13.
+## The competitions of [constant CIRCUIT] and the places they give in each other.
 func _generate_competitions() -> bool:
 	var words: Array[String] = NamePools.COMPETITION_WORDS.duplicate()
-	for event: Array in INTERNATIONAL_EVENTS:
-		var word: String = words.pop_at(rng.randi() % words.size())
-		var kind := str(event[1])
-		var suffix := "Pro Series" if kind == "league" else _pick(NamePools.EVENT_SUFFIXES)
-		if not _add_competition("%s %s" % [word, suffix], kind, "", int(event[0]), int(event[2]), int(event[3])):
-			return false
-	for region_id: String in CareerCatalog.REGIONS:
-		if not _regions_used.has(region_id):
-			continue
-		var region_name := CareerCatalog.region_name(region_id)
-		if not _add_competition("%s Challenger League" % region_name, "league", region_id, 3, 8, 1):
-			return false
-		if not _add_competition("%s Open" % region_name, "cup", region_id, 4, 16, 6):
-			return false
+	var kept: Dictionary[String, String] = {}
+	var ids: Dictionary[String, Array] = {}
+	for event: Dictionary in CIRCUIT:
+		var made: Array[String] = []
+		for area_id: String in (CareerCatalog.AREAS.keys() if str(event.get("area", "")) == "each" else [""]):
+			var word := CareerCatalog.region_name(area_id)
+			if area_id.is_empty():
+				word = str(kept.get_or_add(str(event.get("word", event["key"])), words[rng.randi() % words.size()]))
+				words.erase(word)
+			var competition := _competition(str(event["name"]) % word, event, area_id)
+			if not world.insert_competition(competition):
+				return false
+			made.append(competition.id)
+		ids[str(event["key"])] = made
+	for event: Dictionary in CIRCUIT:
+		var leads_to: Dictionary = event.get("leads_to", {})
+		for target: String in leads_to:
+			for id: String in ids[str(event["key"])]:
+				if not world.insert_place(id, str(ids[target][0]), int(leads_to[target])):
+					return false
 	return true
 
 
@@ -217,17 +240,22 @@ func _generate_foundation() -> bool:
 	return WorldFoundation.draft(FoundationStore.new(world.db), orgs, players, today, rng)
 
 
-func _add_competition(name: String, kind: String, region_id: String, tier: int, teams: int, month: int) -> bool:
+func _competition(name: String, event: Dictionary, area_id: String) -> CareerRecords.CompetitionRecord:
 	var competition := CareerRecords.CompetitionRecord.new()
 	competition.id = Ids.seeded("cmp", rng)
 	competition.name = name
 	competition.short_name = _short_name(name)
-	competition.kind = kind
-	competition.region_id = region_id
-	competition.tier = tier
-	competition.team_count = teams
-	competition.start_month = month
-	return world.insert_competition(competition)
+	competition.kind = str(event["kind"])
+	competition.region_id = area_id
+	competition.tier = int(event["tier"])
+	competition.team_count = int(event["teams"])
+	competition.start_month = int(event["month"])
+	competition.start_day = int(event["day"])
+	competition.format = str(event.get("format", CompetitionStages.STANDARD))
+	competition.round_days = int(event["gap"])
+	competition.at_venue = bool(event.get("venue", false))
+	competition.prize_pool = int(event.get("pool", 0))
+	return competition
 
 
 func _abilities(mean: float, role: StringName, age: int) -> Dictionary:

@@ -167,7 +167,10 @@ func _test_career(app: Node) -> void:
 	check(home_maps == int(series["home_maps"]) and maps.all(func(m: Dictionary) -> bool: return m["mvp_name"] != null),
 		"the maps add up to the series score and each has an MVP")
 	var lines := int(repo.db.scalar("SELECT COUNT(*) FROM sim_player_map WHERE league_fixture_id = ?;", [int(series["id"])], 0))
-	check(lines == maps.size() * 10, "every player has a line for every map (%d)" % lines)
+	@warning_ignore("integer_division")
+	var each := lines / maxi(maps.size(), 1)
+	# A team can be a player short for a few days after a contract ends.
+	check(lines == maps.size() * each and each >= 8 and each <= 10, "every player has a line for every map (%d)" % lines)
 	var moved := int(repo.db.scalar("SELECT COUNT(*) FROM player_morale WHERE value <> 0;", [], 0))
 	check(moved > 0, "morale moved for the players who played (%d)" % moved)
 	var someone := str(repo.db.scalar("SELECT player_id FROM sim_player_map WHERE league_fixture_id = ? LIMIT 1;", [int(series["id"])], ""))

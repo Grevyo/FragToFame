@@ -50,6 +50,7 @@ static func populate(repo: CareerRepository, world: WorldDatabase) -> String:
 		player_tier[str(found["player_id"])] = org_tier.get(str(found["organisation_id"]), 4)
 	var players := world.player_rows()
 	var competitions := world.competition_rows()
+	var places := world.place_rows()
 
 	var ok := repo.transaction(func() -> bool:
 		if not repo.seed_reference_data():
@@ -78,6 +79,9 @@ static func populate(repo: CareerRepository, world: WorldDatabase) -> String:
 				return false
 		for found: Dictionary in competitions:
 			if not repo.insert_competition(CareerRecords.CompetitionRecord.from_row(found)):
+				return false
+		for found: Dictionary in places:
+			if not repo.circuit.insert_place(found):
 				return false
 		if not vary_world(repo, rng, today):
 			return false

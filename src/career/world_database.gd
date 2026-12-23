@@ -135,11 +135,11 @@ func add_to_roster(contract: ContractRecord) -> bool:
 
 
 func insert_competition(competition: CompetitionRecord) -> bool:
-	return db.execute("""INSERT INTO competition (id, name, short_name, kind, region_id, tier, team_count, start_month)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?);""",
-		[competition.id, competition.name, competition.short_name, competition.kind,
-			null if competition.region_id.is_empty() else competition.region_id, competition.tier,
-			competition.team_count, competition.start_month])
+	return CareerRepository.write_competition(db, competition)
+
+
+func insert_place(from_id: String, to_id: String, places: int) -> bool:
+	return CompetitionStore.new(db).insert_place({"from_id": from_id, "to_id": to_id, "places": places})
 
 
 # --- Reading ----------------------------------------------------------------------------------
@@ -181,6 +181,11 @@ func competition_rows() -> Array[Dictionary]:
 	return db.rows("SELECT * FROM competition ORDER BY tier, id;")
 
 
+## Places competitions give in others (none in files made before they existed).
+func place_rows() -> Array[Dictionary]:
+	return db.rows("SELECT * FROM competition_place ORDER BY from_id, to_id;") if db.user_version() >= 3 else ([] as Array[Dictionary])
+
+
 ## Rows of one of [constant FoundationStore.NAMES] (none in files made before they existed).
 func foundation_rows(table: String) -> Array[Dictionary]:
 	if db.user_version() < 2:
@@ -213,7 +218,7 @@ func summary() -> Dictionary:
 func fingerprint() -> String:
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)
-	var tables: Array = [organisation_rows(), player_rows(), range_rows(), trait_rows(), roster_rows(), competition_rows()]
+	var tables: Array = [organisation_rows(), player_rows(), range_rows(), trait_rows(), roster_rows(), competition_rows(), place_rows()]
 	for name: String in FoundationStore.NAMES:
 		tables.append(foundation_rows(name))
 	for table: Array[Dictionary] in tables:
@@ -248,7 +253,8 @@ func validate() -> Array[String]:
 		if not CareerCatalog.ROLES.has(StringName(str(found["role"]))):
 			problems.append("roster entry %s: unknown role '%s'" % [found["player_id"], found["role"]])
 	for found: Dictionary in competition_rows():
-		if found["region_id"] != null and not CareerCatalog.REGIONS.has(str(found["region_id"])):
+		if found["region_id"] != null and not CareerCatalog.REGIONS.has(str(found["region_id"])) \
+				and not CareerCatalog.AREAS.has(str(found["region_id"])):
 			problems.append("competition %s: unknown region '%s'" % [found["id"], found["region_id"]])
 	for found: Dictionary in foundation_rows("staff"):
 		if not StaffCatalog.JOBS.has(StringName(str(found["job"]))) or not CareerCatalog.NATIONS.has(str(found["nation_id"])):

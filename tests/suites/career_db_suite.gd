@@ -286,8 +286,8 @@ func _test_template() -> void:
 	check(players.size() == 296 and rosters.size() == 216, "296 AI professionals, 216 signed and 80 free agents")
 	check(starter_counts.size() == 40 and starter_counts.values().all(func(n: int) -> bool: return n == 5),
 		"every organisation has five starters and 16 players are substitutes")
-	check(world.competition_count() == 19 and world.range_rows().size() == 296 * 14,
-		"19 competition definitions and 14 ranges per AI player")
+	check(world.competition_count() == 21 and world.range_rows().size() == 296 * 14,
+		"21 competition definitions and 14 ranges per AI player")
 
 	var saves := CareerSaves.new(TEST_ROOT + "/independent", library)
 	var a := saves.create_career("One", PROFILE)
@@ -301,7 +301,7 @@ func _test_template() -> void:
 	for player: Dictionary in players:
 		authored_players.append({"id": player["id"], "nickname": player["nickname"]})
 	check(a.repo.db.rows(identities) == authored_players and b.repo.db.rows(identities) == authored_players
-		and a.repo.competitions().size() == 19 and b.repo.organisation_count() == 40,
+		and a.repo.competitions().size() == 21 and b.repo.organisation_count() == 40,
 		"new careers copy the authored players, teams and competitions")
 	check(a.repo.meta_value("database_id") == world.database_id()
 		and a.repo.meta_value("career_seed").is_empty() and b.repo.meta_value("career_seed").is_empty(),

@@ -42,6 +42,13 @@ const REGIONS: Dictionary[String, String] = {
 	"mea": "Middle East & Africa", "oce": "Oceania",
 }
 
+## Wider areas a competition can cover: id → [display name, region ids].
+const AREAS: Dictionary[String, Array] = {
+	"europe": ["Europe", ["eu_north", "eu_west", "eu_east"]],
+	"americas": ["Americas", ["na", "sa"]],
+	"asia_pacific": ["Asia-Pacific", ["apac", "mea", "oce"]],
+}
+
 ## nation id → [display name, region id]
 const NATIONS: Dictionary[String, Array] = {
 	"gb": ["United Kingdom", "eu_west"], "ie": ["Ireland", "eu_west"], "fr": ["France", "eu_west"],
@@ -104,8 +111,21 @@ static func nation_region(id: String) -> String:
 	return str(NATIONS[id][1]) if NATIONS.has(id) else ""
 
 
+## Name of a region or of a wider area.
 static func region_name(id: String) -> String:
-	return REGIONS.get(id, id)
+	return str(AREAS[id][0]) if AREAS.has(id) else str(REGIONS.get(id, id))
+
+
+## The regions a region or area id covers ("" covers the world: every region).
+static func regions_in(id: String) -> Array[String]:
+	var found: Array[String] = []
+	if id.is_empty():
+		found.assign(REGIONS.keys())
+	elif AREAS.has(id):
+		found.assign(AREAS[id][1] as Array)
+	else:
+		found.append(id)
+	return found
 
 
 static func tier_name(tier: int) -> String:

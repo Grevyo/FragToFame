@@ -55,8 +55,9 @@ func build_page() -> void:
 
 func _header(repo: CareerRepository) -> void:
 	var row := add_row(12)
+	var position := repo.circuit.position_of(org.id)
 	for tile: Array in [["Tier", CareerCatalog.tier_name(org.tier)], ["Region", CareerCatalog.region_name(org.region_id)],
-			["Reputation", str(repo.organisation_reputation(org.id))], ["Form", CareerNewsPage.form_label(repo.organisation_form(org.id))]]:
+			["World ranking", WorldSeasons.ordinal(position) if position > 0 else "Unranked"], ["Reputation", str(repo.organisation_reputation(org.id))], ["Form", CareerNewsPage.form_label(repo.organisation_form(org.id))]]:
 		UIFactory.stat_tile(row, str(tile[0]), str(tile[1]))
 
 

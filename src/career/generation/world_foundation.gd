@@ -103,7 +103,7 @@ static func _club(org: Dictionary, cities: Dictionary[String, Array], rng: Rando
 		"fans": WorldStaff.fan_base(int(org["reputation"]))}
 
 
-## International cups go to the largest venues, regional ones stay in their region.
+## International events go to the largest venues, regional ones stay in their region or area.
 static func _host_venues(store: FoundationStore, rng: RandomNumberGenerator) -> bool:
 	if store.count("competition_venue") > 0:
 		return true
@@ -113,13 +113,13 @@ static func _host_venues(store: FoundationStore, rng: RandomNumberGenerator) -> 
 	var venues := store.table_rows("venue")
 	venues.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["capacity"]) > int(b["capacity"]))
 	var taken := 0
-	for cup: Dictionary in store.db.rows("SELECT id, region_id FROM competition WHERE kind = 'cup' ORDER BY tier, id;"):
+	for cup: Dictionary in store.db.rows("SELECT id, region_id FROM competition WHERE at_venue = 1 ORDER BY tier, id;"):
 		var choice := venues[taken % venues.size()]
 		if cup["region_id"] == null:
 			taken += 1
 		else:
 			var near := venues.filter(func(venue: Dictionary) -> bool:
-				return CareerCatalog.nation_region(nation_of[str(venue["city_id"])]) == str(cup["region_id"]))
+				return CareerCatalog.regions_in(str(cup["region_id"])).has(CareerCatalog.nation_region(nation_of[str(venue["city_id"])])))
 			if not near.is_empty():
 				choice = near[rng.randi() % near.size()]
 		if not store.insert("competition_venue", {"competition_id": str(cup["id"]), "venue_id": str(choice["id"])}):

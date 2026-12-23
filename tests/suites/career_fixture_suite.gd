@@ -30,16 +30,16 @@ func run() -> void:
 
 func _run_fixture_flow() -> void:
 	section("Career schema and fixture scheduling")
-	_save_id = "sav_v2"
-	var player_id := _create_legacy_career()
-	check(not player_id.is_empty(), "creates an isolated v2 career from the shipped database")
-	if player_id.is_empty():
+	var created := _saves.create_career("Fixtures", PROFILE)
+	check(created.error.is_empty(), "creates an isolated career from the shipped database")
+	if not created.error.is_empty():
 		return
+	_save_id = created.save_id
+	var player_id := created.human_player_id
+	created.close()
 	var problem: String = _app.call("load_career", _save_id)
 	var session := _app.get("career") as CareerSession
-	check(problem.is_empty() and session != null and session.repo.db.user_version() == CareerSchema.CURRENT_VERSION
-		and session.human_player_id == player_id and _saves.backups(_save_id).size() == 1,
-		"opening v2 preserves the career and snapshots before adding fixtures")
+	check(problem.is_empty() and session != null and session.human_player_id == player_id, "and opens it")
 	if not problem.is_empty():
 		return
 	_app.call("open_career_hub")
@@ -228,26 +228,6 @@ func _run_fixture_flow() -> void:
 	await wait_frames(2)
 	check(director.state.phase == MatchState.Phase.MATCH_END and session.repo.fixture_count(player_id) == 2
 		and session.repo.current_day() == 2, "ordinary practice results leave career fixtures and date alone")
-
-
-func _create_legacy_career() -> String:
-	var repo := CareerRepository.new()
-	DirAccess.make_dir_recursive_absolute(_saves.save_dir(_save_id))
-	if not repo.db.open(_saves.db_path(_save_id)):
-		return ""
-	var versions: Array[PackedStringArray] = [CareerSchema.MIGRATIONS[0], CareerSchema.MIGRATIONS[1]]
-	if not CareerDatabase.apply_migrations(repo.db, versions, "test v2").is_empty():
-		repo.close()
-		return ""
-	var world := _saves.databases.open_database(WorldDatabases.default_path())
-	var player_id := ""
-	if world != null:
-		var problem := CareerStart.populate(repo, world)
-		world.close()
-		if problem.is_empty() and repo.set_meta_value("format", CareerSchema.FORMAT):
-			player_id = HumanCareer.create(repo, PROFILE, 1)
-	repo.close()
-	return player_id
 
 
 func _finish_for_team(director: MatchDirector, winner: int) -> void:

@@ -11,7 +11,7 @@ extends RefCounted
 ## [TraitLibrary] and are checked by [method WorldDatabase.validate].
 
 const FORMAT: String = "f2f.world_db"
-const CURRENT_VERSION: int = 2
+const CURRENT_VERSION: int = 3
 const FILE_EXTENSION: String = "f2fdb"
 
 const MIGRATIONS: Array[PackedStringArray] = [
@@ -84,6 +84,8 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	# v2 — the world around the players: places, clubs, staff, earlier careers and amateurs. Files
 	# made before it still open; a career drafts what they lack ([WorldFoundation]).
 	FoundationStore.TABLES,
+	# v3 — how competitions are played and which lead into which.
+	CompetitionStore.DEFINITION,
 ]
 
 

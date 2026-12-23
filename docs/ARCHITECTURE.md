@@ -777,24 +777,38 @@ training is played, not simulated.
 
 ### League seasons (Milestone 13)
 
-The fixed world database provides definitions with a region, tier, field size and starting month.
-Schema v6 stores published editions, locked organisations and their fixtures in the career save.
-`CareerCompetitions` plans the current in-game year's season on career creation, open and the
-amateur calendar's year boundary. A competition with too few eligible organisations stays
-unscheduled. The initial policy admits active organisations founded by opening day, from the
-specified region and the competition's tier or above. It orders invitations by tier, reputation
-and stable organisation ID.
+The world database defines competitions: region or area (`CareerCatalog.AREAS`), tier, field size,
+start date, format, days between rounds, whether they are played at a venue, prize pool, and the places
+they give in other competitions (`competition_place`). The generator's set is
+`WorldGenerator.CIRCUIT`; nothing about a competition is hard-coded elsewhere. A save stores each
+season's entrants, seeds and fixtures.
 
-The first format is a single round-robin of BO3 series. Rounds start on the first of the authored
-month. Dates are weekly where possible and fit before the next anniversary. A team plays at most
-one series per round within each league. Conflicts between different competitions are a future
-calendar concern. The Hub derives the table from stored series scores, ordered by wins and map
-differential. The local career result writer checks the due date, the score and conflicting
-submissions.
+- **`CareerCompetitions`** runs the calendar every morning (`daily`): the Monday ranking, then the
+  next round or the end of every season with nothing left to play (`advance`), then what is due to be
+  published (`publish_due`). Leagues are published 31 days ahead, cups drawn 14 days ahead, or later
+  when a competition leading into them is still being played (3 days ahead at the latest).
+- **Who plays.** A league takes its tier and above, then lower tiers, without teams already in a
+  league at that time. A cup takes the teams that earned a place, then the world ranking. An area
+  qualifier leaves out teams that will be invited to its event anyway.
+- **`CompetitionStages`** (pure) works out from the field and the results where a season stands:
+  tables, groups, the knockout's field and bracket, and the final placings. `CareerCups` holds the
+  bracket rules. Small leagues meet several times so all splits last about as long.
+- A round is spread over its first days; cup series avoid days either side already plays on.
+- **`WorldRankings`** (pure rules plus `ensure`): the best twelve wins by opponent and event, prize
+  money and results against opponents of a level, fading over a year; reputation stands in until there
+  are enough results. Kept in `world_ranking` and `ranking_history`, never mixed with reputation.
+- **`MapVeto`** chooses a series' maps from what both line-ups know and how they have done on each map
+  (`series_veto`). `CareerLeagueMatches.MAP_POOL` is every official map; each needs a baked sim map.
+- **`TeamTravel`:** two days before a team's first series at a venue the journey adds tiredness by
+  distance and is paid for by the club.
+- `CompetitionStore` (`repo.circuit`) holds the tables of save schema v22 and world schema v3.
+
+The Hub derives tables from stored series scores. The local career result writer checks the due date,
+the score and conflicting submissions.
 
 **Calendar and simulated series.** `CareerCalendar` is the only code that moves a career's date.
 `advance_to(day)` runs in one transaction: it resolves every unscored series scheduled before the
-new day, publishes league seasons for any year boundary crossed, then sets the date. A failure
+new day, runs the day's competitions and world, then sets the date. A failure
 rolls back the date as well. Saving a played fixture result calls it too, so days spent playing
 are simulated as well. `advance_day` refuses while the player has an unplayed fixture due (a
 calendar conflict). `SeriesSimulator` is pure: each map is won with a logistic chance from the
@@ -875,8 +889,8 @@ sit beside small appliers, so the maths is tested without a database:
   `TIER_INCOME × (0.75 + 0.5 × reputation)`, wages out, and humans paid. A series win pays
   `SERIES_PRIZE` by tier. Transfer fee = `(rating − 40)² × 60 × age factor × contract share`.
   Every signing uses `affordable_salary`.
-- **Season endings (`WorldSeasons.close_finished`, daily):** a season with every series scored
-  and no `league_record` is closed once:
+- **Season endings (`WorldSeasons.close`):** a season whose last series or final is decided is
+  closed once from its final placings:
   - the final table is stored (`league_record`);
   - prizes are paid through the ledger;
   - podium and last-place reputation changes apply;
@@ -894,13 +908,9 @@ sit beside small appliers, so the maths is tested without a database:
   - Simulated lines never enter the recorded statistics tables.
   - The engine lives on the career layer and never touches the FPS runtime, so career
     attributes still never affect real aim, recoil or movement.
-- **Cups (`CareerCups`):** editions are published with the leagues. `cup_seed` holds the seed
-  order, and the bracket is derived from the seeds and the scored series each day. A round's
-  series are inserted into `league_fixture` once both sides are known, so cups reuse
-  simulation, the human's playable series and the series prize money. `CareerCups.progress`
-  runs daily after league closing. A decided final calls `WorldSeasons.close_cup`.
 - **Promotion and relegation:** organisation tiers change only by swaps at season or cup end,
-  recorded in `organisation_move`. Tier drives income, scouting caps, salaries and reputation
+  recorded in `organisation_move`. A team only takes the place of one it did not meet when it stands
+  higher in the world ranking. Tier drives income, scouting caps, salaries and reputation
   drift, so a promoted organisation grows into its new level over the following months.
 - **Contracted humans (`CareerHumanContracts`):**
   - transfer and renewal offers are `career_offer` kinds; the table was rebuilt in v11 to add
@@ -915,10 +925,8 @@ sit beside small appliers, so the maths is tested without a database:
   `WorldFinance.monthly` and ended when unaffordable. `human_purchase` holds one-offs with
   cooldowns. Effects touch perceived values, confidence and reputation only, never FPS
   mechanics.
-- **Cup rounds and finals (`CareerCups.progress`, daily)** after league seasons close.
 - **Yearly:** retirements by age and level, then an original rookie class (`WorldRookies`, name
-  pools shared with the generator) of at least 10, enough to replace the retired. League seasons
-  for the new year are published after the turnover.
+  pools shared with the generator) of at least 10, enough to replace the retired. 
 - **News (`world_news`):** one row per story with importance 1–3. `continue_until_event` stops on
   the player's match day, any headline, or after 31 days.
 

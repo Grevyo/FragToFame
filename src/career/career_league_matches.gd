@@ -7,8 +7,9 @@ extends RefCounted
 ## fixture's home team (the FPS runtime plays the human at home); [code]human_home[/code]
 ## records which side that is in the league table.
 
-## Maps a series is played on, in order (map selection and veto are planned).
-const MAP_POOL: Array[String] = [OfficialMaps.DEFAULT_ID]
+## Official maps series are played on; which of them, and in what order, is up to the [MapVeto].
+const MAP_POOL: Array[String] = [OfficialMaps.DEFAULT_ID, "map_f2f_switchyard", "map_f2f_cluts", "map_f2f_rooftops",
+	"map_f2f_kestrel_keep", "map_f2f_barnwell", "map_f2f_saffra"]
 ## League maps are MR8 (first to 9; overtime per [MatchRules]). Configurable per competition with M19.
 const MAX_ROUNDS: int = 8
 
@@ -84,7 +85,7 @@ static func _schedule_map(repo: CareerRepository, human: CareerRecords.PlayerRec
 	setup.away_team_id = opponent_id
 	setup.away_team_name = str(series["away_name"] if human_home else series["home_name"])
 	setup.max_rounds = MAX_ROUNDS
-	setup.map_id = MAP_POOL[(map_number - 1) % MAP_POOL.size()]
+	setup.map_id = MapVeto.maps_for(repo, series, day)[map_number - 1]
 	setup.home_lineup.assign(repo.lineup(org_id))
 	if not setup.home_lineup.any(func(p: Dictionary) -> bool: return str(p["player_id"]) == human.id):
 		# A human on the bench still plays their own organisation's matches in this slice.

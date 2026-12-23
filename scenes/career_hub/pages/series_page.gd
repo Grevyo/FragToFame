@@ -31,6 +31,10 @@ func build_page() -> void:
 	row.add_child(team_link(str(series["away_id"]), str(series["away_name"])))
 	head.add_child(UIFactory.label("BO%d · %s" % [int(series["best_of"]), CareerCatalog.tier_name(int(series["tier"]))],
 		&"MutedLabel"))
+	var venue := repo.world.venue(str(series["venue_id"])) if series["venue_id"] != null else {}
+	if not venue.is_empty():
+		head.add_child(UIFactory.label("Played at %s, %s" % [venue["name"], venue["city_name"]], &"MutedLabel"))
+	_add_veto(repo, head)
 	head.add_child(link("Competition", &"competitions", {"competition_id": str(series["competition_id"]),
 		"year": int(series["season_year"])}))
 	if not played:
@@ -45,6 +49,20 @@ func build_page() -> void:
 	var lines := repo.series_lines(int(series["id"]))
 	for map: Dictionary in maps:
 		_map_card(map, lines)
+
+
+## How the maps were chosen, when there was a choice.
+func _add_veto(repo: CareerRepository, head: Control) -> void:
+	var parts: PackedStringArray = []
+	for step: Dictionary in repo.circuit.veto(int(series["id"])):
+		var map := map_name(str(step["map_id"]))
+		if str(step["action"]) == MapVeto.DECIDER:
+			parts.append("%s was left over" % map)
+		else:
+			parts.append("%s %s %s" % [series["home_name"] if int(step["side"]) == 0 else series["away_name"],
+				"picked" if str(step["action"]) == MapVeto.PICK else "banned", map])
+	if not parts.is_empty():
+		head.add_child(UIFactory.label("Maps: %s." % ", ".join(parts), &"MutedLabel", true))
 
 
 func _map_card(map: Dictionary, lines: Array[Dictionary]) -> void:

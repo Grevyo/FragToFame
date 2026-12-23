@@ -31,15 +31,13 @@ func _test_bracket_rules() -> void:
 		"brackets grow to the next power of two")
 	check(CareerCups.bracket_order(8) == [1, 8, 4, 5, 2, 7, 3, 6], "seed 1 meets the last seed; 1 and 2 only meet in the final")
 	var seeded: Array[String] = ["a", "b", "c", "d", "e", "f"]
-	var first := CareerCups.first_round(seeded, 10)
 	var slots := CareerCups.slots(seeded)
-	check(first.size() == 2 and slots[0] == "a" and slots[1].is_empty() and slots[4] == "b" and slots[5].is_empty(),
-		"a six-team field gives the top two seeds byes")
+	check(slots[0] == "a" and slots[1].is_empty() and slots[4] == "b" and slots[5].is_empty(), "a six-team field gives the top two seeds byes")
 	check(CareerCups.round_name(1, 16) == "Round of 16" and CareerCups.round_name(3, 16) == "Semi-finals"
 		and CareerCups.round_name(4, 16) == "Final", "rounds are named by how many sides are left")
 	var fixtures: Array[Dictionary] = []
-	for fixture: Dictionary in first:
-		fixtures.append(fixture.merged({"home_maps": 2, "away_maps": 0}))
+	for pair: int in [2, 6]:
+		fixtures.append({"round_number": 1, "home_id": slots[pair], "away_id": slots[pair + 1], "home_maps": 2, "away_maps": 0})
 	var state := CareerCups.bracket(seeded, fixtures)
 	var rounds: Array = state["rounds"]
 	check(rounds.size() == 2 and (rounds[1] as Array).size() == 4 and str(state["champion"]).is_empty(),
@@ -81,23 +79,21 @@ func _test_career(app: Node) -> void:
 	check(sizes == _original_sizes(repo), "every tier keeps its size")
 
 	section("A cup is played to the end")
-	var cup_id := str(repo.db.scalar("SELECT id FROM competition WHERE name = 'Vanguard Masters';", [], ""))
-	var cup := repo.league_season(cup_id, 1)
-	check(not cup.is_empty() and repo.cup_seeds(cup_id, 1).size() == 16 and repo.league_fixtures(cup_id, 1).size() == 8,
-		"the cup is drawn with sixteen seeds and eight first-round series")
-	if cup.is_empty():
-		return
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 404
-	var end_day := int(cup["start_day"]) + CareerCups.DAYS_BETWEEN_ROUNDS * 4 + 2
-	check(CareerCalendar.advance_to(repo, end_day, dice), "the calendar runs through the cup")
+	var cup_id := str(repo.db.scalar("SELECT id FROM competition WHERE name = 'Solstice Cup';", [], ""))
+	check(CareerCalendar.advance_to(repo, GameDate.make(1, 2, 14), dice), "the calendar runs to the week before the cup")
+	var teams := repo.cup_seeds(cup_id, 1).size()
+	check(teams == repo.organisations().size() and repo.league_fixtures(cup_id, 1).size() == teams - 32
+		and str(repo.cup_seeds(cup_id, 1)[0]) == str(repo.db.scalar("SELECT organisation_id FROM cup_seed WHERE competition_id = ? AND seed = 1;", [cup_id], "")),
+		"the open cup is drawn with everybody in it; the best seeds wait for round two")
+	check(CareerCalendar.advance_to(repo, GameDate.make(1, 5, 25), dice), "the calendar runs through the cup and the first leagues")
 	var record := repo.league_record(cup_id, 1)
-	var fixtures := repo.league_fixtures(cup_id, 1)
 	var per_round: Dictionary[int, int] = {}
-	for fixture: Dictionary in fixtures:
+	for fixture: Dictionary in repo.league_fixtures(cup_id, 1):
 		per_round[int(fixture["round_number"])] = per_round.get(int(fixture["round_number"]), 0) + 1
-	check(per_round == {1: 8, 2: 4, 3: 2, 4: 1}, "each round halves the field (%s)" % str(per_round))
-	check(record.size() == 16 and int(record[0]["won"]) == 4 and int(record[1]["won"]) == 3,
+	check(per_round == {1: teams - 32, 2: 16, 3: 8, 4: 4, 5: 2, 6: 1}, "each round halves the field (%s)" % str(per_round))
+	check(record.size() == teams and int(record[0]["won"]) >= 5 and int(record[1]["won"]) >= 4 and int(record[1]["lost"]) == 1,
 		"the cup closes with the champion and runner-up on top")
 	check(repo.news(2000).any(func(n: Dictionary) -> bool: return str(n["headline"]).contains("in the final")),
 		"the cup winner makes the news")
@@ -107,17 +103,24 @@ func _test_career(app: Node) -> void:
 	var relegated := int(repo.db.scalar("SELECT COUNT(*) FROM organisation_move WHERE reason LIKE 'Relegated after%';", [], 0))
 	check(promoted >= 1 and relegated == promoted, "finished leagues promote and relegate in pairs (%d up)" % promoted)
 	check(_tier_sizes(repo) == sizes, "tiers keep their sizes after the swaps")
-	var open_id := str(repo.db.scalar("SELECT id FROM competition WHERE name = 'Europe West Open';", [], ""))
+	var open_id := str(repo.db.scalar("SELECT id FROM competition WHERE name = 'Europe Winter Open';", [], ""))
 	var bottom := repo.weakest_in_tier(4, "eu_west", [] as Array[String])
 	var other := repo.weakest_in_tier(4, "", [bottom] as Array[String])
-	var season := {"competition_id": open_id, "season_year": 1, "name": "Europe West Open", "tier": 4, "region_id": "eu_west"}
+	repo.db.execute("DELETE FROM player_honour WHERE competition_id = ?;", [open_id])
+	repo.db.execute("DELETE FROM league_record WHERE competition_id = ?;", [open_id])
+	var season := repo.circuit.season(open_id, 1)
 	var table: Array[Dictionary] = [
-		{"organisation_id": bottom, "name": "Winner", "won": 4, "lost": 0, "map_diff": 8, "_out": 99},
-		{"organisation_id": other, "name": "Runner-up", "won": 3, "lost": 1, "map_diff": 4, "_out": 4},
+		{"organisation_id": bottom, "name": "Winner", "won": 4, "lost": 0, "map_diff": 8, "finish": "won"},
+		{"organisation_id": other, "name": "Runner-up", "won": 3, "lost": 1, "map_diff": 4, "finish": "reached the final"},
 	]
-	check(not bottom.is_empty() and WorldSeasons.close_cup(repo, season, table, repo.current_day())
+	check(WorldSeasons.close(repo, season, table, repo.current_day()) and repo.get_organisation(bottom).tier == 4,
+		"the worst-ranked winner of an open stays where it is")
+	repo.db.execute("DELETE FROM player_honour WHERE competition_id = ?;", [open_id])
+	repo.db.execute("DELETE FROM league_record WHERE competition_id = ?;", [open_id])
+	repo.db.execute("UPDATE world_ranking SET position = 0 WHERE organisation_id = ?;", [bottom])
+	check(not bottom.is_empty() and WorldSeasons.close(repo, season, table, repo.current_day())
 		and repo.get_organisation(bottom).tier == 3 and _tier_sizes(repo) == sizes,
-		"a tier 4 open winner moves up to tier 3 and a tier 3 side makes room")
+		"one that ranks above a tier 3 side takes its place")
 
 	section("Offers to a contracted human")
 	var player_id := session.human_player_id

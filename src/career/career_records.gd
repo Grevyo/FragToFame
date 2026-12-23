@@ -85,7 +85,8 @@ class ContractRecord extends RefCounted:
 		return c
 
 
-## A competition definition (league or cup). [member region_id] "" = international.
+## A competition definition (league or cup). [member region_id]: a region, a wider area
+## ([constant CareerCatalog.AREAS]) or "" for the whole world.
 ## The fixed definition stays separate from the published league seasons.
 class CompetitionRecord extends RefCounted:
 	var id: String = ""
@@ -96,6 +97,15 @@ class CompetitionRecord extends RefCounted:
 	var tier: int = 1
 	var team_count: int = 8
 	var start_month: int = 1
+	## Day of the month the season starts on.
+	var start_day: int = 1
+	## How it is played ([CompetitionStages]): "standard", "playoffs" (league) or "groups" (cup).
+	var format: String = CompetitionStages.STANDARD
+	var round_days: int = 7
+	## Played at the host venue: all of a cup, the playoffs of a league.
+	var at_venue: bool = false
+	## Prize pool (0 = the tier's usual one).
+	var prize_pool: int = 0
 
 	func is_international() -> bool:
 		return region_id.is_empty()
@@ -110,4 +120,9 @@ class CompetitionRecord extends RefCounted:
 		c.tier = int(row["tier"])
 		c.team_count = int(row["team_count"])
 		c.start_month = int(row["start_month"])
+		c.start_day = int(row.get("start_day", 1))
+		c.format = str(row.get("format", CompetitionStages.STANDARD))
+		c.round_days = int(row.get("round_days", 7))
+		c.at_venue = int(row.get("at_venue", 0)) == 1
+		c.prize_pool = int(row.get("prize_pool", 0))
 		return c

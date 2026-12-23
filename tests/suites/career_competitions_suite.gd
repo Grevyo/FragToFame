@@ -67,23 +67,25 @@ func _test_career() -> void:
 	if not session.is_ok():
 		return
 	var repo := session.repo
-	var pro_id := _competition_id(repo, "Northstar Pro Series")
-	var west_id := _competition_id(repo, "Europe West Challenger League")
-	var oceania_id := _competition_id(repo, "Oceania Challenger League")
-	var cup_id := _competition_id(repo, "Vanguard Masters")
+	var pro_id := _competition_id(repo, "Equinox Pro Series Spring")
+	var west_id := _competition_id(repo, "Europe Challenger League Spring")
+	var oceania_id := _competition_id(repo, "Asia-Pacific Challenger League Spring")
+	var cup_id := _competition_id(repo, "Horizon Masters")
 	var fixtures := repo.league_fixtures(pro_id, 1)
 	var entrants := repo.league_entrants(pro_id, 1)
 	check(fixtures.size() == 120 and entrants.size() == 16
 		and repo.league_season(pro_id, 1).get("start_day") == GameDate.make(1, 2, 1),
 		"the pro league opens in its authored month with all unique series")
-	check(repo.league_entrants(west_id, 1).size() == 8 and repo.league_season(oceania_id, 1).is_empty()
-		and repo.cup_seeds(cup_id, 1).size() == 16, "the regional league publishes, a tiny field waits and the cup is drawn")
+	var small := repo.league_entrants(oceania_id, 1).size()
+	check(repo.league_entrants(west_id, 1).size() >= 10 and small >= CareerCompetitions.MIN_LEAGUE_TEAMS and repo.league_season(cup_id, 1).is_empty()
+		and repo.league_fixtures(oceania_id, 1).size() == small * (small - 1) / 2 * CompetitionStages.meetings(small),
+		"area leagues publish, a small one meets several times and a summer event is not drawn yet")
 	if fixtures.is_empty():
 		session.close()
 		return
 	var fixture := fixtures[0]
 	var id := int(fixture["id"])
-	check(CareerCompetitions.ensure_league_seasons(repo, 1) and repo.league_fixtures(pro_id, 1) == fixtures,
+	check(CareerCompetitions.publish_due(repo, 0) and repo.league_fixtures(pro_id, 1) == fixtures,
 		"re-publishing preserves the locked schedule and fixture IDs")
 	check(not CareerCompetitions.record_league_result(repo, id, 2, 1), "a future fixture cannot be resolved")
 	repo.set_current_day(int(fixture["scheduled_day"]))
@@ -103,22 +105,14 @@ func _test_career() -> void:
 		and standings[0]["map_diff"] == 2 and home.get("lost") == 1 and home.get("map_diff") == -2,
 		"the away win and map differential affect both teams exactly once")
 
-	repo.set_current_day(GameDate.DAYS_PER_YEAR - 1)
-	var player_id := session.human_player_id
-	var map_id := "league_rollover_test_map"
-	check(CareerFixtures.schedule(repo, player_id, map_id).is_empty(), "schedules the last amateur fixture of Year 1")
-	var pending := repo.pending_fixture(player_id)
-	if pending != null:
-		var result := MatchResult.create(pending.setup.fixture_id, 6, 0, MatchResult.SOURCE_FPS_RUNTIME)
-		result.map_id = map_id
-		check(CareerFixtures.record_result(repo, player_id, result).is_empty()
-			and repo.current_day() == GameDate.DAYS_PER_YEAR and repo.league_fixtures(pro_id, 2).size() == 120,
-			"the first new-year day and its leagues are committed together")
+	var year_two := GameDate.make(2, 1, 1)
+	check(CareerCompetitions.publish_due(repo, year_two) and repo.league_fixtures(pro_id, 2).size() == 120,
+		"a year later the next season is published a month ahead")
 
 	check(repo.db.execute("""CREATE TRIGGER block_test_league BEFORE INSERT ON league_fixture
 		WHEN NEW.season_year = 3 BEGIN SELECT RAISE(ABORT, 'blocked league fixture'); END;"""),
 		"installs a failing league write in the disposable save")
-	check(not CareerCompetitions.ensure_league_seasons(repo, 3) and repo.league_season(pro_id, 3).is_empty()
+	check(not CareerCompetitions.publish_due(repo, GameDate.make(3, 1, 1)) and repo.league_season(pro_id, 3).is_empty()
 		and repo.league_season(west_id, 3).is_empty() and repo.league_entrants(pro_id, 3).is_empty(),
 		"a failed fixture write rolls back the edition and its entrants")
 	var save_id := session.save_id

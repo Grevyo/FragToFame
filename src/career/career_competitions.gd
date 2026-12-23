@@ -6,12 +6,9 @@ extends RefCounted
 ##
 ## Who plays: a league takes its tier and above, then the best of the tiers below, and leaves out
 ## teams already busy in a higher league. A cup takes those who earned a place in another
-## competition, then the best of the world ranking.
+## competition, then the best of the world ranking. A ladder takes everyone.
 ## The calendar and its series belong to the career host and have no dependency on an FPS scene.
 
-const LEAGUE_BEST_OF: int = 3
-## Finals at a venue in the top two tiers.
-const FINAL_BEST_OF: int = 5
 const MIN_LEAGUE_TEAMS: int = 4
 const MIN_CUP_TEAMS: int = 4
 const DAYS_BETWEEN_ROUNDS: int = 7
@@ -21,6 +18,8 @@ const CUP_NOTICE: int = 14
 const LAST_DRAW: int = 3
 ## Days teams get to travel to a league's playoffs.
 const PLAYOFF_NOTICE: int = 4
+## Days a series may be put off past its round when a team is busy all through it.
+const MOST_DELAY: int = 7
 ## Leagues that start within this many days of each other are played side by side.
 const SIDE_BY_SIDE: int = 45
 
@@ -59,7 +58,7 @@ static func _publish_league(repo: CareerRepository, competition: CareerRecords.C
 	if entrants.size() < MIN_LEAGUE_TEAMS:
 		return true
 	var fixtures := round_robin(entrants, start, order, CompetitionStages.meetings(entrants.size()), competition.round_days)
-	return repo.insert_league_season(competition.id, year, start, LEAGUE_BEST_OF, entrants, fixtures) \
+	return repo.insert_league_season(competition.id, year, start, competition.opening_length, entrants, fixtures) \
 		and _tell_humans(repo, competition, entrants, start)
 
 
@@ -67,15 +66,16 @@ static func _draw_cup(repo: CareerRepository, competition: CareerRecords.Competi
 	if day < start - LAST_DRAW and not waiting_for(repo, competition, year).is_empty():
 		return true
 	var seeded := cup_field(repo, competition, year)
+	seeded.resize(CompetitionStages.takes(competition.format, seeded.size()))
 	if seeded.size() < MIN_CUP_TEAMS:
 		return true
-	if not repo.insert_league_season(competition.id, year, start, LEAGUE_BEST_OF, seeded, [] as Array[Dictionary]) \
+	if not repo.insert_league_season(competition.id, year, start, competition.series_length, seeded, [] as Array[Dictionary]) \
 			or not repo.insert_cup_seeds(competition.id, year, seeded):
 		return false
 	var season := repo.circuit.season(competition.id, year)
 	var groups := CompetitionStages.groups(seeded) if competition.format == CompetitionStages.GROUPS else ([] as Array[Array])
 	var ok := _draw_groups(repo, season, groups) if not groups.is_empty() \
-		else _draw_knockout(repo, season, CompetitionStages.state("cup", competition.format, _entrants(repo, season), []), start)
+		else _draw_next(repo, season, season_state(repo, season), start)
 	return ok and _tell_humans(repo, competition, seeded, start)
 
 
@@ -99,6 +99,8 @@ static func league_field(repo: CareerRepository, competition: CareerRecords.Comp
 ## area's qualifier leaves out the teams that will be invited to the event it leads into anyway.
 static func cup_field(repo: CareerRepository, competition: CareerRecords.CompetitionRecord, year: int) -> Array[String]:
 	var start := start_of(competition, year)
+	if competition.format == CompetitionStages.LADDER:
+		return repo.organisations_for(competition, start, 1, 4, false)
 	var field := earned_places(repo, competition, year)
 	var sure := _sure_of_more(repo, competition, year)
 	# From one tier above its own downwards; a small area opens up to everyone.
@@ -184,7 +186,7 @@ static func advance(repo: CareerRepository, day: int) -> bool:
 		if bool(now["over"]):
 			if not WorldSeasons.close(repo, season, now["placings"], day):
 				return false
-		elif bool(now["opening_done"]) and not _draw_knockout(repo, season, now, day):
+		elif not (now["next"] as Dictionary).is_empty() and not _draw_next(repo, season, now, day):
 			return false
 	return true
 
@@ -213,50 +215,64 @@ static func _draw_groups(repo: CareerRepository, season: Dictionary, groups: Arr
 		var pairs := pairings(group)
 		for index: int in pairs.size():
 			if rounds.size() <= index:
-				rounds.append([] as Array[Array])
-			(rounds[index] as Array[Array]).append_array(pairs[index])
+				rounds.append([] as Array[Dictionary])
+			for pair: Array in pairs[index]:
+				rounds[index].append({"home": pair[0], "away": pair[1], "length": "opening_length"})
 	for index: int in rounds.size():
 		var first_day := int(season["start_day"]) + index * int(season["round_days"])
-		if not _add_round(repo, season, index + 1, rounds[index], first_day, false):
+		if not _add_round(repo, season, index + 1, rounds[index], first_day):
 			return false
 	return true
 
 
-static func _draw_knockout(repo: CareerRepository, season: Dictionary, now: Dictionary, day: int) -> bool:
-	var rounds: Array = (now["bracket"] as Dictionary)["rounds"]
-	var alive: Array[String] = []
-	alive.assign(rounds[rounds.size() - 1])
-	var pairs: Array[Array] = []
-	for pair: int in range(0, alive.size(), 2):
-		if not alive[pair].is_empty() and not alive[pair + 1].is_empty():
-			pairs.append([alive[pair], alive[pair + 1]])
-	var round_number := int(now["opening"]) + rounds.size()
+## Books the round that [method CompetitionStages.state] says comes next.
+static func _draw_next(repo: CareerRepository, season: Dictionary, now: Dictionary, day: int) -> bool:
+	var next: Dictionary = now["next"]
+	var pairs: Array[Dictionary] = next["pairs"]
+	var round_number := int(next["round"])
+	if str(season["format"]) == CompetitionStages.LADDER and not _tell_ladder(repo, season, now, round_number - 1, day):
+		return false
 	var planned := int(season["start_day"]) + (round_number - 1) * int(season["round_days"])
-	var notice := PLAYOFF_NOTICE if str(season["kind"]) == "league" and rounds.size() == 1 else 1
-	return _add_round(repo, season, round_number, pairs, planned if day <= int(season["start_day"]) else maxi(planned, day + notice), alive.size() == 2)
+	var notice := PLAYOFF_NOTICE if str(season["kind"]) == "league" and round_number == int(now["opening"]) + 1 else 1
+	return _add_round(repo, season, round_number, pairs, planned if day <= int(season["start_day"]) else maxi(planned, day + notice))
 
 
-## Books a round's series over its first days, avoiding days either side already plays on.
-static func _add_round(repo: CareerRepository, season: Dictionary, round_number: int, pairs: Array[Array], first_day: int, final: bool) -> bool:
+## A new team at the top of the ladder is news, and so is who goes on to its finals.
+static func _tell_ladder(repo: CareerRepository, season: Dictionary, now: Dictionary, played: int, day: int) -> bool:
+	var table: Array = (now["tables"] as Array)[0]
+	var leader: Dictionary = table[0]
+	if played == LadderStage.ROUNDS:
+		return repo.add_news(day, WorldSimulation.NEWS_SEASON, WorldSimulation.NOTABLE, "%s finish top of the %s. The best %d play its finals." % [
+			leader["name"], season["name"], (now["field"] as Array).size()], "", str(leader["organisation_id"]))
+	if played < 2 or played > LadderStage.ROUNDS or int(leader["moved"]) == 0:
+		return true
+	return repo.add_news(day, WorldSimulation.NEWS_SEASON, WorldSimulation.NOTABLE, "%s climb to the top of the %s after round %d." % [
+		leader["name"], season["name"], played], "", str(leader["organisation_id"]))
+
+
+## Books a round's series over its first days, avoiding days either side already plays on. When they are
+## busy all round, the series waits for the first day after it that suits both.
+static func _add_round(repo: CareerRepository, season: Dictionary, round_number: int, pairs: Array[Dictionary], first_day: int) -> bool:
 	var room := maxi(int(season["round_days"]) - 1, 1)
-	var busy := repo.circuit.match_days(first_day, first_day + room)
-	var slots := MatchTimes.spread(pairs.size(), mini(room, MatchTimes.ROUND_DAYS))
+	var busy := repo.circuit.match_days(first_day, first_day + room + MOST_DELAY)
+	var slots := MatchTimes.spread(pairs.size(), mini(room, MatchTimes.ROUND_DAYS)) if str(season["format"]) != CompetitionStages.LADDER \
+		else MatchTimes.spread(pairs.size(), room, room)
 	var at_venue := int(season["at_venue"]) == 1
 	var venue: Variant = repo.world.host_venue(str(season["competition_id"])).get("id") if at_venue else null
 	var fixtures: Array[Dictionary] = []
 	for index: int in pairs.size():
-		var home := str(pairs[index][0])
-		var away := str(pairs[index][1])
+		var home := str(pairs[index]["home"])
+		var away := str(pairs[index]["away"])
 		var day := first_day + slots[index].x
-		for shift: int in room:
-			var candidate := first_day + (slots[index].x + shift) % room
+		for shift: int in room + MOST_DELAY:
+			var candidate := first_day + ((slots[index].x + shift) % room if shift < room else shift)
 			if not busy.has("%s|%d" % [home, candidate]) and not busy.has("%s|%d" % [away, candidate]):
 				day = candidate
 				break
 		busy["%s|%d" % [home, day]] = true
 		busy["%s|%d" % [away, day]] = true
 		fixtures.append({"round_number": round_number, "scheduled_day": day, "kick_off": slots[index].y, "home_id": home, "away_id": away,
-			"venue_id": venue, "series_length": FINAL_BEST_OF if final and at_venue and int(season["tier"]) <= 2 else null})
+			"venue_id": venue, "series_length": int(season[str(pairs[index]["length"])])})
 	return repo.insert_league_fixtures(str(season["competition_id"]), int(season["season_year"]), fixtures)
 
 

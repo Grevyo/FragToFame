@@ -21,6 +21,22 @@ const DEFINITION: PackedStringArray = [
 	) WITHOUT ROWID;""",
 ]
 
+## Shared by world databases and saves too: Swiss stages, double elimination and the ladder, how long series and
+## maps are. (A CHECK cannot be widened in place, so the format moves to a new column.)
+const RULES: PackedStringArray = [
+	"""ALTER TABLE competition ADD COLUMN play TEXT NOT NULL DEFAULT 'standard'
+		CHECK (play IN ('standard', 'playoffs', 'groups', 'double_groups', 'swiss', 'double', 'ladder'));""",
+	"UPDATE competition SET play = format;",
+	"ALTER TABLE competition DROP COLUMN format;",
+	"ALTER TABLE competition RENAME COLUMN play TO format;",
+	"ALTER TABLE competition ADD COLUMN opening_length INTEGER NOT NULL DEFAULT 3 CHECK (opening_length IN (1, 3, 5));",
+	"ALTER TABLE competition ADD COLUMN series_length INTEGER NOT NULL DEFAULT 3 CHECK (series_length IN (1, 3, 5));",
+	"ALTER TABLE competition ADD COLUMN final_length INTEGER NOT NULL DEFAULT 3 CHECK (final_length IN (1, 3, 5));",
+	"ALTER TABLE competition ADD COLUMN half_rounds INTEGER NOT NULL DEFAULT 8 CHECK (half_rounds BETWEEN 3 AND 15);",
+	"ALTER TABLE competition ADD COLUMN overtime_rounds INTEGER NOT NULL DEFAULT 3 CHECK (overtime_rounds BETWEEN 1 AND 6);",
+	"UPDATE competition SET final_length = 5 WHERE at_venue = 1 AND tier <= 2;",
+]
+
 const TABLES: PackedStringArray = [
 	"ALTER TABLE league_fixture ADD COLUMN series_length INTEGER CHECK (series_length IN (1, 3, 5));",
 	"ALTER TABLE league_fixture ADD COLUMN venue_id TEXT REFERENCES venue(id);",
@@ -48,7 +64,7 @@ const TABLES: PackedStringArray = [
 ]
 
 const _SEASON: String = """SELECT s.competition_id, s.season_year, s.start_day, s.best_of, c.name, c.kind, c.format, c.tier, c.region_id,
-	c.round_days, c.at_venue, c.prize_pool FROM league_season s JOIN competition c ON c.id = s.competition_id"""
+	c.round_days, c.at_venue, c.prize_pool, c.opening_length, c.series_length, c.final_length FROM league_season s JOIN competition c ON c.id = s.competition_id"""
 
 var db: CareerDatabase
 
@@ -69,6 +85,14 @@ func places_into(competition_id: String) -> Array[Dictionary]:
 func places_from(competition_id: String) -> Array[Dictionary]:
 	return db.rows("""SELECT p.to_id, p.places, c.name FROM competition_place p JOIN competition c ON c.id = p.to_id
 		WHERE p.from_id = ? ORDER BY c.tier, c.name;""", [competition_id])
+
+
+## How the maps of a series are played: (rounds in a half, rounds in a half of overtime).
+func map_rules(league_fixture_id: int) -> Vector2i:
+	var row := db.row("""SELECT c.half_rounds, c.overtime_rounds FROM league_fixture f JOIN competition c ON c.id = f.competition_id
+		WHERE f.id = ?;""", [league_fixture_id])
+	return Vector2i(int(row["half_rounds"]), int(row["overtime_rounds"])) if not row.is_empty() \
+		else Vector2i(MatchEngine.HALF_ROUNDS, MatchEngine.OVERTIME_ROUNDS)
 
 
 func insert_place(row: Dictionary) -> bool:

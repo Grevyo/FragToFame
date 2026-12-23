@@ -37,6 +37,7 @@ const ROLE_TRAITS: Dictionary[StringName, Array] = {
 ## The season's competitions. `name`: "%s" is a word of its own for each event (`word` keeps two
 ## editions together). `area`: once for the whole world ("") or once per area ("each"). `leads_to`:
 ## places in other competitions, by key. See [CompetitionStages] for formats.
+## `opening`: best-of before the knockout (3 when left out). `final`: of the final (5 at a venue in the top two tiers, otherwise 3).
 const CIRCUIT: Array[Dictionary] = [
 	{"key": "opens_winter", "name": "%s Winter Open", "area": "each", "kind": "cup", "tier": 4, "teams": 16, "month": 1, "day": 8, "gap": 5},
 	{"key": "pro_spring", "name": "%s Pro Series Spring", "word": "pro", "kind": "league", "tier": 2, "teams": 16, "month": 2, "day": 1, "gap": 7,
@@ -46,15 +47,19 @@ const CIRCUIT: Array[Dictionary] = [
 	{"key": "cup", "name": "%s Cup", "kind": "cup", "tier": 2, "teams": 64, "month": 2, "day": 17, "gap": 12, "pool": 200000, "leads_to": {"championship": 1}},
 	{"key": "qualifiers", "name": "%s Masters Qualifier", "area": "each", "kind": "cup", "tier": 3, "teams": 8, "month": 5, "day": 18, "gap": 3,
 		"pool": 20000, "leads_to": {"masters": 2}},
-	{"key": "masters", "name": "%s Masters", "kind": "cup", "tier": 1, "teams": 16, "month": 6, "day": 5, "gap": 3, "format": "groups", "venue": true,
-		"leads_to": {"championship": 1}},
+	{"key": "masters", "name": "%s Masters", "kind": "cup", "tier": 1, "teams": 16, "month": 6, "day": 5, "gap": 3, "format": "swiss", "opening": 1,
+		"venue": true, "leads_to": {"championship": 1}},
 	{"key": "opens_summer", "name": "%s Summer Open", "area": "each", "kind": "cup", "tier": 4, "teams": 16, "month": 7, "day": 6, "gap": 5},
-	{"key": "invitational", "name": "%s Invitational", "kind": "cup", "tier": 1, "teams": 8, "month": 7, "day": 10, "gap": 3, "venue": true, "pool": 250000},
+	{"key": "invitational", "name": "%s Invitational", "kind": "cup", "tier": 1, "teams": 8, "month": 7, "day": 10, "gap": 3,
+		"format": "double", "venue": true, "pool": 250000},
 	{"key": "pro_autumn", "name": "%s Pro Series Autumn", "word": "pro", "kind": "league", "tier": 2, "teams": 16, "month": 8, "day": 1, "gap": 7,
 		"format": "playoffs", "venue": true, "leads_to": {"championship": 2}},
 	{"key": "challenger_autumn", "name": "%s Challenger League Autumn", "area": "each", "kind": "league", "tier": 3, "teams": 16, "month": 8, "day": 1,
 		"gap": 7, "format": "playoffs"},
-	{"key": "championship", "name": "%s Championship", "kind": "cup", "tier": 1, "teams": 8, "month": 12, "day": 3, "gap": 3, "format": "groups", "venue": true},
+	{"key": "championship", "name": "%s Championship", "kind": "cup", "tier": 1, "teams": 8, "month": 12, "day": 3, "gap": 3,
+		"format": "double_groups", "venue": true},
+	{"key": "ladder", "name": "F2F Universal Ladder", "kind": "cup", "tier": 3, "teams": 64, "month": 2, "day": 3, "gap": 14, "format": "ladder",
+		"opening": 1, "final": 5, "pool": 150000},
 ]
 
 var world: WorldDatabase
@@ -204,10 +209,10 @@ func _generate_competitions() -> bool:
 		var made: Array[String] = []
 		for area_id: String in (CareerCatalog.AREAS.keys() if str(event.get("area", "")) == "each" else [""]):
 			var word := CareerCatalog.region_name(area_id)
-			if area_id.is_empty():
+			if area_id.is_empty() and str(event["name"]).contains("%s"):
 				word = str(kept.get_or_add(str(event.get("word", event["key"])), words[rng.randi() % words.size()]))
 				words.erase(word)
-			var competition := _competition(str(event["name"]) % word, event, area_id)
+			var competition := _competition(str(event["name"]).replace("%s", word), event, area_id)
 			if not world.insert_competition(competition):
 				return false
 			made.append(competition.id)
@@ -255,6 +260,8 @@ func _competition(name: String, event: Dictionary, area_id: String) -> CareerRec
 	competition.round_days = int(event["gap"])
 	competition.at_venue = bool(event.get("venue", false))
 	competition.prize_pool = int(event.get("pool", 0))
+	competition.opening_length = int(event.get("opening", 3))
+	competition.final_length = int(event.get("final", 5 if competition.at_venue and competition.tier <= 2 else 3))
 	return competition
 
 

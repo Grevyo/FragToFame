@@ -571,11 +571,13 @@ func insert_competition(competition: CompetitionRecord) -> bool:
 ## Writes a definition into a save or a world database.
 static func write_competition(target: CareerDatabase, competition: CompetitionRecord) -> bool:
 	return target.execute("""INSERT INTO competition (id, name, short_name, kind, region_id, tier, team_count, start_month,
-			start_day, format, round_days, at_venue, prize_pool) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
+			start_day, format, round_days, at_venue, prize_pool, opening_length, series_length, final_length, half_rounds, overtime_rounds)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
 		[competition.id, competition.name, competition.short_name, competition.kind,
 			null if competition.region_id.is_empty() else competition.region_id, competition.tier,
 			competition.team_count, competition.start_month, competition.start_day, competition.format, competition.round_days,
-			1 if competition.at_venue else 0, competition.prize_pool])
+			1 if competition.at_venue else 0, competition.prize_pool, competition.opening_length, competition.series_length,
+			competition.final_length, competition.half_rounds, competition.overtime_rounds])
 
 
 func get_competition(id: String) -> CompetitionRecord:

@@ -96,7 +96,9 @@ func _test_competitions(draft: WorldDbDraft) -> void:
 	var id := str(made["id"])
 	check(str(made["error"]).is_empty() and str(draft.competition(id)["venue_id"]) == venue and draft.problems().is_empty(), "one is added, with its venue (%s)" % made["error"])
 	for wrong: Dictionary in [{"name": "tide cup"}, {"format": "playoffs"}, {"team_count": 6}, {"region_id": "moon"}, {"start_day": 31}, {"round_days": 1},
-			{"venue_id": "nowhere"}, {"kind": "league", "format": "standard", "team_count": 40, "round_days": 14}, {"prize_pool": -1}]:
+			{"venue_id": "nowhere"}, {"kind": "league", "format": "standard", "team_count": 40, "round_days": 14}, {"prize_pool": -1},
+			{"format": "swiss", "team_count": 10}, {"format": "double_groups", "team_count": 12}, {"kind": "league", "format": "double"}, {"final_length": 2},
+			{"half_rounds": 16}, {"overtime_rounds": 0}]:
 		check(not str(draft.add_competition(wrong.merged({"name": "Other Cup"}).merged(cup))["error"]).is_empty(), "refused: %s" % str(wrong))
 	var league := draft.add_competition({"name": "Tide League", "kind": "league", "format": "playoffs", "at_venue": false, "region_id": "europe"}.merged(cup))
 	var league_id := str(league["id"])
@@ -107,6 +109,13 @@ func _test_competitions(draft: WorldDbDraft) -> void:
 	check(draft.set_places(league_id, id, 0).is_empty() and draft.places_from(league_id).is_empty(), "and takes them back")
 	check(draft.set_places(league_id, id, 1).is_empty() and draft.change_competition(id, {"tier": 1, "at_venue": false}.merged(cup)).is_empty()
 		and int(draft.competition(id)["tier"]) == 1 and str(draft.competition(id)["venue_id"]).is_empty(), "one is changed")
+	var rules := {"format": "swiss", "team_count": 16, "opening_length": 1, "final_length": 5, "half_rounds": 12, "overtime_rounds": 4}
+	check(draft.change_competition(id, rules.merged(cup)).is_empty(), "one gets a format and rules of its own")
+	var changed := draft.competition(id)
+	check(rules.keys().all(func(key: String) -> bool: return str(changed[key]) == str(rules[key])) and int(changed["series_length"]) == 3
+		and CareerRecords.CompetitionRecord.from_row(changed).half_rounds == 12, "and keeps them")
+	check(draft.change_competition(id, {"format": "ladder", "round_days": 14}.merged(cup)).is_empty() and draft.change_competition(id, {"format": "double"}.merged(cup)).is_empty(),
+		"every format can be chosen")
 	check(draft.remove_competition(id).is_empty() and draft.competition(id).is_empty() and draft.places_from(league_id).is_empty() and draft.world.db.foreign_keys_are_valid(),
 		"and removed, with the places in it")
 

@@ -100,11 +100,12 @@ var events: Array[Dictionary] = []
 var following: bool = false
 
 
-## [param match_setup] is the contract from orchestration; its MR value overrides the rules'.
+## [param match_setup] is the contract from orchestration; its lengths of halves and overtime override the rules'.
 func _init(match_setup: MatchSetup, match_rules: MatchRules, home_side: StringName = MatchRules.SIDE_ATTACK) -> void:
 	setup = match_setup
 	rules = match_rules
 	rules.max_rounds = maxi(setup.max_rounds, 1)
+	rules.overtime_max_rounds = setup.overtime_rounds
 	teams.append(_make_team(setup.home_team_id, setup.home_team_name, home_side))
 	teams.append(_make_team(setup.away_team_id, setup.away_team_name, MatchRules.other_side(home_side)))
 

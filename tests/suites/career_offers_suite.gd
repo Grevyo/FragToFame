@@ -191,7 +191,7 @@ func _test_path(app: Node) -> void:
 	var series := repo.league_fixture(series_id)
 	check([str(series.get("home_id", "")), str(series.get("away_id", ""))].has(org_id) and int(series["scheduled_day"]) == repo.current_day()
 		and map_one.setup.home_team_id == org_id
-		and map_one.setup.max_rounds == CareerLeagueMatches.MAX_ROUNDS
+		and map_one.setup.max_rounds == MatchEngine.HALF_ROUNDS
 		and map_one.setup.home_lineup.any(func(p: Dictionary) -> bool: return str(p["player_id"]) == player_id),
 		"map 1 of the series is the human's to play, with their organisation at home")
 	check(CareerCalendar.advance_day(repo, player_id, dice) == CareerCalendar.BLOCKED_BY_FIXTURE, "the day waits for the series")

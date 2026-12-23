@@ -15,6 +15,8 @@ const NEW_CONTRACT_YEARS: int = 2
 const NEW_FOUNDED_DAY: int = -3 * GameDate.DAYS_PER_YEAR
 const ROUND_DAYS: Vector2i = Vector2i(2, 28)
 const MAX_PLACES: int = 32
+const HALF_ROUNDS: Vector2i = Vector2i(3, 15)
+const OVERTIME_ROUNDS: Vector2i = Vector2i(1, 6)
 const NO_PLAYER: String = "This player is not in the database."
 const NO_ORGANISATION: String = "This organisation is not in the database."
 const NO_COMPETITION: String = "This competition is not in the database."
@@ -334,7 +336,8 @@ func competition(id: String) -> Dictionary:
 
 
 ## [param values]: name, short_name, kind, format, region_id ("" for the whole world), tier, team_count,
-## start_month, start_day, round_days, at_venue, venue_id, prize_pool. Returns {id, error}.
+## start_month, start_day, round_days, at_venue, venue_id, prize_pool and, when not the usual, opening_length, series_length,
+## final_length, half_rounds and overtime_rounds. Returns {id, error}.
 func add_competition(values: Dictionary) -> Dictionary:
 	var error := _competition_problem("", values)
 	if not error.is_empty():
@@ -354,12 +357,15 @@ func change_competition(id: String, values: Dictionary) -> String:
 	if not error.is_empty():
 		return error
 	var region := str(values["region_id"])
+	var record := CareerRecords.CompetitionRecord.from_row(values.merged({"id": id}, true))
 	return _saved(world.transaction(func() -> bool:
 		return world.db.execute("""UPDATE competition SET name = ?, short_name = ?, kind = ?, format = ?, region_id = ?, tier = ?,
-			team_count = ?, start_month = ?, start_day = ?, round_days = ?, at_venue = ?, prize_pool = ? WHERE id = ?;""",
+			team_count = ?, start_month = ?, start_day = ?, round_days = ?, at_venue = ?, prize_pool = ?, opening_length = ?, series_length = ?,
+			final_length = ?, half_rounds = ?, overtime_rounds = ? WHERE id = ?;""",
 			[str(values["name"]).strip_edges(), str(values["short_name"]).strip_edges(), str(values["kind"]), str(values["format"]),
 				null if region.is_empty() else region, int(values["tier"]), int(values["team_count"]), int(values["start_month"]),
-				int(values["start_day"]), int(values["round_days"]), 1 if bool(values["at_venue"]) else 0, int(values["prize_pool"]), id]) \
+				int(values["start_day"]), int(values["round_days"]), 1 if bool(values["at_venue"]) else 0, int(values["prize_pool"]),
+				record.opening_length, record.series_length, record.final_length, record.half_rounds, record.overtime_rounds, id]) \
 			and _set_host(id, values)))
 
 
@@ -395,8 +401,7 @@ func set_places(from_id: String, to_id: String, places: int) -> String:
 
 ## Days from the first round to the last.
 static func season_days(kind: String, format: String, teams: int, round_days: int) -> int:
-	var knockout := CompetitionStages.knockout_size(kind, format, teams)
-	return (CompetitionStages.opening_rounds(kind, format, teams) + (CareerCups.round_count(knockout) if knockout > 1 else 0) - 1) * round_days
+	return (CompetitionStages.total_rounds(kind, format, teams) - 1) * round_days
 
 
 func _set_host(id: String, values: Dictionary) -> bool:
@@ -414,8 +419,8 @@ func _competition_problem(id: String, values: Dictionary) -> String:
 		return "Another competition has this name."
 	var kind := str(values.get("kind", ""))
 	var format := str(values.get("format", ""))
-	if not ["league", "cup"].has(kind) or not [CompetitionStages.STANDARD, CompetitionStages.PLAYOFFS if kind == "league" else CompetitionStages.GROUPS].has(format):
-		return "Choose a league, with or without playoffs, or a cup, with or without groups."
+	if not ["league", "cup"].has(kind) or not (CompetitionStages.LEAGUE_FORMATS if kind == "league" else CompetitionStages.CUP_FORMATS).has(format):
+		return "Choose how the league or cup is played."
 	var region := str(values.get("region_id", ""))
 	if not region.is_empty() and not CareerCatalog.REGIONS.has(region) and not CareerCatalog.AREAS.has(region):
 		return "Choose a region, or the whole world."
@@ -423,10 +428,18 @@ func _competition_problem(id: String, values: Dictionary) -> String:
 		return "Choose a tier from 1 to 4."
 	var teams := int(values.get("team_count", 0))
 	var least := CareerCompetitions.MIN_LEAGUE_TEAMS if kind == "league" else CareerCompetitions.MIN_CUP_TEAMS
-	if format == CompetitionStages.GROUPS:
+	if [CompetitionStages.GROUPS, CompetitionStages.DOUBLE_GROUPS, CompetitionStages.SWISS].has(format):
 		least = CompetitionStages.GROUP_SIZE * 2
 	if teams < least or teams > 64:
 		return "This needs %d to 64 teams." % least
+	if CompetitionStages.takes(format, teams) != teams:
+		return "Swiss stages take a number of teams that divides by four." if format == CompetitionStages.SWISS else "Groups of a double elimination take 8, 16, 32 or 64 teams."
+	for length: String in ["opening_length", "series_length", "final_length"]:
+		if not [1, 3, 5].has(int(values.get(length, 3))):
+			return "A series is a best of 1, 3 or 5."
+	if not _within(int(values.get("half_rounds", MatchEngine.HALF_ROUNDS)), HALF_ROUNDS) \
+			or not _within(int(values.get("overtime_rounds", MatchEngine.OVERTIME_ROUNDS)), OVERTIME_ROUNDS):
+		return "A half has %d to %d rounds, and one of overtime %d to %d." % [HALF_ROUNDS.x, HALF_ROUNDS.y, OVERTIME_ROUNDS.x, OVERTIME_ROUNDS.y]
 	if int(values.get("start_month", 0)) < 1 or int(values.get("start_month", 0)) > 12 or int(values.get("start_day", 0)) < 1 or int(values.get("start_day", 0)) > 28:
 		return "Choose a start date (up to the 28th)."
 	var gap := int(values.get("round_days", 0))
@@ -440,6 +453,10 @@ func _competition_problem(id: String, values: Dictionary) -> String:
 			and world.db.scalar("SELECT 1 FROM venue WHERE id = ?;", [str(values.get("venue_id", ""))]) == null:
 		return "Choose the venue it is played at."
 	return ""
+
+
+static func _within(value: int, limits: Vector2i) -> bool:
+	return value >= limits.x and value <= limits.y
 
 
 static func _span_problem(span: Variant, limits: Vector2i, what: String) -> String:

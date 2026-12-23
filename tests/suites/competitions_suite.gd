@@ -14,6 +14,9 @@ func suite_name() -> String:
 func run() -> void:
 	_clean(ProjectSettings.globalize_path(TEST_ROOT))
 	_test_stages()
+	_test_swiss()
+	_test_double()
+	_test_ladder()
 	_test_ranking()
 	_test_veto()
 	_test_travel()
@@ -93,6 +96,150 @@ func _test_stages() -> void:
 		"the fourth team can still win the title; the others keep their league order")
 
 
+## Plays a season out: [param upset] says whether the worse seed wins a pair. Returns the last state.
+func _play_out(format: String, count: int, fixtures: Array[Dictionary], upset: Callable) -> Dictionary:
+	var state := CompetitionStages.state("cup", format, _entrants(count), fixtures)
+	var guard := 0
+	while not (state["next"] as Dictionary).is_empty() and guard < 30:
+		guard += 1
+		var next: Dictionary = state["next"]
+		for pair: Dictionary in next["pairs"]:
+			var home_wins := (str(pair["home"]) < str(pair["away"])) != bool(upset.call(int(next["round"]), pair))
+			fixtures.append({"round_number": next["round"], "home_id": pair["home"], "away_id": pair["away"], "length": pair["length"],
+				"home_maps": 2 if home_wins else 1, "away_maps": 1 if home_wins else 2})
+		state = CompetitionStages.state("cup", format, _entrants(count), fixtures)
+	return state
+
+
+func _test_swiss() -> void:
+	section("Swiss stage")
+	check(SwissStage.takes(16) == 16 and SwissStage.takes(14) == 12 and SwissStage.takes(7) == 0 and SwissStage.round_count(16) == 5
+		and SwissStage.round_count(8) == 3, "sixteen teams play up to five rounds, eight up to three")
+	var dice := RandomNumberGenerator.new()
+	for count: int in [8, 12, 16, 32, 48, 64]:
+		var fine := true
+		var rematches := 0
+		for seed_value: int in 12:
+			dice.seed = seed_value * 100 + count
+			var fixtures: Array[Dictionary] = []
+			var state := _play_out(CompetitionStages.SWISS, count, fixtures, func(_round: int, _pair: Dictionary) -> bool: return dice.randf() < 0.35)
+			var opening := int(state["opening"])
+			var table: Array = (state["tables"] as Array)[0]
+			var needed := SwissStage.target(count)
+			var through := table.filter(func(row: Dictionary) -> bool: return str(row["status"]) == "through")
+			var out := table.filter(func(row: Dictionary) -> bool: return str(row["status"]) == "out")
+			var met: Dictionary[String, bool] = {}
+			for fixture: Dictionary in fixtures:
+				if int(fixture["round_number"]) > opening:
+					continue
+				var key := CareerCups.pair_key(0, str(fixture["home_id"]), str(fixture["away_id"]))
+				rematches += 1 if met.has(key) else 0
+				met[key] = true
+			fine = fine and bool(state["over"]) and through.size() * 2 == count and out.size() * 2 == count \
+				and table.all(func(row: Dictionary) -> bool: return maxi(int(row["won"]), int(row["lost"])) == needed) \
+				and (state["placings"] as Array).size() == count and (state["field"] as Array).size() * 2 == count
+		check(fine, "with %d teams half go through and half go home, whatever the results" % count)
+		check(rematches == 0, "and nobody meets the same team twice (%d of %d teams)" % [rematches, count])
+	var plain: Array[Dictionary] = []
+	var last := _play_out(CompetitionStages.SWISS, 16, plain, func(_round: int, _pair: Dictionary) -> bool: return false)
+	var first := plain.slice(0, 8)
+	check(first.all(func(f: Dictionary) -> bool: return str(f["length"]) == "opening_length") and str(first[0]["home_id"]) == "t00" and str(first[0]["away_id"]) == "t08",
+		"the top half starts against the bottom half, in short series")
+	check(plain.filter(func(f: Dictionary) -> bool: return int(f["round_number"]) == 3 and str(f["length"]) == "series_length").size() == 4
+		and plain.filter(func(f: Dictionary) -> bool: return int(f["round_number"]) == 5).all(func(f: Dictionary) -> bool: return str(f["length"]) == "series_length"),
+		"series that send a team through or home are longer")
+	check(str(plain[-1]["length"]) == "final_length" and str((last["placings"] as Array)[0]["organisation_id"]) == "t00"
+		and str((last["placings"] as Array)[15]["finish"]).contains("Swiss"), "a knockout and its final decide the event")
+
+
+func _test_double() -> void:
+	section("Double elimination")
+	var never := func(_round: int, _pair: Dictionary) -> bool: return false
+	var dice := RandomNumberGenerator.new()
+	for count: int in [4, 5, 6, 8, 11, 16, 23, 32]:
+		var fine := true
+		for seed_value: int in 12:
+			dice.seed = seed_value * 100 + count
+			var fixtures: Array[Dictionary] = []
+			var state := _play_out(CompetitionStages.DOUBLE, count, fixtures, func(_round: int, _pair: Dictionary) -> bool: return dice.randf() < 0.4)
+			var lost: Dictionary[String, int] = {}
+			for fixture: Dictionary in fixtures:
+				var loser := str(fixture["away_id"] if int(fixture["home_maps"]) > int(fixture["away_maps"]) else fixture["home_id"])
+				lost[loser] = lost.get(loser, 0) + 1
+			var champion := str((state["bracket"] as Dictionary)["champion"])
+			var final := fixtures[-1]
+			var runner_up := str(final["away_id"] if champion == str(final["home_id"]) else final["home_id"])
+			fine = fine and bool(state["over"]) and lost.get(champion, 0) <= 1 and (state["placings"] as Array).size() == count \
+				and str((state["placings"] as Array)[1]["organisation_id"]) == runner_up and str(final["length"]) == "final_length" \
+				and lost.keys().all(func(id: String) -> bool: return lost[id] == 2 or id == champion or id == runner_up) \
+				and fixtures.size() == 2 * count - 2
+		check(fine, "with %d teams everyone but the finalists is out after exactly two defeats" % count)
+	var upset: Array[Dictionary] = []
+	var state := _play_out(CompetitionStages.DOUBLE, 8, upset, func(round_number: int, _pair: Dictionary) -> bool: return round_number == 1)
+	check(str((state["placings"] as Array)[0]["organisation_id"]) == "t00" and str((state["placings"] as Array)[0]["finish"]) == "won",
+		"a favourite who loses the first series can still win from the lower bracket")
+	var straight: Array[Dictionary] = []
+	_play_out(CompetitionStages.DOUBLE, 8, straight, never)
+	var rounds: Dictionary[int, int] = {}
+	for fixture: Dictionary in straight:
+		rounds[int(fixture["round_number"])] = rounds.get(int(fixture["round_number"]), 0) + 1
+	check(rounds == ({1: 4, 2: 4, 3: 2, 4: 2, 5: 1, 6: 1} as Dictionary[int, int]) and CompetitionStages.total_rounds("cup", CompetitionStages.DOUBLE, 8) == 6,
+		"both brackets of eight teams are played in six rounds")
+	check(DoubleElimination.part_name(1, "upper", 8) == "Upper bracket, quarter-finals" and DoubleElimination.part_name(4, "upper", 8) == "Upper bracket final"
+		and DoubleElimination.part_name(5, "lower", 8) == "Lower bracket final" and DoubleElimination.part_name(6, "final", 8) == "Grand final", "every part has its name")
+
+	var groups: Array[Dictionary] = []
+	state = _play_out(CompetitionStages.DOUBLE_GROUPS, 16, groups, never)
+	var tables: Array = state["tables"]
+	check(tables.size() == 4 and tables.all(func(table: Array) -> bool: return table.map(func(row: Dictionary) -> String:
+		return "%d-%d" % [int(row["won"]), int(row["lost"])]) == ["2-0", "2-1", "1-2", "0-2"]), "groups end 2-0, 2-1, 1-2 and 0-2")
+	check(bool(state["over"]) and (state["field"] as Array).size() == 8 and CompetitionStages.total_rounds("cup", CompetitionStages.DOUBLE_GROUPS, 16) == 6
+		and str((state["placings"] as Array)[0]["organisation_id"]) == "t00", "their best two play the knockout")
+	check(CompetitionStages.takes(CompetitionStages.DOUBLE_GROUPS, 13) == 8 and CompetitionStages.takes(CompetitionStages.STANDARD, 13) == 13
+		and CompetitionStages.takes(CompetitionStages.SWISS, 6) == 6 and CompetitionStages.opening_rounds("cup", CompetitionStages.SWISS, 6) == 0,
+		"a short field loses its last seeds, and a tiny one plays a plain knockout")
+
+
+func _test_ladder() -> void:
+	section("Universal Ladder")
+	var dice := RandomNumberGenerator.new()
+	for count: int in [41, 40, 12]:
+		dice.seed = count
+		var fixtures: Array[Dictionary] = []
+		# Lower numbers are better teams: the further apart, the surer the result.
+		var state := _play_out(CompetitionStages.LADDER, count, fixtures, func(_round: int, pair: Dictionary) -> bool:
+			var gap := absi(str(pair["home"]).substr(1).to_int() - str(pair["away"]).substr(1).to_int())
+			return dice.randf() < 0.5 / (1.0 + gap / 6.0))
+		var table: Array = (state["tables"] as Array)[0]
+		var opening := fixtures.filter(func(f: Dictionary) -> bool: return int(f["round_number"]) <= LadderStage.ROUNDS)
+		var played := table.map(func(row: Dictionary) -> int: return int(row["won"]) + int(row["lost"]))
+		@warning_ignore("integer_division")
+		check(opening.size() == LadderStage.ROUNDS * (count / 2) and int(played.max()) - int(played.min()) <= 1, "%d teams play every round, taking turns to sit out" % count)
+		var total := 0.0
+		for row: Dictionary in table:
+			total += float(row["rating"])
+		check(absf(total - LadderStage.START_RATING * count) < 0.1, "what one wins another loses")
+		var soon := 0
+		for a: Dictionary in opening:
+			for b: Dictionary in opening:
+				var apart := int(b["round_number"]) - int(a["round_number"])
+				if apart > 0 and apart <= 2 and CareerCups.pair_key(0, a["home_id"], a["away_id"]) == CareerCups.pair_key(0, b["home_id"], b["away_id"]):
+					soon += 1
+		@warning_ignore("integer_division")
+		var top := table.slice(0, count / 4).filter(func(row: Dictionary) -> bool: return str(row["organisation_id"]).substr(1).to_int() < count / 2)
+		@warning_ignore("integer_division")
+		check(top.size() >= count / 4 - 1 and soon * (50 if count >= 40 else 8) <= opening.size(), "good teams climb, and few meet again at once (%d of %d)" % [soon, opening.size()])
+		check(bool(state["over"]) and (state["field"] as Array).size() == LadderStage.finalists(count) and (state["placings"] as Array).size() == count
+			and str((state["placings"] as Array)[-1]["finish"]).contains("on the ladder"), "the best play the finals and everyone is placed")
+	var entrants := _entrants(4)
+	var level: Array[Dictionary] = [{"round_number": 1, "home_id": "t00", "away_id": "t01", "home_maps": 1, "away_maps": 0}]
+	var rise := LadderStage.ratings_after(entrants, level)["t00"] - LadderStage.START_RATING
+	level.append({"round_number": 2, "home_id": "t02", "away_id": "t00", "home_maps": 1, "away_maps": 0})
+	level.append({"round_number": 2, "home_id": "t03", "away_id": "t01", "home_maps": 1, "away_maps": 0})
+	var later := LadderStage.ratings_after(entrants, level)
+	check(rise > 0.0 and later["t02"] > later["t03"], "beating a team that stands higher earns more")
+
+
 func _test_ranking() -> void:
 	section("World ranking")
 	check(WorldRankings.freshness(30) == 1.0 and WorldRankings.freshness(200) < 0.7 and WorldRankings.freshness(365) == 0.0, "results fade over a year")
@@ -152,7 +299,7 @@ func _test_year(app: Node) -> void:
 	var definitions := repo.competitions()
 	var masters: CareerRecords.CompetitionRecord = null
 	for competition: CareerRecords.CompetitionRecord in definitions:
-		if competition.format == CompetitionStages.GROUPS and competition.team_count == 16:
+		if competition.format == CompetitionStages.SWISS:
 			masters = competition
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 5150
@@ -188,6 +335,30 @@ func _test_year(app: Node) -> void:
 	check(int(repo.db.scalar("SELECT COUNT(*) FROM league_fixture WHERE competition_id = ? AND venue_id IS NOT NULL AND series_length = 5;", [championship.id], 0)) == 1,
 		"the championship final was a best of five at the venue")
 
+	var length_of := func(where: String) -> int: return int(repo.db.scalar("""SELECT COUNT(*) FROM league_fixture f JOIN league_season s
+		ON s.competition_id = f.competition_id AND s.season_year = f.season_year WHERE f.competition_id = ? AND """ + where, [masters.id], 0))
+	check(length_of.call("f.round_number <= 2 AND f.series_length = 1;") == 16 and length_of.call("f.round_number = 5 AND f.series_length = 3;") == 3
+		and length_of.call("f.round_number > 5;") == 7, "the Masters played a Swiss stage of short series and longer deciders, then a knockout")
+	var custom := masters.id
+	repo.db.execute("UPDATE competition SET half_rounds = 12, overtime_rounds = 2 WHERE id = ?;", [custom])
+	var someone := int(repo.db.scalar("SELECT MIN(id) FROM league_fixture WHERE competition_id = ?;", [custom], 0))
+	var fixture := repo.league_fixture(someone)
+	var run := SeriesRun.begin(repo, fixture, repo.current_day(), dice, true)
+	run.start_map()
+	while run.step_round():
+		pass
+	var rounds := run.engine.round_score()
+	check(maxi(rounds.x, rounds.y) == MatchEngine.winner_score(mini(rounds.x, rounds.y), 12, 2) and maxi(rounds.x, rounds.y) >= 13,
+		"a competition with halves of twelve plays to thirteen (%d-%d)" % [rounds.x, rounds.y])
+	repo.db.execute("UPDATE competition SET half_rounds = 8, overtime_rounds = 3 WHERE id = ?;", [custom])
+	var invitational := definitions.filter(func(c: CareerRecords.CompetitionRecord) -> bool: return c.format == CompetitionStages.DOUBLE)[0] as CareerRecords.CompetitionRecord
+	check(repo.league_fixtures(invitational.id, 1).size() == 14, "the Invitational played both of its brackets")
+
+	var ladder := definitions.filter(func(c: CareerRecords.CompetitionRecord) -> bool: return c.format == CompetitionStages.LADDER)[0] as CareerRecords.CompetitionRecord
+	var on_ladder := repo.league_entrants(ladder.id, 1).size()
+	check(on_ladder >= repo.organisations().size() - 3 and on_ladder >= 38, "every organisation is on the Universal Ladder (%d)" % on_ladder)
+	check(repo.league_fixtures(ladder.id, 1).size() >= 18 * 19 + 7 and repo.league_record(ladder.id, 1).size() == on_ladder, "and it was climbed and finished")
+
 	section("Pages")
 	var hub := spawn_scene("res://scenes/career_hub/career_hub.tscn")
 	await wait_frames(2)
@@ -195,11 +366,12 @@ func _test_year(app: Node) -> void:
 	await wait_frames(1)
 	var page := hub.get("current_page") as CareerRankingsPage
 	check(page != null and page.row_count == repo.organisations().size(), "the ranking page lists every organisation")
-	for args: Dictionary in [{"competition_id": masters.id, "year": 1}, {"competition_id": championship.id, "year": 1}]:
-		hub.call("navigate", &"competitions", args)
+	for shown: Array in [[masters.id, ["Swiss stage", "FINAL"]], [championship.id, ["Group A", "FINAL"]],
+			[ladder.id, ["Ladder", "FINAL"]], [invitational.id, ["UPPER BRACKET FINAL", "LOWER BRACKET FINAL", "GRAND FINAL"]]]:
+		hub.call("navigate", &"competitions", {"competition_id": shown[0], "year": 1})
 		await wait_frames(1)
 		var labels := hub.find_children("*", "Label", true, false).map(func(node: Node) -> String: return (node as Label).text)
-		check(labels.any(func(text: String) -> bool: return text == "Group A") and labels.has("FINAL"), "an event shows its groups and bracket")
+		check((shown[1] as Array).all(func(text: String) -> bool: return labels.has(text)), "an event shows its stages (%s)" % ", ".join(PackedStringArray(shown[1])))
 	hub.queue_free()
 
 

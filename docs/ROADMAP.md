@@ -21,7 +21,7 @@ Legend: ✅ done · 🔶 in progress / awaiting acceptance · ⬜ not started ·
 | 10 | Career fixtures and playable match integration | 5, 9 | 🔶 awaiting manual test |
 | 11 | Detailed statistics | 5, 10 | 🔶 awaiting manual test |
 | 12 | Career development and scouting | 9, 11 | 🔶 awaiting manual test |
-| 13 | Competition and tournament systems | 9, 10 | 🔶 league scheduling |
+| 13 | Competition and tournament systems | 9, 10 | 🔶 awaiting manual test |
 | 14 | World progression, transfers, rookies, retirement | 12, 13 | 🔶 living world, path to pro, transfers and finances |
 | 15 | Full cooperative career integration | 2, 10, 14 | 🔶 friends as players and managers, matches together; awaiting manual test |
 | 16 | Official content creation (5–7 maps) | 3, 6, 8 | 🔶 first map; awaiting manual test |
@@ -579,7 +579,9 @@ AI development, ageing, roster decisions and trait-driven team tactics are later
       Calendar page advances the day and shows the week's series and recent results. A player's
       unplayed match blocks the day (calendar conflict).
 - [x] Playable league series for the player's own organisation (M14 path to pro), map by map.
-- [ ] Map selection and veto, configurable MR length and overtime per competition.
+- [x] Map selection and veto, configurable MR length and overtime per competition.
+- [x] Series length per stage: before the knockout, in it, and the final.
+- [x] Swiss stages, double elimination, and groups with double elimination.
 - [x] Season records: final tables, prize money and honours (M14).
 - [x] Cups (`CareerCups`): single elimination, seeded by tier and reputation, bracket sized to
       the next power of two with byes for the top seeds. Cups invite from one tier above their
@@ -597,7 +599,8 @@ AI development, ageing, roster decisions and trait-driven team tactics are later
   - a tier 4 winner of a regional open goes up to tier 3.
 
   Every move is recorded (`organisation_move`) and reported in the news.
-- [ ] Qualifier brackets and the F2F Universal Ladder.
+- [x] Qualifier brackets and the F2F Universal Ladder (`LadderStage`): everyone in the world, 18 rounds from
+      February against teams nearby on the ladder, then finals between the best eight.
 
 ## Milestone 14 — World progression, transfers, rookies, retirement 🔶
 
@@ -674,7 +677,7 @@ Second slice — the human path to pro (`CareerOffers`, `CareerLeagueMatches`):
 - [x] Playable league series: due series are booked map by map (MR8, the human's side at home).
       A map that does not decide the series keeps the day. The final score goes to the table and
       moves form and reputation, including the human's.
-- [ ] Map selection and veto, per-competition MR and overtime settings (with the M19 editor).
+- [x] Map selection and veto, per-competition MR and overtime settings (with the M19 editor).
 - [x] Life under contract (`CareerHumanContracts`):
   - **Transfer offers:** a higher-tier organisation that would consider the human may bid.
     The fee is paid to their organisation, and accepting moves them at once.
@@ -1190,7 +1193,7 @@ Planned scope:
 - [x] Edit professionals: identity, nation, age, preferred role, a min–max range for every
       ability and for potential, reputation range and traits (conflicts blocked).
 - [x] Edit competition definitions (league or cup, region or international, tier, team count,
-      start month) using the M13 formats.
+      start month) using the M13 formats, with series lengths, rounds per half and overtime.
 - [x] Live validation using `WorldDatabase.validate()`; a database with problems cannot be
       published or chosen for a new career.
 - [x] Database metadata (name, author, description) and export for sharing; import already
@@ -1311,6 +1314,7 @@ Planned scope:
 | 2026-11-22 | Milestone 21 stage H (part 1): balance harness (`MatchBalance`, `tools/balance_harness.gd`) and a first tuning pass of the round simulation from its findings: fire burns once, holders' angle edge, dodgeable flashes. Attack round share 55% (maps 43–62%); round endings and per-map sides still to tune. |
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
+| 2026-12-23 | Competition formats (Milestone 13): the F2F Universal Ladder for every organisation, Swiss stages, double elimination and groups with it; every competition sets its series lengths, rounds per half and overtime, also in the Database Editor. In the shipped world the Masters are now Swiss, the Invitational double elimination and the Championship starts with double elimination groups. |
 | 2026-12-23 | Co-op careers: friends play their matches together also when the host's player is not in them; people in a shared match no longer start on top of each other. Shared databases have version numbers. |
 | 2026-12-23 | Milestone 19: Database Editor. Drafts of world databases, from a copy or from nothing; organisations and starting teams, players with ability ranges and traits, competitions and the places they give; checked, published to the library and shared. Clubs added in the editor get staff when a career starts. Remaining: curating the shipped world. |
 | 2026-12-22 | Real progression (owner request; living world stage A): AI players grow from their matches, opposition, team, character and mood instead of by age; ceilings can rise or go to waste; prospects join benches and substitutes earn places; a Development card on player pages says what shaped each month. Four worlds simulated for six years: young starters close about 21% of the gap to their ceiling a year, substitutes 15%, players without a team 10% (all 29% before), and the top tier's level holds. Still open for stages B and C: more young players end up without a team over the years, and organisations pile up money. |

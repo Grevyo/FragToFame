@@ -4,7 +4,7 @@ extends RefCounted
 ## FPS runtime. Used for every series nobody plays (and the development "simulate match").
 ##
 ## A map is played round by round under the competitive format (halves of [member max_rounds]
-## rounds, sides swap, overtime in blocks of [constant OVERTIME_ROUNDS] per half). Each round:
+## rounds, sides swap, overtime in blocks of [member overtime_rounds] per half). Each round:
 ## - both teams buy from their bank (pistol, eco, force or full buy) and get an equipment edge;
 ## - the attackers try to win fights and plant; the defenders hold, retake and defuse;
 ## - the round is a chain of duels between living players. Who takes the next fight depends on
@@ -48,6 +48,8 @@ extends RefCounted
 ##
 ## Career attributes are used here only, on the career layer; they never reach the FPS runtime.
 
+## Usual rounds in a half, and in a half of overtime.
+const HALF_ROUNDS: int = 8
 const OVERTIME_ROUNDS: int = 3
 ## Ability points that turn into a 73% duel-win chance (logistic scale).
 const DUEL_SCALE: float = 40.0
@@ -203,7 +205,8 @@ class SimTeam extends RefCounted:
 
 
 var rng: RandomNumberGenerator
-var max_rounds: int = 8
+var max_rounds: int = HALF_ROUNDS
+var overtime_rounds: int = OVERTIME_ROUNDS
 ## The map's simulation graph (null: rounds are played without plans).
 var sim_map: SimMap = null
 ## Compact log of the map: per round {winner: 0/1, how: String, attackers: 0/1}, plus
@@ -237,9 +240,10 @@ var _buys: Array[String] = []
 var _eco: Array[Array] = []
 
 
-func _init(dice: RandomNumberGenerator, rounds_per_half: int = 8) -> void:
+func _init(dice: RandomNumberGenerator, rounds_per_half: int = HALF_ROUNDS, overtime_half: int = OVERTIME_ROUNDS) -> void:
 	rng = dice
 	max_rounds = rounds_per_half
+	overtime_rounds = overtime_half
 
 
 ## Plays one map from start to finish. Team 0 starts on attack. Returns {score: Vector2i, players: {id: counts with
@@ -786,25 +790,25 @@ func _is_pistol(round_index: int) -> bool:
 func _half_starts(round_index: int) -> bool:
 	if round_index == 0 or round_index == max_rounds:
 		return true
-	return round_index >= max_rounds * 2 and (round_index - max_rounds * 2) % OVERTIME_ROUNDS == 0
+	return round_index >= max_rounds * 2 and (round_index - max_rounds * 2) % overtime_rounds == 0
 
 
 func _decided(score: Array[int]) -> bool:
 	var high := maxi(score[0], score[1])
 	var low := mini(score[0], score[1])
-	return high >= MatchEngine.winner_score(low, max_rounds)
+	return high >= MatchEngine.winner_score(low, max_rounds, overtime_rounds)
 
 
 ## Rounds the winner needs given the loser's score (same rule as the competitive rules).
-static func winner_score(loser_score: int, rounds_per_half: int) -> int:
+static func winner_score(loser_score: int, rounds_per_half: int, overtime_half: int = OVERTIME_ROUNDS) -> int:
 	if loser_score < rounds_per_half:
 		return rounds_per_half + 1
-	var block := floori(float(loser_score - rounds_per_half) / OVERTIME_ROUNDS)
-	return rounds_per_half + (block + 1) * OVERTIME_ROUNDS + 1
+	var block := floori(float(loser_score - rounds_per_half) / overtime_half)
+	return rounds_per_half + (block + 1) * overtime_half + 1
 
 
 func _decisive(score: Array[int]) -> bool:
-	return maxi(score[0], score[1]) >= MatchEngine.winner_score(mini(score[0], score[1]), max_rounds) - 1
+	return maxi(score[0], score[1]) >= MatchEngine.winner_score(mini(score[0], score[1]), max_rounds, overtime_rounds) - 1
 
 
 func _forfeit(home: SimTeam, away: SimTeam) -> Dictionary:

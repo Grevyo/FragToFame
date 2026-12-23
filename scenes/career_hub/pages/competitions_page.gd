@@ -55,6 +55,8 @@ func _of_interest(repo: CareerRepository) -> int:
 		var id := _definitions[idx].id
 		if repo.league_season(id, year).is_empty() or not repo.league_record(id, year).is_empty():
 			continue
+		if _definitions[idx].format == CompetitionStages.LADDER:
+			continue
 		if not club.is_empty() and repo.is_league_entrant(id, year, club):
 			return idx
 		if _definitions[idx].kind == "league":
@@ -99,9 +101,18 @@ func _show_season() -> void:
 		_show_final_table(record)
 	var teams := repo.league_entrants(competition.id, year).size()
 	if not (state["bracket"] as Dictionary).is_empty():
-		_show_knockout(competition, state, fixtures, teams)
+		if competition.format == CompetitionStages.DOUBLE:
+			_show_double(state, fixtures)
+		else:
+			_show_knockout(competition, state, fixtures, teams)
 	var tables: Array = state["tables"]
 	for index: int in tables.size():
+		if competition.format == CompetitionStages.SWISS:
+			_show_swiss(tables[index])
+			continue
+		if competition.format == CompetitionStages.LADDER:
+			_show_ladder(tables[index])
+			continue
 		_show_table(tables[index], "Standings" if tables.size() == 1 else "Group %s" % "ABCDEFGH"[index],
 			CompetitionStages.knockout_size(competition.kind, competition.format, teams) if tables.size() == 1 else CompetitionStages.GROUP_ADVANCE)
 	_add_performers(repo, competition.id, year)
@@ -116,9 +127,12 @@ func _show_about(repo: CareerRepository, competition: CareerRecords.CompetitionR
 	var start_day := CareerCompetitions.start_of(competition, year)
 	var info: Array[PackedStringArray] = [
 		PackedStringArray(["Format", _format_text(competition)]),
+		PackedStringArray(["Series", _series_text(competition)]),
+		PackedStringArray(["Maps", "First to %d rounds, sides change after %d" % [competition.half_rounds + 1, competition.half_rounds]]),
 		PackedStringArray(["Open to", "The world" if competition.is_international() else CareerCatalog.region_name(competition.region_id)]),
-		PackedStringArray(["Level", CareerCatalog.tier_name(competition.tier)]),
-		PackedStringArray(["Teams", str(repo.league_entrants(competition.id, year).size()) if not season.is_empty() else "Up to %d" % competition.team_count]),
+		PackedStringArray(["Level", "Every tier" if competition.format == CompetitionStages.LADDER else CareerCatalog.tier_name(competition.tier)]),
+		PackedStringArray(["Teams", str(repo.league_entrants(competition.id, year).size()) if not season.is_empty() \
+			else ("Everyone" if competition.format == CompetitionStages.LADDER else "Up to %d" % competition.team_count)]),
 		PackedStringArray(["Prize pool", CareerCatalog.format_money(WorldSeasons.pool_of(competition.tier, competition.prize_pool))]),
 		PackedStringArray(["Starts", GameDate.format(start_day)]),
 	]
@@ -150,7 +164,33 @@ func _show_about(repo: CareerRepository, competition: CareerRecords.CompetitionR
 static func _format_text(competition: CareerRecords.CompetitionRecord) -> String:
 	if competition.kind == "league":
 		return "League, then playoffs between the best" if competition.format == CompetitionStages.PLAYOFFS else "League"
-	return "Groups of four, then a knockout" if competition.format == CompetitionStages.GROUPS else "Knockout"
+	match competition.format:
+		CompetitionStages.GROUPS:
+			return "Groups of four, then a knockout"
+		CompetitionStages.DOUBLE_GROUPS:
+			return "Groups of four with double elimination, then a knockout"
+		CompetitionStages.SWISS:
+			return "Swiss stage, then a knockout"
+		CompetitionStages.DOUBLE:
+			return "Double elimination"
+		CompetitionStages.LADDER:
+			return "A ladder for every organisation, then a knockout between the best"
+	return "Knockout"
+
+
+## "Best of 1 in the Swiss stage, 3 in the knockout, 5 in the final".
+static func _series_text(competition: CareerRecords.CompetitionRecord) -> String:
+	var teams := competition.team_count
+	var parts: Array[Array] = []
+	if CompetitionStages.opening_rounds(competition.kind, competition.format, teams) > 0:
+		var stage := "league" if competition.kind == "league" else str({CompetitionStages.SWISS: "Swiss stage", CompetitionStages.LADDER: "ladder"}.get(competition.format, "groups"))
+		parts.append([competition.opening_length, stage])
+	if CompetitionStages.knockout_size(competition.kind, competition.format, teams) > 0:
+		parts.append([competition.series_length, "brackets" if competition.format == CompetitionStages.DOUBLE else "knockout"])
+		parts.append([competition.final_length, "final"])
+	if parts.all(func(part: Array) -> bool: return part[0] == parts[0][0]):
+		return "Best of %d" % int(parts[0][0])
+	return ", ".join(PackedStringArray(parts.map(func(part: Array) -> String: return "%d in the %s" % [int(part[0]), part[1]]))).insert(0, "Best of ")
 
 
 func _show_final_table(record: Array[Dictionary]) -> void:
@@ -174,6 +214,64 @@ func _show_table(table: Array, title: String, go_on: int) -> void:
 	link_table(card, PackedStringArray(["Pos", "Organisation", "Wins", "Losses", "Map diff"]), rows)
 
 
+## A Swiss stage: who went through, who is out and who still plays for it.
+func _show_swiss(table: Array) -> void:
+	var card := UIFactory.card(_detail, "Swiss stage")
+	var needed := SwissStage.target(table.size())
+	card.add_child(UIFactory.label("Teams meet others with the same record. %d wins take a team to the knockout, %d defeats send it home. Series that decide it are as long as in the knockout." % [needed, needed],
+		&"MutedLabel", true))
+	var rows: Array[Array] = []
+	for index: int in table.size():
+		var entry: Dictionary = table[index]
+		rows.append([str(index + 1), cell_team(str(entry["organisation_id"]), str(entry["name"])), "%d – %d" % [int(entry["won"]), int(entry["lost"])],
+			"%+d" % int(entry["rivals"]), {"through": "Through", "out": "Out"}.get(str(entry["status"]), "Still in it")])
+	link_table(card, PackedStringArray(["Pos", "Organisation", "Record", "Opponents", ""]), rows)
+
+
+## The ladder: everyone's rating and where it took them.
+func _show_ladder(table: Array) -> void:
+	var card := UIFactory.card(_detail, "Ladder")
+	card.add_child(UIFactory.label(("Everyone starts level. A win takes rating from the loser, more the higher they stand, and each round teams meet others near them. "
+		+ "After %d rounds the best %d play for the title.") % [LadderStage.ROUNDS, LadderStage.finalists(table.size())], &"MutedLabel", true))
+	var own := career().club_id()
+	var rows: Array[Array] = []
+	for index: int in table.size():
+		var entry: Dictionary = table[index]
+		var id := str(entry["organisation_id"])
+		rows.append([str(index + 1), "=" if int(entry["moved"]) == 0 else "%+d" % int(entry["moved"]),
+			cell_team(id, str(entry["name"]) + ("  ·  your team" if id == own else "")), "%d – %d" % [int(entry["won"]), int(entry["lost"])],
+			str(roundi(float(entry["rating"])))])
+	link_table(card, PackedStringArray(["Pos", "Last round", "Organisation", "Record", "Rating"]), rows)
+
+
+## Both brackets of a double elimination, in the order they are played.
+func _show_double(state: Dictionary, fixtures: Array[Dictionary]) -> void:
+	var card := UIFactory.card(_detail, "Brackets")
+	card.add_child(UIFactory.label("A first defeat drops a team to the lower bracket, a second sends it home. The winners of both brackets meet in one grand final.",
+		&"MutedLabel", true))
+	var teams := (state["field"] as Array).size()
+	var names: PackedStringArray = []
+	var rows: Dictionary[String, Array] = {}
+	for pair: Dictionary in (state["bracket"] as Dictionary)["matches"]:
+		var name := DoubleElimination.part_name(int(pair["step"]), str(pair["part"]), teams)
+		for fixture: Dictionary in fixtures:
+			if CareerCups.pair_key(int(fixture["round_number"]), str(fixture["home_id"]), str(fixture["away_id"])) \
+					== CareerCups.pair_key(int(pair["step"]), str(pair["home"]), str(pair["away"])):
+				if not names.has(name):
+					names.append(name)
+				rows.get_or_add(name, [] as Array[Array]).append(_series_row(fixture))
+	for name: String in names:
+		card.add_child(UIFactory.label(name.to_upper(), &"SectionLabel"))
+		link_table(card, PackedStringArray(["Home", "Away", "Series score"]), rows[name])
+
+
+func _series_row(fixture: Dictionary) -> Array:
+	var score := "Awaiting result · %s" % GameDate.format(int(fixture["scheduled_day"])) if fixture["home_maps"] == null else (
+		"%d – %d" % [int(fixture["home_maps"]), int(fixture["away_maps"])])
+	return [cell_team(str(fixture["home_id"]), str(fixture["home_name"])), cell_team(str(fixture["away_id"]), str(fixture["away_name"])),
+		cell_link(score, &"series", {"series_id": int(fixture["id"])})]
+
+
 ## The bracket round by round.
 func _show_knockout(competition: CareerRecords.CompetitionRecord, state: Dictionary, fixtures: Array[Dictionary], teams: int) -> void:
 	var card := UIFactory.card(_detail, "Bracket" if competition.kind == "cup" else "Playoffs")
@@ -184,12 +282,8 @@ func _show_knockout(competition: CareerRecords.CompetitionRecord, state: Diction
 	for round_number: int in range(opening + 1, opening + CareerCups.round_count(field.size()) + 1):
 		var rows: Array[Array] = []
 		for fixture: Dictionary in fixtures:
-			if int(fixture["round_number"]) != round_number:
-				continue
-			var score := "Awaiting result · %s" % GameDate.format(int(fixture["scheduled_day"])) if fixture["home_maps"] == null else (
-				"%d – %d" % [int(fixture["home_maps"]), int(fixture["away_maps"])])
-			rows.append([cell_team(str(fixture["home_id"]), str(fixture["home_name"])), cell_team(str(fixture["away_id"]), str(fixture["away_name"])),
-				cell_link(score, &"series", {"series_id": int(fixture["id"])})])
+			if int(fixture["round_number"]) == round_number:
+				rows.append(_series_row(fixture))
 		card.add_child(UIFactory.label(CompetitionStages.round_name(competition.kind, competition.format, teams, round_number).to_upper(), &"SectionLabel"))
 		if rows.is_empty():
 			card.add_child(UIFactory.label("Drawn when the previous round is decided.", &"MutedLabel", true))

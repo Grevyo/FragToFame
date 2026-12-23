@@ -83,8 +83,10 @@ if ($importErrors) {
 
 Write-Host "== Headless tests ($Jobs at a time) ==" -ForegroundColor Cyan
 # The longest suites start first, so none of them is left running alone at the end.
-$longest = @('official_map_suite.gd', 'world_simulation_suite.gd', 'movement_suite.gd', 'bot_utility_suite.gd',
-    'map_creator_suite.gd', 'world_cups_suite.gd', 'career_competitions_suite.gd', 'map_editor_suite.gd', 'ai_suite.gd')
+$longest = @('world_simulation_suite.gd', 'calendar_run_suite.gd', 'competitions_suite.gd', 'official_map_suite.gd',
+    'movement_suite.gd', 'bot_utility_suite.gd',
+    'map_creator_suite.gd', 'world_cups_suite.gd', 'manager_career_suite.gd', 'world_seasons_suite.gd', 'career_competitions_suite.gd',
+    'map_editor_suite.gd', 'ai_suite.gd')
 $suites = @(Select-String -Path (Join-Path $project 'tests\run_tests.gd') -Pattern '^\t"res://tests/suites/(\w+\.gd)"' |
     ForEach-Object { $_.Matches[0].Groups[1].Value })
 $queue = New-Object System.Collections.Queue

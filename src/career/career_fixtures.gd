@@ -54,6 +54,7 @@ static func record_result(repo: CareerRepository, player_id: String, result: Mat
 			rejected.append("The result map does not match the fixture.")
 			return false
 		var rules := MatchRules.competitive(fixture.setup.max_rounds)
+		rules.overtime_max_rounds = fixture.setup.overtime_rounds
 		var target := rules.winning_score(mini(result.home_score, result.away_score))
 		if maxi(result.home_score, result.away_score) != target:
 			rejected.append("The score does not complete this fixture's match format.")

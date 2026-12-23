@@ -99,13 +99,21 @@ class CompetitionRecord extends RefCounted:
 	var start_month: int = 1
 	## Day of the month the season starts on.
 	var start_day: int = 1
-	## How it is played ([CompetitionStages]): "standard", "playoffs" (league) or "groups" (cup).
+	## How it is played ([CompetitionStages]): a league is "standard" or "playoffs", a cup also "groups",
+	## "double_groups", "swiss" or "double".
 	var format: String = CompetitionStages.STANDARD
 	var round_days: int = 7
 	## Played at the host venue: all of a cup, the playoffs of a league.
 	var at_venue: bool = false
 	## Prize pool (0 = the tier's usual one).
 	var prize_pool: int = 0
+	## Best of 1, 3 or 5: before the knockout (a league's season, groups, Swiss), in the knockout, and the final.
+	var opening_length: int = 3
+	var series_length: int = 3
+	var final_length: int = 3
+	## Rounds in a half, and in a half of overtime.
+	var half_rounds: int = MatchEngine.HALF_ROUNDS
+	var overtime_rounds: int = MatchEngine.OVERTIME_ROUNDS
 
 	func is_international() -> bool:
 		return region_id.is_empty()
@@ -125,4 +133,9 @@ class CompetitionRecord extends RefCounted:
 		c.round_days = int(row.get("round_days", 7))
 		c.at_venue = int(row.get("at_venue", 0)) == 1
 		c.prize_pool = int(row.get("prize_pool", 0))
+		c.opening_length = int(row.get("opening_length", 3))
+		c.series_length = int(row.get("series_length", 3))
+		c.final_length = int(row.get("final_length", 5 if c.at_venue and c.tier <= 2 else 3))
+		c.half_rounds = int(row.get("half_rounds", MatchEngine.HALF_ROUNDS))
+		c.overtime_rounds = int(row.get("overtime_rounds", MatchEngine.OVERTIME_ROUNDS))
 		return c

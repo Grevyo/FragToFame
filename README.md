@@ -530,11 +530,21 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] A month of Continue takes a moment longer than before (every map is played round by
       round), with no errors in the console.
 
+### Manual test checklist (Competition formats and the Universal Ladder)
+
+- [ ] Competitions → **F2F Universal Ladder** (from 3 February): every organisation is in it. After each
+      round the table shows records, ratings and places gained. In October the best eight play its finals.
+- [ ] Competitions → the **Masters** (June): a Swiss stage of best-of-1s, with best-of-3s when a team can
+      go through or out; three wins go through, three defeats go home.
+- [ ] Competitions → the **Invitational** (July): an upper and a lower bracket and one grand final.
+- [ ] Database Editor → Competitions: choose how a cup is played, set its series lengths and 12 rounds in
+      a half, publish and start a career from it. Its matches are won at 13.
+
 ### Manual test checklist (Cups, promotion and life under contract)
 
 - [ ] Start two new careers from the same database. Teams shows different tiers for a few
       organisations, and News on day one differs.
-- [ ] Competitions → **Vanguard Masters**: a 16-team bracket. Continue past late March: each
+- [ ] Competitions → the **Cup** (from 17 February): a bracket with every organisation. Continue: each
       round fills in, then **Final placings** with prizes, and News names the winner and the
       beaten finalist.
 - [ ] Competitions → a regional **Open** in June: a short field gives the top seeds byes. A tier 4

@@ -120,7 +120,7 @@ static func _map_to_practise(squad: Array, knowledge: Dictionary[String, Diction
 		known[map_id] = _squad_knowledge(squad, knowledge, map_id)
 	var order := CareerLeagueMatches.MAP_POOL.duplicate()
 	order.sort_custom(func(a: String, b: String) -> bool: return known[a] < known[b] if known[a] != known[b] else a < b)
-	return order[1 if order.size() > MapVeto.EARLY_BANS + CareerCompetitions.LEAGUE_BEST_OF else 0]
+	return order[1 if order.size() > MapVeto.EARLY_BANS + MapVeto.USUAL_LENGTH else 0]
 
 
 static func _squad_knowledge(squad: Array, knowledge: Dictionary[String, Dictionary], map_id: String) -> float:
@@ -383,7 +383,7 @@ static func _play_scrim(repo: CareerRepository, session: Dictionary, club: _Club
 		session["score_against"] = theirs["score_for"]
 	else:
 		var score := CareerMatchSimulator.map_score(rng, _strength(own, club, conditions, levels, day), _strength(other, club, conditions, levels, day),
-			CareerLeagueMatches.MAX_ROUNDS)
+			MatchEngine.HALF_ROUNDS)
 		session["score_for"] = score.x
 		session["score_against"] = score.y
 	return repo.team.set_session_result(session, int(session["score_for"]), int(session["score_against"]), false)

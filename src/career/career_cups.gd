@@ -59,9 +59,7 @@ static func round_name(round_number: int, teams: int) -> String:
 ## Works out the bracket from the stored series: {rounds: Array of Array[String] (the sides alive
 ## at the start of each round), champion: String, eliminated: {org_id: round lost in}}.
 static func bracket(seeded: Array[String], fixtures: Array[Dictionary]) -> Dictionary:
-	var by_pair: Dictionary[String, Dictionary] = {}
-	for fixture: Dictionary in fixtures:
-		by_pair[_pair_key(int(fixture["round_number"]), str(fixture["home_id"]), str(fixture["away_id"]))] = fixture
+	var found := by_pair(fixtures)
 	var alive := slots(seeded)
 	var rounds: Array = [alive]
 	var eliminated: Dictionary[String, int] = {}
@@ -69,7 +67,7 @@ static func bracket(seeded: Array[String], fixtures: Array[Dictionary]) -> Dicti
 	while alive.size() > 1:
 		var next: Array[String] = []
 		for pair: int in range(0, alive.size(), 2):
-			next.append(_winner(alive[pair], alive[pair + 1], by_pair.get(_pair_key(round_number, alive[pair], alive[pair + 1]), {}),
+			next.append(_winner(alive[pair], alive[pair + 1], found.get(pair_key(round_number, alive[pair], alive[pair + 1]), {}),
 				round_number, eliminated))
 		if next.has("?"):
 			break
@@ -93,7 +91,15 @@ static func _winner(home: String, away: String, fixture: Dictionary, round_numbe
 	return home if home_won else away
 
 
-static func _pair_key(round_number: int, first: String, second: String) -> String:
+## Stored series by round and teams ([method pair_key]).
+static func by_pair(fixtures: Array[Dictionary]) -> Dictionary[String, Dictionary]:
+	var found: Dictionary[String, Dictionary] = {}
+	for fixture: Dictionary in fixtures:
+		found[pair_key(int(fixture["round_number"]), str(fixture["home_id"]), str(fixture["away_id"]))] = fixture
+	return found
+
+
+static func pair_key(round_number: int, first: String, second: String) -> String:
 	return "%d|%s|%s" % [round_number, mini_string(first, second), second if first < second else first]
 
 

@@ -12,8 +12,6 @@ extends RefCounted
 
 ## Coordination per point of average relationship strength in a line-up.
 const CHEMISTRY_SCALE: float = 0.08
-## Maps are MR8 like the human's league series.
-const ROUNDS_PER_HALF: int = 8
 ## Morale change per map: rating above or below 1.00, and a win or a loss.
 const MORALE_PER_RATING: float = 6.0
 const MORALE_RESULT: float = 1.5

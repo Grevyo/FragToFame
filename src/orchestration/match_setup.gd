@@ -6,9 +6,9 @@ extends RefCounted
 ## to a versioned Dictionary so it can travel over the network or into a file.
 
 const FORMAT: String = "f2f.match_setup"
-## v2 adds team lineups; v3 adds team colours, v4 how each team plays (older ones
-## still load, with the runtime's colours and a balanced style).
-const FORMAT_VERSION: int = 4
+## v2 adds team lineups; v3 adds team colours, v4 how each team plays, v5 the length of
+## overtime (older ones still load, with the runtime's colours, a balanced style and the usual overtime).
+const FORMAT_VERSION: int = 5
 const OLDEST_VERSION: int = 2
 
 var fixture_id: String = ""
@@ -19,6 +19,8 @@ var away_team_id: String = ""
 var away_team_name: String = ""
 ## "MR" value: max regulation rounds per half. MR10 = first to 11 of 20 regulation rounds.
 var max_rounds: int = 10
+## Rounds in a half of overtime.
+var overtime_rounds: int = 3
 var map_id: String = ""
 ## Lineups (optional; empty = the runtime fills teams itself). Each entry:
 ## {player_id, name, role, is_human, abilities: {ability: 1–100},
@@ -49,6 +51,7 @@ static func from_fixture(fixture: Dictionary) -> MatchSetup:
 	setup.away_team_id = str(fixture.get("away_team_id", ""))
 	setup.away_team_name = str(fixture.get("away_team_name", ""))
 	setup.max_rounds = int(fixture.get("max_rounds", 10))
+	setup.overtime_rounds = maxi(int(fixture.get("overtime_rounds", 3)), 1)
 	setup.map_id = str(fixture.get("map_id", ""))
 	setup.home_lineup = _lineup_from(fixture.get("home_lineup", []))
 	setup.away_lineup = _lineup_from(fixture.get("away_lineup", []))
@@ -108,6 +111,7 @@ func to_dict() -> Dictionary:
 		"away_team_id": away_team_id,
 		"away_team_name": away_team_name,
 		"max_rounds": max_rounds,
+		"overtime_rounds": overtime_rounds,
 		"map_id": map_id,
 		"home_lineup": home_lineup.duplicate(true),
 		"away_lineup": away_lineup.duplicate(true),

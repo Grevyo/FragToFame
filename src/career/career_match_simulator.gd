@@ -94,7 +94,7 @@ static func simulate_pending(repo: CareerRepository, player_id: String, rng: Ran
 ## rounds played earlier in the series, updated).
 static func engine_map(repo: CareerRepository, setup: MatchSetup, dice: RandomNumberGenerator, legs: Dictionary = {},
 		day: int = -1) -> Dictionary:
-	var engine := MatchEngine.new(dice, setup.max_rounds)
+	var engine := MatchEngine.new(dice, setup.max_rounds, setup.overtime_rounds)
 	engine.sim_map = SimMap.for_map(setup.map_id)
 	var home := MatchEngine.SimTeam.new()
 	home.id = setup.home_team_id

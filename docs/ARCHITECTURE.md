@@ -846,7 +846,8 @@ training is played, not simulated.
 ### League seasons (Milestone 13)
 
 The world database defines competitions: region or area (`CareerCatalog.AREAS`), tier, field size,
-start date, format, days between rounds, whether they are played at a venue, prize pool, and the places
+start date, format, days between rounds, series lengths (before the knockout, in it, and the final),
+rounds in a half and in a half of overtime, whether they are played at a venue, prize pool, and the places
 they give in other competitions (`competition_place`). The generator's set is
 `WorldGenerator.CIRCUIT`; nothing about a competition is hard-coded elsewhere. A save stores each
 season's entrants, seeds and fixtures.
@@ -860,8 +861,20 @@ season's entrants, seeds and fixtures.
   qualifier leaves out teams that will be invited to its event anyway.
 - **`CompetitionStages`** (pure) works out from the field and the results where a season stands:
   tables, groups, the knockout's field and bracket, and the final placings. `CareerCups` holds the
-  bracket rules. Small leagues meet several times so all splits last about as long.
-- A round is spread over its first days; cup series avoid days either side already plays on.
+  bracket rules. Small leagues meet several times so all splits last about as long. `state()["next"]` is
+  the round to book, so a stage can be drawn as it goes:
+  - `SwissStage`: teams with the same record meet, never twice while avoidable; half the field goes
+    through. Series that send a team through or home are as long as knockout ones.
+  - `DoubleElimination`: both brackets move on a step at a time to one grand final; also the rules of
+    groups of four (`double_groups`).
+  - `LadderStage`: the F2F Universal Ladder. Every active organisation enters level, rating moves
+    between the two sides of a series, neighbours meet, and the best play a knockout. The rating is worked out from
+    the results each time and is separate from the world ranking, reputation and amateur ELO.
+  - A short field loses its last seeds to fit a Swiss stage or double elimination groups.
+- **Match rules.** `CompetitionStore.map_rules` gives a series its rounds per half and per overtime half.
+  `SeriesRun` hands them to `MatchEngine`, `CareerLeagueMatches` to `MatchSetup` (`max_rounds`,
+  `overtime_rounds`, setup format v5), from which `MatchState` takes them.
+- A round is spread over its first days (a ladder round over all of them); cup series avoid days either side already plays on.
 - **`WorldRankings`** (pure rules plus `ensure`): the best twelve wins by opponent and event, prize
   money and results against opponents of a level, fading over a year; reputation stands in until there
   are enough results. Kept in `world_ranking` and `ranking_history`, never mixed with reputation.
@@ -869,7 +882,8 @@ season's entrants, seeds and fixtures.
   (`series_veto`). `CareerLeagueMatches.MAP_POOL` is every official map; each needs a baked sim map.
 - **`TeamTravel`:** two days before a team's first series at a venue the journey adds tiredness by
   distance and is paid for by the club.
-- `CompetitionStore` (`repo.circuit`) holds the tables of save schema v22 and world schema v3.
+- `CompetitionStore` (`repo.circuit`) holds the tables of save schema v22 and world schema v3; formats and rules
+  of their own came with save schema v31 and world schema v5.
 
 The Hub derives tables from stored series scores. The local career result writer checks the due date,
 the score and conflicting submissions.
@@ -1119,8 +1133,8 @@ map without advancing the day, or publishes the series with `record_league_resul
 `apply_series`.
 
 The FPS runtime always plays the human at home, so `human_home` maps the score back to the
-league's sides. Map choice is a fixed pool (`MAP_POOL`), and league maps are MR8, until per-
-competition settings arrive with M19.
+league's sides. The maps come from the series' veto (`MapVeto`), the length of halves and overtime from
+the competition.
 
 ### Bot AI (Milestone 6)
 

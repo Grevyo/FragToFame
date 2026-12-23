@@ -43,7 +43,8 @@ static func begin(career_repo: CareerRepository, league_fixture: Dictionary, on_
 	run._chance = CareerSeriesEngine.expected_chance(run.home, run.away)
 	@warning_ignore("integer_division")
 	run._target = int(league_fixture["best_of"]) / 2 + 1
-	run.engine = MatchEngine.new(dice, CareerSeriesEngine.ROUNDS_PER_HALF)
+	var rules := career_repo.circuit.map_rules(int(league_fixture["id"]))
+	run.engine = MatchEngine.new(dice, rules.x, rules.y)
 	run.maps = MapVeto.maps_for(career_repo, league_fixture, on_day)
 	run._human_clubs = career_repo.manager.clubs()
 	return run

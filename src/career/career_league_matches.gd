@@ -10,8 +10,6 @@ extends RefCounted
 ## Official maps series are played on; which of them, and in what order, is up to the [MapVeto].
 const MAP_POOL: Array[String] = [OfficialMaps.DEFAULT_ID, "map_f2f_switchyard", "map_f2f_cluts", "map_f2f_rooftops",
 	"map_f2f_kestrel_keep", "map_f2f_barnwell", "map_f2f_saffra"]
-## League maps are MR8 (first to 9; overtime per [MatchRules]). Configurable per competition with M19.
-const MAX_ROUNDS: int = 8
 
 
 ## Daily: books the first map of the oldest due series for every contracted human with no
@@ -87,7 +85,9 @@ static func _schedule_map(repo: CareerRepository, human: CareerRecords.PlayerRec
 	setup.home_team_name = str(series["home_name"] if human_home else series["away_name"])
 	setup.away_team_id = opponent_id
 	setup.away_team_name = str(series["away_name"] if human_home else series["home_name"])
-	setup.max_rounds = MAX_ROUNDS
+	var rules := repo.circuit.map_rules(int(series["id"]))
+	setup.max_rounds = rules.x
+	setup.overtime_rounds = rules.y
 	setup.map_id = MapVeto.maps_for(repo, series, day)[map_number - 1]
 	setup.home_lineup.assign(repo.lineup(org_id))
 	if not setup.home_lineup.any(func(p: Dictionary) -> bool: return str(p["player_id"]) == human.id):

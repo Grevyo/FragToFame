@@ -9,6 +9,8 @@ const BAN: String = "ban"
 const PICK: String = "pick"
 const DECIDER: String = "decider"
 const EARLY_BANS: int = 2
+## The best-of most series are.
+const USUAL_LENGTH: int = 3
 ## Knowledge points (0-100) that one ability point of comfort on a map is worth.
 const COMFORT_WORTH: float = 6.0
 

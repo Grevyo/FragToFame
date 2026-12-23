@@ -18,13 +18,13 @@ const KICK_OFFS: Dictionary[int, Array] = {
 
 
 ## Where each of a round's [param count] series goes: [day offset within the round, kick-off],
-## spread over [param days] days (at most [constant ROUND_DAYS]). More than four series on a day
+## spread over [param days] days (at most [param most]). More than four series on a day
 ## share kick-offs, as real match days do.
-static func spread(count: int, days: int) -> Array[Vector2i]:
+static func spread(count: int, days: int, most: int = ROUND_DAYS) -> Array[Vector2i]:
 	var slots: Array[Vector2i] = []
 	if count <= 0:
 		return slots
-	var span := clampi(mini(days, ROUND_DAYS), 1, count)
+	var span := clampi(mini(days, most), 1, count)
 	var on_day: Array[int] = []
 	on_day.resize(span)
 	for index: int in count:

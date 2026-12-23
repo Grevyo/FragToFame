@@ -1,6 +1,6 @@
 extends TestSuite
 ## The living world: development, opinion drift, retirements, rookies, the market, form,
-## reputation, the news log and FM-style Continue.
+## reputation and the news log. Moving the calendar on in the Career Hub: calendar_run_suite.gd.
 
 const TEST_ROOT: String = "user://tests/world_simulation"
 const PROFILE: Dictionary = {"first_name": "Rowan", "last_name": "Tide", "nickname": "Fathom",
@@ -367,76 +367,6 @@ func _test_world(app: Node) -> void:
 	check(repo.news(100000).any(func(n: Dictionary) -> bool:
 			return str(n["kind"]) == WorldSimulation.NEWS_TRANSFER and str(n["headline"]).contains("$")),
 		"transfer stories name the fee")
-
-	section("News and Continue on the Calendar page")
-	app.call("open_career_hub")
-	await wait_frames(3)
-	var hub := tree.current_scene
-	hub.call("show_page", &"news")
-	await wait_frames(1)
-	var news_page := hub.get("current_page") as CareerNewsPage
-	check(news_page != null, "the hub has a News page")
-	hub.call("show_page", &"calendar")
-	await wait_frames(1)
-	var page := hub.get("current_page") as CareerCalendarPage
-	check(page != null and page.continue_button != null and page.advance_button != null,
-		"the Calendar page offers Next day and Continue")
-	if page == null:
-		return
-	var before_day := repo.current_day()
-	var outcome := page.continue_on()
-	check(bool(outcome["ok"]) and repo.current_day() == before_day + int(outcome["days"]), "Continue moves the open career on")
-	await wait_frames(1)
-	check(page.status_label.text.contains(str(outcome["reason"])), "the page says why it stopped")
-
-	section("Top bar: Continue and Holiday")
-	var human_id := (app.get("career") as CareerSession).human_player_id
-	var top_day := repo.current_day()
-	var top := hub.call("continue_on") as Dictionary
-	check(repo.current_day() == top_day + int(top["days"]) and not (hub.get("status_label") as Label).text.is_empty(),
-		"the top-bar Continue moves the career on and says why it stopped")
-	var week_start := repo.current_day()
-	var week := hub.call("go_on_holiday", 7, false) as Dictionary
-	check(int(week["days"]) <= 7 and repo.current_day() == week_start + int(week["days"])
-		and (int(week["days"]) == 7 or repo.pending_fixture(human_id) != null),
-		"a one-week holiday runs seven days unless your match stops it (%s)" % week["reason"])
-	var inbox_start := repo.current_day()
-	var inbox := CareerCalendar.holiday(repo, human_id, 0, false)
-	var stopped_on := repo.news_on(repo.current_day(), WorldSimulation.HEADLINE)
-	check(int(inbox["days"]) > 0 and repo.current_day() - inbox_start <= CareerCalendar.HOLIDAY_INBOX_LIMIT
-		and (not stopped_on.is_empty() or str(inbox["reason"]).contains(CareerCalendar.MATCH_DAY)),
-		"a holiday until the next inbox message stops on a headline (%s)" % inbox["reason"])
-	var year_end := GameDate.make(GameDate.year_of(repo.current_day()) + 1, 1, 1) - 1
-	var to_year_end := CareerCalendar.holiday(repo, human_id, -1, false)
-	check(repo.current_day() == year_end or str(to_year_end["reason"]).contains(CareerCalendar.MATCH_DAY),
-		"a holiday to the end of the year lands on 31 December (%s)" % GameDate.format(repo.current_day()))
-
-	section("Days shown on the calendar overlay")
-	var overlays: Array[Node] = []
-	var spot := func(node: Node) -> void:
-		if node is CareerCalendarOverlay:
-			overlays.append(node)
-	hub.child_entered_tree.connect(spot)
-	var shown_start := repo.current_day()
-	var run := app.call("begin_holiday", 3, false) as CalendarRun
-	var shown: Dictionary = await CareerCalendarOverlay.play(hub, run)
-	hub.child_entered_tree.disconnect(spot)
-	check(overlays.size() == 1, "a holiday plays its days on the calendar overlay")
-	check(int(shown["days"]) == repo.current_day() - shown_start and (int(shown["days"]) == 3 or repo.pending_fixture(human_id) != null),
-		"and runs the same days as without it (%s)" % shown["reason"])
-	await wait_frames(2)
-	check(overlays.size() == 1 and not is_instance_valid(overlays[0]),
-		"the overlay goes away when the days are done")
-	var stop_start := repo.current_day()
-	var stopping := app.call("begin_holiday", 30, false) as CalendarRun
-	stopping.step()
-	stopping.stop_requested = true
-	stopping.run_all()
-	check(int(stopping.outcome["days"]) == repo.current_day() - stop_start and repo.current_day() - stop_start <= 1
-		and str(stopping.outcome["reason"]).contains(CalendarRun.STOPPED), "Stop ends a run after the day being played")
-	app.call("finish_calendar_run", stopping)
-	var refused := CalendarRun.refused("why not", false)
-	check(refused.is_finished() and not refused.step() and not bool(refused.outcome["ok"]), "a run that cannot start is over before it begins")
 
 
 func _clean(folder: String) -> void:

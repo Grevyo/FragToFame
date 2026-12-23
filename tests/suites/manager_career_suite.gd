@@ -146,6 +146,9 @@ func _test_career(app: Node) -> void:
 			break
 	check(not HumanManager.set_session(repo, club, 3, 0, TeamSessions.TACTICS).is_empty(), "the past cannot be changed")
 
+	_test_deals(repo, club, dice)
+	await _pages(app, "in the middle of talks")
+
 	section("The world keeps its hands off")
 	var picked: Array[String] = []
 	for member: Dictionary in repo.lineup(club):
@@ -203,12 +206,118 @@ func _test_career(app: Node) -> void:
 	check(HumanManager.resign(repo, me).is_empty() and session.club_id().is_empty(), "a manager may also walk away")
 
 
+## Signing, selling, renewing and hiring by hand.
+func _test_deals(repo: CareerRepository, club: String, dice: RandomNumberGenerator) -> void:
+	section("Transfers and contracts")
+	var day := repo.current_day()
+	check(repo.add_organisation_money(club, 3000000, day, "income", "Test") and repo.board.set_plan(club, 10, 400000, 2000000, day), "the owner is generous")
+	while repo.roster(club).size() > 5:
+		var spare := (repo.roster(club)[-1]["player"] as CareerRecords.PlayerRecord).id
+		var before := repo.organisation_balance(club)
+		check(ManagerDeals.release(repo, club, spare).is_empty() and repo.active_contract(spare) == null and repo.organisation_balance(club) <= before, "a player is released and paid off")
+
+	var free := ""
+	for found: Dictionary in repo.free_agent_pool():
+		if ManagerDeals.interest(repo, str(found["id"]), club) >= 0.0:
+			free = str(found["id"])
+			break
+	check(ManagerDeals.bid(repo, club, free, 0).is_empty(), "talks with a free agent open at once")
+	check(not ManagerDeals.bid(repo, club, free, 0).is_empty(), "but only once")
+	var deal := repo.deals.open_for(club, free)
+	var wanted := ManagerDeals.demand(repo, free, club)
+	check(ManagerDeals.demand(repo, free, club, SquadPromises.STARTING) <= wanted, "a promise is worth something")
+	var answer := ManagerDeals.offer_terms(repo, str(deal["id"]), 50, 2, "")
+	check(bool(answer["ok"]) and not bool(answer["signed"]), "a poor offer is turned down (%s)" % answer["message"])
+	answer = ManagerDeals.offer_terms(repo, str(deal["id"]), wanted, 2, SquadPromises.CHANCES)
+	var contract := repo.active_contract(free)
+	check(bool(answer["signed"]) and contract != null and contract.organisation_id == club and contract.monthly_salary == wanted, "what they asked for is accepted")
+	check(repo.market.promises().has(free), "and the promise stands")
+	check(repo.deals.open(club).is_empty() and repo.deals.finished(club, 5).any(func(row: Dictionary) -> bool: return str(row["player_id"]) == free and str(row["stage"]) == "done"), "the talks are over")
+
+	var target := ""
+	for found: Dictionary in repo.transfer_pool(day - WorldMarket.SETTLE_DAYS):
+		if str(found["organisation_id"]) != club and ManagerDeals.interest(repo, str(found["player_id"]), club) > 0.0:
+			target = str(found["player_id"])
+			break
+	check(not target.is_empty(), "someone at another club would come")
+	if not target.is_empty():
+		var seller := repo.active_contract(target).organisation_id
+		check(repo.board.set_plan(club, 10, 400000, 0, day) and not ManagerDeals.bid(repo, club, target, 5000).is_empty(), "no bid beyond the owner's budget")
+		check(repo.board.set_plan(club, 10, 400000, 2000000, day), "which grows again")
+		var price := ManagerDeals.asking_price(repo, target, club)
+		check(ManagerDeals.bid(repo, club, target, roundi(price * 0.8)).is_empty(), "a bid is made")
+		var asked := repo.deals.open_for(club, target)
+		check(str(asked["stage"]) == "bid" and ManagerDeals.daily(repo, day + 4, dice), "and thought about")
+		asked = repo.deals.open_for(club, target)
+		check(str(asked.get("stage", "")) == "counter" and int(asked["fee"]) == price, "their club names its price")
+		check(ManagerDeals.meet_price(repo, str(asked["id"])).is_empty(), "which is met")
+		var funds := repo.organisation_balance(seller)
+		answer = ManagerDeals.offer_terms(repo, str(asked["id"]), ManagerDeals.demand(repo, target, club), 3, "")
+		check(bool(answer["signed"]) and repo.active_contract(target).organisation_id == club and repo.organisation_balance(seller) == funds + price, "the player signs and the fee is paid (%s)" % answer["message"])
+
+	section("An owner who is careful with money")
+	check(repo.board.set_plan(club, 10, 0, 2000000, day), "no more wages allowed")
+	while repo.roster(club).size() > ManagerDeals.NEEDED_SQUAD:
+		check(ManagerDeals.release(repo, club, (repo.roster(club)[-1]["player"] as CareerRecords.PlayerRecord).id).is_empty(), "a full squad makes room")
+	for found: Dictionary in repo.free_agent_pool():
+		if ManagerDeals.interest(repo, str(found["id"]), club) >= 0.0:
+			free = str(found["id"])
+			break
+	check(ManagerDeals.bid(repo, club, free, 0).is_empty(), "talks with one more free agent")
+	deal = repo.deals.open_for(club, free)
+	check(repo.roster(club).size() >= ManagerDeals.NEEDED_SQUAD and not bool(ManagerDeals.offer_terms(repo, str(deal["id"]), 5000, 1, "")["ok"]), "no money for a luxury")
+	var spare_id := (repo.roster(club)[-1]["player"] as CareerRecords.PlayerRecord).id
+	while repo.roster(club).size() >= ManagerDeals.NEEDED_SQUAD:
+		check(ManagerDeals.release(repo, club, spare_id).is_empty(), "someone leaves")
+		spare_id = (repo.roster(club)[-1]["player"] as CareerRecords.PlayerRecord).id
+	check(bool(ManagerDeals.offer_terms(repo, str(deal["id"]), ManagerDeals.demand(repo, free, club), 1, "")["signed"]), "but a team has to be fielded")
+	check(repo.board.set_plan(club, 10, 400000, 2000000, day), "and better days return")
+
+	section("Our own players")
+	var own := (repo.roster(club)[0]["player"] as CareerRecords.PlayerRecord).id
+	check(repo.db.execute("UPDATE contract SET end_day = ? WHERE player_id = ? AND status = 'active';", [day + 60, own]) and ManagerDeals.monthly(repo, day), "a contract runs down, with a warning")
+	check(repo.set_person_mood(own, 20, false, "test", day) and ManagerDeals.open_renewal(repo, club, own).is_empty(), "a new one is talked about")
+	answer = ManagerDeals.offer_terms(repo, str(repo.deals.open_for(club, own)["id"]), ManagerDeals.demand(repo, own, club), 2, "")
+	check(bool(answer["signed"]) and repo.active_contract(own).end_day == day + 2 * GameDate.DAYS_PER_YEAR, "and signed")
+	var buyer: CareerRecords.OrganisationRecord = null
+	for entry: Dictionary in repo.organisations():
+		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		if org.id != club and org.tier == 1:
+			buyer = org
+			break
+	check(repo.add_organisation_money(buyer.id, 2000000, day, "income", "Test") and repo.board.set_plan(buyer.id, 5, 400000, 1500000, day)
+		and repo.set_person_mood(own, 0, true, "test", day), "a rich club likes an unsettled player")
+	var row := {"player_id": own, "nickname": repo.get_player(own).nickname}
+	check(ManagerDeals.receive_bid(repo, club, buyer, row, 100000, day, dice), "and bids")
+	var bid := repo.deals.open_for(club, own)
+	check(str(bid["stage"]) == "offered" and repo.active_contract(own).organisation_id == club, "nothing happens without the manager")
+	answer = ManagerDeals.ask_more(repo, str(bid["id"]), 105000)
+	check(bool(answer["signed"]) and repo.active_contract(own).organisation_id == buyer.id, "who gets a little more and sells (%s)" % answer["message"])
+
+	section("Staff and scouts")
+	var helper := ""
+	for person: Dictionary in repo.world.active_staff():
+		if person["contract_id"] == null and int(person["reputation"]) <= repo.organisation_reputation(club):
+			helper = str(person["id"])
+			break
+	for person: Dictionary in repo.world.staff_at(club):
+		if str(person["current_job"]) == "scout":
+			check(HumanManager.dismiss(repo, club, str(person["id"])).is_empty(), "a scout is let go")
+	check(HumanManager.hire(repo, club, helper, &"scout").is_empty() and str(repo.world.staff_member(helper)["organisation_id"]) == club, "another is hired")
+	check(not HumanManager.hire(repo, club, helper, &"analyst").is_empty(), "who cannot do two jobs")
+	var far := str(repo.transfer_pool(day)[-1]["player_id"])
+	check(repo.deals.watch(club, far, day) and ClubKnowledge.weekly(repo, day - GameDate.weekday(day) + 7, dice), "the staff are sent to watch someone")
+	check((repo.market.reports().get(club, {}) as Dictionary).has(far), "and report back")
+	var last := (repo.roster(club)[0]["player"] as CareerRecords.PlayerRecord).id
+	check(repo.db.execute("UPDATE contract SET end_day = ? WHERE player_id = ? AND status = 'active';", [day + 100, last]) and ManagerDeals.open_renewal(repo, club, last).is_empty(), "more talks are open")
+
+
 func _pages(app: Node, when: String) -> void:
 	app.call("open_career_hub")
 	await wait_frames(3)
 	var hub := tree.current_scene
 	var broken: PackedStringArray = []
-	for page: StringName in [&"home", &"inbox", &"calendar", &"manager_career", &"squad", &"team_week", &"my_team", &"competitions", &"players", &"staff"]:
+	for page: StringName in [&"home", &"inbox", &"calendar", &"manager_career", &"squad", &"transfers", &"team_week", &"my_team", &"competitions", &"players", &"staff"]:
 		if not bool(hub.call("show_page", page)) or (hub.get("current_page") as Control).get_child_count() == 0:
 			broken.append(String(page))
 		await wait_frames(1)

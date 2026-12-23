@@ -75,7 +75,7 @@ func _duties(card: VBoxContainer, repo: CareerRepository, staff_id: String) -> v
 		box.button_pressed = own.has(duty)
 		box.toggled.connect(func(on: bool) -> void: repo.manager.set_duty(staff_id, duty, on))
 		card.add_child(box)
-	card.add_child(UIFactory.label("What you leave unticked, your staff decide. Transfers and players' contracts are still handled by the club; deciding them yourself comes in a later version.",
+	card.add_child(UIFactory.label("What you leave unticked, your staff decide. The owner's budgets hold whoever decides.",
 		&"MutedLabel", true))
 
 

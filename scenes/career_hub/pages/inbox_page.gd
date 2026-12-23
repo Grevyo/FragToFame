@@ -29,6 +29,11 @@ func build_page() -> void:
 		if not next.is_empty():
 			anything = true
 			needs.add_child(link("Match day: %s vs %s. Pick the team" % [next["home_name"], next["away_name"]], &"squad", {}))
+		for deal: Dictionary in repo.deals.open(session.club_id()):
+			if CareerTransfersPage.needs_answer(deal):
+				anything = true
+				needs.add_child(link("%s: %s" % [deal["nickname"], {"counter": "their club named a price", "terms": "contract talks", "offered": "%s made a bid" % deal["other_name"]}[str(deal["stage"])]],
+					&"transfers", {}))
 		for offer: Dictionary in repo.manager.offers(session.human_manager_id):
 			anything = true
 			needs.add_child(link("%s: %s" % [offer["org_name"], "a new contract" if str(offer["kind"]) == "renewal" else "the manager's job"], &"manager_career", {}))

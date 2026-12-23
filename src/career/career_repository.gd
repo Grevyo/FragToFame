@@ -26,6 +26,8 @@ var board := BoardroomStore.new(db)
 var market := MarketStore.new(db)
 ## The human manager of a Manager Career: duties, orders and job offers.
 var manager := ManagerStore.new(db)
+## The human manager's talks with clubs and players, and the players to watch.
+var deals := DealStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current

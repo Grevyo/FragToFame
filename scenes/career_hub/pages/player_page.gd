@@ -92,6 +92,8 @@ func _header(repo: CareerRepository) -> void:
 func _overview() -> void:
 	var session := career()
 	if session.is_manager():
+		if not session.club_id().is_empty():
+			CareerTransfersPage.approach_card(self, session.repo, session.club_id(), player)
 		_club_report(session)
 	elif not player.is_human and player.status == "active":
 		_build_scouting(session)

@@ -863,11 +863,17 @@ manager; `club_id()` is their organisation either way. The manager is a row in `
 like any other, marked by `human_manager` (save schema v26), so sessions, negotiation, `JobSecurity`,
 contracts and approaches by other clubs need no second set of rules.
 
-- **Duties** (`manager_duty`: tactics, lineup, training). Every system that decides one of these for a club
+- **Duties** (`manager_duty`: tactics, lineup, training, transfers, contracts, staff). Every system that decides one of these for a club
   asks `repo.manager.runs(org_id, duty)` first and leaves it alone when the human does it. A duty handed
   back is done by the staff as at any club. Signings the club makes join the bench of a human-picked team.
 - **Orders** (`training_orders`) steer `TeamPlanner` from the next Monday; single sessions of the current
   week are changed directly.
+- **Deals** (`ManagerDeals`, `DealStore`, save schema v27): the world's market settles a move in one step; a
+  human's goes through `player_deal` (bid, counter, terms, offered, done, failed). Prices, interest and
+  demands are computed from the inputs `WorldMarket` uses (contract length, importance, mood, agents,
+  negotiation). Where the market would buy from a human's club, `receive_bid` leaves the choice to them.
+  `ClubBoard` budgets bind; pay for a squad of `NEEDED_SQUAD` is always allowed, since AI clubs also refill
+  their five regardless. `watchlist` sends the club's own scouts first to whom the manager named.
 - **Jobs**: where `WorldStaff.find_managers` picks the human, it makes a `manager_offer` and the club waits.
   Applying counts in the club's choice and lets the human leave a job for a smaller club.
 - The hub shows pages by career type (`"career"` in `PAGES`). `CalendarRun` stops on the morning of the

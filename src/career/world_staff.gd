@@ -62,13 +62,15 @@ static func _contracts(repo: CareerRepository, day: int, rng: RandomNumberGenera
 			continue
 		var own := StaffCatalog.fit(job, opinions[str(person["id"])])
 		var org_reputation := repo.organisation_reputation(str(person["organisation_id"]))
+		# A human who runs the staff keeps whoever wants to stay, and lets go of others themselves.
+		var kept := repo.manager.runs(str(person["organisation_id"]), HumanManager.STAFF)
 		var better := false
 		for other: Dictionary in free:
 			better = better or (str(other["job"]) == String(job) and int(other["reputation"]) <= org_reputation + STEP_DOWN
 				and StaffCatalog.fit(job, opinions[str(other["id"])]) > own + LOYALTY_MARGIN)
 		var outgrown := int(person["reputation"]) > org_reputation + 8 and int(person["ambition"]) > int(person["loyalty"])
 		var doubted := job == StaffCatalog.MANAGER and float(repo.management.approach(str(person["organisation_id"])).get("trust", 100.0)) < RENEW_TRUST
-		if (StaffCatalog.TIER_JOBS[tier] as Array).has(job) and not better and not outgrown and not doubted:
+		if (kept or ((StaffCatalog.TIER_JOBS[tier] as Array).has(job) and not better)) and not outgrown and not doubted:
 			if not repo.world.extend_staff_contract(str(person["contract_id"]), day + rng.randi_range(CONTRACT_DAYS.x, CONTRACT_DAYS.y),
 					StaffCatalog.salary(tier, job, own)):
 				return false
@@ -224,6 +226,8 @@ static func _vacancies(repo: CareerRepository, day: int, rng: RandomNumberGenera
 	var free := _available(repo)
 	for entry: Dictionary in repo.organisations():
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		if repo.manager.runs(org.id, HumanManager.STAFF):
+			continue
 		for job: StringName in StaffCatalog.TIER_JOBS[org.tier]:
 			if job == StaffCatalog.MANAGER or filled.has("%s|%s" % [org.id, job]):
 				continue

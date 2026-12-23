@@ -54,10 +54,11 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 			continue
 		var members := repo.board.academy(org.id)
 		var left := members.size()
+		var human := repo.manager.runs(org.id, HumanManager.TRANSFERS)
 		var bench := repo.roster(org.id).size() - CareerFixtures.TEAM_SIZE
 		for member: Dictionary in members:
 			var age := GameDate.age(int(member["birth_day"]), day)
-			if age >= WorldRookies.MIN_AGE and bench < WorldMarket.PROSPECT_BENCH and is_ready(int(member["believed"]), org.tier):
+			if age >= WorldRookies.MIN_AGE and not human and bench < WorldMarket.PROSPECT_BENCH and is_ready(int(member["believed"]), org.tier):
 				if not _sign(repo, org, member, day, rng):
 					return false
 				bench += 1
@@ -76,6 +77,21 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 				return false
 			scene.remove_at(pick)
 	return true
+
+
+## A human manager signs an academy player as a substitute. "" or why not.
+static func promote(repo: CareerRepository, org_id: String, amateur_id: String) -> String:
+	if not repo.manager.runs(org_id, HumanManager.TRANSFERS):
+		return "You do not decide this."
+	if repo.roster(org_id).size() >= WorldMarket.MAX_SQUAD:
+		return "The squad is full."
+	var day := repo.current_day()
+	for member: Dictionary in repo.board.academy(org_id):
+		if str(member["id"]) == amateur_id and GameDate.age(int(member["birth_day"]), day) >= WorldRookies.MIN_AGE:
+			var rng := RandomNumberGenerator.new()
+			rng.randomize()
+			return "" if repo.transaction(func() -> bool: return _sign(repo, repo.get_organisation(org_id), member, day, rng)) else "The contract could not be saved."
+	return "Choose a player of your academy who is old enough."
 
 
 static func is_ready(believed: int, tier: int) -> bool:

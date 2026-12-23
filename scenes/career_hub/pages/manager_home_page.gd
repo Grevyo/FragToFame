@@ -77,7 +77,11 @@ func _standing(card: VBoxContainer, repo: CareerRepository, club: String) -> voi
 		rows.append(PackedStringArray(["Your position", JobSecurity.word(float(approach["trust"]), int(owner_row.get("patience", 10)))]))
 		rows.append(PackedStringArray(["How the team plays", TeamStyle.describe(TeamStyle.parse(approach))]))
 	UIFactory.key_value_grid(card, rows)
-	card.add_child(team_link(club, "The club"))
+	var row := UIFactory.hbox(8)
+	card.add_child(row)
+	row.add_child(team_link(club, "The club"))
+	row.add_child(UIFactory.label("·", &"MutedLabel"))
+	row.add_child(link("Transfers & contracts", &"transfers", {}))
 
 
 func _results(card: VBoxContainer, repo: CareerRepository, club: String) -> void:

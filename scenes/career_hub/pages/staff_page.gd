@@ -63,6 +63,7 @@ func _member(repo: CareerRepository) -> void:
 	header.add_child(UIFactory.expand_spacer())
 	header.add_child(UIFactory.label("Reputation %d" % int(member["reputation"]), &"AccentLabel"))
 
+	_employ(repo, id)
 	var row := add_row()
 	var card := UIFactory.card(row, "The person")
 	card.add_child(UIFactory.label(" · ".join(StaffCatalog.descriptors(member)), &"AccentLabel", true))
@@ -91,6 +92,46 @@ func _member(repo: CareerRepository) -> void:
 		history.add_child(UIFactory.label("Has not worked for an organisation yet.", &"MutedLabel", true))
 	else:
 		link_table(history, PackedStringArray(["From", "Until", "Organisation", "Job"]), rows)
+
+
+## Hiring and dismissing, for a human manager who decides about staff.
+func _employ(repo: CareerRepository, id: String) -> void:
+	var club := career().club_id()
+	if not career().is_manager() or club.is_empty() or id == career().human_manager_id or not repo.manager.runs(club, HumanManager.STAFF):
+		return
+	var free: bool = member["contract_id"] == null
+	if (free and str(member["status"]) != "active") or (not free and str(member["organisation_id"]) != club) or str(member["current_job"]) == String(StaffCatalog.MANAGER):
+		return
+	var card := UIFactory.card(self, "Work for you" if free else "Works for you")
+	var status := UIFactory.label("", &"WarningLabel", true)
+	var act := func(problem: String) -> void:
+		if problem.is_empty():
+			refresh()
+		else:
+			status.text = problem
+	if free:
+		var row := UIFactory.hbox(8)
+		card.add_child(row)
+		for job: StringName in StaffCatalog.JOBS:
+			if job == StaffCatalog.MANAGER or repo.world.staff_at(club).any(func(other: Dictionary) -> bool: return str(other["current_job"]) == String(job)):
+				continue
+			var hire := UIFactory.button("%s · %s a month" % [StaffCatalog.job_name(job), CareerCatalog.format_money(HumanManager.staff_salary(repo, club, member, job))],
+				&"AccentButton" if str(member["job"]) == String(job) else &"")
+			hire.pressed.connect(func() -> void: act.call(HumanManager.hire(repo, club, id, job)))
+			row.add_child(hire)
+		if row.get_child_count() == 0:
+			row.add_child(UIFactory.label("Every job at your club is taken.", &"MutedLabel"))
+	else:
+		var cost := JobSecurity.severance(int(member["monthly_salary"]), int(member["end_day"]) - repo.current_day())
+		var sure := ConfirmationDialog.new()
+		sure.dialog_text = "Let %s %s go? Paying them off costs %s." % [member["first_name"], member["last_name"], CareerCatalog.format_money(cost)]
+		sure.confirmed.connect(func() -> void: act.call(HumanManager.dismiss(repo, club, id)))
+		card.add_child(sure)
+		card.add_child(UIFactory.label("Earns %s a month." % CareerCatalog.format_money(int(member["monthly_salary"])), &"MutedLabel"))
+		var leave := UIFactory.button("Let them go")
+		leave.pressed.connect(func() -> void: sure.popup_centered())
+		card.add_child(leave)
+	card.add_child(status)
 
 
 ## Clubs from before this career began, as [From, Until, Organisation, Job] rows.

@@ -50,6 +50,7 @@ static func weekly(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 		players.append({"player_id": free["id"], "preferred_role": free["preferred_role"], "birth_day": free["birth_day"], "rating": free["rating"],
 			"region_id": free["region_id"], "organisation_id": "", "tier": 5, "org_reputation": 0, "end_day": day})
 	var watchers := _watchers(repo)
+	var human := repo.manager.club_id()
 	var squads: Dictionary[String, Array] = {}
 	for player: Dictionary in players:
 		(squads.get_or_add(str(player["organisation_id"]), []) as Array).append(player)
@@ -62,6 +63,8 @@ static func weekly(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 				for look: int in int(watcher["looks"]):
 					looks.append(float(watcher["judgement"]))
 			var chosen := _worth_watching(players, squads.get(org.id, []), own, org, int(entry["reputation"]), looks.size(), day, rng)
+			if org.id == human:
+				chosen = _asked_for(repo, org.id, players, chosen, looks.size())
 			for i: int in chosen.size():
 				var id := str(chosen[i]["player_id"])
 				var near := HOME_BONUS if str(chosen[i]["region_id"]) == org.region_id else 0.0
@@ -69,6 +72,14 @@ static func weekly(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 				if not repo.market.set_report(org.id, id, float(own[id]["estimate"]), float(own[id]["confidence"]), day):
 					return false
 	return _faced(repo, known, levels, squads, watchers, day, rng)
+
+
+## The players a human manager asked about come first; what time is left goes to the staff's own choice.
+static func _asked_for(repo: CareerRepository, org_id: String, players: Array[Dictionary], chosen: Array[Dictionary], count: int) -> Array[Dictionary]:
+	var wanted := repo.deals.watched(org_id)
+	var first: Array[Dictionary] = players.filter(func(player: Dictionary) -> bool: return wanted.has(str(player["player_id"])))
+	first.append_array(chosen.filter(func(player: Dictionary) -> bool: return not wanted.has(str(player["player_id"]))))
+	return first.slice(0, count)
 
 
 ## The opponents of the past week.

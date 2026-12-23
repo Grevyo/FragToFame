@@ -8,9 +8,13 @@ extends RefCounted
 const TACTICS: String = "tactics"
 const LINEUP: String = "lineup"
 const TRAINING: String = "training"
-const DUTIES: Array[String] = [TACTICS, LINEUP, TRAINING]
+const TRANSFERS: String = "transfers"
+const CONTRACTS: String = "contracts"
+const STAFF: String = "staff"
+const DUTIES: Array[String] = [TACTICS, LINEUP, TRAINING, TRANSFERS, CONTRACTS, STAFF]
 const DUTY_NAMES: Dictionary[String, String] = {TACTICS: "How the team plays", LINEUP: "The starting five and roles",
-	TRAINING: "The training week"}
+	TRAINING: "The training week", TRANSFERS: "Signing, selling and lending players", CONTRACTS: "Players' contracts",
+	STAFF: "Hiring and dismissing staff"}
 
 ## Where a new manager comes from: name, what it means, reputation, and points above or below
 ## [constant BASE_LEVEL] in what they know.
@@ -213,6 +217,51 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 			"monthly_salary": _salary(repo, staff_id, int(me["tier"])), "end_day": day + rng.randi_range(WorldStaff.CONTRACT_DAYS.x, WorldStaff.CONTRACT_DAYS.y),
 			"made_day": day, "expires_day": int(me["end_day"]) - 1}) \
 		and repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, "%s offer you a new contract." % me["org_name"], "", org_id)
+
+
+# --- Staff -----------------------------------------------------------------------------------
+
+## What [param person] asks for to do [param job] at the club.
+static func staff_salary(repo: CareerRepository, org_id: String, person: Dictionary, job: StringName) -> int:
+	return StaffCatalog.salary(repo.get_organisation(org_id).tier, job, StaffCatalog.fit(job, repo.world.believed_abilities(str(person["id"]))))
+
+
+## Hires someone between jobs. "" or why not.
+static func hire(repo: CareerRepository, org_id: String, staff_id: String, job: StringName) -> String:
+	if not repo.manager.runs(org_id, STAFF):
+		return "You do not decide this."
+	var person := repo.world.staff_member(staff_id)
+	if person.is_empty() or person["contract_id"] != null or str(person["status"]) != "active" or job == StaffCatalog.MANAGER or not StaffCatalog.JOBS.has(job):
+		return "They cannot be hired."
+	if repo.world.staff_at(org_id).any(func(other: Dictionary) -> bool: return str(other["current_job"]) == String(job)):
+		return "The club already has someone for that job."
+	if int(person["reputation"]) > repo.organisation_reputation(org_id) + WorldStaff.STEP_DOWN:
+		return "They would not come to a club this small."
+	var salary := staff_salary(repo, org_id, person, job)
+	if repo.organisation_balance(org_id) < salary * WorldStaff.RUNWAY_MONTHS:
+		return "The club cannot afford them."
+	var day := repo.current_day()
+	var ok := repo.transaction(func() -> bool:
+		return repo.world.insert("staff_contract", {"id": Ids.generate("scn"), "staff_id": staff_id, "organisation_id": org_id, "job": String(job),
+				"monthly_salary": salary, "start_day": day, "end_day": day + FIRST_CONTRACT, "status": "active"}) \
+			and repo.world.set_staff_job(staff_id, job) and repo.add_news(day, WorldSimulation.NEWS_STAFF, WorldSimulation.MINOR, "%s appoint %s %s as %s." % [
+				repo.get_organisation(org_id).name, person["first_name"], person["last_name"], StaffCatalog.job_name(job).to_lower()], "", org_id))
+	return "" if ok else "The appointment could not be saved."
+
+
+## Lets a member of staff go and pays them off. "" or why not.
+static func dismiss(repo: CareerRepository, org_id: String, staff_id: String) -> String:
+	var person := repo.world.staff_member(staff_id)
+	if not repo.manager.runs(org_id, STAFF) or person.is_empty() or str(person["organisation_id"]) != org_id or str(person["current_job"]) == String(StaffCatalog.MANAGER):
+		return "You do not decide this."
+	var day := repo.current_day()
+	var cost := JobSecurity.severance(int(person["monthly_salary"]), int(person["end_day"]) - day)
+	if repo.organisation_balance(org_id) < cost:
+		return "The club cannot pay them off (%s)." % CareerCatalog.format_money(cost)
+	var ok := repo.transaction(func() -> bool:
+		return repo.world.end_staff_contract(str(person["contract_id"]), "terminated", day) \
+			and (cost <= 0 or repo.add_organisation_money(org_id, -cost, day, "expense", "Paid off %s %s" % [person["first_name"], person["last_name"]])))
+	return "" if ok else "That could not be saved."
 
 
 # --- Decisions -------------------------------------------------------------------------------

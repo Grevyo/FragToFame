@@ -32,7 +32,7 @@ extends RefCounted
 ##   team_approach  how a team plays and how far the owner trusts its manager ([ManagementStore])
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 26
+const CURRENT_VERSION: int = 27
 ## The first version in which the human may be a manager instead of a player.
 const MANAGER_VERSION: int = 26
 
@@ -552,6 +552,8 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	MarketStore.TABLES,
 	# v26 — the Manager Career: a human manager, their duties, orders and job offers.
 	ManagerStore.TABLES,
+	# v27 — the human manager's dealings with clubs and players, and who their staff watch.
+	DealStore.TABLES,
 ]
 
 

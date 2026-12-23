@@ -64,7 +64,7 @@ static func arrange(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 					or contract.end_day - day < LENGTH.y + LEFT_AFTER or rng.randf() >= ASK_CHANCE \
 					or repo.market.share_played(player.id, org.id, day - SHARE_DAYS) > PLAYS_ENOUGH:
 				continue
-			var host := _host_for(repo, clubs, known, in_charge, member, org, day, rng)
+			var host := host_for(repo, clubs, known, in_charge, member, org, day, rng)
 			if not host.is_empty() and not lend(repo, member, org, host, day, rng):
 				return false
 			break
@@ -72,7 +72,7 @@ static func arrange(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 
 
 ## The best club below the owner's that would start the player: {org, weakest}, or {}.
-static func _host_for(repo: CareerRepository, clubs: Array[Dictionary], known: Dictionary[String, Dictionary], in_charge: Dictionary[String, Dictionary],
+static func host_for(repo: CareerRepository, clubs: Array[Dictionary], known: Dictionary[String, Dictionary], in_charge: Dictionary[String, Dictionary],
 		member: Dictionary, parent: CareerRecords.OrganisationRecord, day: int, rng: RandomNumberGenerator) -> Dictionary:
 	var player := member["player"] as CareerRecords.PlayerRecord
 	var best: Dictionary = {}

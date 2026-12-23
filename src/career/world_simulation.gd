@@ -97,9 +97,9 @@ static func day_phases(day: int) -> Array[Dictionary]:
 				and WorldFinance.monthly(repo, today) and Sponsors.monthly(repo, today, rng) and ClubBoard.help(repo, today, rng) and CareerHumanContracts.monthly(repo, today, rng) \
 				and CareerSeriesEngine.monthly(repo, today) and CareerPeople.monthly(repo, today, rng) \
 				and WorldStaff.monthly(repo, today, rng) and WorldAmateurs.monthly(repo, today, rng) \
-				and Academies.monthly(repo, today, rng) and ClubKnowledge.monthly(repo) and Agents.monthly(repo, today, rng)))
+				and Academies.monthly(repo, today, rng) and ClubKnowledge.monthly(repo) and ManagerDeals.monthly(repo, today) and Agents.monthly(repo, today, rng)))
 	phases.append(_phase(9 * 60, "Contracts", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-		return Loans.settle(repo, today, rng) and SquadPromises.settle(repo, today, rng) and WorldMarket.process_contracts(repo, today, rng)))
+		return ManagerDeals.daily(repo, today, rng) and Loans.settle(repo, today, rng) and SquadPromises.settle(repo, today, rng) and WorldMarket.process_contracts(repo, today, rng)))
 	phases.append(_phase(10 * 60, "Scouting", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return Agents.weekly(repo, today, rng) and ClubKnowledge.weekly(repo, today, rng)))
 	phases.append(_phase(10 * 60 + 30, "Transfer market", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:

@@ -8,7 +8,8 @@ extends RefCounted
 ## organisation in poor form acts more readily at any time. Organisations judge players by perceived values (what the world believes),
 ## and by what they have found out about players ([ClubKnowledge]). Who they go for is the
 ## manager's choice ([method ManagerDecisions.view]). The human's own contract simply expires; offers to humans are the
-## human path to pro, built separately.
+## human path to pro, built separately. A human manager buys, sells and renews for themselves
+## ([ManagerDeals]); bids for their players are put to them.
 
 ## Daily chance that an organisation short of starters completes a signing (signings take days).
 const SIGNING_CHANCE: float = 0.35
@@ -46,6 +47,8 @@ const EXPIRING_DAYS: int = 180
 const SELL_BEST_PLAYER: float = 0.3
 ## A buyer with more than this many players releases the displaced starter instead of benching.
 const MAX_SQUAD: int = 7
+## Days before a match when a club signs a stand-in for a human manager who is short of players.
+const EMERGENCY_DAYS: int = 2
 ## How far a club's wage budget moves an offer.
 const OFFER_SWING: Vector2 = Vector2(0.75, 1.6)
 ## Money trouble: organisations in debt renew less and sell more readily.
@@ -131,6 +134,11 @@ static func process_contracts(repo: CareerRepository, day: int, rng: RandomNumbe
 					player_id, org_id):
 				return false
 			continue
+		if repo.manager.runs(org_id, HumanManager.CONTRACTS):
+			if not repo.end_contract(contract_id, "expired", day) or not repo.add_news(day, WorldSimulation.NEWS_RELEASE, WorldSimulation.HEADLINE,
+					"%s's contract with %s has run out. They are a free agent." % [nickname, org_name], player_id, org_id):
+				return false
+			continue
 		var rating := repo.perceived_rating(player_id)
 		var age := GameDate.age(int(found["birth_day"]), day)
 		var substitute := int(found["is_substitute"]) == 1
@@ -167,9 +175,11 @@ static func process_contracts(repo: CareerRepository, day: int, rng: RandomNumbe
 static func fill_rosters(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
 	var pool := repo.free_agent_pool()
 	for org: Dictionary in repo.organisations_short_of_starters():
-		if rng.randf() >= SIGNING_CHANCE:
-			continue
 		var org_id := str(org["id"])
+		var human := repo.manager.runs(org_id, HumanManager.TRANSFERS)
+		var urgent: bool = human and int(repo.manager.next_series(org_id, day).get("scheduled_day", day + 99)) <= day + EMERGENCY_DAYS
+		if not urgent and rng.randf() >= SIGNING_CHANCE:
+			continue
 		var tier := int(org["tier"])
 		var covered: Array[StringName] = []
 		var substitute: Dictionary = {}
@@ -187,6 +197,9 @@ static func fill_rosters(repo: CareerRepository, day: int, rng: RandomNumberGene
 					WorldSimulation.MINOR, "%s promotes %s into the starting five." % [org["name"], promoted_player.nickname],
 					promoted_player.id, org_id):
 				return false
+			continue
+		# Someone must play: for a human manager the club only steps in when there are not even five to pick from.
+		if human and not urgent:
 			continue
 		var pick := best_candidate(pool, needed_role(covered), str(org["region_id"]))
 		if pick < 0:
@@ -287,6 +300,8 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 	var clubs := _Judges.read(repo, day)
 	for entry: Dictionary in repo.organisations():
 		var buyer := entry["organisation"] as CareerRecords.OrganisationRecord
+		if repo.manager.runs(buyer.id, HumanManager.TRANSFERS):
+			continue
 		var manager: Dictionary = in_charge.get(buyer.id, {})
 		if rng.randf() >= buy_chance(window, repo.organisation_form(buyer.id)) * ManagerDecisions.eagerness(manager, clubs.clubs.get(buyer.id, {})):
 			continue
@@ -322,8 +337,13 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 			var willing := sell_chance(days_left, is_best) + (DEBT_SELL_BONUS if repo.organisation_balance(seller_id) < 0 else 0.0) \
 				+ CareerPeople.sell_modifier(person)
 			var salary := salary_for(buyer.tier, int(target["rating"]))
-			if WorldFinance.can_afford(funds, fee, salary) and _allowed(plans.get(buyer.id, {}), fee,
-					bills.get(buyer.id, 0) + salary - weak_contract.monthly_salary) and rng.randf() < willing:
+			var possible: bool = WorldFinance.can_afford(funds, fee, salary) and _allowed(plans.get(buyer.id, {}), fee,
+				bills.get(buyer.id, 0) + salary - weak_contract.monthly_salary)
+			if possible and repo.manager.runs(seller_id, HumanManager.TRANSFERS):
+				if not ManagerDeals.receive_bid(repo, seller_id, buyer, target, fee, day, rng):
+					return false
+				continue
+			if possible and rng.randf() < willing:
 				var keen := CareerPeople.accepts_move(person, int(target["tier"]), buyer.tier, rng)
 				if not keen and SquadPromises.persuades(person, manager, rng):
 					if not SquadPromises.make(repo, str(target["player_id"]), buyer.id, SquadPromises.STARTING, day):
@@ -336,7 +356,7 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 						return false
 					continue
 				pool.remove_at(pick)
-				if not _transfer(repo, rng, target, buyer, weakest, roster.size(), fee, day):
+				if not transfer(repo, rng, target, buyer, weakest, roster.size(), fee, day):
 					return false
 				continue
 		var free_pick := free_agent_upgrade(clubs.seen_by(buyer.id, free_agents, "id", manager), roundi(lowest), weak_contract.role, buyer.region_id)
@@ -381,6 +401,8 @@ static func sign_prospects(repo: CareerRepository, day: int, rng: RandomNumberGe
 	var clubs := _Judges.read(repo, day)
 	for entry: Dictionary in repo.organisations():
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		if repo.manager.runs(org.id, HumanManager.TRANSFERS):
+			continue
 		var manager: Dictionary = in_charge.get(org.id, {})
 		# Owners and managers who believe in young players look for them more often.
 		var interest := (int(manager.get(&"youth_trust", 10)) + int((clubs.clubs.get(org.id, {}) as Dictionary).get("youth_focus", 10))) / 20.0
@@ -430,7 +452,7 @@ static func _make_room(repo: CareerRepository, buyer: CareerRecords.Organisation
 		WorldSimulation.MINOR, "%s release %s to make room." % [buyer.name, weak_player.nickname], weak_player.id, buyer.id)
 
 
-static func _transfer(repo: CareerRepository, rng: RandomNumberGenerator, target: Dictionary,
+static func transfer(repo: CareerRepository, rng: RandomNumberGenerator, target: Dictionary,
 		buyer: CareerRecords.OrganisationRecord, weakest: Dictionary, squad_size: int, fee: int, day: int) -> bool:
 	var weak_contract := weakest["contract"] as CareerRecords.ContractRecord
 	var player_id := str(target["player_id"])
@@ -456,7 +478,7 @@ static func _transfer(repo: CareerRepository, rng: RandomNumberGenerator, target
 
 ## What a club offers someone usually worth [param wanted]: more with room in the owner's wage budget,
 ## less when it is already overspent.
-static func _offer(repo: CareerRepository, org_id: String, wanted: int) -> int:
+static func usual_offer(repo: CareerRepository, org_id: String, wanted: int) -> int:
 	var plan := repo.board.plan(org_id)
 	if plan.is_empty():
 		return wanted
@@ -465,19 +487,26 @@ static func _offer(repo: CareerRepository, org_id: String, wanted: int) -> int:
 
 static func _sign(repo: CareerRepository, rng: RandomNumberGenerator, player_id: String, org_id: String,
 		role: StringName, substitute: bool, tier: int, rating: int, day: int, years: int) -> bool:
+	var manager: Dictionary = ManagerDecisions.leaders(repo).get(org_id, {})
+	var salary := WorldFinance.affordable_salary(repo.organisation_balance(org_id), Agents.salary(usual_offer(repo, org_id, salary_for(tier, rating)),
+		repo.market.agent_of(player_id), float(manager.get(&"negotiation", 40))), tier)
+	return put_on_contract(repo, rng, player_id, org_id, role, substitute, salary, day, years)
+
+
+## Signs a player at an agreed salary; the club pays the agent.
+static func put_on_contract(repo: CareerRepository, rng: RandomNumberGenerator, player_id: String, org_id: String, role: StringName,
+		substitute: bool, salary: int, day: int, years: int) -> bool:
 	var contract := CareerRecords.ContractRecord.new()
 	contract.id = Ids.seeded("con", rng)
 	contract.player_id = player_id
 	contract.organisation_id = org_id
 	contract.role = role
 	contract.is_substitute = substitute
-	var agent := repo.market.agent_of(player_id)
-	var manager: Dictionary = ManagerDecisions.leaders(repo).get(org_id, {})
-	var funds := repo.organisation_balance(org_id)
-	contract.monthly_salary = WorldFinance.affordable_salary(funds, Agents.salary(_offer(repo, org_id, salary_for(tier, rating)), agent, float(manager.get(&"negotiation", 40))), tier)
+	contract.monthly_salary = salary
 	contract.start_day = day
 	contract.end_day = day + years * GameDate.DAYS_PER_YEAR
-	var cut := mini(Agents.cut(contract.monthly_salary, agent), maxi(funds, 0))
+	var agent := repo.market.agent_of(player_id)
+	var cut := mini(Agents.cut(salary, agent), maxi(repo.organisation_balance(org_id), 0))
 	return repo.sign_contract(contract) and (cut <= 0 or repo.add_organisation_money(org_id, -cut, day, "expense",
 		"Agent %s %s, for %s" % [agent["first_name"], agent["last_name"], repo.get_player(player_id).nickname]))
 

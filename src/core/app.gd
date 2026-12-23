@@ -157,10 +157,19 @@ func match_look() -> CharacterAppearance:
 	return CharacterAvatar.player_look()
 
 
+func match_model(id: StringName) -> StringName:
+	if id == EquipmentCatalog.KNIFE and has_career() and not career.human_player_id.is_empty():
+		var state := CareerCloset.read(career.repo, career.human_player_id)
+		return StringName(state.get("knife", WeaponModels.DEFAULT_KNIFE))
+	return CosmeticProfile.current().model_for(id)
+
+
 func match_loadout(model: StringName) -> Dictionary:
 	var kit := CosmeticProfile.current().loadout(model)
 	if has_career() and not career.human_player_id.is_empty():
 		var state := CareerCloset.read(career.repo, career.human_player_id)
+		var magnets: Dictionary = state.get("magnets", {})
+		kit["magnets"] = magnets.get(String(model), ["", "", "", "", ""])
 		var equipped: Dictionary = state.get("coats", {})
 		var coat := str(equipped.get(String(model), kit["coat"]))
 		if CoatLibrary.coat(coat).get("source", "") == CoatLibrary.SOURCE_OFFICIAL and not CareerCloset.owns(state, CareerCloset.FPS, "", CareerCloset.COAT + coat):

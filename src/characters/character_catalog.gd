@@ -49,7 +49,10 @@ static func load_file(path: String) -> CharacterCatalog:
 		var broken := CharacterCatalog.new()
 		broken.error = "Could not read %s." % path
 		return broken
-	return from_dict(parsed as Dictionary)
+	var result := from_dict(parsed as Dictionary)
+	if result.is_ok():
+		FittedKit.register(result)
+	return result
 
 
 static func from_dict(data: Dictionary) -> CharacterCatalog:

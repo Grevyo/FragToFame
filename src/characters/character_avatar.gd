@@ -396,10 +396,10 @@ static func held_model(weapon_id: StringName) -> StringName:
 ## worn (picked by [param seed_value], so a bot keeps its preset), else a seeded random look.
 ## Either way its team-colour channels take [param team_colour]; other colours stay the preset's.
 static func bot_look(seed_value: int, team_colour: Color) -> CharacterAppearance:
-	var presets := wearable_presets()
+	var presets := wearable_presets().filter(func(p: CharacterAppearance) -> bool: return not FittedKit.BODIES.has(p.body))
 	if presets.is_empty():
 		return random_look(seed_value, team_colour)
-	var look := presets[posmod(seed_value, presets.size())]
+	var look: CharacterAppearance = presets[posmod(seed_value, presets.size())]
 	CharacterWardrobe.apply_team_colours(CharacterCatalog.shared(), look, team_colour, team_colour.lightened(0.45))
 	return look
 
@@ -433,7 +433,10 @@ static func random_look(seed_value: int, team_colour: Color) -> CharacterAppeara
 	var catalog := CharacterCatalog.shared()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var look := CharacterWardrobe.randomise(catalog, rng)
+	var body := "body_qm_modular_male"
+	if catalog.is_available("body_ih_creative") and rng.randf() < 0.35:
+		body = "body_ih_creative"
+	var look := CharacterWardrobe.randomise(catalog, rng, body)
 	if look.body.is_empty():
 		return null
 	CharacterWardrobe.apply_team_colours(catalog, look, team_colour, team_colour.lightened(0.45))

@@ -37,10 +37,16 @@ static func build(parent: Control, repo: CareerRepository, player_id: String, st
 		var look := CareerCloset.appearance(state, side)
 		if not player.is_human:
 			var kit := CareerKits.colour_of(repo, contract.organisation_id if contract != null else "")
-			look = CharacterAvatar.bot_look(hash(player.id), Color(kit)) if fps else CharacterAvatar.random_look(hash(player.id + side), Color("90614d"))
+			if fps:
+				look = CharacterAvatar.random_look(hash(player.id), Color(kit))
+			else:
+				var rng := RandomNumberGenerator.new()
+				rng.seed = hash(player.id + side)
+				look = CharacterWardrobe.randomise(CharacterCatalog.shared(), rng, FittedKit.BODIES[rng.randi_range(0, 1)])
+				CharacterWardrobe.apply_team_colours(CharacterCatalog.shared(), look, Color(kit), Color.WHITE)
 		portrait.add_to(column, look, "portrait", fps)
 		if player.id == local_id and parent is CareerPage:
-			column.add_child((parent as CareerPage).link("Edit FPS character" if fps else "Edit everyday look", &"wardrobe", {"side": side}))
+			column.add_child((parent as CareerPage).link("Edit FPS character" if fps else "Edit everyday look", &"locker" if fps else &"wardrobe", {}))
 		else:
 			column.add_child(UIFactory.label("FPS CHARACTER" if fps else "EVERYDAY", &"Kicker"))
 	var identity_rows: Array[PackedStringArray] = [

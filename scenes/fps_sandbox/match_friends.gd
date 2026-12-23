@@ -447,7 +447,7 @@ static func _held(body: CombatantMovementBody) -> StringName:
 
 func _own_state() -> Array:
 	var held := _held(director.player)
-	var model := CosmeticProfile.current().model_for(held) if held != &"" else &""
+	var model := App.match_model(held) if held != &"" else &""
 	return _state(director.player, model, director.player.is_on_floor(), director.interact_held)
 
 

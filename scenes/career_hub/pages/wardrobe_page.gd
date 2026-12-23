@@ -7,28 +7,23 @@ var state: Dictionary
 var side := CareerCloset.LIFE
 var look: CharacterAppearance
 var slot := ""
-var pack := "Outfits"
-var opening := false
 var busy := false
-var quick := false
 var preview: VBoxContainer
 var details: VBoxContainer
 var status: Label
 var wallet: Label
-var reel: CrateReel
 var _close_up := false
-var _reward := ""
 var _message := ""
 
 
 func get_page_title() -> String:
-	return "Wardrobe & Crates"
+	return "FPS Locker" if str(args.get("_page", "")) == "locker" else "Wardrobe"
 
 
 func build_page() -> void:
 	if add_no_career_notice():
 		return
-	side = str(args.get("side", CareerCloset.LIFE))
+	side = CareerCloset.FPS if str(args.get("_page", "")) == "locker" else CareerCloset.LIFE
 	_load()
 
 
@@ -36,6 +31,16 @@ func _load() -> void:
 	state = CareerCloset.read(career().repo, career().human_player_id)
 	look = CareerCloset.appearance(state, side)
 	slot = ""
+	var item := str(args.get("item", ""))
+	if not item.is_empty():
+		args.erase("item")
+		var body := str(args.get("body", look.body))
+		if CareerCloset.bodies(side).has(body) and CareerCloset.available(body, item) and CareerCloset.owns(state, side, body, item):
+			if look.body != body:
+				look = CharacterWardrobe.default_appearance(cat, body)
+			slot = str(cat.item(item)["slot"])
+			CharacterWardrobe.equip(cat, look, item)
+			_message = "Trying " + CareerCloset.title(item) + ". Save & equip to keep this outfit."
 	_build()
 
 
@@ -43,13 +48,11 @@ func _build() -> void:
 	_clear(self)
 	var top := UIFactory.hbox(10)
 	add_child(top)
-	for title: String in ["Everyday shop", "FPS locker", "Open crates"]:
-		var tab := UIFactory.button(title)
-		tab.toggle_mode = true
-		tab.button_pressed = (title == "Open crates" if opening else title == ("Everyday shop" if side == CareerCloset.LIFE else "FPS locker"))
-		tab.disabled = busy
-		tab.pressed.connect(_tab.bind(title))
-		top.add_child(tab)
+	if side == CareerCloset.FPS:
+		top.add_child(link("Browse crates", &"crates", {}))
+		top.add_child(link("Weapon loadout", &"armoury", {}))
+	else:
+		top.add_child(link("Go shopping", &"shopping", {"body": look.body}))
 	top.add_child(UIFactory.expand_spacer())
 	top.add_child(link("My Profile", &"profile", {}))
 	wallet = UIFactory.label("", &"AccentLabel")
@@ -57,9 +60,6 @@ func _build() -> void:
 	_money()
 	status = UIFactory.label(_message, &"WarningLabel", true)
 	add_child(status)
-	if opening:
-		_crates()
-		return
 	var row := UIFactory.hbox(18)
 	add_child(row)
 	preview = UIFactory.card(row)
@@ -69,15 +69,6 @@ func _build() -> void:
 	details = UIFactory.card(row)
 	_editor()
 	_preview()
-
-
-func _tab(title: String) -> void:
-	if busy:
-		return
-	opening = title == "Open crates"
-	side = CareerCloset.LIFE if title == "Everyday shop" else CareerCloset.FPS
-	_message = ""
-	_load()
 
 
 func _money() -> void:
@@ -111,7 +102,7 @@ func _preview() -> void:
 func _bodies(parent: Control) -> void:
 	var picker := OptionButton.new()
 	var ids: Array[String] = []
-	for body: String in cat.body_ids():
+	for body: String in CareerCloset.bodies(side):
 		if cat.is_available(body):
 			ids.append(body)
 			picker.add_item(cat.display_name(body))
@@ -158,11 +149,11 @@ func _editor() -> void:
 			look.skin_texture = "" if i == 0 else str(textures[i - 1]["id"])
 			_preview())
 		details.add_child(texture)
-	details.add_child(UIFactory.label("Try anything. Buy once, then save the outfit." if side == CareerCloset.LIFE else "Try anything. New FPS items come from crates. Save to wear them in matches.", &"MutedLabel", true))
+	details.add_child(UIFactory.label("Your clothes and hairstyles. Find new items in Shopping." if side == CareerCloset.LIFE else "Your unlocked FPS items. Open crates for tactical gear and costumes.", &"MutedLabel", true))
 	var slots := OptionButton.new()
 	var ids: Array[String] = []
 	for key: String in cat.body_slots(look.body):
-		if cat.items_for(key, look.body).is_empty():
+		if not cat.items_for(key, look.body).any(_owned):
 			continue
 		ids.append(key)
 		slots.add_item(cat.slot_label(key))
@@ -192,7 +183,7 @@ func _editor() -> void:
 			_update())
 		list.add_child(remove)
 	for id: String in cat.items_for(slot, look.body):
-		if not cat.is_available(id) or not cat.fit_problem(id, look.body).is_empty():
+		if not _owned(id):
 			continue
 		var line := UIFactory.hbox(8)
 		list.add_child(line)
@@ -201,27 +192,16 @@ func _editor() -> void:
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		item.pressed.connect(_try.bind(id))
 		line.add_child(item)
-		if CareerCloset.owns(state, side, look.body, id):
-			line.add_child(UIFactory.label("Owned", &"Kicker"))
-		elif side == CareerCloset.LIFE:
-			var buy := UIFactory.button("Buy   " + CareerCatalog.format_money(CareerCloset.cost(id)))
-			buy.pressed.connect(_act.bind(["buy", look.body, id]))
-			line.add_child(buy)
+		if side == CareerCloset.FPS and not CareerCloset.starter(look.body, id):
+			line.add_child(preload("res://src/ui/rarity_label.gd").badge(DropCatalog.tier(id)))
 		else:
-			line.add_child(UIFactory.label("Outfits crate" if CareerCloset.CLOTHES.has(slot) else "Headgear crate", &"MutedLabel"))
+			line.add_child(UIFactory.label("Preview" if id == worn else "Owned", &"Kicker"))
 	if not worn.is_empty():
 		_tints(worn)
-	if side == CareerCloset.FPS:
-		for key: String in state.get("fps_owned", []):
-			if key.begins_with(CareerCloset.COAT):
-				var coat := CoatLibrary.coat(key.trim_prefix(CareerCloset.COAT))
-				if coat.is_empty():
-					continue
-				var model := str(coat["weapon_id"])
-				var equipped: bool = state.get("coats", {}).get(model) == coat["id"]
-				var use := UIFactory.button(("Remove " if equipped else "Equip ") + str(coat["name"]) + "  /  " + model)
-				use.pressed.connect(_act.bind(["coat", look.body, "" if equipped else coat["id"], model]))
-				details.add_child(use)
+
+
+func _owned(id: String) -> bool:
+	return CareerCloset.available(look.body, id) and CareerCloset.owns(state, side, look.body, id)
 
 
 func _tints(id: String) -> void:
@@ -232,7 +212,7 @@ func _tints(id: String) -> void:
 		var key := str(channel["id"])
 		grid.add_child(UIFactory.label(str(channel.get("label", key)), &"MutedLabel"))
 		var picker := ColorPickerButton.new()
-		picker.color = look.colour(id, key)
+		picker.color = look.colour(id, key, Color.from_string(str(channel.get("default", "")), Color.WHITE))
 		picker.edit_alpha = false
 		picker.custom_minimum_size.x = 64
 		picker.popup_closed.connect(func() -> void:
@@ -280,140 +260,5 @@ func _act(command: Array) -> void:
 	state = CareerCloset.read(career().repo, career().human_player_id)
 	_money()
 	SoundPlayer.play_ui(&"ui_buy")
-	if command[0] == "buy":
-		_try(command[2])
-		status.text = "Purchased " + CareerCloset.title(command[2]) + ". Save & equip to keep this outfit."
-	else:
-		status.text = "Saved to your career."
-		_update()
-
-
-func _crates() -> void:
-	var box := UIFactory.card(self)
-	var header := UIFactory.hbox(10)
-	box.add_child(header)
-	_bodies(header)
-	var packs := OptionButton.new()
-	for name_text: String in CareerCloset.PACKS:
-		if name_text != "Coats" or CoatLibrary.all().any(func(c: Dictionary) -> bool: return c["source"] == CoatLibrary.SOURCE_OFFICIAL):
-			packs.add_item(name_text)
-	packs.select(CareerCloset.PACKS.find(pack))
-	packs.item_selected.connect(func(i: int) -> void:
-		if not busy:
-			pack = CareerCloset.PACKS[i]
-			_message = ""
-			_build())
-	header.add_child(packs)
-	var reduce := CheckButton.new()
-	reduce.text = "Reduced motion"
-	reduce.button_pressed = quick
-	reduce.toggled.connect(func(on: bool) -> void: quick = on)
-	header.add_child(reduce)
-	var choices := CareerCloset.pool(state, look.body, pack)
-	reel = CrateReel.new()
-	box.add_child(reel)
-	var controls := UIFactory.hbox(12)
-	box.add_child(controls)
-	var open := UIFactory.button("Open crate   " + CareerCatalog.format_money(CareerCloset.PRICE), &"PrimaryAction")
-	open.disabled = choices.is_empty()
-	controls.add_child(open)
-	var info := "Collection complete for this body." if choices.is_empty() else "%d unowned items   /   Equal chance (%.2f%% each)   /   No duplicates" % [choices.size(), 100.0 / choices.size()]
-	var odds := UIFactory.label(info, &"MutedLabel")
-	controls.add_child(odds)
-	var skip := UIFactory.button("Skip reveal")
-	skip.visible = false
-	skip.pressed.connect(reel.skip)
-	controls.add_child(skip)
-	var result := UIFactory.button("Try reward", &"PrimaryAction")
-	result.visible = false
-	result.pressed.connect(_try_reward)
-	controls.add_child(result)
-	var again := UIFactory.button("Back to crates")
-	again.visible = false
-	again.pressed.connect(_build)
-	controls.add_child(again)
-	reel.finished.connect(func() -> void:
-		busy = false
-		skip.hide()
-		result.text = "View Coat" if _reward.begins_with(CareerCloset.COAT) else "Try reward"
-		result.show()
-		again.show()
-		_message = "Unlocked   /   " + CareerCloset.title(_reward)
-		status.text = _message)
-	open.pressed.connect(func() -> void:
-		if busy:
-			return
-		busy = true
-		open.disabled = true
-		for node: Node in header.get_children():
-			if node is BaseButton:
-				(node as BaseButton).disabled = true
-		var problem := str(await career().act(&"closet", ["open", look.body, pack, int(state.get("serial", 0)), choices]))
-		if not is_inside_tree():
-			return
-		if not problem.is_empty():
-			busy = false
-			_message = problem
-			_build()
-			return
-		state = CareerCloset.read(career().repo, career().human_player_id)
-		_reward = str(state["last"])
-		if not choices.has(_reward):
-			choices.append(_reward)
-		_money()
-		open.hide()
-		odds.hide()
-		skip.visible = not quick
-		status.text = "Reward saved to your FPS locker."
-		reel.start(choices, _reward, quick))
-	if state.has("last"):
-		var last := UIFactory.button("Last unlock   /   " + CareerCloset.title(state["last"]))
-		last.pressed.connect(func() -> void:
-			if not busy:
-				_reward = state["last"]
-				_try_reward())
-		box.add_child(last)
-	box.add_child(UIFactory.label("POSSIBLE DROPS", &"Kicker"))
-	var grid := GridContainer.new()
-	grid.columns = 5
-	box.add_child(grid)
-	for id: String in choices:
-		var column := UIFactory.vbox(4)
-		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(column)
-		if id.begins_with(CareerCloset.COAT):
-			var coat := CoatLibrary.coat(id.trim_prefix(CareerCloset.COAT))
-			var texture := CoatLibrary.texture(StringName(coat["weapon_id"]), str(coat["id"]))
-			if texture != null:
-				var frame := TextureRect.new()
-				frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				frame.custom_minimum_size.y = 136
-				frame.texture = texture
-				column.add_child(frame)
-				reel.pictures[id] = texture
-		else:
-			var mannequin := CharacterWardrobe.default_appearance(cat, look.body)
-			CharacterWardrobe.equip(cat, mannequin, id)
-			var photo := Shot.add_to(column, mannequin, str(cat.item(id)["slot"]), true)
-			photo.custom_minimum_size.y = 136
-			reel.pictures[id] = photo.texture
-		var label := UIFactory.label(CareerCloset.title(id), &"MutedLabel", true)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		column.add_child(label)
-
-
-func _try_reward() -> void:
-	opening = false
-	side = CareerCloset.FPS
-	look = CareerCloset.appearance(state, side)
-	if _reward.begins_with(CareerCloset.COAT):
-		_message = "Choose Equip below to use this Coat."
-	else:
-		if not cat.fit_problem(_reward, look.body).is_empty():
-			look = CharacterWardrobe.default_appearance(cat, str(state["last_body"]))
-		slot = str(cat.item(_reward)["slot"])
-		CharacterWardrobe.equip(cat, look, _reward)
-		_close_up = true
-		_message = "Previewing " + CareerCloset.title(_reward) + ". Save & equip to wear it."
-	_build()
+	status.text = "Saved to your career."
+	_update()

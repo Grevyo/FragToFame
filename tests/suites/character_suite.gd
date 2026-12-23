@@ -81,7 +81,7 @@ func _test_catalog() -> void:
 	for slot_id: String in ["headwear", "facewear", "upper_body", "lower_body", "hands", "footwear", "accessory"]:
 		check(catalog.has_slot(slot_id), "slot %s exists" % slot_id)
 	check(catalog.body_ids().size() == 4, "4 base characters from 3 packs")
-	check(catalog.items.size() == 85, "85 items: only what is in the downloaded files (%d)" % catalog.items.size())
+	check(catalog.items.size() == 85 + FittedKit.STYLES.size(), "Imported items plus fitted garments (%d)" % catalog.items.size())
 	var problems: Array[String] = []
 	for item_id: String in catalog.items:
 		var entry := catalog.item(item_id)
@@ -133,7 +133,7 @@ func _test_fit() -> void:
 	section("What fits which body")
 	check(catalog.fit_mode("chr_qu_hair_long", QU_FEMALE) == CharacterCatalog.FIT_SKINNED, "Universal hair is skinned on Universal bodies")
 	check(not catalog.fit_problem("chr_qu_hair_long", QM).is_empty(), "Universal hair does not go on the modular body (no hair slot)")
-	check(catalog.fit_problem("chr_qm_swat_body", QU_MALE).contains("upper body"), "modular clothing does not go on a Universal body")
+	check(catalog.fit_problem("chr_qm_swat_body", QU_MALE).begins_with("Made for"), "modular clothing does not go on a Universal body")
 	check(catalog.fit_mode("chr_ih_hat_010", QU_MALE) == CharacterCatalog.FIT_HEAD, "an ithappy hat is adapted to the Universal head")
 	check(catalog.fit_mode("chr_ih_hat_057", QU_MALE).is_empty(), "hat 057 is not adapted to Universal heads (the strap reads as a beard)")
 	check(catalog.fit_problem("chr_ih_hat_057", QU_MALE).begins_with("Made for"), "and says what it was made for")
@@ -160,7 +160,7 @@ func _test_wardrobe() -> void:
 	odd.items = {"hair": "chr_qm_swat_head", "eyebrows": "chr_unknown", "upper_body": "chr_qm_swat_body"}
 	odd.colours = {"chr_unknown": {"x": "#ff0000"}}
 	var notes := CharacterWardrobe.sanitize(catalog, odd)
-	check(odd.items.is_empty() and odd.colours.is_empty() and notes.size() == 3, "sanitising removes misplaced, unknown and unfitting items %s" % [notes])
+	check(odd.items.size() == 3 and odd.item_in("upper_body") == "chr_fit_tee" and odd.colours.is_empty() and notes.size() == 6, "sanitising removes misplaced, unknown and unfitting items %s" % [notes])
 	var nobody := CharacterAppearance.new()
 	nobody.body = "body_nobody"
 	CharacterWardrobe.sanitize(catalog, nobody)
@@ -685,7 +685,7 @@ func _test_avatar_and_bots() -> void:
 	var saved := CharacterWardrobe.default_appearance(catalog, QU_FEMALE)
 	var saved_id := str(CharacterPresets.save("Bot test", saved)["id"])
 	var worn := CharacterAvatar.bot_look(hash("chr_any"), Color("3c6a8a"))
-	check(worn != null and worn.body == QU_FEMALE and worn.items == saved.items, "bots wear the player's saved presets")
+	check(worn != null and not FittedKit.BODIES.has(worn.body), "bots exclude civilian presets")
 	var card := VBoxContainer.new()
 	tree.root.add_child(card)
 	preload("res://scenes/career_hub/pages/portrait.gd").add_to(card, worn)
@@ -697,7 +697,7 @@ func _test_avatar_and_bots() -> void:
 	card.free()
 	var dressed := BotController.new()
 	dressed.setup("chr_dressed", "Dressed", &"home", BotSkill.preset(&"normal"), Color("3c6a8a"))
-	check(dressed.appearance != null and dressed.appearance.body == QU_FEMALE, "every bot set up picks from them")
+	check(dressed.appearance != null and not FittedKit.BODIES.has(dressed.appearance.body), "bots stay on operator rigs")
 	dressed.free()
 	var own := CosmeticProfile.current().appearance.duplicate_appearance()
 	CosmeticProfile.current().set_appearance(null)
@@ -705,6 +705,10 @@ func _test_avatar_and_bots() -> void:
 		"a player with no look of their own is seen in their newest preset")
 	CosmeticProfile.current().set_appearance(own)
 	CharacterPresets.delete(saved_id)
+	var operator := CharacterWardrobe.default_appearance(catalog, QM)
+	var operator_id := str(CharacterPresets.save("Operator", operator)["id"])
+	check(CharacterAvatar.bot_look(12, Color.WHITE).items == operator.items, "bots still wear FPS presets")
+	CharacterPresets.delete(operator_id)
 	var again := BotController.new()
 	again.setup("chr_model", "Model", &"home", BotSkill.preset(&"normal"), Color("3c6a8a"))
 	check(again.appearance != null and again.appearance.equals(bot.appearance), "a bot's look is the same every time (seeded by its ID)")

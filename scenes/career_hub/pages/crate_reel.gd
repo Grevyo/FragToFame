@@ -7,6 +7,8 @@ const SPIN := 4.2
 const BURST := 1.35
 const GOLD := Color("ffb049")
 const ICE := Color("60edff")
+var cover := false
+var accent := ICE
 var entries: Array[String] = []
 var pictures: Dictionary[String, Texture2D] = {}
 var elapsed := 0.0
@@ -17,7 +19,7 @@ var _done := false
 
 
 func _ready() -> void:
-	custom_minimum_size.y = 322
+	custom_minimum_size.y = 126 if cover else 322
 	clip_contents = true
 	set_process(false)
 
@@ -107,18 +109,19 @@ func _draw() -> void:
 func _case(center: Vector2, split: float) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(Color("0b1524"), 1.0 - split))
 	for side: float in [-1.0, 1.0]:
-		var c := center + Vector2(side * (100 + size.x * split), 0)
-		draw_set_transform(c, side * split * 0.26)
+		var scale_factor := 0.51 if cover else 1.0
+		var c := center + Vector2(side * (100 * scale_factor + size.x * split), 0)
+		draw_set_transform(c, side * split * 0.26, Vector2.ONE * scale_factor)
 		var box := Rect2(-99, -96, 198, 192)
 		draw_rect(Rect2(-99, -85, 198, 192), Color("060b14"))
 		draw_rect(Rect2(-99, -104, 198, 192), Color("425e73"))
 		draw_rect(box, Color("1e354d"))
-		draw_rect(box, ICE, false, 2)
+		draw_rect(box, accent, false, 2)
 		draw_rect(Rect2(-94, -90, 188, 180), Color("101f32"))
 		for i: int in 5:
 			var x := -84 + i * 34
-			draw_line(Vector2(x, -76), Vector2(x + 16, -59), GOLD, 10)
-			draw_line(Vector2(x, 59), Vector2(x + 16, 76), GOLD, 10)
+			draw_line(Vector2(x, -76), Vector2(x + 16, -59), accent, 10)
+			draw_line(Vector2(x, 59), Vector2(x + 16, 76), accent, 10)
 		for x: float in [-87, 87]:
 			for y: float in [-84, 84]:
 				draw_circle(Vector2(x, y), 5, Color("618492"))
@@ -127,7 +130,10 @@ func _case(center: Vector2, split: float) -> void:
 		draw_line(Vector2(-93, -39), Vector2(93, -39), Color("64889f"), 2)
 		draw_string(get_theme_default_font(), Vector2(-90, 11), "FRAG" if side < 0 else "FAME", HORIZONTAL_ALIGNMENT_CENTER, 180, 34, Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
-	if split == 0:
+	if split == 0 and cover:
+		draw_circle(center, 14, accent)
+		draw_circle(center, 9, Color("081623"))
+	elif split == 0:
 		draw_circle(center, 27, GOLD)
 		draw_circle(center, 21, Color("081623"))
 		draw_string(get_theme_default_font(), center + Vector2(-19, 5), "TO", HORIZONTAL_ALIGNMENT_CENTER, 38, 15, GOLD)
@@ -135,12 +141,13 @@ func _case(center: Vector2, split: float) -> void:
 
 func _tile(center: Vector2, cursor: float, index: int, zoom: float, active: bool) -> void:
 	var id := entries[posmod(index, entries.size())]
-	var shade := GOLD if active else ICE
+	var rank := DropCatalog.tier(id)
+	var shade := DropCatalog.colour(rank, elapsed * 0.7)
 	draw_set_transform(center + Vector2((index - cursor) * STEP, 0), 0, Vector2.ONE * zoom)
 	var rect := Rect2(-78, -109, 156, 218)
 	if active and _impact:
 		for i: int in 10:
-			draw_rect(rect.grow(i * 2), Color(GOLD, 0.065), false, 4)
+			draw_rect(rect.grow(i * 2), Color(shade, 0.065), false, 4)
 	draw_rect(rect, Color("1b3046"))
 	if pictures.has(id):
 		draw_texture_rect(pictures[id], Rect2(-76, -107, 152, 173), false)
@@ -149,7 +156,10 @@ func _tile(center: Vector2, cursor: float, index: int, zoom: float, active: bool
 	var caption := CareerCloset.title(id)
 	var point := clampi(int(14.0 * 145 / maxf(1, font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)), 10, 14)
 	draw_string(font, Vector2(-72, 92), caption, HORIZONTAL_ALIGNMENT_CENTER, 144, point, Color.WHITE)
-	draw_rect(rect, Color(shade, 1.0 if active else 0.3), false, 3 if active else 1)
+	draw_rect(rect, Color(shade, 1.0 if active else 0.6), false, 3 if active else 1)
+	for i: int in 39:
+		var stripe := DropCatalog.colour(rank, elapsed + i / 39.0)
+		draw_rect(Rect2(-78 + i * 4, 62, 4, 5), stripe)
 	if not active:
 		draw_rect(rect, Color(Color.BLACK, 0.34))
 	draw_set_transform(Vector2.ZERO)
@@ -163,7 +173,7 @@ func _sparks(center: Vector2, age: float) -> void:
 		var axis := Vector2.from_angle(float(i) * 2.39996)
 		var speed := 140.0 + float((i * 97) % 820)
 		var pos := center + axis * (42.0 + speed * age) + Vector2(0, 155 * age * age)
-		var col := GOLD if i % 3 else ICE
+		var col := DropCatalog.colour(DropCatalog.tier(entries[stop % entries.size()]), i / 155.0 + age) if i % 3 else ICE
 		draw_line(pos, pos + axis * (4 + speed * 0.05 * fade), Color(col, fade), 2 + i % 3, true)
 		draw_circle(pos, 6 * fade, Color(col, fade * 0.18))
 		if i % 4 == 0 and fade > 0.05:

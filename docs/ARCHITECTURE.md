@@ -1486,18 +1486,26 @@ Terminology used everywhere, including the UI: a **Coat** is a weapon finish (ca
 
 ### Character models and the Character Creator (2026-11-21)
 
-Player Career has two looks. Open **Wardrobe & Crates** from the sidebar or either portrait on
-My Profile. Everyday items cost $35–120 each. FPS gear comes from body-compatible crates at
-$150 each. Only unowned drops enter a roll, with equal probability. The Coats crate appears
-when official Coats exist. Custom imports and the standalone sandbox retain their own loadouts.
+Player Career separates everyday Wardrobe, Shopping, FPS Locker, Armoury and Crates.
+The Universal male and female rigs wear the fitted range. `FittedKit` builds clothing from
+the skinned body surface in bind space and caches it by body and style. `fitted_fabric.gdshader`
+uses undeformed coordinates for clean cuffs and seams. Add styles in `FittedKit.STYLES`.
+The other two rigs are for FPS looks. The locally licensed Creative body and its items are
+only available on machines with the pack installed.
 
-`CareerCloset` stores version 1 JSON in career metadata under `closet/<player_id>`. No schema
-migration is needed. `PlayerActions` derives the buyer from the human session. For a crate, the
-host verifies the body, pool and previous serial, chooses the item and atomically commits the
-inventory and ledger expense. The reveal is presentation only. Skipping it or navigating away
-cannot change the award. The two equipped looks, ownership lists and equipped official Coats
-are scoped to that player in that save. The separate developer creator and its presets cannot
-grant career gear. App supplies the FPS appearance and weapon loadouts to match scenes.
+`CareerCloset` stores version 2 JSON under `closet/<player_id>` in career metadata. The
+previous save's incompatible looks are archived and compatible legacy purchases carried over.
+`PlayerActions` derives the buyer from the human session. The host checks the body, pool
+and serial, selects the reward, and commits inventory and ledger expense together.
+The reel only presents that result. App supplies the equipped FPS appearance and weapon
+loadouts. The main-menu sandbox profile remains separate.
+
+`DropCatalog.PACKS` defines title, price, description, colour and an optional array of reward
+IDs. See Championship for a mixed collection. Use a character ID or prefix a weapon cosmetic
+ID with `magnet/`, `knife/` or `coat/`. Collections share ownership. Coats appear when
+official art exists. Eligible tier weights are normalized over unowned, compatible items.
+Each item within a tier is equally likely. The remaining odds appear before purchase.
+The eight weights total 10,000 when all tiers are present, including one for Mythical.
 
 The developer Character Creator includes a timeline and Skeleton switch. Scrubbing pauses the
 clip and turntable. A playback speed resumes animation. `CharacterRig.sample_clip` takes seconds.

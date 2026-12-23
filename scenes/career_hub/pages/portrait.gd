@@ -55,5 +55,16 @@ static func add_to(parent: Control, look: CharacterAppearance, focus: String = "
 		view.add_child(light)
 	frame.texture = view.get_texture()
 	# Keep the viewport texture on the GPU, release the animated model.
-	RenderingServer.frame_post_draw.connect(rig.queue_free, CONNECT_ONE_SHOT)
+	_finish_photo(view, rig)
 	return frame
+
+
+static func _finish_photo(view: SubViewport, rig: CharacterRig) -> void:
+	# Skinned meshes may need another frame for their first pose to reach the renderer.
+	for i: int in 3:
+		await RenderingServer.frame_post_draw
+		if not is_instance_valid(view) or not is_instance_valid(rig):
+			return
+		if i < 2:
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	rig.queue_free()

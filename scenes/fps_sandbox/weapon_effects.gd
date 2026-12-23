@@ -108,7 +108,7 @@ static func _warm_up() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var ids := WeaponModels.ids()
-	ids.append(CosmeticProfile.current().model_for(EquipmentCatalog.KNIFE))
+	ids.append(App.match_model(EquipmentCatalog.KNIFE))
 	WeaponVisual.warm_up(ids)
 	UtilityModels.warm_up()
 	UtilityVisuals.warm_up()
@@ -400,7 +400,7 @@ func refresh_cosmetics() -> void:
 		arms.apply(App.match_look())
 		_hold_in_arms()
 	var state := weapons.current() if weapons != null else null
-	if state != null and state.definition.is_melee() 			and (weapon_visual == null or weapon_visual.weapon_id != CosmeticProfile.current().model_for(state.definition.id)):
+	if state != null and state.definition.is_melee() 			and (weapon_visual == null or weapon_visual.weapon_id != App.match_model(state.definition.id)):
 		_build_gun()
 	elif weapon_visual != null:
 		weapon_visual.apply_loadout(App.match_loadout(weapon_visual.weapon_id))
@@ -441,7 +441,7 @@ func _build_gun() -> void:
 		_gun_root.add_child(utility_model)
 		_hold_in_arms()
 		return
-	var model_id := CosmeticProfile.current().model_for(id)
+	var model_id := App.match_model(id)
 	var visual := WeaponVisual.new()
 	_gun_root.add_child(visual)
 	if not visual.setup(model_id):

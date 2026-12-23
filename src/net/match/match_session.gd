@@ -169,7 +169,7 @@ func local_state() -> Array:
 		pitch = head.rotation.x
 	var controller := local_body.get_node_or_null(^"Weapons") as WeaponController
 	if controller != null and controller.current() != null:
-		weapon = String(CosmeticProfile.current().model_for(controller.current().definition.id))
+		weapon = String(App.match_model(controller.current().definition.id))
 	var action := CharacterAvatar.Action.REST
 	var phase := 0.0
 	if controller != null and controller.current() != null:

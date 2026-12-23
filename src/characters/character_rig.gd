@@ -174,6 +174,8 @@ func item_meshes(item_id: String) -> Array[MeshInstance3D]:
 
 ## The colour a worn item's channel shows now (its model's own colour when not overridden).
 func channel_colour(item_id: String, channel_id: String) -> Color:
+	if catalog.item(item_id).has("pattern"):
+		return appearance.colour(item_id, channel_id, factory_colour(item_id, channel_id))
 	var material := _channel_material(item_id, channel_id)
 	return material.albedo_color if material != null else Color.WHITE
 
@@ -346,6 +348,14 @@ func _bind() -> void:
 
 
 func _attach_item(item_id: String) -> void:
+	if catalog.item(item_id).has("pattern"):
+		var garment := FittedKit.make(_body_id, catalog.item(item_id)["pattern"], _base_meshes)
+		if garment != null:
+			skeleton.add_child(garment)
+			garment.skeleton = NodePath("..")
+			_prepare_materials(garment)
+			_item_meshes[item_id] = [garment]
+		return
 	var scene := load(str(catalog.item(item_id)["model"])) as PackedScene
 	if scene == null or skeleton == null:
 		return
@@ -515,6 +525,10 @@ func _apply_colours() -> void:
 			elif base_tints.has(material.resource_name):
 				material.albedo_color = Color.from_string(str(base_tints[material.resource_name]), Color.WHITE)
 	for item_id: String in _item_meshes:
+		if catalog.item(item_id).has("pattern"):
+			for part: MeshInstance3D in item_meshes(item_id):
+				FittedKit.dye(part, appearance, item_id)
+			continue
 		var channels: Dictionary[String, Dictionary] = {}
 		for channel: Dictionary in catalog.colour_channels(item_id):
 			channels[str(channel["material"])] = channel

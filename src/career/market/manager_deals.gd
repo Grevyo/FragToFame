@@ -56,13 +56,14 @@ static func interest(repo: CareerRepository, player_id: String, org_id: String) 
 	var contract := repo.active_contract(player_id)
 	var unhappy := int(person.get("wants_move", 0)) == 1
 	var loyalty := int(person.get("loyalty", 10))
+	var personal := CareerChoice.points(CareerChoice.personal(repo, player_id, person, org_id, repo.current_day())) if not person.is_empty() else 0.0
 	if contract != null and contract.organisation_id == org_id:
-		return 25.0 + (loyalty - 10) * 2.0 + int(person.get("happiness", 0)) * 0.8 - (45.0 if unhappy else 0.0)
+		return 25.0 + personal + (loyalty - 10) * 2.0 + int(person.get("happiness", 0)) * 0.8 - (45.0 if unhappy else 0.0)
 	var standing := repo.organisation_reputation(org_id)
 	if contract == null:
-		return 30.0 + (standing - repo.reputation(player_id)) * 0.6
+		return 30.0 + personal + (standing - repo.reputation(player_id)) * 0.6
 	var now := repo.get_organisation(contract.organisation_id)
-	return (now.tier - org.tier) * 25.0 + (standing - repo.organisation_reputation(now.id)) * 0.5 + (25.0 if unhappy else 0.0) \
+	return personal + (now.tier - org.tier) * 25.0 + (standing - repo.organisation_reputation(now.id)) * 0.5 + (25.0 if unhappy else 0.0) \
 		- (loyalty - 10) * 1.5 - maxf(int(person.get("happiness", 0)), 0.0) * 0.4
 
 
@@ -266,7 +267,7 @@ static func release(repo: CareerRepository, org_id: String, player_id: String) -
 		return "The club cannot pay the contract off (%s)." % CareerCatalog.format_money(cost)
 	var nickname := repo.get_player(player_id).nickname
 	return saved(repo.transaction(func() -> bool:
-		return repo.end_contract(contract.id, "terminated", day) and _drop_talks(repo, org_id, player_id, day) \
+		return Memories.remember(repo, player_id, "released", org_id, day) and repo.end_contract(contract.id, "terminated", day) and _drop_talks(repo, org_id, player_id, day) \
 			and (cost <= 0 or repo.add_organisation_money(org_id, -cost, day, "expense", "Paid off %s" % nickname)) \
 			and repo.add_news(day, WorldSimulation.NEWS_RELEASE, WorldSimulation.NOTABLE, "%s release %s." % [repo.get_organisation(org_id).name, nickname], player_id, org_id)))
 
@@ -337,7 +338,8 @@ static func answer_bid(repo: CareerRepository, deal_id: String, accept: bool) ->
 	var sour := int(person.get("wants_move", 0)) == 1
 	var ok := repo.transaction(func() -> bool:
 		return repo.deals.move_on(deal_id, "failed", int(deal["fee"]), day, "You turned it down") \
-			and (not sour or repo.set_person_mood(player_id, int(person["happiness"]) - 10, true, "the club turned down a bid", day)))
+			and (not sour or (repo.set_person_mood(player_id, int(person["happiness"]) - 10, true, "the club turned down a bid", day) \
+				and Memories.remember(repo, player_id, "blocked", str(deal["organisation_id"]), day))))
 	return said(ok, false, "Turned down.%s" % (" %s wanted to go and is unhappy about it." % deal["nickname"] if sour else ""))
 
 
@@ -381,12 +383,14 @@ static func _sell(repo: CareerRepository, deal: Dictionary, fee: int) -> Diction
 		return said(false, false, "The move can no longer happen.")
 	var rng := _dice()
 	var person := repo.person(player_id)
-	if not CareerPeople.accepts_move(person, int(target["tier"]), buyer.tier, rng) \
+	var view := CareerChoice.weigh(repo, player_id, person, repo.get_organisation(seller_id), buyer, day)
+	if rng.randf() >= CareerChoice.chance(float(view["value"])) \
 			or rng.randf() < Rivalries.refusal(person, Rivalries.between(repo, str(target["organisation_id"]), buyer.id, day)):
 		repo.deals.move_on(str(deal["id"]), "failed", fee, day, "The player chose to stay")
-		return said(true, false, "%s does not want to join %s and stays." % [deal["nickname"], buyer.name])
+		return said(true, false, "%s does not want to join %s and stays%s." % [deal["nickname"], buyer.name,
+			": they %s" % WorldMarket.they(str(view["no"])) if not str(view["no"]).is_empty() else ""])
 	var ok := repo.transaction(func() -> bool:
-		return WorldMarket.transfer(repo, rng, target, buyer, weakest, squad.size(), fee, day) and repo.deals.move_on(str(deal["id"]), "done", fee, day, "Sold"))
+		return WorldMarket.transfer(repo, rng, target, buyer, weakest, squad.size(), fee, day, str(view["yes"])) and repo.deals.move_on(str(deal["id"]), "done", fee, day, "Sold"))
 	return said(ok, ok, "%s joins %s for %s." % [deal["nickname"], buyer.name, CareerCatalog.format_money(fee)] if ok else "The sale could not be saved.")
 
 

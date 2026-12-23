@@ -170,6 +170,7 @@ static func review_lineups(repo: CareerRepository, day: int) -> bool:
 			continue
 		if not repo.set_contract_substitute((weakest["contract"] as CareerRecords.ContractRecord).id, true) \
 				or not repo.set_contract_substitute((challenger["contract"] as CareerRecords.ContractRecord).id, false) \
+				or not Memories.remember(repo, starter.id, "dropped", org.id, day) or not Memories.remember(repo, newcomer.id, "chance", org.id, day) \
 				or not repo.add_news(day, WorldSimulation.NEWS_SIGNING, WorldSimulation.NOTABLE if org.tier == 1 else WorldSimulation.MINOR,
 				"%s takes %s's place in %s's starting five." % [newcomer.nickname, starter.nickname, org.name], newcomer.id, org.id):
 			return false
@@ -189,6 +190,13 @@ static func takeover_margin(newcomer_age: int, starter_age: int, manager: Dictio
 ## How eager a club is to change its team, around 1: ambitious owners and managers do not wait.
 static func eagerness(manager: Dictionary, club: Dictionary) -> float:
 	return 0.5 + 0.025 * (int(manager.get(&"ambition", 10)) + int(club.get("ambition", 10)))
+
+
+## Whether a manager lets the five settle after the last newcomer ([param newest]: the day they joined) instead of
+## changing it again: loyal and organised ones wait for months, and all of them less in a bad run.
+static func gives_time(manager: Dictionary, newest: int, form: int, day: int) -> bool:
+	var days := 40.0 + int(manager.get(&"loyalty", 10)) * 6.0 + float(manager.get(&"structure", 50)) * 0.6
+	return day - newest < days * clampf(1.0 + form / 80.0, 0.25, 1.4)
 
 
 ## What the buyer's and the seller's negotiators make of an asking price.

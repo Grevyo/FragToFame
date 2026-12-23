@@ -199,7 +199,7 @@ static func _new_year(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 		return false
 	if not repo.add_news(day, NEWS_ROOKIES, MINOR, "%d amateurs turn professional as free agents." % rookies.size()):
 		return false
-	if not WorldStaff.new_year(repo, retired, day, rng) or not WorldAmateurs.new_year(repo, day, rng):
+	if not Memories.new_year(repo, day, rng) or not WorldStaff.new_year(repo, retired, day, rng) or not WorldAmateurs.new_year(repo, day, rng):
 		return false
 	return repo.add_news(day, NEWS_NEW_YEAR, HEADLINE, "%s begins: %d player%s retired over the break and %d rookies arrived."
 		% [GameDate.format_year(day), retired.size(), "" if retired.size() == 1 else "s", rookies.size()])

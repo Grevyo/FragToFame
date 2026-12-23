@@ -62,6 +62,8 @@ static func settle(repo: CareerRepository, day: int, _rng: RandomNumberGenerator
 		var leaves := int(person["wants_move"]) == 1 if kept else (int(person["wants_move"]) == 1 or int(person["loyalty"]) <= 13)
 		if not repo.set_person_mood(player_id, mood, leaves, "the club kept its word" if kept else "a broken promise", day):
 			return false
+		if not Memories.remember(repo, player_id, "promise_kept" if kept else "promise_broken", org_id, day, NAMES[str(promise["kind"])]):
+			return false
 		var org := repo.get_organisation(org_id)
 		if not kept and not repo.add_news(day, WorldSimulation.NEWS_PEOPLE, WorldSimulation.NOTABLE if org.tier <= 2 else WorldSimulation.MINOR,
 				"%s was promised %s at %s and feels let down." % [promise["nickname"], NAMES[str(promise["kind"])], org.name], player_id, org_id):

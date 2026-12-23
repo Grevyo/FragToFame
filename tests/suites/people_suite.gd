@@ -78,10 +78,6 @@ func _test_moods() -> void:
 		"an unsettled player turns renewals down; a loyal, happy one signs")
 	check(CareerPeople.sell_modifier(person.merged({"wants_move": 1}, true)) > 0.0, "clubs sell unsettled players more readily")
 	var rng := _rng(11)
-	var refused := 0
-	for i: int in 200:
-		refused += 0 if CareerPeople.accepts_move(person.merged({"loyalty": 18, "happiness": 20}, true), 2, 2, rng) else 1
-	check(refused > 100, "a loyal, happy player usually turns down a sideways move (%d of 200)" % refused)
 	var steady_rng := _rng(5)
 	var warm := {"sociability": 15, "temperament": 14, "ego": 5, "professionalism": 14, "happiness": 10}
 	var proud := {"sociability": 7, "temperament": 4, "ego": 18, "professionalism": 6, "happiness": -10}

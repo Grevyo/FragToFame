@@ -549,6 +549,15 @@ from spawn, so rounds often start with a long-range fight.
       the game returns to 3D. Half-time does the same.
 - [ ] Back to the bench (Esc): the score, kills and endings are what you saw.
 
+### Manual test checklist (Life stories)
+
+Start a new career (older saves lack this) and take a holiday of a few months.
+
+- [ ] A player page → Overview shows "Their story": places won and lost, titles, being let go, goals reached or given up.
+- [ ] The career goal changes over time, and some name a club or a player.
+- [ ] News about a transfer or a refusal says why.
+- [ ] As a manager: bench or release someone, then look at their story and mood, and later try to sign them back.
+
 ### Manual test checklist (Rivalries and interviews)
 
 - [ ] Play or Continue until a big upset, a series against a rival or a title of your club: Home shows **The

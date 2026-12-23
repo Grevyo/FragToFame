@@ -308,7 +308,8 @@ static func swap(repo: CareerRepository, org_id: String, starter_id: String, sub
 		return "Choose a starter and a substitute of your team."
 	var ok := repo.transaction(func() -> bool:
 		return repo.set_contract_substitute(out.id, true) and repo.set_contract_substitute(into.id, false) \
-			and repo.set_contract_role(into.id, out.role) and repo.set_contract_role(out.id, into.role))
+			and repo.set_contract_role(into.id, out.role) and repo.set_contract_role(out.id, into.role) \
+			and Memories.remember(repo, starter_id, "dropped", org_id, repo.current_day()) and Memories.remember(repo, substitute_id, "chance", org_id, repo.current_day()))
 	return "" if ok else "The change could not be saved."
 
 
@@ -326,7 +327,8 @@ static func promote(repo: CareerRepository, org_id: String, player_id: String) -
 		return "The five is complete."
 	var role := contract.role if not covered.has(contract.role) else WorldMarket.needed_role(covered)
 	var ok := repo.transaction(func() -> bool:
-		return repo.set_contract_substitute(contract.id, false) and repo.set_contract_role(contract.id, role))
+		return repo.set_contract_substitute(contract.id, false) and repo.set_contract_role(contract.id, role) \
+			and Memories.remember(repo, player_id, "chance", org_id, repo.current_day()))
 	return "" if ok else "The change could not be saved."
 
 

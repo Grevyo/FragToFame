@@ -6,6 +6,7 @@ extends CareerPage
 const TABS: Array[Array] = [["overview", "Overview"], ["stats", "Stats"], ["maps", "Maps"],
 	["career", "Career"], ["news", "News"]]
 ## Form windows on the Stats tab (label, days back; 0 = all time).
+const STORY_LENGTH: int = 20
 const FORM_WINDOWS: Array[Array] = [["Last 30 days", 30], ["Last 90 days", 90], ["Last year", 365], ["All time", 0]]
 
 ## Development card: months listed, the period progress is judged over, and how well (scouting
@@ -146,8 +147,7 @@ func _person(repo: CareerRepository) -> void:
 		card.add_child(UIFactory.label(" · ".join(PersonVoice.descriptors(person)), &"AccentLabel", true))
 		var happiness := int(person["happiness"])
 		var wants := int(person["wants_move"]) == 1
-		var goal := PersonVoice.goal_text(str(person["goal"])) + (" (achieved %s)" % GameDate.format(int(person["goal_done_day"]))
-			if person["goal_done_day"] != null else "")
+		var goal := PersonVoice.goal_text(str(person["goal"]), repo.life.name_of(str(person["goal_target"])))
 		UIFactory.key_value_grid(card, [PackedStringArray(["Background", str(person["background"])]),
 			PackedStringArray(["Driven by", PersonVoice.drive_text(str(person["drive"]))]),
 			PackedStringArray(["Career goal", goal]),
@@ -155,6 +155,7 @@ func _person(repo: CareerRepository) -> void:
 				if not str(person["mood_reason"]).is_empty() else PersonVoice.mood_word(happiness, wants)]),
 			PackedStringArray(["Speaks", PersonVoice.tone(person).capitalize()])] as Array[PackedStringArray])
 		_business(repo, card)
+		_story(repo)
 	var people := UIFactory.card(row, "Relationships")
 	if bonds.is_empty():
 		people.add_child(UIFactory.label("No strong feelings either way yet.", &"MutedLabel", true))
@@ -164,6 +165,25 @@ func _person(repo: CareerRepository) -> void:
 		rows.append([cell_player(str(bond["other_id"]), str(bond["nickname"])), PersonVoice.bond_word(int(bond["strength"])),
 			"%+d" % int(bond["strength"])])
 	link_table(people, PackedStringArray(["With", "Relationship", "Strength"]), rows)
+
+
+## What has happened to them, how they still feel about it, and what they wanted before.
+func _story(repo: CareerRepository) -> void:
+	var card := UIFactory.card(self, "Their story")
+	var told: Array[Array] = []
+	for memory: Dictionary in repo.life.memories_of(player.id, STORY_LENGTH):
+		told.append([int(memory["day"]), Memories.story(memory)])
+	for goal: Dictionary in repo.life.past_goals(player.id):
+		told.append([int(goal["ended_day"]), "%s: %s" % [Ambitions.OUTCOMES[str(goal["outcome"])],
+			PersonVoice.within(PersonVoice.goal_text(str(goal["goal"]), repo.life.name_of(str(goal["target"]))))]])
+	if told.is_empty():
+		card.add_child(UIFactory.label("Nothing they will look back on yet.", &"MutedLabel", true))
+		return
+	told.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) > int(b[0]))
+	var rows: Array[PackedStringArray] = []
+	for entry: Array in told.slice(0, STORY_LENGTH):
+		rows.append(PackedStringArray([GameDate.format(int(entry[0])), str(entry[1])]))
+	UIFactory.table(card, PackedStringArray(["When", "What happened"]), rows)
 
 
 func _stats(repo: CareerRepository) -> void:

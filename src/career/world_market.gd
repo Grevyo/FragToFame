@@ -145,7 +145,7 @@ static func process_contracts(repo: CareerRepository, day: int, rng: RandomNumbe
 		if not repo.end_contract(contract_id, "expired", day):
 			return false
 		var person := repo.person(player_id)
-		var chance := renewal_chance(age, rating, tier, substitute) + CareerPeople.renewal_modifier(person)
+		var chance := renewal_chance(age, rating, tier, substitute) + CareerChoice.staying(repo, player_id, person, org_id, day)
 		if repo.organisation_balance(org_id) < 0:
 			chance -= DEBT_RENEWAL_PENALTY
 		# A manager may win back someone unhappy with a promise.
@@ -166,7 +166,8 @@ static func process_contracts(repo: CareerRepository, day: int, rng: RandomNumbe
 				("%s turns down a new deal and leaves %s as a free agent." if int(person.get("wants_move", 0)) == 1
 					else "%s leaves %s and becomes a free agent.") % [nickname, org_name], player_id, org_id):
 			return false
-		elif not person.is_empty() and not repo.set_person_mood(player_id, int(person["happiness"]), false, "a fresh start", day):
+		elif not person.is_empty() and (not repo.set_person_mood(player_id, int(person["happiness"]), false, "a fresh start", day)
+				or (int(person["wants_move"]) == 0 and not Memories.remember(repo, player_id, "let_go", org_id, day))):
 			return false
 	return true
 
@@ -193,7 +194,8 @@ static func fill_rosters(repo: CareerRepository, day: int, rng: RandomNumberGene
 		if not substitute.is_empty():
 			var promoted := substitute["contract"] as CareerRecords.ContractRecord
 			var promoted_player := substitute["player"] as CareerRecords.PlayerRecord
-			if not repo.set_contract_substitute(promoted.id, false) or not repo.add_news(day, WorldSimulation.NEWS_SIGNING,
+			if not repo.set_contract_substitute(promoted.id, false) or not Memories.remember(repo, promoted_player.id, "chance", org_id, day) \
+					or not repo.add_news(day, WorldSimulation.NEWS_SIGNING,
 					WorldSimulation.MINOR, "%s promotes %s into the starting five." % [org["name"], promoted_player.nickname],
 					promoted_player.id, org_id):
 				return false
@@ -205,6 +207,9 @@ static func fill_rosters(repo: CareerRepository, day: int, rng: RandomNumberGene
 		if pick < 0:
 			continue
 		var candidate := pool[pick]
+		# Someone who says no is asked no more today; the club tries the next one tomorrow.
+		if not urgent and not CareerChoice.takes(repo, str(candidate["id"]), repo.get_organisation(org_id), day, rng):
+			continue
 		pool.remove_at(pick)
 		var role := needed_role(covered)
 		var rating := int(candidate["rating"])
@@ -216,6 +221,24 @@ static func fill_rosters(repo: CareerRepository, day: int, rng: RandomNumberGene
 				str(candidate["id"]), org_id):
 			return false
 	return true
+
+
+## The day the latest of the AI starters in [param roster] joined.
+static func _newest(roster: Array[Dictionary], joined: Dictionary[String, int]) -> int:
+	var newest := -100000
+	for member: Dictionary in roster:
+		var player := member["player"] as CareerRecords.PlayerRecord
+		if not player.is_human and not (member["contract"] as CareerRecords.ContractRecord).is_substitute:
+			newest = maxi(newest, joined.get(player.id, newest))
+	return newest
+
+
+## "wants…" and "is…" said of "they".
+static func they(reason: String) -> String:
+	for pair: Array in [["wants ", "want "], ["does ", "do "], ["is ", "are "], ["has ", "have "], ["feels ", "feel "], ["sees ", "see "]]:
+		if reason.begins_with(str(pair[0])):
+			return str(pair[1]) + reason.substr(str(pair[0]).length())
+	return reason
 
 
 ## True on the weekly market days (all year).
@@ -298,6 +321,7 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 	var free_agents := repo.free_agent_pool()
 	var in_charge := ManagerDecisions.leaders(repo)
 	var clubs := _Judges.read(repo, day)
+	var joined := repo.life.joined_days()
 	for entry: Dictionary in repo.organisations():
 		var buyer := entry["organisation"] as CareerRecords.OrganisationRecord
 		if repo.manager.runs(buyer.id, HumanManager.TRANSFERS):
@@ -308,7 +332,7 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 		var roster := repo.roster(buyer.id)
 		# A human manager picks the team: signings join the bench, if there is room.
 		var picks := repo.manager.runs(buyer.id, HumanManager.LINEUP)
-		if picks and roster.size() >= MAX_SQUAD:
+		if (picks and roster.size() >= MAX_SQUAD) or ManagerDecisions.gives_time(manager, _newest(roster, joined), repo.organisation_form(buyer.id), day):
 			continue
 		var weakest: Dictionary = {}
 		var lowest := INF
@@ -344,7 +368,10 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 					return false
 				continue
 			if possible and rng.randf() < willing:
-				var keen := CareerPeople.accepts_move(person, int(target["tier"]), buyer.tier, rng) \
+				var view := CareerChoice.weigh(repo, str(target["player_id"]), person, repo.get_organisation(seller_id), buyer, day) \
+					if not person.is_empty() else {"value": 100.0, "yes": "", "no": ""}
+				var why := str(view["yes"])
+				var keen := rng.randf() < CareerChoice.chance(float(view["value"])) \
 					and rng.randf() >= Rivalries.refusal(person, Rivalries.between(repo, seller_id, buyer.id, day))
 				if not keen and SquadPromises.persuades(person, manager, rng):
 					if not SquadPromises.make(repo, str(target["player_id"]), buyer.id, SquadPromises.STARTING, day):
@@ -352,18 +379,21 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 				elif not keen:
 					pool.remove_at(pick)
 					if int(target["tier"]) <= 2 and not repo.add_news(day, WorldSimulation.NEWS_PEOPLE, WorldSimulation.MINOR,
-							"%s turns down a move to %s to stay at %s." % [target["nickname"], buyer.name, target["org_name"]],
+							"%s turns down a move to %s to stay at %s%s." % [target["nickname"], buyer.name, target["org_name"],
+							": they %s" % they(str(view["no"])) if not str(view["no"]).is_empty() else ""],
 							str(target["player_id"]), seller_id):
 						return false
 					continue
 				pool.remove_at(pick)
-				if not transfer(repo, rng, target, buyer, weakest, roster.size(), fee, day):
+				if not transfer(repo, rng, target, buyer, weakest, roster.size(), fee, day, why):
 					return false
 				continue
 		var free_pick := free_agent_upgrade(clubs.seen_by(buyer.id, free_agents, "id", manager), roundi(lowest), weak_contract.role, buyer.region_id)
 		if free_pick < 0:
 			continue
 		var signing := free_agents[free_pick]
+		if not CareerChoice.takes(repo, str(signing["id"]), buyer, day, rng):
+			continue
 		free_agents.remove_at(free_pick)
 		if (not picks and not _make_room(repo, buyer, weakest, roster.size(), day)) or not _sign(repo, rng, str(signing["id"]), buyer.id,
 				weak_contract.role, picks, buyer.tier, int(signing["rating"]), day, rng.randi_range(MIN_YEARS, MAX_YEARS - 1)):
@@ -417,6 +447,8 @@ static func sign_prospects(repo: CareerRepository, day: int, rng: RandomNumberGe
 		if pick < 0:
 			continue
 		var prospect := pool[pick]
+		if not CareerChoice.takes(repo, str(prospect["id"]), org, day, rng):
+			continue
 		pool.remove_at(pick)
 		if not _sign(repo, rng, str(prospect["id"]), org.id, StringName(str(prospect["preferred_role"])), true, org.tier,
 				int(prospect["rating"]), day, rng.randi_range(MIN_YEARS, MAX_YEARS)):
@@ -448,13 +480,14 @@ static func _make_room(repo: CareerRepository, buyer: CareerRecords.Organisation
 	var weak_contract := weakest["contract"] as CareerRecords.ContractRecord
 	var weak_player := weakest["player"] as CareerRecords.PlayerRecord
 	if squad_size < MAX_SQUAD:
-		return repo.set_contract_substitute(weak_contract.id, true)
-	return repo.end_contract(weak_contract.id, "terminated", day) and repo.add_news(day, WorldSimulation.NEWS_RELEASE,
+		return repo.set_contract_substitute(weak_contract.id, true) and Memories.remember(repo, weak_player.id, "dropped", buyer.id, day)
+	return repo.end_contract(weak_contract.id, "terminated", day) and Memories.remember(repo, weak_player.id, "released", buyer.id, day) and repo.add_news(day, WorldSimulation.NEWS_RELEASE,
 		WorldSimulation.MINOR, "%s release %s to make room." % [buyer.name, weak_player.nickname], weak_player.id, buyer.id)
 
 
 static func transfer(repo: CareerRepository, rng: RandomNumberGenerator, target: Dictionary,
-		buyer: CareerRecords.OrganisationRecord, weakest: Dictionary, squad_size: int, fee: int, day: int) -> bool:
+		buyer: CareerRecords.OrganisationRecord, weakest: Dictionary, squad_size: int, fee: int, day: int,
+		why: String = "") -> bool:
 	var weak_contract := weakest["contract"] as CareerRecords.ContractRecord
 	var player_id := str(target["player_id"])
 	var picks := repo.manager.runs(buyer.id, HumanManager.LINEUP)
@@ -466,7 +499,8 @@ static func transfer(repo: CareerRepository, rng: RandomNumberGenerator, target:
 			rng.randi_range(MIN_YEARS + 1, MAX_YEARS)):
 		return false
 	if not repo.add_news(day, WorldSimulation.NEWS_TRANSFER, WorldSimulation.NOTABLE if buyer.tier <= 2 else WorldSimulation.MINOR,
-			"%s joins %s from %s for %s." % [target["nickname"], buyer.name, target["org_name"], CareerCatalog.format_money(fee)],
+			"%s joins %s from %s for %s%s." % [target["nickname"], buyer.name, target["org_name"], CareerCatalog.format_money(fee),
+			", " + why if not why.is_empty() else ""],
 			player_id, buyer.id):
 		return false
 	var person := repo.person(player_id)
@@ -508,7 +542,7 @@ static func put_on_contract(repo: CareerRepository, rng: RandomNumberGenerator, 
 	contract.end_day = day + years * GameDate.DAYS_PER_YEAR
 	var agent := repo.market.agent_of(player_id)
 	var cut := mini(Agents.cut(salary, agent), maxi(repo.organisation_balance(org_id), 0))
-	return repo.sign_contract(contract) and (cut <= 0 or repo.add_organisation_money(org_id, -cut, day, "expense",
+	return Memories.taken_in(repo, player_id, org_id, day) and repo.sign_contract(contract) and (cut <= 0 or repo.add_organisation_money(org_id, -cut, day, "expense",
 		"Agent %s %s, for %s" % [agent["first_name"], agent["last_name"], repo.get_player(player_id).nickname]))
 
 

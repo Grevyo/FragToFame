@@ -125,6 +125,6 @@ static func _sign(repo: CareerRepository, org: CareerRecords.OrganisationRecord,
 	contract.monthly_salary = int(WorldGenerator.TIER_PROFILE[org.tier][3])
 	contract.start_day = day
 	contract.end_day = day + rng.randi_range(2, 3) * GameDate.DAYS_PER_YEAR
-	return repo.sign_contract(contract) and repo.add_news(day, WorldSimulation.NEWS_SIGNING,
+	return repo.sign_contract(contract) and CareerPeople.ensure(repo, day, rng) and Memories.remember(repo, player_id, "raised", org.id, day) and repo.add_news(day, WorldSimulation.NEWS_SIGNING,
 		WorldSimulation.NOTABLE if org.tier <= 2 else WorldSimulation.MINOR, "%s, %d, signs a first professional contract with %s after coming through their academy." % [
 			member["nickname"], GameDate.age(int(member["birth_day"]), day), org.name], player_id, org.id)

@@ -836,8 +836,18 @@ versioned performance ratings, career opinions and reputation remain separate.
   friend's career too. It moves relationships (professionals) or moods (a manager's players), and a boast
   moves reputation at the next series. It never touches abilities or confidence. `PressStore` (`repo.press`)
   holds the questions and answers (save schema v32).
+- **`Memories`** (`LifeStore`, `repo.life`, save schema v33): what happens to an AI professional is stored once as a
+  `memory` row with how strongly it was felt (kind × the quality that makes it matter). `faded` works out what is left
+  today from the person's loyalty or temperament, so nothing has to be updated. Whoever makes something happen calls
+  `Memories.remember`; it skips humans and finds the team's leader itself. At New Year `marks` turns the year into small
+  changes of personality.
+- **`Ambitions`** (pure rules plus `review`, monthly): the current goal lives on `person` (`goal`, `goal_target`,
+  `goal_set_day`), earlier ones in `past_goal` with their outcome.
+- **`CareerChoice`** is the only place where someone decides about a club. `weigh` (a transfer), `takes` (a free agent),
+  `staying` (a renewal) and `ManagerDeals.interest` share `personal`: memories of the club and of its leader, and the
+  bonds there. It returns the strongest reason in words, which the news uses.
 - **Feedback:**
-  - `WorldMarket` adds `renewal_modifier` and `sell_modifier`, and asks `accepts_move` before a
+  - `WorldMarket` adds `CareerChoice.staying` and `sell_modifier`, and asks `CareerChoice.weigh` before a
     transfer.
   - `CareerSeriesEngine` turns a line-up's average relationship into `SimTeam.chemistry`, which
     adds to coordination.

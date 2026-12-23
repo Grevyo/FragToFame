@@ -53,11 +53,11 @@ static func roll_person(rng: RandomNumberGenerator, traits: Dictionary) -> Dicti
 	var drives: Dictionary[String, float] = {"winning": 1.0 + int(person["ambition"]) * 0.12, "money": 1.0 + (20 - int(person["loyalty"])) * 0.08
 		+ (2.0 if traits.has(&"tr_mercenary") else 0.0), "fame": 0.6 + int(person["ego"]) * 0.1,
 		"team": 0.6 + int(person["loyalty"]) * 0.1, "game": 1.2}
-	person["drive"] = _weighted(rng, drives)
+	person["drive"] = weighted(rng, drives)
 	var goals: Dictionary[String, float] = {}
-	for goal: String in PersonVoice.GOALS:
+	for goal: String in PersonVoice.FIRST_GOALS:
 		goals[goal] = 3.0 if (PersonVoice.GOALS[goal][1] as Array).has(person["drive"]) else 0.5
-	person["goal"] = _weighted(rng, goals)
+	person["goal"] = weighted(rng, goals)
 	person["background"] = PersonVoice.BACKGROUNDS[rng.randi_range(0, PersonVoice.BACKGROUNDS.size() - 1)]
 	person["happiness"] = rng.randi_range(-5, 10)
 	return person
@@ -75,7 +75,7 @@ static func ensure(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 
 ## Where happiness is heading and the main reason: {value, reason, outgrown}.
 ## [param context]: is_substitute, form, salary, fair_salary (what teammates of that level earn),
-## tier, rating, friends, rivals, morale, tiredness (0-100).
+## tier, rating, friends, rivals, morale, tiredness (0-100), past ([points, reason]: what they remember of the club).
 static func mood_target(person: Dictionary, context: Dictionary) -> Dictionary:
 	var ambition := int(person["ambition"])
 	var reasons: Array[Array] = []
@@ -105,6 +105,8 @@ static func mood_target(person: Dictionary, context: Dictionary) -> Dictionary:
 	if worn > 0.0:
 		reasons.append([-worn * 0.5 * clampf(1.5 - int(person["professionalism"]) * 0.05, 0.5, 1.4), "worn out by the schedule"])
 	reasons.append([float(context.get("morale", 0)) * 0.5, "recent form"])
+	if context.has("past"):
+		reasons.append(context["past"])
 	reasons.append([(int(person["loyalty"]) - 10) * 0.4, "loyalty"])
 	var total := 0.0
 	var worst: Array = [0.0, "settled"]
@@ -137,18 +139,6 @@ static func renewal_modifier(person: Dictionary) -> float:
 ## Added to a club's willingness to sell: an unsettled player is easier to buy.
 static func sell_modifier(person: Dictionary) -> float:
 	return 0.25 if not person.is_empty() and int(person.get("wants_move", 0)) == 1 else 0.0
-
-
-## Whether the player agrees to join [param to_tier] from [param from_tier].
-static func accepts_move(person: Dictionary, from_tier: int, to_tier: int, rng: RandomNumberGenerator) -> bool:
-	if person.is_empty() or int(person.get("wants_move", 0)) == 1:
-		return true
-	var happy := int(person.get("happiness", 0)) >= 5
-	if to_tier > from_tier:
-		return rng.randf() < (0.2 if happy else 0.5)
-	if int(person["loyalty"]) >= 15 and happy:
-		return rng.randf() < (0.55 if to_tier < from_tier else 0.3)
-	return true
 
 
 ## How a teammate's feelings toward the human move after a scrim together (about -15..15), from
@@ -190,6 +180,7 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 		return false
 	var everyone := repo.people()
 	var bonds := repo.relationships()
+	var past := _Past.read(repo, day)
 	var by_org: Dictionary[String, Array] = {}
 	for contract: Dictionary in repo.contracted_players():
 		var org_id := str(contract["organisation_id"])
@@ -199,7 +190,7 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 	for org_id: String in by_org:
 		var squad: Array[Dictionary] = []
 		squad.assign(by_org[org_id])
-		if not _relationships(repo, squad, everyone, bonds, day, rng) or not _moods(repo, squad, everyone, bonds, day, rng) \
+		if not _relationships(repo, squad, everyone, bonds, day, rng) or not _moods(repo, squad, everyone, bonds, past, day, rng) \
 				or not _life(repo, squad, everyone, day, rng):
 			return false
 	return true
@@ -213,7 +204,11 @@ static func interview(repo: CareerRepository, player_id: String, org_id: String,
 	if person.is_empty() or player == null:
 		return true
 	var org := repo.get_organisation(org_id)
-	var text := PersonVoice.answer(person, topic, org.name if org != null else "my old team", other, rng)
+	var said: PackedStringArray = []
+	for story: Dictionary in repo.news_about(player_id, "", 40):
+		if str(story["kind"]) == WorldSimulation.NEWS_INTERVIEW:
+			said.append(str(story["headline"]))
+	var text := PersonVoice.answer(person, topic, org.name if org != null else "my old team", other, rng, said)
 	if text.is_empty():
 		return true
 	return repo.add_news(day, WorldSimulation.NEWS_INTERVIEW, importance, "%s: \"%s\"" % [player.nickname, text], player_id,
@@ -261,7 +256,7 @@ static func _bond_news(repo: CareerRepository, first: Dictionary, second: Dictio
 
 
 static func _moods(repo: CareerRepository, squad: Array[Dictionary], everyone: Dictionary[String, Dictionary],
-		bonds: Dictionary[String, int], day: int, rng: RandomNumberGenerator) -> bool:
+		bonds: Dictionary[String, int], past: _Past, day: int, rng: RandomNumberGenerator) -> bool:
 	# Pay is judged against teammates: what the squad earns for its level.
 	var ratings: Dictionary[String, int] = {}
 	var pay := 0.0
@@ -288,10 +283,17 @@ static func _moods(repo: CareerRepository, squad: Array[Dictionary], everyone: D
 		var tier := int(member["tier"])
 		var rating := ratings[id]
 		var fair := pay / squad_size * pow(float(rating) / maxf(level / squad_size, 1.0), 1.5)
-		var target := mood_target(person, {"is_substitute": int(member["is_substitute"]) == 1, "form": int(member["form"]),
+		var org_id := str(member["organisation_id"])
+		var memories: Array = past.memories.get(id, [])
+		var club := Memories.about_club(memories, person, org_id, day)
+		var facts := past.facts(repo, id, person, member, day)
+		var context := {"is_substitute": int(member["is_substitute"]) == 1, "form": int(member["form"]),
 			"salary": int(member["monthly_salary"]), "fair_salary": roundi(fair), "tier": tier,
 			"rating": rating, "friends": friends, "rivals": rivals, "morale": repo.morale(id),
-			"tiredness": float(repo.team.condition(id).get("tiredness", 0.0))})
+			"tiredness": float(repo.team.condition(id).get("tiredness", 0.0))}
+		if not (club["memory"] as Dictionary).is_empty():
+			context["past"] = [clampf(float(club["value"]) * 0.35, -14.0, 10.0), Memories.KINDS[str((club["memory"] as Dictionary)["kind"])][3]]
+		var target := mood_target(person, context)
 		var happiness := roundi(lerpf(float(person["happiness"]), float(target["value"]), MOOD_STEP))
 		var unsettled := wants_out(person, happiness, bool(target["outgrown"]))
 		var was_unsettled := int(person["wants_move"]) == 1
@@ -306,32 +308,82 @@ static func _moods(repo: CareerRepository, squad: Array[Dictionary], everyone: D
 					repo.get_organisation(str(member["organisation_id"])).short_name, target["reason"]], id, str(member["organisation_id"])) \
 					or not interview(repo, id, str(member["organisation_id"]), "unsettled", "", WorldSimulation.MINOR, day, rng):
 				return false
-		if person.get("goal_done_day") == null and _goal_reached(repo, id, person, member, day):
-			if not repo.set_goal_done(id, day) or not repo.set_person_mood(id, mini(happiness + 10, 50), unsettled, "achieved a career goal", day):
-				return false
-			if tier <= NEWS_TIERS + 1 and (not repo.add_news(day, WorldSimulation.NEWS_PEOPLE, WorldSimulation.MINOR,
-					"%s achieves a career goal: %s." % [member["nickname"], PersonVoice.goal_text(str(person["goal"])).to_lower()], id,
-					str(member["organisation_id"])) or not interview(repo, id, str(member["organisation_id"]), "goal_done", "",
-					WorldSimulation.MINOR, day, rng)):
-				return false
+		var before := person.duplicate()
+		var outcome := Ambitions.review(repo, id, person, facts, memories, org_id, GameDate.age(int(member["birth_day"]), day), day, rng)
+		if not outcome.is_empty() and not _goal_story(repo, member, before, person, outcome, day, rng):
+			return false
 	return true
 
 
-static func _goal_reached(repo: CareerRepository, player_id: String, person: Dictionary, member: Dictionary, day: int) -> bool:
-	match str(person["goal"]):
-		"win_title":
-			return repo.honours(player_id).any(func(h: Dictionary) -> bool: return int(h["position"]) == 1)
-		"reach_tier_1":
-			return int(member["tier"]) == 1
-		"one_club":
-			return day - int(member["start_day"]) >= 5 * GameDate.DAYS_PER_YEAR
-		"become_star":
-			return repo.reputation(player_id) >= 70
-		"play_abroad":
-			var player := repo.get_player(player_id)
-			var org := repo.get_organisation(str(member["organisation_id"]))
-			return player != null and org != null and CareerCatalog.nation_region(player.nation_id) != org.region_id
-	return false
+## A goal has come to an end and there is a new one: how it feels, and what is heard of it.
+static func _goal_story(repo: CareerRepository, member: Dictionary, before: Dictionary, person: Dictionary, outcome: String, day: int,
+		rng: RandomNumberGenerator) -> bool:
+	var id := str(member["player_id"])
+	var org_id := str(member["organisation_id"])
+	var reported := int(member["tier"]) <= NEWS_TIERS + 1
+	var old_goal := PersonVoice.goal_text(str(before["goal"]), repo.life.name_of(str(before["goal_target"])))
+	if outcome == Ambitions.REACHED:
+		var joy := roundi(5.0 + int(person["ambition"]) * 0.5)
+		if not repo.set_person_mood(id, int(person["happiness"]) + joy, int(person["wants_move"]) == 1, "achieved a career goal", day):
+			return false
+		if reported and (not repo.add_news(day, WorldSimulation.NEWS_PEOPLE, WorldSimulation.MINOR,
+				"%s achieves a career goal: %s." % [member["nickname"], PersonVoice.within(old_goal)], id, org_id)
+				or not interview(repo, id, org_id, "goal_done", "", WorldSimulation.MINOR, day, rng)):
+			return false
+	elif outcome == Ambitions.GIVEN_UP and not repo.set_person_mood(id, int(person["happiness"]) - roundi(int(person["ambition"]) * 0.4),
+			int(person["wants_move"]) == 1, "gave up on a career goal", day):
+		return false
+	# What someone says they want is worth a story when it is about somebody.
+	if reported and not str(person["goal_target"]).is_empty():
+		return repo.add_news(day, WorldSimulation.NEWS_PEOPLE, WorldSimulation.MINOR, "%s has a new goal: %s." % [member["nickname"],
+			PersonVoice.within(PersonVoice.goal_text(str(person["goal"]), repo.life.name_of(str(person["goal_target"]))))], id, org_id)
+	return true
+
+
+## What the monthly review needs to know of everyone's past, read once.
+class _Past extends RefCounted:
+	var memories: Dictionary[String, Array] = {}
+	var joined: Dictionary[String, int] = {}
+	## The two best-known professionals: the best of anybody else is one of them.
+	var best: Array[Dictionary] = []
+
+	static func read(repo: CareerRepository, day: int) -> _Past:
+		var past := _Past.new()
+		past.memories = repo.life.memories(day - Memories.REACH)
+		past.joined = repo.life.joined_days()
+		for found: Dictionary in repo.ai_players():
+			past.best.append({"id": str(found["id"]), "reputation": int(found["reputation"])})
+		past.best.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return int(a["reputation"]) > int(b["reputation"]) if a["reputation"] != b["reputation"] else str(a["id"]) < str(b["id"]))
+		past.best = past.best.slice(0, 2)
+		return past
+
+	func facts(repo: CareerRepository, id: String, person: Dictionary, member: Dictionary, day: int) -> Dictionary:
+		var org_id := str(member["organisation_id"])
+		var set_day := int(person["goal_set_day"])
+		var player := repo.get_player(id)
+		var org := repo.get_organisation(org_id)
+		var titles := 0
+		var top := 0
+		for memory: Dictionary in memories.get(id, []):
+			if int(memory["day"]) >= set_day and (memory["kind"] == "title" or memory["kind"] == "top_title"):
+				titles += 1
+				top += 1 if memory["kind"] == "top_title" else 0
+		var others := best.filter(func(known: Dictionary) -> bool: return str(known["id"]) != id)
+		var found := {"day": day, "set_day": set_day, "tier": int(member["tier"]), "joined_day": joined.get(id, int(member["start_day"])),
+			"reputation": repo.reputation(id), "top_reputation": int(others[0]["reputation"]) if not others.is_empty() else 0,
+			"is_substitute": int(member["is_substitute"]) == 1, "titles": titles, "top_titles": top,
+			"abroad": player != null and org != null and CareerCatalog.nation_region(player.nation_id) != org.region_id}
+		var target := str(person["goal_target"])
+		match str(person["goal"]):
+			"reunite":
+				var their := repo.active_contract(target)
+				found["with_target"] = their != null and their.organisation_id == org_id
+			"go_back":
+				found["with_target"] = target == org_id
+			"prove_wrong":
+				found["beat_target"] = repo.press.meetings(org_id, set_day, target).any(func(met: Dictionary) -> bool: return int(met["won"]) == 1)
+		return found
 
 
 static func _life(repo: CareerRepository, squad: Array[Dictionary], everyone: Dictionary[String, Dictionary], day: int,
@@ -354,7 +406,8 @@ static func _life(repo: CareerRepository, squad: Array[Dictionary], everyone: Di
 			for other: Dictionary in squad:
 				if str(other["player_id"]) != id and GameDate.age(int(other["birth_day"]), day) <= 20:
 					var bond := repo.relationship(id, str(other["player_id"]))
-					if not repo.set_relationship(id, str(other["player_id"]), bond + 25, day):
+					if not repo.set_relationship(id, str(other["player_id"]), bond + 25, day) \
+							or not Memories.remember(repo, str(other["player_id"]), "mentored", org_id, day, "", 1.0, id):
 						return false
 					if reported and not repo.add_news(day, WorldSimulation.NEWS_PEOPLE, WorldSimulation.MINOR,
 							"%s has taken young %s under their wing." % [member["nickname"], other["nickname"]], id, org_id):
@@ -363,7 +416,8 @@ static func _life(repo: CareerRepository, squad: Array[Dictionary], everyone: Di
 	return true
 
 
-static func _weighted(rng: RandomNumberGenerator, weights: Dictionary[String, float]) -> String:
+## A key of [param weights], drawn by its weight.
+static func weighted(rng: RandomNumberGenerator, weights: Dictionary[String, float]) -> String:
 	var total := 0.0
 	for key: String in weights:
 		total += weights[key]

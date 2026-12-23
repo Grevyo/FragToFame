@@ -33,6 +33,8 @@ var manager := ManagerStore.new(db)
 var deals := DealStore.new(db)
 ## Interviews with the humans, and the history rivalries grow from.
 var press := PressStore.new(db)
+## What people remember and what they have wanted from their careers.
+var life := LifeStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current
@@ -1540,10 +1542,10 @@ const PERSON_FIELDS: Array[String] = ["ambition", "loyalty", "professionalism", 
 
 func insert_person(player_id: String, person: Dictionary) -> bool:
 	return db.execute("""INSERT OR REPLACE INTO person (player_id, ambition, loyalty, professionalism, temperament, ego,
-			sociability, drive, background, goal, happiness, updated_day) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
+			sociability, drive, background, goal, happiness, updated_day, goal_set_day) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
 		[player_id, person["ambition"], person["loyalty"], person["professionalism"], person["temperament"], person["ego"],
 			person["sociability"], person["drive"], person["background"], person["goal"], int(person.get("happiness", 0)),
-			int(person.get("updated_day", 0))])
+			int(person.get("updated_day", 0)), int(person.get("updated_day", 0))])
 
 
 ## A player's person row, or {} (humans have none: the person is the one playing).
@@ -1568,10 +1570,6 @@ func players_without_person() -> Array[Dictionary]:
 func set_person_mood(player_id: String, happiness: int, wants_move: bool, reason: String, day: int) -> bool:
 	return db.execute("UPDATE person SET happiness = ?, wants_move = ?, mood_reason = ?, updated_day = ? WHERE player_id = ?;",
 		[clampi(happiness, -50, 50), 1 if wants_move else 0, reason, day, player_id])
-
-
-func set_goal_done(player_id: String, day: int) -> bool:
-	return db.execute("UPDATE person SET goal_done_day = ? WHERE player_id = ? AND goal_done_day IS NULL;", [day, player_id])
 
 
 ## Every active contract with what the people layer needs: player_id, organisation_id, tier,

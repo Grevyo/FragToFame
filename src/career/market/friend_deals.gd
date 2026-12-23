@@ -82,8 +82,9 @@ static func _tell_buyer(repo: CareerRepository, deal: Dictionary, headline: Stri
 ## Someone who wanted to go takes a refusal badly, whoever bid.
 static func _sour(repo: CareerRepository, deal: Dictionary) -> bool:
 	var person := repo.person(str(deal["player_id"]))
-	return int(person.get("wants_move", 0)) == 0 or repo.set_person_mood(str(deal["player_id"]), int(person["happiness"]) - 10, true,
+	return int(person.get("wants_move", 0)) == 0 or (repo.set_person_mood(str(deal["player_id"]), int(person["happiness"]) - 10, true,
 		"the club turned down a bid", repo.current_day())
+		and Memories.remember(repo, str(deal["player_id"]), "blocked", str(deal["other_id"]), repo.current_day()))
 
 
 # --- Friends who play ------------------------------------------------------------------------

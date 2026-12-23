@@ -115,7 +115,8 @@ static func lend(repo: CareerRepository, member: Dictionary, parent: CareerRecor
 	var until := day + rng.randi_range(LENGTH.x, LENGTH.y)
 	var pays := mini(old.monthly_salary, WorldFinance.affordable_salary(repo.organisation_balance(org.id), WorldMarket.salary_for(org.tier, int(member["rating"])), org.tier))
 	var contract := _contract(player.id, org.id, place.role, false, pays, day, until, rng)
-	if not repo.end_contract(old.id, "terminated", day) or not repo.set_contract_substitute(place.id, true) or not repo.sign_contract(contract):
+	if not repo.end_contract(old.id, "terminated", day) or not repo.set_contract_substitute(place.id, true) \
+			or not Memories.remember(repo, place.player_id, "dropped", org.id, day) or not repo.sign_contract(contract):
 		return false
 	return repo.market.insert_loan({"id": Ids.seeded("lon", rng), "player_id": player.id, "parent_id": parent.id, "host_id": org.id, "contract_id": contract.id,
 			"start_day": day, "until_day": until, "parent_role": String(old.role), "parent_salary": old.monthly_salary,

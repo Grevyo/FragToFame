@@ -64,7 +64,7 @@ static func _waits_for_a_match(repo: CareerRepository, org_id: String) -> bool:
 static func close(repo: CareerRepository, org: CareerRecords.OrganisationRecord, day: int) -> bool:
 	for member: Dictionary in repo.roster(org.id):
 		var player := member["player"] as CareerRecords.PlayerRecord
-		if not repo.end_contract((member["contract"] as CareerRecords.ContractRecord).id, "terminated", day):
+		if not repo.end_contract((member["contract"] as CareerRecords.ContractRecord).id, "terminated", day) or not Memories.remember(repo, player.id, "closed", org.id, day):
 			return false
 		if player.is_human and not repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE,
 				"%s close their doors. You are a free agent." % org.name, player.id, org.id, player.id):

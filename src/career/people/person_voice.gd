@@ -18,14 +18,22 @@ const BACKGROUNDS: Array[String] = [
 	"Started as a streamer and turned competitive later than most.",
 ]
 
-## Goal id → (text, drives that favour it).
+## Goal id → (text, drives that favour it). %1 is the club or player it is about.
 const GOALS: Dictionary[String, Array] = {
 	"win_title": ["Lift a trophy", ["winning", "game"]],
+	"win_top_title": ["Win a top-tier title", ["winning"]],
 	"reach_tier_1": ["Play in the top tier", ["winning", "money", "fame"]],
 	"one_club": ["Spend five years at one club", ["team"]],
 	"become_star": ["Become a household name", ["fame", "money"]],
+	"number_one": ["Be the best-known player in the world", ["fame", "winning"]],
 	"play_abroad": ["Play for a team in another region", ["game", "fame"]],
+	"earn_place": ["Win a place in the starting five", ["game", "winning"]],
+	"prove_wrong": ["Beat %1, who let them down", ["winning", "fame"]],
+	"reunite": ["Play alongside %1 again", ["team", "game"]],
+	"go_back": ["Go back to %1", ["team"]],
 }
+## What someone can want before anything has happened to them.
+const FIRST_GOALS: Array[String] = ["win_title", "reach_tier_1", "one_club", "become_star", "play_abroad"]
 
 const DRIVES: Dictionary[String, String] = {
 	"winning": "Winning",
@@ -38,10 +46,10 @@ const DRIVES: Dictionary[String, String] = {
 ## Interview answers by topic and tone. %1 = own team, %2 = opponent (or new team).
 const ANSWERS: Dictionary[String, Dictionary] = {
 	"star": {
-		"brash": ["Days like this are why they pay me. Give me the ball every round.", "I said before the match I'd carry. I carried."],
-		"humble": ["The calls were great; I just had to click on heads.", "Honestly it's the team. I got the easy spots today."],
-		"fiery": ["People doubted me last month. Keep talking, I'll keep fragging.", "That one was personal."],
-		"measured": ["We prepared well and I found my rhythm early.", "A good day, but the next series matters more."],
+		"brash": ["Days like this are why they pay me. Give me the ball every round.", "I said before the match I'd carry. I carried.", "%2 can watch that back as often as they like.", "Best player on the server today, and I'd say it to anyone.", "I felt it in the warm-up. They had no chance."],
+		"humble": ["The calls were great; I just had to click on heads.", "Honestly it's the team. I got the easy spots today.", "The others made the space. I was just last through the door.", "It went my way. Some days %2 hit those shots instead.", "I'm happy, but look at how the team played."],
+		"fiery": ["People doubted me last month. Keep talking, I'll keep fragging.", "That one was personal.", "%2 talked a lot before this. Quiet now.", "I don't play to be polite.", "I was angry after the last one. Not any more."],
+		"measured": ["We prepared well and I found my rhythm early.", "A good day, but the next series matters more.", "We knew what %2 like to do and took it away from them.", "My positions suited me today. It won't always be like that.", "The numbers look nice. The win is the part that counts."],
 	},
 	"upset_win": {
 		"brash": ["Upset? Only for people who weren't watching us practise.", "Write our name down. We're not going anywhere."],
@@ -83,13 +91,30 @@ static func tone(person: Dictionary) -> String:
 	return "measured"
 
 
-## An answer for [param topic] in this person's voice.
-static func answer(person: Dictionary, topic: String, own_team: String, other: String, rng: RandomNumberGenerator) -> String:
+## An answer for [param topic] in this person's voice, and not one of the things they have [param said]
+## lately while there is something else to say.
+static func answer(person: Dictionary, topic: String, own_team: String, other: String, rng: RandomNumberGenerator,
+		said: PackedStringArray = []) -> String:
 	var lines: Array = (ANSWERS.get(topic, {}) as Dictionary).get(tone(person), [])
 	if lines.is_empty():
 		return ""
-	var text := str(lines[rng.randi_range(0, lines.size() - 1)])
-	return text.replace("%1", own_team).replace("%2", other)
+	var fresh: Array[String] = []
+	var least: Array[String] = []
+	var fewest := said.size() + 1
+	for line: String in lines:
+		var words := line.replace("%1", own_team).replace("%2", other)
+		var times := 0
+		for before: String in said:
+			times += 1 if before.contains(words) else 0
+		if times == 0:
+			fresh.append(words)
+		if times < fewest:
+			fewest = times
+			least = []
+		if times == fewest:
+			least.append(words)
+	var choice := fresh if not fresh.is_empty() else least
+	return choice[rng.randi_range(0, choice.size() - 1)]
 
 
 ## Short personality words in the style of a scouting report ("Driven · Loyal · Volatile").
@@ -109,8 +134,13 @@ static func descriptors(person: Dictionary) -> PackedStringArray:
 	return words
 
 
-static func goal_text(goal: String) -> String:
-	return str(GOALS[goal][0]) if GOALS.has(goal) else goal
+static func goal_text(goal: String, target_name: String = "") -> String:
+	return str(GOALS[goal][0]).replace("%1", target_name if not target_name.is_empty() else "an old team") if GOALS.has(goal) else goal
+
+
+## A goal inside a sentence: only its first letter changes, names keep theirs.
+static func within(text: String) -> String:
+	return text.left(1).to_lower() + text.substr(1)
 
 
 static func drive_text(drive: String) -> String:

@@ -120,6 +120,9 @@ static func _store(repo: CareerRepository, season: Dictionary, table: Array[Dict
 		if reputation_change != 0 and not repo.set_organisation_reputation(org_id,
 				repo.organisation_reputation(org_id) + reputation_change, day):
 			return false
+		if position <= 2 and (position == 1 or table[0].has("finish")) and not Memories.remember_all(repo, org_id,
+				"lost_final" if position == 2 else ("top_title" if int(season["tier"]) == 1 else "title"), day, name, _weight(int(season["tier"]))):
+			return false
 		if not _reward_squad(repo, competition_id, year, position, org_id, prize, day, name):
 			return false
 		if human_orgs.has(org_id):
@@ -129,6 +132,11 @@ static func _store(repo: CareerRepository, season: Dictionary, table: Array[Dict
 					CareerCatalog.format_money(prize)], human_orgs[org_id], org_id):
 				return false
 	return true
+
+
+## How much a season means to the people in it: a top event more than a local one.
+static func _weight(tier: int) -> float:
+	return clampf(1.25 - tier * 0.15, 0.6, 1.1)
 
 
 ## Honours and reputation for a podium squad; a share of the prize for any human in the squad.
@@ -219,14 +227,14 @@ static func _swap(repo: CareerRepository, up_id: String, down_id: String, to_tie
 	var up := repo.get_organisation(up_id)
 	if up == null or not repo.set_organisation_tier(up_id, to_tier, day, "Promoted " + up_reason):
 		return false
-	if not _move_news(repo, up, to_tier, "%s are promoted to %s %s." % [up.name, CareerCatalog.tier_name(to_tier), up_reason], day):
+	if not _move_news(repo, up, to_tier, "%s are promoted to %s %s." % [up.name, CareerCatalog.tier_name(to_tier), up_reason], day) or not Memories.remember_all(repo, up_id, "promoted", day):
 		return false
 	if down_id.is_empty():
 		return true
 	var down := repo.get_organisation(down_id)
 	if down == null or not repo.set_organisation_tier(down_id, to_tier + 1, day, "Relegated " + down_reason):
 		return false
-	return _move_news(repo, down, to_tier + 1, "%s are relegated to %s %s." % [down.name,
+	return Memories.remember_all(repo, down_id, "relegated", day) and _move_news(repo, down, to_tier + 1, "%s are relegated to %s %s." % [down.name,
 		CareerCatalog.tier_name(to_tier + 1), down_reason], day)
 
 

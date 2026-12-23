@@ -128,9 +128,13 @@ static func _host_venues(store: FoundationStore, rng: RandomNumberGenerator) -> 
 
 
 static func _staff(store: FoundationStore, orgs: Array[Dictionary], day: int, rng: RandomNumberGenerator) -> bool:
-	if store.count("staff") > 0:
-		return true
+	var drafted := store.count("staff") > 0
+	var staffed: Dictionary[String, bool] = {}
+	for found: Dictionary in store.db.rows("SELECT DISTINCT organisation_id FROM staff_contract;"):
+		staffed[str(found["organisation_id"])] = true
 	for org: Dictionary in orgs:
+		if staffed.has(str(org["id"])):
+			continue
 		var tier := int(org["tier"])
 		for job: StringName in StaffCatalog.TIER_JOBS.get(tier, []):
 			var person := roll_staff(rng, job, float(StaffCatalog.TIER_LEVEL[tier]), str(org["region_id"]), day)
@@ -144,6 +148,8 @@ static func _staff(store: FoundationStore, orgs: Array[Dictionary], day: int, rn
 					"job": String(job), "monthly_salary": StaffCatalog.salary(tier, job, StaffCatalog.fit(job, person["believed"])),
 					"start_day": start, "end_day": day + rng.randi_range(120, 1000), "status": "active"}):
 				return false
+	if drafted:
+		return true
 	for job: StringName in FREE_STAFF:
 		for i: int in FREE_STAFF[job]:
 			if add_staff(store, roll_staff(rng, job, float(StaffCatalog.TIER_LEVEL[0]) + rng.randfn(0.0, 8.0), PersonDrafts.region(rng), day), rng).is_empty():

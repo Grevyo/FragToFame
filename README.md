@@ -292,6 +292,17 @@ practice match uses bots, so the opposing team now fights back and the scoreboar
       **Play again** restarts, **Return to Main Menu** leaves.
 - [ ] Esc during a match pauses the clock; Resume continues.
 
+### Manual test checklist (Milestone 19 — Database Editor)
+
+Start from **Main menu → Database Editor**.
+
+- [ ] Create a copy of the default world. Rename an organisation, change its colour, and give a
+      player other abilities and a trait. Choosing another record saves what you changed.
+- [ ] Release a starter: Overview says what is missing and Publish is off. Sign someone: it is on again.
+- [ ] Add a competition and let another lead into it.
+- [ ] Publish, then start a new career with this world database: your changes are in it.
+- [ ] Save a copy to share, delete the draft, and check the published world is still offered.
+
 ### Manual test checklist (Milestone 9 — player/team database)
 
 Start from **Main menu → Career Hub** (opens the career screen when no career is loaded).
@@ -755,7 +766,7 @@ src/ai        Bot AI: navmesh baking, skills, aim model, BotController (individu
 src/tactics   Versioned, map-bound tactic documents, save/open and navigation preview
 src/orchestration  MatchSetup / MatchResult contracts
 src/net       career_sync (career host) and match (in-match netcode), kept separate
-scenes/       main_menu, career_select, career_hub (+pages), fps_sandbox, creation_studio
+scenes/       main_menu, career_select, career_hub (+pages), fps_sandbox, creation_studio, database_editor
 tests/        Headless test runner
 tools/        Validation script
 docs/         Vision, architecture, roadmap

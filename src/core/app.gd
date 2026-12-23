@@ -7,7 +7,7 @@ extends Node
 signal scene_changed(scene_id: StringName)
 
 const VERSION: String = "0.1.0"
-const MILESTONE: String = "Milestone 12 — Career Development & Scouting"
+const MILESTONE: String = "Milestone 19 — Database and Competition Editor"
 
 const SCENE_MAIN_MENU: StringName = &"main_menu"
 const SCENE_CAREER_HUB: StringName = &"career_hub"
@@ -18,6 +18,7 @@ const SCENE_MAP_SELECT: StringName = &"map_select"
 const SCENE_CONTROLS: StringName = &"controls"
 const SCENE_ARMOURY: StringName = &"armoury"
 const SCENE_CHARACTER_CREATOR: StringName = &"character_creator"
+const SCENE_DATABASE_EDITOR: StringName = &"database_editor"
 
 const SCENE_PATHS: Dictionary[StringName, String] = {
 	SCENE_MAIN_MENU: "res://scenes/main_menu/main_menu.tscn",
@@ -29,6 +30,7 @@ const SCENE_PATHS: Dictionary[StringName, String] = {
 	SCENE_CONTROLS: "res://scenes/settings/controls_screen.tscn",
 	SCENE_ARMOURY: "res://scenes/armoury/armoury.tscn",
 	SCENE_CHARACTER_CREATOR: "res://scenes/character_creator/character_creator.tscn",
+	SCENE_DATABASE_EDITOR: "res://scenes/database_editor/database_editor.tscn",
 }
 
 ## Emitted after the open career moves to a later day.

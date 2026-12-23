@@ -83,6 +83,7 @@ scenes/
   fps_sandbox/                Map-driven level, first-person controller (crouch, health, weapons),
                               target dummies, weapon effects/viewmodel, HUD + pause overlay,
                               MatchDirector + MatchHud + BombDevice (competitive matches)
+  database_editor/            World databases: drafts, organisations, players, competitions, publishing
   creation_studio/            Map editor: scene controller, MapEditorView, StudioUI, fly camera, grid
 tests/run_tests.gd            Headless test runner (SceneTree script) over tests/suites/*
 tests/test_suite.gd           TestSuite base: check(), wait_until(), scene helpers
@@ -686,6 +687,14 @@ reported per slot. The same route data can be consumed by future M7 play executi
 - **Stat layers are separate tables:** `player_ability` (true, AI only — the repository refuses
   humans), `player_perceived` (+ confidence), `player_reputation`; schema v4 adds separate
   tables for raw events, derived counters and calculated match ratings.
+- **Editing world databases.** `WorldDbDraft` (`src/career/world_db_draft.gd`) edits a private copy under
+  `user://database_drafts/`; it never touches shipped files, the library or a career. Every operation
+  is one transaction and is refused with a reason when it would leave nonsense. `problems()` says what
+  is still missing before a career can start; `publish()` puts a sound draft into `WorldDatabases`'
+  library under its own ID. `scenes/database_editor/` shows it: `RecordsPage` (list, form, pending
+  edits) with a page each for organisations, players and competitions. What the editor does not ask
+  for (clubs' homes, staff, amateurs) is made up by `WorldFoundation` when a career starts, for each
+  organisation that lacks it.
 - **Content vs save data.** Catalogue IDs live in code. The shipped `data/databases/default.f2fdb`
   and imported standalone world databases are templates. `CareerStart` copies their stable
   identities, rosters and competition definitions into each new save. Template imports verify

@@ -38,6 +38,22 @@ func open(path: String) -> String:
 	return error
 
 
+## Opens a database of one's own to change it ([WorldDbDraft]). Returns "" or a readable error.
+func open_to_edit(path: String) -> String:
+	close()
+	_read_only = false
+	if not FileAccess.file_exists(path):
+		return "database file not found: %s" % path
+	if not db.open(path, false, false):
+		return db.last_error
+	var error := "" if meta_value("format") == WorldDbSchema.FORMAT else "not a Frag to Fame world database"
+	if error.is_empty():
+		error = WorldDbSchema.migrate(db)
+	if not error.is_empty():
+		db.close()
+	return error
+
+
 ## Creates an empty world database at [param path] (replacing any file there).
 func create(path: String, database_id: String, name: String, author: String, description: String,
 		status: String = "draft") -> String:

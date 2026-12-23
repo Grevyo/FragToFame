@@ -31,6 +31,16 @@ static func build() -> Theme:
 	return theme
 
 
+## A square outline with [param mark] inside; the engine's own is too dark for these panels.
+static func _tick_box(outline: Color, mark: Color) -> ImageTexture:
+	var image := Image.create_empty(18, 18, false, Image.FORMAT_RGBA8)
+	image.fill_rect(Rect2i(1, 1, 16, 16), outline)
+	image.fill_rect(Rect2i(3, 3, 12, 12), BG)
+	if mark.a > 0.0:
+		image.fill_rect(Rect2i(5, 5, 8, 8), mark)
+	return ImageTexture.create_from_image(image)
+
+
 static func box(bg: Color, border: Color = Color.TRANSPARENT, border_width: int = 0,
 		radius: int = 4, pad_h: float = 12.0, pad_v: float = 8.0) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -183,6 +193,8 @@ static func _build_panels(theme: Theme) -> void:
 
 
 static func _build_misc(theme: Theme) -> void:
+	theme.set_icon(&"unchecked", &"CheckBox", _tick_box(TEXT_MUTED, Color.TRANSPARENT))
+	theme.set_icon(&"checked", &"CheckBox", _tick_box(ACCENT, ACCENT))
 	theme.set_stylebox(&"background", &"ProgressBar", box(PANEL, BORDER, 1, 3, 0, 0))
 	theme.set_stylebox(&"fill", &"ProgressBar", box(ACCENT, Color.TRANSPARENT, 0, 3, 0, 0))
 	theme.set_color(&"font_color", &"ProgressBar", TEXT)

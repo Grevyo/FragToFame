@@ -27,7 +27,7 @@ Legend: ✅ done · 🔶 in progress / awaiting acceptance · ⬜ not started ·
 | 16 | Official content creation (5–7 maps) | 3, 6, 8 | 🔶 first map; awaiting manual test |
 | 17 | Community content import/export | 3, 9, 16 | ⬜ |
 | 18 | Steam integration, testing, release preparation | all | ⬜ |
-| 19 | Database and Competition Editor | 9, 13 | ⬜ |
+| 19 | Database and Competition Editor | 9, 13 | 🔶 editor done; default world to be curated |
 | 20 | Manager Career mode | 9, 13, 14 (live viewing: 7) | 🔶 in progress |
 | 21 | Deep world match simulation | 9, 11, 13, 16 | 🔶 in progress |
 | 22 | Sound | 4, 6 | ✅ |
@@ -1179,28 +1179,29 @@ prefab, validate, save) with explicit coordinates for every piece, then copies t
 `data/maps/official/`. It was authored and tuned headlessly from the timing readout; nobody has
 yet walked it in a window, so sightlines and feel are unverified until the owner's walkthrough.
 
-## Milestone 19 — Database and Competition Editor ⬜
+## Milestone 19 — Database and Competition Editor 🔶
 
 **Goal:** Every world database, including the shipped default, can be created and curated in the
 game. This meets the rule that official content is made with the shipped editors.
 
 Planned scope:
 
-- [ ] Creation Studio section that opens, creates and saves `.f2fdb` world databases (never a
+- [x] Database Editor (main menu) that opens, creates and saves `.f2fdb` world databases (never a
       live career save).
-- [ ] Edit organisations (name, short name, region, tier, colour, reputation range) and their
+- [x] Edit organisations (name, short name, region, tier, colour, reputation range) and their
       starting rosters (role, substitute, salary, contract dates).
-- [ ] Edit professionals: identity, nation, age, preferred role, a min–max range for every
+- [x] Edit professionals: identity, nation, age, preferred role, a min–max range for every
       ability and for potential, reputation range and traits (conflicts blocked).
-- [ ] Edit competition definitions (league or cup, region or international, tier, team count,
+- [x] Edit competition definitions (league or cup, region or international, tier, team count,
       start month) using the M13 formats.
-- [ ] Live validation using `WorldDatabase.validate()`; a database with problems cannot be
+- [x] Live validation using `WorldDatabase.validate()`; a database with problems cannot be
       published or chosen for a new career.
-- [ ] Database metadata (name, author, description, version) and export for sharing; import
-      already exists (M9).
+- [x] Database metadata (name, author, description) and export for sharing; import already
+      exists (M9).
+- [ ] A version number for shared databases.
 - [ ] Curate the shipped default database in the editor and mark it official, replacing the
       generated draft.
-- [ ] Automated tests for every edit operation, validation and round-trip save/load.
+- [x] Automated tests for every edit operation, validation and round-trip save/load.
 
 ## Milestone 20 — Manager Career mode 🔶
 
@@ -1313,6 +1314,7 @@ Planned scope:
 | 2026-11-22 | Milestone 21 stage H (part 1): balance harness (`MatchBalance`, `tools/balance_harness.gd`) and a first tuning pass of the round simulation from its findings: fire burns once, holders' angle edge, dodgeable flashes. Attack round share 55% (maps 43–62%); round endings and per-map sides still to tune. |
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
+| 2026-12-23 | Milestone 19: Database Editor. Drafts of world databases, from a copy or from nothing; organisations and starting teams, players with ability ranges and traits, competitions and the places they give; checked, published to the library and shared. Clubs added in the editor get staff when a career starts. Remaining: curating the shipped world. |
 | 2026-12-22 | Real progression (owner request; living world stage A): AI players grow from their matches, opposition, team, character and mood instead of by age; ceilings can rise or go to waste; prospects join benches and substitutes earn places; a Development card on player pages says what shaped each month. Four worlds simulated for six years: young starters close about 21% of the gap to their ceiling a year, substitutes 15%, players without a team 10% (all 29% before), and the top tier's level holds. Still open for stages B and C: more young players end up without a team over the years, and organisations pile up money. |
 | 2026-12-22 | Whole-game clean-up and speed pass (owner request): code nothing used removed, simulated matches about 1.75 times faster with identical results, repeat map loads cut from 5–13 s to about 2.5–5 s (measured on the owner's computer; the first load of a map after an update still paints its surfaces), full validation in half the time. Weapon grips (Astra): each character's hands are fitted to the gun being held. |
 | 2026-12-22 | World database (owner request; living world stage B): clubs, 145 staff with careers of their own, cities and venues, earlier careers and 500 amateurs, in the shipped world (its organisations and players unchanged), in every new career and added to older saves. Rookies are amateurs turning professional; retiring players can become staff; staff are paid. Four worlds simulated for six years: every job stays filled, skill by tier holds, rookies arrive at about 18. Staff and facilities do not affect results until stages C and D. Still open: young starters fall from 78 to about 27 over six years and organisations still pile up money. |

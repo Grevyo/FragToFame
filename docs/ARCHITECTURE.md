@@ -1021,6 +1021,14 @@ manager; `club_id()` is their organisation either way. The manager is a row in `
 like any other, marked by `human_manager` (save schema v26), so sessions, negotiation, `JobSecurity`,
 contracts and approaches by other clubs need no second set of rules.
 
+- **Two careers, one hub:** `App.career_kind` picks what `career_select` shows; `CareerHub.PAGES` entries marked with a
+  career belong to that one only. `CareerRoad` (pure reads) is each career's list of goals, shown on Home.
+- **Own club** (`OwnClub`, `human_manager.owns`, save schema v35): `ClubLife.open` writes the club, `take_charge` puts the
+  founder in charge for no salary. While `repo.manager.owner_of(org_id)` is set, `JobSecurity` never dismisses, the yearly
+  closing for weariness and the owner's rescue skip the club. `ClubBoard.take_over` clears it; leaving the club calls it.
+- **From player to manager** (`SecondCareer`, `CareerSaves.become_manager`): the player is retired, a `staff` row with their
+  `player_id` takes over, and the session changes from `human_player_id` to `human_manager_id`. `human_players` and
+  `own_player_id` count active players only, so the save opens as a Manager Career. A backup is made first.
 - **Duties** (`manager_duty`: tactics, lineup, training, transfers, contracts, staff). Every system that decides one of these for a club
   asks `repo.manager.runs(org_id, duty)` first and leaves it alone when the human does it. A duty handed
   back is done by the staff as at any club. Signings the club makes join the bench of a human-picked team.

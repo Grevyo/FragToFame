@@ -21,6 +21,28 @@ func build_page() -> void:
 	training.add_child(UIFactory.label("Train for real on the training ground: drills and scrims you play yourself.", &"MutedLabel", true))
 	training.add_child(link("Open the training ground", &"training", {}))
 	_build_spending(session, me.id)
+	_build_retirement(session)
+
+
+## Stop playing and go on as a manager in the same world ([SecondCareer]).
+func _build_retirement(session: CareerSession) -> void:
+	var card := UIFactory.card(self, "Life after playing")
+	card.add_child(UIFactory.label("When you have had enough, become a manager in this world. What people saw in you as a player is what you know as a manager, and part of your name goes with you. You then look for a club or start your own, with the money you earned.",
+		&"MutedLabel", true))
+	if session.is_guest():
+		card.add_child(UIFactory.label("Only possible in your own career.", &"MutedLabel", true))
+		return
+	var status := UIFactory.label("", &"WarningLabel", true)
+	var sure := ConfirmationDialog.new()
+	sure.title = "Stop playing?"
+	sure.dialog_text = "You leave your team today and never play a career match in this world again. A backup of the career is kept."
+	sure.ok_button_text = "Become a manager"
+	sure.confirmed.connect(func() -> void: status.text = App.become_manager())
+	card.add_child(sure)
+	var button := UIFactory.button("Retire and become a manager")
+	button.pressed.connect(func() -> void: sure.popup_centered(Vector2i(480, 0)))
+	card.add_child(button)
+	card.add_child(status)
 
 
 ## Your own money: balance, monthly services (hire / cancel) and the bootcamp.

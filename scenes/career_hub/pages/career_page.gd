@@ -207,6 +207,28 @@ static var _map_names: Dictionary[String, String] = {}
 
 
 ## Display name of a map id (cached; development maps fall back to their id).
+## The way from here to the top ([CareerRoad]): each step, and what to do about the next one.
+func road_card() -> void:
+	var road := CareerRoad.steps(career())
+	var now := CareerRoad.current(road)
+	var card := UIFactory.card(self, "Your road to the top")
+	var row := UIFactory.hbox(10)
+	card.add_child(row)
+	for index: int in road.size():
+		var step := UIFactory.label("%s  %s" % ["✓" if bool(road[index]["done"]) else str(index + 1), road[index]["title"]],
+			&"AccentLabel" if index == now else (&"" if bool(road[index]["done"]) else &"MutedLabel"))
+		step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(step)
+	if now >= 0:
+		var next := UIFactory.hbox(10)
+		card.add_child(next)
+		var hint := UIFactory.label(str(road[now]["hint"]), &"", true)
+		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		next.add_child(hint)
+		if road[now]["page"] != &"home":
+			next.add_child(link("Go there", road[now]["page"] as StringName, {}))
+
+
 static func map_name(map_id: String) -> String:
 	if not _map_names.has(map_id):
 		_map_names[map_id] = CareerMaps.name_of(map_id)

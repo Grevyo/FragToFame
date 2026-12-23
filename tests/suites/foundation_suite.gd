@@ -66,7 +66,7 @@ func _test_main_menu() -> void:
 	if menu == null:
 		return
 	await wait_frames(2)
-	for button_name: String in ["career_button", "sandbox_button", "studio_button", "quit_button"]:
+	for button_name: String in ["career_button", "manager_button", "sandbox_button", "studio_button", "quit_button"]:
 		var b := menu.get(button_name) as Button
 		check(b != null and b.is_visible_in_tree(), "menu has visible %s" % button_name)
 		if b != null:
@@ -74,7 +74,7 @@ func _test_main_menu() -> void:
 	var texts: Array[String] = []
 	for b: Node in menu.find_children("*", "Button", true, false):
 		texts.append((b as Button).text)
-	for expected: String in ["Career Hub", "FPS Sandbox", "Creation Studio", "Quit"]:
+	for expected: String in ["Player Career", "Manager Career", "FPS Sandbox", "Creation Studio", "Quit"]:
 		check(texts.has(expected), "menu button labelled '%s'" % expected)
 	var labels: Array[String] = []
 	for l: Node in menu.find_children("*", "Label", true, false):

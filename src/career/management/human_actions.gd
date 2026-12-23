@@ -22,6 +22,8 @@ static func run(repo: CareerRepository, staff_id: String, action: StringName, ar
 			return HumanManager.resign(repo, staff_id)
 		&"apply":
 			return HumanManager.apply(repo, staff_id, text(args, 0))
+		&"start_club":
+			return OwnClub.start(repo, staff_id, {"name": text(args, 0), "region_id": text(args, 1), "colour": text(args, 2)})
 		&"withdraw":
 			return "" if repo.manager.withdraw(staff_id, text(args, 0)) else "The application could not be withdrawn."
 		&"answer_offer":

@@ -1,7 +1,10 @@
 extends Control
 ## Main menu: entry point into the three game environments.
 
+## The two careers, and the one that is open (null when none is).
 var career_button: Button
+var manager_button: Button
+var resume_button: Button
 var sandbox_button: Button
 var studio_button: Button
 var database_button: Button
@@ -15,7 +18,7 @@ var quit_button: Button
 
 func _ready() -> void:
 	_build()
-	career_button.grab_focus.call_deferred()
+	(resume_button if resume_button != null else career_button).grab_focus.call_deferred()
 
 
 func _build() -> void:
@@ -47,11 +50,14 @@ func _build() -> void:
 	art.texture = _cup()
 	feature.add_child(art)
 	var career := UIFactory.card(feature)
-	career.add_child(UIFactory.label("PLAYER   /   MANAGER", &"Kicker"))
-	career.add_child(UIFactory.label("Play your matches in first person or manage a professional team.", &"MutedLabel"))
-	career_button = UIFactory.button("Career Hub", &"PrimaryAction")
-	career_button.pressed.connect(_on_career_pressed)
-	career.add_child(career_button)
+	if App.has_career():
+		resume_button = UIFactory.button("Continue  %s" % App.career.repo.meta_value("save_name", "your career"), &"PrimaryAction")
+		resume_button.pressed.connect(func() -> void: App.open_career_hub())
+		career.add_child(resume_button)
+	var modes := UIFactory.hbox(18)
+	career.add_child(modes)
+	career_button = _mode(modes, "Player Career", "Climb the matchmaking ranks, win a place in a professional team and play for trophies in first person.", "player")
+	manager_button = _mode(modes, "Manager Career", "Take over a club or start your own, build a team and lead it to trophies.", "manager")
 
 	var tools := UIFactory.vbox(10)
 	tools.custom_minimum_size.x = 460
@@ -126,8 +132,17 @@ func _menu_button(parent: Control, text: String, icon_id: StringName, handler: C
 	return b
 
 
-func _on_career_pressed() -> void:
-	App.open_career_hub()
+func _mode(parent: Control, title: String, text: String, kind: String) -> Button:
+	var box := UIFactory.vbox(8)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(box)
+	var button := UIFactory.button(title, &"AccentButton" if App.has_career() else &"PrimaryAction")
+	button.pressed.connect(func() -> void: App.open_careers(kind))
+	box.add_child(button)
+	var about := UIFactory.label(text, &"MutedLabel", true)
+	about.custom_minimum_size.x = 250
+	box.add_child(about)
+	return button
 
 
 func _on_sandbox_pressed() -> void:

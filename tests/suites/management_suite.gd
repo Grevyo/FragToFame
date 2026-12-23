@@ -171,7 +171,9 @@ func _test_world(app: Node) -> void:
 	var successor: Dictionary = repo.management.managers().get(org_id, {})
 	check(not successor.is_empty() and str(successor["id"]) != str(manager["id"]), "and finds them")
 	var approach := repo.management.approach(org_id)
-	check(not successor.is_empty() and str(approach["manager_id"]) == str(successor["id"]) and float(approach["trust"]) > 30.0, "who starts afresh")
+	# Not their trust: weeks of results have moved it since.
+	check(not successor.is_empty() and str(approach["manager_id"]) == str(successor["id"]) and int(approach["since_day"]) > 0
+		and int(approach["warned_day"]) == 0, "who starts afresh")
 	check(system >= 0.0 and int(repo.db.scalar("SELECT COUNT(*) FROM staff_contract WHERE status = 'active' AND job = 'manager';", [], 0)) >= 36, "few clubs are ever without a manager")
 
 	app.call("open_career_hub")

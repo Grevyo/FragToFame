@@ -254,7 +254,7 @@ func _approach(repo: CareerRepository, club: Dictionary) -> void:
 		lines.append(PackedStringArray(["Decided by", "%s %s%s, since %s" % [manager["first_name"], manager["last_name"],
 			"" if in_charge else " (coach, until a manager is found)", GameDate.format(int(approach["since_day"]))]]))
 		if in_charge and not club.is_empty():
-			lines.append(PackedStringArray(["Manager's position", JobSecurity.word(float(approach["trust"]), int(club["patience"]))]))
+			lines.append(PackedStringArray(["Manager's position", JobSecurity.position(repo, org.id, float(approach["trust"]))]))
 	else:
 		lines.append(PackedStringArray(["Decided by", "Nobody at the moment"]))
 	UIFactory.key_value_grid(card, lines)
@@ -294,9 +294,9 @@ func _owner_plan(repo: CareerRepository, parent: Container) -> void:
 	var plan := repo.board.plan(org.id)
 	if plan.is_empty():
 		return
-	var card := UIFactory.card(parent, "The owner's plan")
+	var card := UIFactory.card(parent, "The owner's plan" if repo.manager.owner_of(org.id).is_empty() else "The plan")
 	var position := repo.circuit.position_of(org.id)
-	UIFactory.key_value_grid(card, [PackedStringArray(["Wants to finish", "%s in the world or better" % WorldSeasons.ordinal(int(plan["target"]))]),
+	UIFactory.key_value_grid(card, [PackedStringArray(["Aims to finish", "%s in the world or better" % WorldSeasons.ordinal(int(plan["target"]))]),
 		PackedStringArray(["Now", WorldSeasons.ordinal(position) if position > 0 else "Unranked"]),
 		PackedStringArray(["Player wages allowed", "%s a month" % CareerCatalog.format_money(int(plan["wage_budget"]))]),
 		PackedStringArray(["Left for transfers", CareerCatalog.format_money(int(plan["transfer_budget"]))])] as Array[PackedStringArray])

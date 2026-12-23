@@ -36,6 +36,8 @@ func build_page() -> void:
 	var missing := repo.missing_maps()
 	if not missing.is_empty():
 		welcome.add_child(UIFactory.label(MISSING_MAPS % ", ".join(missing), &"WarningLabel", true))
+	if me != null:
+		road_card()
 	_fixture_card = UIFactory.card(self, "Your next match", true)
 	_refresh_fixture_card()
 	if me != null:
@@ -72,28 +74,10 @@ func build_page() -> void:
 		status_rows.append(PackedStringArray(["Amateur ELO", detail]))
 	UIFactory.key_value_grid(status_card, status_rows)
 
-	var world_card := UIFactory.card(row, "The world")
-	var world_rows: Array[PackedStringArray] = [
-		PackedStringArray(["Template", repo.meta_value("database_name", "Legacy world")]),
-		PackedStringArray(["Organisations", str(repo.organisation_count())]),
-		PackedStringArray(["Active professionals", str(repo.player_count(false))]),
-		PackedStringArray(["Free agents", str(repo.search_players({"free_agents": true, "limit": 100000}).size())]),
-	]
-	UIFactory.key_value_grid(world_card, world_rows)
-
 	storylines_card(3)
 	var news := UIFactory.card(self, "Latest news")
 	story_table(news, repo.news(5, WorldSimulation.NOTABLE), "No notable news yet. Press Continue (top right).")
 	news.add_child(link("All news", &"news", {}))
-
-	var top := UIFactory.card(self, "Top organisations")
-	var rows: Array[Array] = []
-	for entry: Dictionary in repo.organisations().slice(0, 6):
-		var org := entry["organisation"] as CareerRecords.OrganisationRecord
-		rows.append([cell_team(org.id, org.name), CareerCatalog.region_name(org.region_id),
-			CareerCatalog.tier_name(org.tier), str(entry["reputation"])])
-	link_table(top, PackedStringArray(["Organisation", "Region", "Tier", "Reputation"]), rows)
-	top.add_child(link("All teams", &"teams", {}))
 
 
 func _refresh_fixture_card() -> void:

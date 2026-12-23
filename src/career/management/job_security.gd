@@ -50,7 +50,7 @@ static func weekly(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 		var gained := WorldSimulation.stochastic_round(_sum(week) * 0.8, rng)
 		if gained != 0 and not repo.world.set_staff_reputation(str(manager["id"]), int(manager["reputation"]) + gained):
 			return false
-		if day - int(approach["since_day"]) >= GRACE_DAYS \
+		if day - int(approach["since_day"]) >= GRACE_DAYS and repo.manager.owner_of(org_id) != str(manager["id"]) \
 				and not _act(repo, manager, trust, int(club.get("patience", 10)), int(approach["warned_day"]), reputation.get(org_id, 0), room <= LOST_ROOM, day):
 			return false
 	return true
@@ -102,6 +102,11 @@ static func trust_after(trust: float, week: Array, ambition: int) -> float:
 ## Trust below which an owner of [param patience] (1-20) acts.
 static func limit(patience: int) -> float:
 	return lerpf(LIMIT.x, LIMIT.y, clampf((patience - 1) / 19.0, 0.0, 1.0))
+
+
+## A manager's position as shown to people: nobody can dismiss the owner.
+static func position(repo: CareerRepository, org_id: String, trust: float) -> String:
+	return "Your own club" if not repo.manager.owner_of(org_id).is_empty() else word(trust, int(repo.world.club(org_id).get("patience", 10)))
 
 
 ## What anyone can tell from outside about a manager's position.

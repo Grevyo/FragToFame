@@ -182,9 +182,10 @@ func player_count(include_humans: bool = true) -> int:
 
 
 ## The human professionals of this career (co-op careers have several), by slot.
+## The humans who play; one who became a manager ([SecondCareer]) is no longer among them.
 func human_players() -> Array[PlayerRecord]:
 	var list: Array[PlayerRecord] = []
-	for found: Dictionary in db.rows("SELECT p.* FROM player p JOIN human_profile h ON h.player_id = p.id ORDER BY h.slot;"):
+	for found: Dictionary in db.rows("SELECT p.* FROM player p JOIN human_profile h ON h.player_id = p.id WHERE p.status = 'active' ORDER BY h.slot;"):
 		list.append(PlayerRecord.from_row(found))
 	return list
 
@@ -199,8 +200,8 @@ func next_player_slot() -> int:
 
 ## The professional whose career the save is, or "" when it is a manager's. Friends may play in it too.
 func own_player_id() -> String:
-	return str(db.scalar("""SELECT player_id FROM human_profile WHERE player_id NOT IN (SELECT human_id FROM coop_friend)
-		ORDER BY slot LIMIT 1;""", [], ""))
+	return str(db.scalar("""SELECT h.player_id FROM human_profile h JOIN player p ON p.id = h.player_id AND p.status = 'active'
+		WHERE h.player_id NOT IN (SELECT human_id FROM coop_friend) ORDER BY h.slot LIMIT 1;""", [], ""))
 
 
 ## What a human of this world, player or manager, is called.
@@ -931,10 +932,17 @@ func set_contract_role(contract_id: String, role: StringName) -> bool:
 	return db.execute("UPDATE contract SET role = ? WHERE id = ? AND status = 'active';", [String(role), contract_id])
 
 
-## Retires an AI player: ends any active contract and marks them retired. Humans never retire here.
+## Retires an AI player: ends any active contract and marks them retired. Humans decide that themselves
+## ([method retire_human]).
 func retire_player(player_id: String, day: int) -> bool:
-	if _is_human(player_id):
-		return false
+	return not _is_human(player_id) and _retire(player_id, day)
+
+
+func retire_human(player_id: String, day: int) -> bool:
+	return _is_human(player_id) and _retire(player_id, day)
+
+
+func _retire(player_id: String, day: int) -> bool:
 	var contract := active_contract(player_id)
 	if contract != null and not end_contract(contract.id, "terminated", day):
 		return false

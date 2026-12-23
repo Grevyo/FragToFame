@@ -307,7 +307,7 @@ Start from **Main menu → Database Editor**.
 
 ### Manual test checklist (Milestone 9 — player/team database)
 
-Start from **Main menu → Career Hub** (opens the career screen when no career is loaded).
+Start from **Main menu → Player Career** or **Manager Career**; **Continue** returns to the career that is open.
 
 - [ ] With no careers, the left card says "No careers yet". Fill in the new career form (try
       leaving the nickname empty first: a clear error appears and nothing is created).
@@ -323,7 +323,7 @@ Start from **Main menu → Career Hub** (opens the career screen when no career 
 - [ ] **Practice match vs <team>** starts a match against that organisation's starters (their
       nicknames in the kill feed and scoreboard); a tier-1 side should feel clearly harder than an
       amateur side.
-- [ ] Back to the main menu, quit the game, relaunch: **Career Hub → Continue** reopens the same
+- [ ] Back to the main menu, quit the game, relaunch: **Player Career → Continue** reopens the same
       world with the same players.
 - [ ] Create two careers from the same world database. Confirm they start with the same
       organisations, professionals, rosters and competitions, and appear as separate saves.
@@ -410,6 +410,21 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] Press **Continue** with nothing planned: it stops after a week and suggests a match. After
       three matches or more, a club that has watched you may invite you to a trial.
 - [ ] To move faster, **Simulate match (testing)** on Home plays a match for you.
+
+### Manual test checklist (Player and manager careers)
+
+- [ ] The main menu has **Player Career** and **Manager Career**. Each opens its own list of careers and its
+      own form; the two buttons at the top of that screen switch between them.
+- [ ] A player's sidebar has Matchmaking, Training and Statistics and no transfers; a manager's has the club,
+      squad, training week, transfers and staff and no wardrobe or crates. **Your road to the top** on Home
+      shows the next goal, and **Go there** opens the right page.
+- [ ] New manager, **Starting your own club**: name, region, colour. You start with some money and no
+      players. Sign five from **Transfers & Contracts** before the first match and lead them on match day.
+- [ ] New manager, **Looking for a job**: **My Career** lists free jobs and also lets you start a club.
+- [ ] As a player: **My Profile → Life after playing → Retire and become a manager**. It asks first, and
+      refuses while a match is booked. The career continues as a manager with a link to your playing career,
+      and is now listed under **Manager Career**.
+- [ ] Leave your own club from **My Career**: somebody else takes it over.
 
 ### Manual test checklist (Milestone 11 — recorded statistics)
 

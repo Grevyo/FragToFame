@@ -34,6 +34,10 @@ same living world (owner, 2026-11-20):
 - **Manager Career:** you run an organisation (squad, tactics, transfers, staff, finances) and
   your team's matches are simulated or watched, never played by you (see section 3A).
 
+The main menu asks which one it is, and each has its own screens and goals (owner, 2026-12-23). A player
+plays matchmaking, is noticed, gets into a professional team and wins events. A manager joins or starts a
+club, builds a team and wins events with it. A player can stop playing and become a manager in the same world.
+
 It combines:
 
 - **FIFA Player Career:** You are an individual professional athlete, developing your own career.
@@ -204,6 +208,14 @@ influence their gameplay.
 A second way to play the same universe (owner, 2026-11-20). The human creates a fictional
 manager and takes charge of an organisation, Football Manager-style. Everything else in the world
 — competitions, the market, AI professionals, news, seasons — is shared with the Player Career.
+
+A manager starts by taking over a club, looking for a job, or founding a club of their own. A new club begins in
+the lowest tier with no players; what people back it with depends on how well known the manager is, and a
+former player puts in what they earned. Nobody can dismiss its owner, but debts can cost them the club.
+
+A Player Career can turn into a Manager Career at any time between matches: the player retires for good, and
+the same person looks for a club or starts one. What people saw in them as a player becomes what they know as
+a manager, and part of their name goes with them. Their playing record stays in the world.
 
 The manager controls:
 

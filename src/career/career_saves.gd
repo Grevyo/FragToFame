@@ -66,8 +66,6 @@ func create_career(save_name: String, human_profile: Dictionary, database_path: 
 	if error.is_empty():
 		error = CareerStart.populate(repo, world)
 	world.close()
-	if error.is_empty() and not CareerCompetitions.publish_due(repo, repo.current_day()):
-		error = "Could not prepare the league calendar: %s" % repo.db.last_error
 	if error.is_empty():
 		repo.set_meta_value("save_name", save_name.strip_edges())
 		repo.set_meta_value("world_id", Ids.generate("wld"))
@@ -81,6 +79,9 @@ func create_career(save_name: String, human_profile: Dictionary, database_path: 
 		else:
 			session.human_player_id = human_id
 			repo.reader = human_id
+	# After the human: a club they start plays in the first season.
+	if error.is_empty() and not CareerCompetitions.publish_due(repo, repo.current_day()):
+		error = "Could not prepare the league calendar: %s" % repo.db.last_error
 	if not error.is_empty():
 		repo.close()
 		session.error = error
@@ -92,8 +93,26 @@ func create_career(save_name: String, human_profile: Dictionary, database_path: 
 	return session
 
 
-## Summaries of every save, newest first: {save_id, name, current_day, human, database,
-## modified_unix, schema, error}.
+## A Player Career becomes a Manager Career: the same world, the same person ([SecondCareer]). A backup keeps
+## the career as it was. Returns "" or why not.
+func become_manager(session: CareerSession) -> String:
+	var why := SecondCareer.problem(session.repo, session.human_player_id)
+	if not why.is_empty():
+		return why
+	if backup(session, "before_retiring").is_empty():
+		return "The career could not be backed up first."
+	var errors: Array[String] = []
+	var staff_id := SecondCareer.begin(session.repo, session.human_player_id, errors)
+	if staff_id.is_empty():
+		return "; ".join(errors)
+	session.human_player_id = ""
+	session.human_manager_id = staff_id
+	session.repo.reader = staff_id
+	return ""
+
+
+## Summaries of every save, newest first: {save_id, name, current_day, human, career ("player" or "manager"),
+## database, modified_unix, schema, error}.
 func list_saves() -> Array[Dictionary]:
 	var saves: Array[Dictionary] = []
 	var dir := DirAccess.open(root)
@@ -103,10 +122,10 @@ func list_saves() -> Array[Dictionary]:
 		var path := db_path(save_id)
 		if not FileAccess.file_exists(path):
 			if not backups(save_id).is_empty():
-				saves.append({"save_id": save_id, "name": save_id, "current_day": 0, "human": "",
+				saves.append({"save_id": save_id, "name": save_id, "current_day": 0, "human": "", "career": "player",
 					"database": "", "modified_unix": 0, "schema": 0, "error": "Missing live database"})
 			continue
-		var summary := {"save_id": save_id, "name": save_id, "current_day": 0, "human": "", "database": "",
+		var summary := {"save_id": save_id, "name": save_id, "current_day": 0, "human": "", "career": "player", "database": "",
 			"modified_unix": FileAccess.get_modified_time(path), "schema": 0, "error": ""}
 		var db := CareerDatabase.new()
 		# Normal open: godot-sqlite's read-only mode does not see data still in the WAL file.
@@ -117,8 +136,9 @@ func list_saves() -> Array[Dictionary]:
 				summary["current_day"] = int(str(db.scalar("SELECT value FROM meta WHERE key = 'current_day';", [], "0")))
 				summary["database"] = str(db.scalar("SELECT value FROM meta WHERE key = 'database_name';", [], ""))
 				summary["human"] = str(db.scalar("""SELECT p.first_name || ' "' || p.nickname || '" ' || p.last_name
-					FROM player p JOIN human_profile h ON h.player_id = p.id ORDER BY h.slot LIMIT 1;""", [], ""))
+					FROM player p JOIN human_profile h ON h.player_id = p.id WHERE p.status = 'active' ORDER BY h.slot LIMIT 1;""", [], ""))
 				if int(summary["schema"]) >= CareerSchema.MANAGER_VERSION and str(summary["human"]).is_empty():
+					summary["career"] = "manager"
 					summary["human"] = str(db.scalar("""SELECT 'Manager ' || s.first_name || ' ' || s.last_name FROM staff s
 						JOIN human_manager h ON h.staff_id = s.id ORDER BY h.slot LIMIT 1;""", [], ""))
 			db.close()

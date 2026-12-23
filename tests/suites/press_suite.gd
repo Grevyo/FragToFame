@@ -192,8 +192,7 @@ func _test_manager(app: Node) -> void:
 	app.call("go_to", &"career_select")
 	await wait_frames(3)
 	var form := tree.current_scene
-	(form.get("kind_option") as OptionButton).select(1)
-	form.call("_show_kind")
+	form.call("choose_kind", "manager")
 	(form.get("first_name_edit") as LineEdit).text = "Robin"
 	(form.get("last_name_edit") as LineEdit).text = "Marsh"
 	(form.get("career_name_edit") as LineEdit).text = "Press bench"

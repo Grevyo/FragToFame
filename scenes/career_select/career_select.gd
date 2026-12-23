@@ -1,5 +1,5 @@
 extends Control
-## Continues a saved career or starts one from a world database.
+## Player careers or manager careers, one kind at a time: continue one or start a new one from a world database.
 
 signal career_opened(save_id: String)
 
@@ -10,8 +10,11 @@ var career_name_edit: LineEdit
 var first_name_edit: LineEdit
 var last_name_edit: LineEdit
 var nickname_edit: LineEdit
-## "Player" or "Manager" career, and the fields only a manager has.
-var kind_option: OptionButton
+## "player" or "manager" ([method choose_kind]), and the fields only a manager has.
+var kind: String = "player"
+var kind_buttons: Dictionary[String, Button] = {}
+var start_option: OptionButton
+var new_club: NewClubForm
 var background_option: OptionButton
 var club_option: OptionButton
 var nation_option: OptionButton
@@ -23,11 +26,20 @@ var back_button: Button
 ## Joining a friend's career.
 var join_panel: JoinCareerPanel
 
+const KIND_TEXT: Dictionary[String, String] = {
+	"player": "You are the one at the keyboard. Play matchmaking to be noticed, pass a trial, sign for a professional team and win events. When you have had enough of playing, become a manager in the same world.",
+	"manager": "You run the club: sign players, pick the five, decide how they play and train, and lead them on match day. You do not play the matches yourself.",
+}
+## How a manager starts.
+const TAKE_OVER: int = 0
+const START_CLUB: int = 1
+const FIND_JOB: int = 2
 const PLAYER_AGES: Vector3i = Vector3i(16, 30, 18)
 const MANAGER_AGES: Vector3i = Vector3i(21, 60, 35)
 
 var _nation_ids: Array[String] = []
 var _club_ids: Array[String] = []
+var _kind_note: Label
 var _background_note: Label
 var _database_option: OptionButton
 var _database_paths: Array[String] = []
@@ -47,9 +59,9 @@ func _ready() -> void:
 func refresh_saves() -> void:
 	for child: Node in saves_box.get_children():
 		child.queue_free()
-	var saves := App.career_saves.list_saves()
+	var saves := App.career_saves.list_saves().filter(func(summary: Dictionary) -> bool: return str(summary["career"]) == kind)
 	if saves.is_empty():
-		saves_box.add_child(UIFactory.label("No careers yet — create one on the right.", &"MutedLabel", true))
+		saves_box.add_child(UIFactory.label("No %s careers yet: start one on the right." % kind, &"MutedLabel", true))
 		return
 	for summary: Dictionary in saves:
 		var row := UIFactory.hbox(12)
@@ -95,15 +107,26 @@ func create_career() -> String:
 
 
 func is_manager() -> bool:
-	return kind_option.selected == 1
+	return kind == "manager"
+
+
+## Shows the careers and the new-career form of one kind.
+func choose_kind(wanted: String) -> void:
+	kind = wanted
+	App.career_kind = wanted
+	refresh_saves()
+	_show_kind()
 
 
 func form_profile() -> Dictionary:
 	if is_manager():
-		return {"career": "manager", "first_name": first_name_edit.text, "last_name": last_name_edit.text,
+		var profile := {"career": "manager", "first_name": first_name_edit.text, "last_name": last_name_edit.text,
 			"nation_id": _nation_ids[nation_option.selected] if nation_option.selected >= 0 else "",
 			"background": HumanManager.BACKGROUNDS.keys()[background_option.selected], "age": int(age_spin.value),
-			"organisation_id": _club_ids[club_option.selected] if club_option.selected >= 0 else ""}
+			"organisation_id": _club_ids[club_option.selected] if start_option.selected == TAKE_OVER and club_option.selected >= 0 else ""}
+		if start_option.selected == START_CLUB:
+			profile["new_club"] = new_club.values()
+		return profile
 	return {
 		"first_name": first_name_edit.text,
 		"last_name": last_name_edit.text,
@@ -152,6 +175,17 @@ func _build() -> void:
 	column.add_child(header)
 	status_label = UIFactory.label("", &"WarningLabel", true)
 	column.add_child(status_label)
+	kind = App.career_kind
+	var kinds := UIFactory.hbox(12)
+	column.add_child(kinds)
+	for entry: Array in [["player", "Player Career"], ["manager", "Manager Career"]]:
+		var button := UIFactory.button(str(entry[1]), &"MenuButtonLarge")
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(choose_kind.bind(str(entry[0])))
+		kinds.add_child(button)
+		kind_buttons[str(entry[0])] = button
+	_kind_note = UIFactory.label("", &"", true)
+	column.add_child(_kind_note)
 
 	var row := UIFactory.hbox(24)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -165,17 +199,13 @@ func _build() -> void:
 	saves_card.add_child(join_panel)
 
 	var form := UIFactory.card(row, "New career")
-	form.add_child(UIFactory.label("Play as a professional, or take charge of a club as its manager. Each career "
-		+ "has its own save for players, teams and competitions.", &"MutedLabel", true))
+	form.add_child(UIFactory.label("Each career has a world of its own.", &"MutedLabel", true))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override(&"h_separation", 16)
 	grid.add_theme_constant_override(&"v_separation", 8)
 	form.add_child(grid)
 	career_name_edit = _line(grid, "Career name", "My career")
-	kind_option = _option(grid, "You are")
-	kind_option.add_item("A player")
-	kind_option.add_item("A manager")
 	first_name_edit = _line(grid, "First name", "")
 	last_name_edit = _line(grid, "Last name", "")
 	nickname_edit = _line(grid, "Nickname", "")
@@ -204,10 +234,17 @@ func _build() -> void:
 	for origin: String in HumanManager.BACKGROUNDS:
 		background_option.add_item(str(HumanManager.BACKGROUNDS[origin][0]))
 	_database_option = _option(grid, "World database")
+	start_option = _option(grid, "You start by")
+	for choice: String in ["Taking over a club", "Starting your own club", "Looking for a job"]:
+		start_option.add_item(choice)
+	start_option.item_selected.connect(func(_index: int) -> void: _show_kind())
 	club_option = _option(grid, "Club")
+	new_club = NewClubForm.new()
+	new_club.choose_region(CareerCatalog.nation_region("gb"))
+	form.add_child(new_club)
 	_background_note = UIFactory.label("", &"MutedLabel", true)
 	form.add_child(_background_note)
-	kind_option.item_selected.connect(func(_index: int) -> void: _show_kind())
+	nation_option.item_selected.connect(func(index: int) -> void: new_club.choose_region(CareerCatalog.nation_region(_nation_ids[index])))
 	background_option.item_selected.connect(func(_index: int) -> void: _show_background())
 	_database_option.item_selected.connect(func(_index: int) -> void: _refresh_clubs())
 	var import_button := UIFactory.button("Import world template")
@@ -252,12 +289,18 @@ func _show_kind() -> void:
 	var managing := is_manager()
 	for field: Control in [nickname_edit, role_option, difficulty_option]:
 		_show_field(field, not managing)
-	for field: Control in [background_option, club_option]:
+	for field: Control in [background_option, start_option]:
 		_show_field(field, managing)
+	_show_field(club_option, managing and start_option.selected == TAKE_OVER)
+	new_club.visible = managing and start_option.selected == START_CLUB
+	for id: String in kind_buttons:
+		kind_buttons[id].theme_type_variation = &"PrimaryAction" if id == kind else &"MenuButtonLarge"
+	_kind_note.text = KIND_TEXT[kind]
 	var ages := MANAGER_AGES if managing else PLAYER_AGES
-	age_spin.min_value = ages.x
-	age_spin.max_value = ages.y
-	age_spin.value = ages.z
+	if int(age_spin.max_value) != ages.y:
+		age_spin.min_value = ages.x
+		age_spin.max_value = ages.y
+		age_spin.value = ages.z
 	_show_background()
 
 
@@ -271,11 +314,10 @@ static func _show_field(field: Control, shown: bool) -> void:
 	(field.get_parent().get_child(field.get_index() - 1) as Control).visible = shown
 
 
-## The clubs of the chosen world, highest tier first; or none, to wait for an offer.
+## The clubs of the chosen world, highest tier first.
 func _refresh_clubs() -> void:
 	club_option.clear()
-	_club_ids.assign([""])
-	club_option.add_item("None: wait for offers")
+	_club_ids.clear()
 	if _database_option.selected < 0:
 		return
 	var errors: Array[String] = []
@@ -289,7 +331,6 @@ func _refresh_clubs() -> void:
 	for club: Dictionary in clubs:
 		_club_ids.append(str(club["id"]))
 		club_option.add_item("%s · %s · %s" % [club["name"], CareerCatalog.tier_name(int(club["tier"])), CareerCatalog.region_name(str(club["region_id"]))])
-	club_option.select(mini(1, _club_ids.size() - 1))
 
 
 func _import_world(path: String, confirmed: bool = false) -> void:

@@ -29,6 +29,8 @@ static func yearly(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 		var plan: Dictionary = plans.get(org.id, {})
 		var doomed := int(plan.get("debt_months", 0)) >= ClubBoard.DOOMED_MONTHS
 		var weary := org.tier >= SMALL_TIER and rng.randf() < weariness(plan, repo.world.club(org.id), repo.circuit.position_of(org.id))
+		# Nobody gives up a club for the human who started it; only debts can end it.
+		weary = weary and repo.manager.owner_of(org.id).is_empty()
 		if closing.size() >= MOST_A_YEAR or not (doomed or weary) or repo.board.open_series(org.id) > 0 or _waits_for_a_match(repo, org.id):
 			continue
 		if not doomed and rng.randf() < ClubBoard.takeover_chance(repo.organisation_reputation(org.id)):
@@ -113,9 +115,7 @@ static func found(repo: CareerRepository, day: int, rng: RandomNumberGenerator) 
 	org.active = true
 	var reputation := rng.randi_range(18, 28) if backed else rng.randi_range(6, 14)
 	var funds := rng.randi_range(BACKED_FUNDS.x, BACKED_FUNDS.y) if backed else rng.randi_range(SMALL_FUNDS.x, SMALL_FUNDS.y)
-	if not repo.insert_organisation(org) or not repo.set_organisation_reputation(org.id, reputation, day) or not repo.set_organisation_form(org.id, 0, day) \
-			or not repo.add_organisation_money(org.id, roundi(funds / 1000.0) * 1000, day, "opening", "Opening balance") \
-			or not WorldFoundation.ensure(repo, day, rng):
+	if not open(repo, org, reputation, roundi(funds / 1000.0) * 1000, day, rng):
 		return ""
 	var owner := str(repo.world.club(org.id)["owner_name"])
 	if backed:
@@ -126,6 +126,12 @@ static func found(repo: CareerRepository, day: int, rng: RandomNumberGenerator) 
 		return ""
 	var story := "%s found %s and mean to reach the top." % [owner, org.name] if backed else "A new organisation: %s start at the bottom." % org.name
 	return org.id if repo.add_news(day, WorldSimulation.NEWS_CLUB, WorldSimulation.NOTABLE if backed else WorldSimulation.MINOR, story, "", org.id) else ""
+
+
+## Writes a new organisation with its club, without any players.
+static func open(repo: CareerRepository, org: CareerRecords.OrganisationRecord, reputation: int, funds: int, day: int, rng: RandomNumberGenerator) -> bool:
+	return repo.insert_organisation(org) and repo.set_organisation_reputation(org.id, reputation, day) and repo.set_organisation_form(org.id, 0, day) \
+		and repo.add_organisation_money(org.id, funds, day, "opening", "Opening balance") and WorldFoundation.ensure(repo, day, rng)
 
 
 static func _first_five(repo: CareerRepository, org: CareerRecords.OrganisationRecord, funds: int, day: int, rng: RandomNumberGenerator) -> bool:

@@ -19,12 +19,13 @@ func build_page() -> void:
 	var club := session.club_id()
 	if not session.warning.is_empty():
 		add_child(UIFactory.label(session.warning, &"WarningLabel", true))
+	road_card()
 	CareerManagerPage.offer_cards(self, repo, session.human_manager_id)
 	if club.is_empty():
 		var card := UIFactory.card(self, "Between jobs")
-		card.add_child(UIFactory.label("You have no club. Ask for one of the free jobs, or let the calendar run: clubs that want you will say so.",
+		card.add_child(UIFactory.label("You have no club. Ask for one of the free jobs, start a club of your own, or let the calendar run: clubs that want you will say so.",
 			&"MutedLabel", true))
-		card.add_child(link("Free jobs", &"manager_career", {}))
+		card.add_child(link("Free jobs and your own club", &"manager_career", {}))
 	else:
 		_next_match(repo, club)
 		_talk_card(repo, session.human_manager_id)
@@ -94,6 +95,7 @@ func _next_match(repo: CareerRepository, club: String) -> void:
 func _standing(card: VBoxContainer, repo: CareerRepository, club: String) -> void:
 	var approach := repo.management.approach(club)
 	var owner_row := repo.world.club(club)
+	var own := not repo.manager.owner_of(club).is_empty()
 	var plan := repo.board.plan(club)
 	var position := repo.circuit.position_of(club)
 	var rows: Array[PackedStringArray] = [
@@ -101,9 +103,9 @@ func _standing(card: VBoxContainer, repo: CareerRepository, club: String) -> voi
 		PackedStringArray(["Form", CareerNewsPage.form_label(repo.organisation_form(club))]),
 		PackedStringArray(["The dressing room", PlayerTalks.room_word(PlayerTalks.dressing_room(repo, club, career().human_manager_id, repo.current_day()))])]
 	if not plan.is_empty():
-		rows.append(PackedStringArray(["The owner expects", "%s in the world or better" % WorldSeasons.ordinal(int(plan["target"]))]))
+		rows.append(PackedStringArray(["Your aim" if own else "The owner expects", "%s in the world or better" % WorldSeasons.ordinal(int(plan["target"]))]))
 	if not approach.is_empty():
-		rows.append(PackedStringArray(["Your position", JobSecurity.word(float(approach["trust"]), int(owner_row.get("patience", 10)))]))
+		rows.append(PackedStringArray(["Your position", JobSecurity.position(repo, club, float(approach["trust"]))]))
 		if int(approach["warned_day"]) > 0:
 			rows.append(PackedStringArray(["The owner's deadline", GameDate.format(JobSecurity.warning_ends(int(approach["warned_day"]), int(owner_row.get("patience", 10))))]))
 		rows.append(PackedStringArray(["How the team plays", TeamStyle.describe(TeamStyle.parse(approach))]))

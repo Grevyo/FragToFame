@@ -72,6 +72,7 @@ var last_match_result: MatchResult = null
 var career: CareerSession = null
 var career_saves := CareerSaves.new()
 ## Something to tell on the career select screen, once.
+var career_kind: String = "player"
 var career_notice: String = ""
 
 var _active_fixture_id: String = ""
@@ -146,6 +147,24 @@ func _on_left_friend(reason: String) -> void:
 
 
 ## Main-menu entry: the hub if a career is open, otherwise the career select screen.
+## The career screen for "player" or "manager" careers.
+func open_careers(kind: String) -> Error:
+	career_kind = kind
+	return go_to(SCENE_CAREER_SELECT)
+
+
+## The player of the open career stops and becomes a manager in the same world. Returns "" or why not.
+func become_manager() -> String:
+	if not has_career() or career.is_manager():
+		return "Only a player can do this."
+	if career.is_guest() or CareerSync.has_company():
+		return "Do this when you are alone in your own career."
+	var problem := career_saves.become_manager(career)
+	if problem.is_empty():
+		go_to(SCENE_CAREER_HUB)
+	return problem
+
+
 func open_career_hub() -> Error:
 	return go_to(SCENE_CAREER_HUB if has_career() else SCENE_CAREER_SELECT)
 

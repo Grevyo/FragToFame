@@ -181,7 +181,8 @@ static func help(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -
 		months += 1
 		var club := repo.world.club(org_id)
 		var needed := -funds + roundi(RESCUE_MONTHS * int(outlook(repo, org_id)["costs"]))
-		if day - rescued >= RESCUE_GAP and rng.randf() < rescue_chance(club):
+		# A human founder has put in what they had: nobody pays for them.
+		if day - rescued >= RESCUE_GAP and repo.manager.owner_of(org_id).is_empty() and rng.randf() < rescue_chance(club):
 			if not repo.add_organisation_money(org_id, needed, day, "income", "%s put money in" % club["owner_name"]):
 				return false
 			months = 0
@@ -213,6 +214,7 @@ static func takeover_chance(reputation: int) -> float:
 static func take_over(repo: CareerRepository, org: CareerRecords.OrganisationRecord, money: int, day: int, rng: RandomNumberGenerator) -> bool:
 	var owner := "%s %s" % [PersonDrafts.pick(rng, PlacePools.COMPANY_WORDS), PersonDrafts.pick(rng, PlacePools.COMPANY_KINDS)]
 	return repo.board.set_owner(org.id, owner, "investor", PersonDrafts.quality(rng, 14.0), PersonDrafts.quality(rng, 8.0)) \
+		and repo.manager.clear_owner(org.id) \
 		and (money <= 0 or repo.add_organisation_money(org.id, money, day, "income", "%s take over" % owner)) \
 		and repo.add_news(day, WorldSimulation.NEWS_CLUB, WorldSimulation.HEADLINE if repo.organisation_has_human(org.id)
 			else (WorldSimulation.NOTABLE if org.tier <= 2 else WorldSimulation.MINOR), ("%s take over %s and pay its debts." if money > 0 else "%s take over %s.") % [owner, org.name], "", org.id)
@@ -240,7 +242,8 @@ static func review(repo: CareerRepository, day: int) -> bool:
 				float(approaches[org.id]["trust"]) + clampf((target - place) * TRUST_PER_PLACE, -20.0, 15.0)):
 			return false
 		if repo.organisation_has_human(org.id) and not repo.add_news(day, WorldSimulation.NEWS_CLUB, WorldSimulation.NOTABLE,
-				"%s finish the year %s in the world. The owner had asked for %s: %s." % [org.name, WorldSeasons.ordinal(place),
+				("%s finish the year %s in the world. The owner had asked for %s: %s." if repo.manager.owner_of(org.id).is_empty()
+				else "%s finish the year %s in the world. The aim was %s: %s.") % [org.name, WorldSeasons.ordinal(place),
 				WorldSeasons.ordinal(target), verdict(place, target)], "", org.id):
 			return false
 	return true

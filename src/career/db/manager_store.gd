@@ -52,6 +52,9 @@ const MATCH_DAY: PackedStringArray = [
 	) WITHOUT ROWID;""",
 	"ALTER TABLE human_manager ADD COLUMN seen_series INTEGER NOT NULL DEFAULT 0;",
 ]
+const OWN_CLUB: PackedStringArray = [
+	"ALTER TABLE human_manager ADD COLUMN owns TEXT REFERENCES organisation(id);",
+]
 ## Friends in one world: whose game each human manager belongs to, and news meant for one of them only.
 const SHARED_WORLD: PackedStringArray = [
 	"""CREATE TABLE coop_member (
@@ -153,6 +156,38 @@ func club_of(staff_id: String) -> String:
 func manager_of(org_id: String) -> String:
 	return str(db.scalar("""SELECT h.staff_id FROM human_manager h JOIN staff_contract c ON c.staff_id = h.staff_id
 		AND c.status = 'active' AND c.job = 'manager' WHERE c.organisation_id = ?;""", [org_id], ""))
+
+
+## The human who started [param org_id] and still owns it ([OwnClub]), or "".
+func owner_of(org_id: String) -> String:
+	return str(db.scalar("SELECT staff_id FROM human_manager WHERE owns = ?;", [org_id], ""))
+
+
+## The open club [param staff_id] owns, or "".
+func owned_by(staff_id: String) -> String:
+	return str(db.scalar("SELECT o.id FROM human_manager h JOIN organisation o ON o.id = h.owns AND o.active = 1 WHERE h.staff_id = ?;", [staff_id], ""))
+
+
+func set_owned(staff_id: String, org_id: String) -> bool:
+	return db.execute("UPDATE human_manager SET owns = ? WHERE staff_id = ?;", [org_id, staff_id])
+
+
+## Somebody else owns [param org_id] from now on.
+func clear_owner(org_id: String) -> bool:
+	return db.execute("UPDATE human_manager SET owns = NULL WHERE owns = ?;", [org_id])
+
+
+## Leagues and cups a manager's clubs won while they were in charge.
+func titles(staff_id: String) -> int:
+	return int(db.scalar("""SELECT COUNT(*) FROM league_record r JOIN staff_contract c ON c.organisation_id = r.organisation_id AND c.job = 'manager'
+		AND r.completed_day >= c.start_day AND (c.status = 'active' OR r.completed_day <= c.end_day) WHERE c.staff_id = ? AND r.position = 1;""", [staff_id], 0))
+
+
+## Whether a team of theirs has won a series under them.
+func has_won(staff_id: String) -> bool:
+	return not db.row("""SELECT 1 AS won FROM staff_contract c JOIN league_fixture f ON c.organisation_id = CASE WHEN f.home_maps > f.away_maps
+		THEN f.home_id ELSE f.away_id END WHERE c.staff_id = ? AND c.job = 'manager' AND f.home_maps IS NOT NULL
+		AND f.scheduled_day >= c.start_day AND (c.status = 'active' OR f.scheduled_day < c.end_day) LIMIT 1;""", [staff_id]).is_empty()
 
 
 ## Whether the human decides [param duty] ([HumanManager]) at [param org_id], so that the world must not.

@@ -59,10 +59,13 @@ static func validate(profile: Dictionary) -> Array[String]:
 	var age := int(profile.get("age", 35))
 	if age < 21 or age > 60:
 		problems.append("age must be between 21 and 60")
+	if profile.has("new_club"):
+		problems.append_array(OwnClub.validate(profile["new_club"] as Dictionary))
 	return problems
 
 
-## Creates the human's manager; [param profile] may name a club to start at ("organisation_id"). Returns
+## Creates the human's manager; [param profile] may name a club to start at ("organisation_id") or
+## a new one of their own ("new_club", see [OwnClub]). Returns
 ## the staff id or "" (see [param errors]).
 static func create(repo: CareerRepository, profile: Dictionary, slot: int, errors: Array[String] = []) -> String:
 	errors.append_array(validate(profile))
@@ -81,24 +84,40 @@ static func create(repo: CareerRepository, profile: Dictionary, slot: int, error
 	var values := abilities_of(background)
 	var person := {"first_name": str(profile["first_name"]).strip_edges(), "last_name": str(profile["last_name"]).strip_edges(),
 		"nation_id": str(profile["nation_id"]), "birth_day": PersonDrafts.birth_day(rng, int(profile.get("age", 35)), today),
-		"job": String(StaffCatalog.MANAGER), "player_id": null, "reputation": int(BACKGROUNDS[background][2]), "created_day": today,
-		"values": values, "believed": values.duplicate()}
-	# What the human is like shows in what they do; nothing is made up for them.
-	for quality: StringName in StaffCatalog.QUALITIES + TeamStyle.PARTS:
-		person[String(quality)] = 10
+		"player_id": null, "reputation": int(BACKGROUNDS[background][2]), "values": values}
 	var made: Array[String] = [""]
 	var ok := repo.transaction(func() -> bool:
-		made[0] = WorldFoundation.add_staff(repo.world, person, rng)
-		if made[0].is_empty() or not repo.db.execute("INSERT INTO human_manager (staff_id, slot, background, created_day) VALUES (?, ?, ?, ?);", [made[0], slot, background, today]):
+		made[0] = insert(repo, person, background, slot, rng)
+		if made[0].is_empty():
 			return false
-		for duty: String in DUTIES:
-			if not repo.manager.set_duty(made[0], duty, true):
-				return false
+		if profile.has("new_club"):
+			var why := OwnClub.start(repo, made[0], profile["new_club"] as Dictionary)
+			if not why.is_empty():
+				errors.append(why)
+			return why.is_empty()
 		return org == null or take_charge(repo, made[0], org_id, _salary(repo, made[0], org.tier), today + FIRST_CONTRACT, rng))
 	if not ok:
-		errors.append("could not create the manager: %s" % repo.db.last_error)
+		if errors.is_empty():
+			errors.append("could not create the manager: %s" % repo.db.last_error)
 		return ""
 	return made[0]
+
+
+## Writes a human manager: {first_name, last_name, nation_id, birth_day, player_id, reputation, values}. Returns
+## the staff id or "".
+static func insert(repo: CareerRepository, person: Dictionary, background: String, slot: int, rng: RandomNumberGenerator) -> String:
+	var today := repo.current_day()
+	var record := person.merged({"job": String(StaffCatalog.MANAGER), "created_day": today, "believed": (person["values"] as Dictionary).duplicate()})
+	# What the human is like shows in what they do; nothing is made up for them.
+	for quality: StringName in StaffCatalog.QUALITIES + TeamStyle.PARTS:
+		record[String(quality)] = 10
+	var id := WorldFoundation.add_staff(repo.world, record, rng)
+	if id.is_empty() or not repo.db.execute("INSERT INTO human_manager (staff_id, slot, background, created_day) VALUES (?, ?, ?, ?);", [id, slot, background, today]):
+		return ""
+	for duty: String in DUTIES:
+		if not repo.manager.set_duty(id, duty, true):
+			return ""
+	return id
 
 
 static func abilities_of(background: String) -> Dictionary:
@@ -116,8 +135,10 @@ static func _salary(repo: CareerRepository, staff_id: String, tier: int) -> int:
 # --- Taking and leaving jobs -----------------------------------------------------------------
 
 ## The human becomes the manager of [param org_id]: whoever had the job leaves, and so does the human
-## their old one. The team goes on playing as it did until the human changes it.
-static func take_charge(repo: CareerRepository, staff_id: String, org_id: String, salary: int, end_day: int, rng: RandomNumberGenerator) -> bool:
+## their old one, a club of their own included. The team goes on playing as it did until the human changes it.
+## [param tell]: whether it is news.
+static func take_charge(repo: CareerRepository, staff_id: String, org_id: String, salary: int, end_day: int, rng: RandomNumberGenerator,
+		tell: bool = true) -> bool:
 	var day := repo.current_day()
 	var org := repo.get_organisation(org_id)
 	var me := repo.world.staff_member(staff_id)
@@ -129,15 +150,15 @@ static func take_charge(repo: CareerRepository, staff_id: String, org_id: String
 		if str(person["current_job"]) == String(StaffCatalog.MANAGER) and not repo.world.end_staff_contract(str(person["contract_id"]), "terminated", day):
 			return false
 	if me["contract_id"] != null and (not repo.world.end_staff_contract(str(me["contract_id"]), "terminated", day)
-			or not repo.manager.clear_orders(str(me["organisation_id"]))):
+			or not repo.manager.clear_orders(str(me["organisation_id"])) or not OwnClub.hand_over(repo, staff_id, day, rng)):
 		return false
 	return repo.world.insert("staff_contract", {"id": Ids.seeded("scn", rng), "staff_id": staff_id, "organisation_id": org_id,
 			"job": String(StaffCatalog.MANAGER), "monthly_salary": salary, "start_day": day, "end_day": end_day, "status": "active"}) \
 		and repo.management.set_approach(org_id, staff_id, day, style, TeamStyle.suits(style, nature), ManagerDecisions.FRESH_TRUST, day) \
 		and repo.manager.set_orders(org_id, "staff", "balanced", false) \
 		and repo.manager.close_search(staff_id) \
-		and repo.add_news(day, WorldSimulation.NEWS_STAFF, WorldSimulation.NOTABLE, "%s appoint %s %s as manager." % [
-			org.name, me["first_name"], me["last_name"]], "", org_id)
+		and (not tell or repo.add_news(day, WorldSimulation.NEWS_STAFF, WorldSimulation.NOTABLE, "%s appoint %s %s as manager." % [
+			org.name, me["first_name"], me["last_name"]], "", org_id))
 
 
 ## A club that wants the human puts it to them. Returns false on a database error.
@@ -177,9 +198,11 @@ static func resign(repo: CareerRepository, staff_id: String) -> String:
 	if me.is_empty() or me["contract_id"] == null:
 		return "You are not in a job."
 	var day := repo.current_day()
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
 	var ok := repo.transaction(func() -> bool:
 		return repo.world.end_staff_contract(str(me["contract_id"]), "terminated", day) and repo.manager.clear_orders(str(me["organisation_id"])) \
-			and repo.manager.close_search(staff_id) \
+			and repo.manager.close_search(staff_id) and OwnClub.hand_over(repo, staff_id, day, rng) \
 			and repo.add_news(day, WorldSimulation.NEWS_STAFF, WorldSimulation.NOTABLE, "Manager %s %s resigns from %s." % [
 				me["first_name"], me["last_name"], me["org_name"]], "", str(me["organisation_id"])))
 	return "" if ok else "Could not resign: %s" % repo.db.last_error

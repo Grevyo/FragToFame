@@ -19,27 +19,33 @@ const PAGES: Array[Dictionary] = [
 	{"id": &"inbox", "label": "Inbox", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/inbox_page.gd")},
 	{"id": &"calendar", "label": "Calendar", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/calendar_page.gd")},
 	{"id": &"coop", "label": "Friends", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/coop_page.gd")},
-	{"id": &"manager_career", "label": "My Career", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/manager_page.gd")},
-	{"id": &"squad", "label": "Squad & Tactics", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/squad_page.gd")},
-	{"id": &"transfers", "label": "Transfers & Contracts", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/transfers_page.gd")},
+	# The player: play, find a team, look the part.
+	{"id": &"matchmaking", "label": "Matchmaking", "group": "PLAY", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/matchmaking_page.gd")},
+	{"id": &"training", "label": "Training", "group": "PLAY", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/training_page.gd")},
+	{"id": &"statistics", "label": "Statistics", "group": "PLAY", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/statistics_page.gd")},
+	{"id": &"my_team", "label": "My Team", "group": "TEAM", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/team_page.gd")},
+	{"id": &"team_week", "label": "Team Week", "group": "TEAM", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/team_week_page.gd")},
 	{"id": &"profile", "label": "My Profile", "group": "ME", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/profile_page.gd")},
 	{"id": &"wardrobe", "label": "Wardrobe", "group": "ME", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/wardrobe_page.gd")},
 	{"id": &"shopping", "label": "Shopping", "group": "ME", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/shopping_page.gd")},
 	{"id": &"locker", "label": "FPS Locker", "group": "ME", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/wardrobe_page.gd")},
 	{"id": &"armoury", "label": "Armoury", "group": "ME", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/equipment_page.gd")},
 	{"id": &"crates", "label": "Crates", "group": "ME", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/crates_page.gd")},
-	{"id": &"training", "label": "Training", "group": "ME", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/training_page.gd")},
-	{"id": &"team_week", "label": "Team Week", "group": "ME", "script": preload("res://scenes/career_hub/pages/team_week_page.gd")},
-	{"id": &"my_team", "label": "My Team", "group": "ME", "script": preload("res://scenes/career_hub/pages/team_page.gd")},
+	# The manager: run a club.
+	{"id": &"my_team", "label": "Club", "group": "MY CLUB", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/team_page.gd")},
+	{"id": &"squad", "label": "Squad & Tactics", "group": "MY CLUB", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/squad_page.gd")},
+	{"id": &"team_week", "label": "Training Week", "group": "MY CLUB", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/team_week_page.gd")},
+	{"id": &"transfers", "label": "Transfers & Contracts", "group": "MY CLUB", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/transfers_page.gd")},
+	{"id": &"staff", "label": "Staff", "group": "MY CLUB", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/staff_page.gd")},
+	{"id": &"manager_career", "label": "My Career", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/manager_page.gd")},
 	{"id": &"competitions", "label": "Competitions", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/competitions_page.gd")},
 	{"id": &"rankings", "label": "World Ranking", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/rankings_page.gd")},
 	{"id": &"teams", "label": "Teams", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/teams_page.gd")},
 	{"id": &"players", "label": "Players", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/players_page.gd")},
-	{"id": &"staff", "label": "Staff", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/staff_page.gd")},
 	{"id": &"amateurs", "label": "Amateur scene", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/amateurs_page.gd")},
 	{"id": &"news", "label": "News", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/news_page.gd")},
-	{"id": &"statistics", "label": "Statistics", "group": "DATA", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/statistics_page.gd")},
 	# Reached through links.
+	{"id": &"staff", "label": "Staff", "group": "", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/staff_page.gd")},
 	{"id": &"match_day", "label": "Match Day", "group": "", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/match_day_page.gd")},
 	{"id": &"team", "label": "Team", "group": "", "script": preload("res://scenes/career_hub/pages/team_page.gd")},
 	{"id": &"player", "label": "Player", "group": "", "script": preload("res://scenes/career_hub/pages/player_page.gd")},
@@ -371,7 +377,7 @@ func _open(route: Dictionary) -> bool:
 	_page_title.text = page.get_page_title()
 	_page_title.tooltip_text = _page_title.text
 	var parents := {&"team": &"teams", &"player": &"players", &"compare": &"players",
-		&"series": &"competitions", &"match_view": &"competitions", &"match_day": &"home"}
+		&"series": &"competitions", &"match_view": &"competitions", &"match_day": &"home", &"staff": &"teams" if not _nav_buttons.has(&"staff") else &"staff"}
 	var active: StringName = parents.get(page_id, page_id)
 	_refresh_actions()
 	if page is CareerHomePage:

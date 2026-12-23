@@ -148,7 +148,7 @@ static func _fail(repo: CareerRepository, deal: Dictionary, day: int, note: Stri
 static func fee_problem(repo: CareerRepository, org_id: String, fee: int) -> String:
 	var plan := repo.board.plan(org_id)
 	if not plan.is_empty() and fee > int(plan["transfer_budget"]):
-		return "The owner allows %s for transfers." % CareerCatalog.format_money(int(plan["transfer_budget"]))
+		return "The budget allows %s for transfers." % CareerCatalog.format_money(int(plan["transfer_budget"]))
 	return "" if repo.organisation_balance(org_id) >= fee else "The club does not have the money."
 
 
@@ -194,7 +194,7 @@ static func _wage_problem(repo: CareerRepository, org_id: String, player_id: Str
 	if repo.roster(org_id).size() - (1 if renewal else 0) < NEEDED_SQUAD:
 		var tier := repo.get_organisation(org_id).tier
 		room = maxi(room, WorldFinance.affordable_salary(repo.organisation_balance(org_id), roundi(WorldMarket.salary_for(tier, repo.perceived_rating(player_id)) * NEEDED_PAY), tier))
-	return "" if salary <= room else "The owner's wage budget leaves %s a month for this." % CareerCatalog.format_money(maxi(room, 0))
+	return "" if salary <= room else "The wage budget leaves %s a month for this." % CareerCatalog.format_money(maxi(room, 0))
 
 
 static func _agree(repo: CareerRepository, deal: Dictionary, salary: int, years: int, promise: String) -> bool:

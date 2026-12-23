@@ -27,6 +27,8 @@ func build_page() -> void:
 	_job(UIFactory.card(row, "Your job"), repo, me)
 	_duties(UIFactory.card(self, "What you decide"), repo, session.human_manager_id)
 	_vacancies(UIFactory.card(self, "Free jobs"), repo, me)
+	if repo.manager.owned_by(session.human_manager_id).is_empty():
+		_own_club(UIFactory.card(self, "Start your own club"), repo, me)
 	_history(UIFactory.card(self, "Where you have worked"), repo, session.human_manager_id)
 
 
@@ -37,6 +39,8 @@ func _person(card: VBoxContainer, repo: CareerRepository, me: Dictionary) -> voi
 		PackedStringArray(["Nationality", CareerCatalog.nation_name(str(me["nation_id"]))]),
 		PackedStringArray(["Age", str(GameDate.age(int(me["birth_day"]), repo.current_day()))]),
 		PackedStringArray(["Reputation", "%s (%d)" % [CareerCatalog.reputation_label(int(me["reputation"])), int(me["reputation"])]])])
+	if me["player_id"] != null:
+		card.add_child(player_link(str(me["player_id"]), "Your playing career"))
 	var known := repo.world.staff_abilities(false).get(str(me["id"]), {}) as Dictionary
 	for ability: StringName in StaffCatalog.ABILITIES:
 		UIFactory.rating_bar(card, StaffCatalog.ability_name(ability), int(known.get(ability, 0)))
@@ -49,22 +53,38 @@ func _job(card: VBoxContainer, repo: CareerRepository, me: Dictionary) -> void:
 		return
 	var org_id := str(me["organisation_id"])
 	var approach := repo.management.approach(org_id)
-	var club := repo.world.club(org_id)
+	var own := repo.manager.owned_by(str(me["id"])) == org_id
 	card.add_child(team_link(org_id, str(me["org_name"])))
 	UIFactory.key_value_grid(card, [
 		PackedStringArray(["Since", GameDate.format(int(me["start_day"]))]),
-		PackedStringArray(["Contract until", GameDate.format(int(me["end_day"]))]),
+		PackedStringArray(["Contract until", "As long as you like" if own else GameDate.format(int(me["end_day"]))]),
 		PackedStringArray(["Salary", "%s a month" % CareerCatalog.format_money(int(me["monthly_salary"]))]),
-		PackedStringArray(["Your position", JobSecurity.word(float(approach.get("trust", 0.0)), int(club.get("patience", 10)))])])
-	card.add_child(UIFactory.label("Every Monday the owner looks at last week's results and what they expected of them. Beating better teams earns trust; losing to weaker ones costs it.",
+		PackedStringArray(["Your position", JobSecurity.position(repo, org_id, float(approach.get("trust", 0.0)))])])
+	card.add_child(UIFactory.label("The club is yours: nobody can dismiss you. If it runs into debt, someone may buy it from you, or it closes." if own else "Every Monday the owner looks at last week's results and what they expected of them. Beating better teams earns trust; losing to weaker ones costs it.",
 		&"MutedLabel", true))
 	var leave := UIFactory.button("Resign")
 	var sure := ConfirmationDialog.new()
-	sure.dialog_text = "Leave %s today? You will not be paid off." % me["org_name"]
+	sure.dialog_text = ("You leave %s and someone else takes the club over. Its money and players stay there." if own else "Leave %s today? You will not be paid off.") % me["org_name"]
 	sure.confirmed.connect(func() -> void: decide(self, status_label, &"resign"))
 	card.add_child(sure)
 	leave.pressed.connect(func() -> void: sure.popup_centered())
 	card.add_child(leave)
+
+
+## A club from nothing: the name, and what the manager can raise for it.
+func _own_club(card: VBoxContainer, repo: CareerRepository, me: Dictionary) -> void:
+	var saved := OwnClub.savings(repo, me)
+	card.add_child(UIFactory.label("You start at the bottom with no players and %s: what people will back you with today%s. The better known you are, the more it is.%s" % [
+		CareerCatalog.format_money(OwnClub.backing(int(me["reputation"])) + saved), ", and the %s you earned as a player" % CareerCatalog.format_money(saved) if saved > 0 else "",
+		"" if me["contract_id"] == null else " You leave your present job for it."], &"MutedLabel", true))
+	var form := NewClubForm.new()
+	form.choose_region(CareerCatalog.nation_region(str(me["nation_id"])))
+	card.add_child(form)
+	var begin := UIFactory.button("Start the club", &"AccentButton" if me["contract_id"] == null else &"")
+	begin.pressed.connect(func() -> void:
+		var club := form.values()
+		decide(self, status_label, &"start_club", [club["name"], club["region_id"], club["colour"]]))
+	card.add_child(begin)
 
 
 func _duties(card: VBoxContainer, repo: CareerRepository, staff_id: String) -> void:

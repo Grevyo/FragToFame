@@ -286,10 +286,4 @@ func _build_scouting(session: CareerSession) -> void:
 	scouting_card.add_child(scout)
 	scouting_card.add_child(status)
 	scout.pressed.connect(func() -> void:
-		var problem := CareerDevelopment.scout(session.repo, session.human_player_id, subject_id)
-		if not problem.is_empty():
-			status.text = problem
-			return
-		var hub := hub_node()
-		if hub != null:
-			hub.call("refresh"))
+		decide(self, status, &"scout", [subject_id]))

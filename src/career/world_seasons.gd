@@ -214,12 +214,10 @@ static func _outranks(repo: CareerRepository, up_id: String, down_id: String) ->
 ## [param up_id] moves up to [param to_tier]; [param down_id] (when not "") drops to the tier below it.
 static func _swap(repo: CareerRepository, up_id: String, down_id: String, to_tier: int, day: int, up_reason: String,
 		down_reason: String) -> bool:
-	var humans := _human_orgs(repo)
 	var up := repo.get_organisation(up_id)
 	if up == null or not repo.set_organisation_tier(up_id, to_tier, day, "Promoted " + up_reason):
 		return false
-	if not _move_news(repo, up, to_tier, "%s are promoted to %s %s." % [up.name, CareerCatalog.tier_name(to_tier), up_reason],
-			humans, day):
+	if not _move_news(repo, up, to_tier, "%s are promoted to %s %s." % [up.name, CareerCatalog.tier_name(to_tier), up_reason], day):
 		return false
 	if down_id.is_empty():
 		return true
@@ -227,14 +225,16 @@ static func _swap(repo: CareerRepository, up_id: String, down_id: String, to_tie
 	if down == null or not repo.set_organisation_tier(down_id, to_tier + 1, day, "Relegated " + down_reason):
 		return false
 	return _move_news(repo, down, to_tier + 1, "%s are relegated to %s %s." % [down.name,
-		CareerCatalog.tier_name(to_tier + 1), down_reason], humans, day)
+		CareerCatalog.tier_name(to_tier + 1), down_reason], day)
 
 
-static func _move_news(repo: CareerRepository, org: CareerRecords.OrganisationRecord, new_tier: int, text: String,
-		humans: Dictionary[String, String], day: int) -> bool:
-	if humans.has(org.id):
-		return repo.add_news(day, WorldSimulation.NEWS_SEASON, WorldSimulation.HEADLINE, "Your organisation: " + text,
-			humans[org.id], org.id)
+static func _move_news(repo: CareerRepository, org: CareerRecords.OrganisationRecord, new_tier: int, text: String, day: int) -> bool:
+	var humans := repo.humans_at(org.id)
+	for human: String in humans:
+		if not repo.add_news(day, WorldSimulation.NEWS_SEASON, WorldSimulation.HEADLINE, "Your organisation: " + text, "", org.id, human):
+			return false
+	if not humans.is_empty() and repo.manager.friends().is_empty():
+		return true
 	var importance := WorldSimulation.NOTABLE if mini(org.tier, new_tier) <= 2 else WorldSimulation.MINOR
 	return repo.add_news(day, WorldSimulation.NEWS_SEASON, importance, text, "", org.id)
 

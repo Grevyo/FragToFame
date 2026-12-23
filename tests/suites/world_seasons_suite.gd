@@ -195,7 +195,7 @@ func _test_career(app: Node) -> void:
 	var page := hub.get("current_page") as CareerProfilePage
 	check(page != null and page.spending_status != null, "the Profile page offers spending")
 	if page != null:
-		check(not page.spend("coach", true).is_empty(), "the page reports why a service cannot be hired")
+		check(not (await page.spend("coach", true)).is_empty(), "the page reports why a service cannot be hired")
 
 
 func _clean(folder: String) -> void:

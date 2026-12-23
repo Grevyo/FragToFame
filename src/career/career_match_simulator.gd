@@ -42,7 +42,8 @@ static func map_score(rng: RandomNumberGenerator, home_strength: float, away_str
 
 
 ## Simulates the pending match (and the rest of its league series). Returns {ok, message, maps}.
-static func simulate_pending(repo: CareerRepository, player_id: String, rng: RandomNumberGenerator = null) -> Dictionary:
+static func simulate_pending(repo: CareerRepository, player_id: String, rng: RandomNumberGenerator = null,
+		day_ends: bool = true) -> Dictionary:
 	var dice := rng
 	if dice == null:
 		dice = RandomNumberGenerator.new()
@@ -74,7 +75,7 @@ static func simulate_pending(repo: CareerRepository, player_id: String, rng: Ran
 			score = map_score(dice, home, away, setup.max_rounds)
 		var result := MatchResult.create(setup.fixture_id, score.x, score.y, MatchResult.SOURCE_SIMULATION)
 		result.map_id = setup.map_id
-		var problem := CareerFixtures.record_result(repo, player_id, result, true)
+		var problem := CareerFixtures.record_result(repo, player_id, result, true, day_ends)
 		if not problem.is_empty():
 			return {"ok": false, "message": problem, "maps": lines.size()}
 		if not _store_lines(repo, fixture, setup, played, score, this_series):

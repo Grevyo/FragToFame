@@ -61,6 +61,31 @@ const SHARED_WORLD: PackedStringArray = [
 	) WITHOUT ROWID;""",
 	"ALTER TABLE world_news ADD COLUMN manager_id TEXT REFERENCES staff(id);",
 ]
+## A friend is a manager (staff) or a professional (player), so neither table can be referenced.
+const SHARED_WORLD_PLAYERS: PackedStringArray = [
+	"""CREATE TABLE coop_friend (
+		friend_key TEXT PRIMARY KEY,
+		human_id TEXT NOT NULL UNIQUE,
+		joined_day INTEGER NOT NULL
+	) WITHOUT ROWID;""",
+	"INSERT INTO coop_friend SELECT friend_key, staff_id, joined_day FROM coop_member;",
+	"DROP TABLE coop_member;",
+	"""CREATE TABLE world_news_next (
+		id INTEGER PRIMARY KEY,
+		day INTEGER NOT NULL CHECK (day >= 0),
+		kind TEXT NOT NULL,
+		importance INTEGER NOT NULL CHECK (importance BETWEEN 1 AND 3),
+		headline TEXT NOT NULL,
+		player_id TEXT REFERENCES player(id),
+		organisation_id TEXT REFERENCES organisation(id),
+		human_id TEXT
+	);""",
+	"INSERT INTO world_news_next SELECT * FROM world_news;",
+	"DROP TABLE world_news;",
+	"ALTER TABLE world_news_next RENAME TO world_news;",
+	"CREATE INDEX world_news_by_day ON world_news(day DESC, id DESC);",
+	"CREATE INDEX world_news_by_player ON world_news(player_id, day DESC);",
+]
 
 var db: CareerDatabase
 
@@ -72,7 +97,8 @@ func _init(database: CareerDatabase) -> void:
 ## The manager whose career the save is, or "" in a Player Career. Friends may manage in the same world
 ## ([method humans]).
 func human_id() -> String:
-	return str(db.scalar("SELECT staff_id FROM human_manager ORDER BY slot LIMIT 1;", [], ""))
+	return str(db.scalar("""SELECT staff_id FROM human_manager WHERE staff_id NOT IN (SELECT human_id FROM coop_friend)
+		ORDER BY slot LIMIT 1;""", [], ""))
 
 
 ## Every human manager of this world: {staff_id: true}.
@@ -83,13 +109,21 @@ func humans() -> Dictionary[String, bool]:
 	return found
 
 
-## The manager a friend's game plays as in this world ([param friend_key]: see [CoopIdentity]), or "".
+## Who a friend's game plays as in this world ([param friend_key]: see [CoopIdentity]), or "".
 func member(friend_key: String) -> String:
-	return str(db.scalar("SELECT staff_id FROM coop_member WHERE friend_key = ?;", [friend_key], ""))
+	return str(db.scalar("SELECT human_id FROM coop_friend WHERE friend_key = ?;", [friend_key], ""))
 
 
-func add_member(friend_key: String, staff_id: String, day: int) -> bool:
-	return db.execute("INSERT INTO coop_member VALUES (?, ?, ?);", [friend_key, staff_id, day])
+func add_member(friend_key: String, human: String, day: int) -> bool:
+	return db.execute("INSERT INTO coop_friend VALUES (?, ?, ?);", [friend_key, human, day])
+
+
+## Humans of this world who are friends of whoever owns the save, managers and professionals.
+func friends() -> Array[String]:
+	var found: Array[String] = []
+	for row: Dictionary in db.rows("SELECT human_id FROM coop_friend ORDER BY joined_day, human_id;"):
+		found.append(str(row["human_id"]))
+	return found
 
 
 func next_slot() -> int:

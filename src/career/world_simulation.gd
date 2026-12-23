@@ -208,20 +208,21 @@ static func _season_openings(repo: CareerRepository, day: int) -> bool:
 	var starting := repo.seasons_starting(day)
 	if starting.is_empty() or day == 0:
 		return true
-	var human_orgs: Array[String] = []
+	var human_clubs: Dictionary[String, String] = {}
 	for human: CareerRecords.PlayerRecord in repo.human_players():
-		var contract := repo.active_contract(human.id)
-		if contract != null:
-			human_orgs.append(contract.organisation_id)
-	human_orgs.append_array(repo.manager.clubs().keys())
+		human_clubs[human.id] = repo.human_club(human.id)
+	for staff_id: String in repo.manager.humans():
+		human_clubs[staff_id] = repo.human_club(staff_id)
 	for season: Dictionary in starting:
-		var org_id := ""
-		for candidate: String in human_orgs:
-			if repo.is_league_entrant(str(season["competition_id"]), int(season["season_year"]), candidate):
-				org_id = candidate
-		var importance := HEADLINE if not org_id.is_empty() else (NOTABLE if int(season["tier"]) <= 2 else MINOR)
-		var headline := "The %s%s starts today%s." % [season["name"], " season" if str(season["kind"]) == "league" else "", " with your organisation in it" if not org_id.is_empty() else ""]
-		if not repo.add_news(day, NEWS_SEASON, importance, headline, "", org_id):
+		var headline := "The %s%s starts today" % [season["name"], " season" if str(season["kind"]) == "league" else ""]
+		var told := 0
+		for human_id: String in human_clubs:
+			if human_clubs[human_id].is_empty() or not repo.is_league_entrant(str(season["competition_id"]), int(season["season_year"]), human_clubs[human_id]):
+				continue
+			told += 1
+			if not repo.add_news(day, NEWS_SEASON, HEADLINE, headline + " with your organisation in it.", "", human_clubs[human_id], human_id):
+				return false
+		if told < human_clubs.size() and not repo.add_news(day, NEWS_SEASON, NOTABLE if int(season["tier"]) <= 2 else MINOR, headline + "."):
 			return false
 	return true
 

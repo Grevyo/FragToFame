@@ -135,7 +135,9 @@ func _start_training() -> void:
 	add_child(training_director)
 	training_director.begin(drill_id, level, player)
 	training_director.training_finished.connect(func(result: TrainingResult) -> void:
-		training_director.set_result_message(App.report_training_finished(result)))
+		var message: String = await App.report_training_finished(result)
+		if is_instance_valid(training_director):
+			training_director.set_result_message(message))
 	training_director.again_requested.connect(func() -> void: App.start_training(drill_id, App.is_career_training()))
 	training_director.leave_requested.connect(_on_main_menu_requested)
 
@@ -145,7 +147,9 @@ func _is_career_fixture() -> bool:
 
 
 func _on_match_finished(result: MatchResult) -> void:
-	var message := App.report_match_finished(result)
+	var message: String = await App.report_match_finished(result)
+	if not is_inside_tree():
+		return
 	if _is_career_fixture():
 		hud.practice_button.disabled = true
 		match_director.hud.set_result_message(message)

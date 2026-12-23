@@ -106,7 +106,7 @@ static func monthly(repo: CareerRepository, day: int) -> bool:
 		if repo.player_balance(player_id) < fee:
 			if not repo.remove_service(player_id, service_id) or not repo.add_news(day, WorldSimulation.NEWS_CONTRACT,
 					WorldSimulation.HEADLINE, "You could not pay your %s, so the service has ended." %
-					service_name(service_id).to_lower(), player_id):
+					service_name(service_id).to_lower(), player_id, "", player_id):
 				return false
 			continue
 		if not repo.add_player_money(player_id, -fee, day, "expense", service_name(service_id)):

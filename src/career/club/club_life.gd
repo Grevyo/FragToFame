@@ -67,7 +67,7 @@ static func close(repo: CareerRepository, org: CareerRecords.OrganisationRecord,
 		if not repo.end_contract((member["contract"] as CareerRecords.ContractRecord).id, "terminated", day):
 			return false
 		if player.is_human and not repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE,
-				"%s close their doors. You are a free agent." % org.name, player.id, org.id):
+				"%s close their doors. You are a free agent." % org.name, player.id, org.id, player.id):
 			return false
 	var human := repo.manager.manager_of(org.id)
 	if not human.is_empty() and not repo.add_news(day, WorldSimulation.NEWS_STAFF, WorldSimulation.HEADLINE,

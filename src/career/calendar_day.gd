@@ -40,6 +40,13 @@ func _list_events() -> void:
 	events.append({"kind": "world", "day": day - 1, "minute": 12 * 60 + 45, "label": "Team training", "detail": "",
 		"work": func(career_repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 			return TeamWeeks.run_day(career_repo, today - 1, rng)})
+	# Friends who were not here to play: what the world thinks of them plays for them.
+	for friend: String in repo.manager.friends():
+		var missed := repo.pending_fixture(friend)
+		if missed != null and missed.scheduled_day < day:
+			events.append({"kind": "world", "day": day - 1, "minute": 13 * 60, "label": "%s's match" % repo.human_name(friend),
+				"detail": "", "work": func(career_repo: CareerRepository, _today: int, rng: RandomNumberGenerator) -> bool:
+					return bool(CareerMatchSimulator.simulate_pending(career_repo, friend, rng, false)["ok"])})
 	var human_org: Dictionary[String, bool] = {}
 	for fixture: Dictionary in repo.unresolved_league_fixtures(day):
 		var home := str(fixture["home_id"])

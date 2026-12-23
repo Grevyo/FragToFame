@@ -1,6 +1,6 @@
 class_name CareerCoopPage
 extends CareerPage
-## Friends: opens this career to friends who manage clubs in the same world, or shows who is in the
+## Friends: opens this career to friends who play or manage in the same world, or shows who is in the
 ## friend's career this game plays in.
 
 var port_edit: LineEdit
@@ -18,7 +18,7 @@ func build_page() -> void:
 		return
 	var card := UIFactory.card(self, "Play together")
 	if career().is_guest():
-		card.add_child(UIFactory.label("You are in a friend's career. It is saved on their computer, and you can come back whenever they open it. While you are away your staff do your matches.",
+		card.add_child(UIFactory.label("You are in a friend's career. It is saved on their computer, and you can come back whenever they open it. While you are away your matches are played without you.",
 			&"MutedLabel", true))
 		var leave := UIFactory.button("Leave")
 		leave.pressed.connect(func() -> void: CareerSync.client.leave())
@@ -37,7 +37,7 @@ func build_page() -> void:
 
 
 func _closed(card: VBoxContainer) -> void:
-	card.add_child(UIFactory.label("Friends can join this career as managers of other clubs, or of yours if you are a player. The career stays on your computer: they can play while you have it open.",
+	card.add_child(UIFactory.label("Friends can join this career as professionals with matches of their own, or as managers of other clubs (or of yours if you are a player). The career stays on your computer: they can play while you have it open.",
 		&"MutedLabel", true))
 	var row := UIFactory.hbox(10)
 	card.add_child(row)
@@ -102,8 +102,9 @@ func _show_people() -> void:
 	var rows: Array[PackedStringArray] = []
 	for person: Dictionary in CareerSync.people():
 		rows.append(PackedStringArray(["%s%s" % [person["name"], " (host)" if bool(person["host"]) else ""],
-			str(person["club"]) if not str(person["club"]).is_empty() else "Between jobs",
+			"Player" if bool(person["player"]) else "Manager",
+			str(person["club"]) if not str(person["club"]).is_empty() else "No club",
 			"Away" if not bool(person["here"]) else ("Ready" if bool(person["ready"]) else "Busy")]))
-	UIFactory.table(_people_box, PackedStringArray(["Manager", "Club", ""]), rows)
+	UIFactory.table(_people_box, PackedStringArray(["Name", "Is", "Club", ""]), rows)
 	if CareerSync.is_hosting() and not CareerSync.host.trouble.is_empty():
 		_people_box.add_child(UIFactory.label(CareerSync.host.trouble, &"WarningLabel", true))

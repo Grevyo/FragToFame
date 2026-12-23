@@ -8,7 +8,7 @@ signal people_changed()
 signal world_changed()
 signal moving_changed(on: bool)
 signal joined()
-signal needs_manager(clubs: Array, problem: String)
+signal needs_human(clubs: Array, problem: String)
 signal left(reason: String)
 
 var host: CareerSyncHost
@@ -28,7 +28,7 @@ func _ready() -> void:
 	client.world_changed.connect(world_changed.emit)
 	client.moving_changed.connect(moving_changed.emit)
 	client.joined.connect(joined.emit)
-	client.needs_manager.connect(needs_manager.emit)
+	client.needs_human.connect(needs_human.emit)
 	client.left.connect(left.emit)
 
 

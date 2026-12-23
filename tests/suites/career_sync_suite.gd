@@ -43,6 +43,7 @@ func run() -> void:
 		await _test_decisions(anna, bo)
 		await _test_days(anna, bo)
 		await _test_match(anna)
+		await _test_player()
 		await _test_coming_back(anna, bo)
 	_test_one_world()
 	_test_player_at_a_friends_club()
@@ -96,7 +97,7 @@ func _client(name: String) -> CareerSyncClient:
 	client.name = name
 	client.identity = CoopIdentity.of_this_game("%s/%s.cfg" % [TEST_ROOT, name])
 	client.copies_root = "%s/%s" % [TEST_ROOT, name]
-	client.needs_manager.connect(func(clubs: Array, problem: String) -> void: _asked.append([clubs, problem]))
+	client.needs_human.connect(func(clubs: Array, problem: String) -> void: _asked.append([clubs, problem]))
 	client.left.connect(func(reason: String) -> void: _left.append(reason))
 	tree.root.add_child(client)
 	return client
@@ -125,10 +126,10 @@ func _come_in(name: String, profile: Dictionary) -> CareerSyncClient:
 	client.connect_to_host(BIND, "letmein2", PORT)
 	await wait_until(func() -> bool: return not _asked.is_empty(), WAIT)
 	check(_asked.size() == 1 and (_asked[0][0] as Array).size() > 20, "a new friend is asked who they are")
-	client.create_manager(profile.merged({"organisation_id": _career.club_id()}, true))
+	client.create_human(profile.merged({"organisation_id": _career.club_id()}, true))
 	await wait_until(func() -> bool: return _asked.size() == 2, WAIT)
 	check(_asked.size() == 2 and str(_asked[1][1]).contains("friend"), "the host's club is taken")
-	client.create_manager(profile)
+	client.create_human(profile)
 	await wait_until(client.is_in, WAIT)
 	check(client.is_in() and client.session.is_ok() and client.session.club_id() == str(profile["organisation_id"]), "and starts at the club they chose")
 	check(_same(client), "with an exact copy of the world")
@@ -205,7 +206,7 @@ func _test_days(anna: CareerSyncClient, bo: CareerSyncClient) -> void:
 	await wait_until(func() -> bool: return _same(anna) and _same(bo) and not anna.moving and not bo.moving, WAIT)
 	check(_same(anna) and _same(bo) and anna.session.repo.current_day() == _career.repo.current_day(), "and everyone is at the same morning")
 	check(not anna.ready_on and not _host.host_ready, "with everything to decide again")
-	check(_career.repo.add_news(_career.repo.current_day(), WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, "Only for Anna.", "", "", anna.manager_id), "news for one")
+	check(_career.repo.add_news(_career.repo.current_day(), WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, "Only for Anna.", "", "", anna.human_id), "news for one")
 	await wait_until(func() -> bool: return anna.session.repo.news(1)[0]["headline"] == "Only for Anna.", WAIT)
 	check(str(anna.session.repo.news(1)[0]["headline"]) == "Only for Anna." and str(bo.session.repo.news(1)[0]["headline"]) != "Only for Anna."
 		and str(_career.repo.news(1)[0]["headline"]) != "Only for Anna.", "is read by one")
@@ -224,7 +225,7 @@ func _test_match(anna: CareerSyncClient) -> void:
 	check(refusal.is_empty(), "the host sets the match up (%s)" % refusal)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 77
-	var live := LiveMatch.today(anna.session.repo, anna.manager_id, dice)
+	var live := LiveMatch.today(anna.session.repo, anna.human_id, dice)
 	check(live != null and _host.is_led(int(live.run.fixture["id"])), "and it is theirs to lead")
 	if live == null:
 		return
@@ -248,19 +249,77 @@ func _test_match(anna: CareerSyncClient) -> void:
 	check(not (await anna.led(live)).is_empty() and not (await anna.lead(5)).is_empty(), "once")
 
 
+func _booked(repo: CareerRepository, player_id: String) -> CareerFixture:
+	return repo.pending_fixture(player_id)
+
+
+func _test_player() -> void:
+	section("A friend as a professional")
+	_asked.clear()
+	var kay := _client("kay")
+	kay.connect_to_host(BIND, "LETMEIN2", PORT)
+	await wait_until(func() -> bool: return _asked.size() == 1, WAIT)
+	kay.create_human({"career": "player", "first_name": "Kay", "last_name": "Orr", "nation_id": "gb", "age": 19})
+	await wait_until(func() -> bool: return _asked.size() == 2, WAIT)
+	check(_asked.size() == 2 and str(_asked[1][1]).contains("Nickname"), "the host says what is missing (%s)" % str(_asked[-1][1]))
+	kay.create_human({"career": "player", "first_name": "Kay", "last_name": "Orr", "nickname": "kayo", "nation_id": "gb", "age": 19,
+		"preferred_role": "rifler", "difficulty": "standard"})
+	await wait_until(kay.is_in, WAIT)
+	check(kay.is_in() and not kay.session.is_manager() and kay.session.human() != null and kay.session.human().nickname == "kayo", "a new professional is in the world")
+	if not kay.is_in():
+		return
+	var me := kay.human_id
+	var repo := _career.repo
+	check(not repo.human_profile(me).is_empty() and repo.own_player_id().is_empty() and repo.manager.human_id() == _career.human_manager_id,
+		"which stays the host's career")
+	check(str(await kay.session.act(&"swap", ["a", "b"])) == HumanActions.NOT_YOURS, "a player does not manage")
+	check(not str(await kay.session.act(&"hire_service", ["pr_agent"])).is_empty(), "nor spend money they do not have")
+	var talk: Variant = await kay.session.act(&"negotiate", ["ofr_none"])
+	check(talk is Dictionary and not bool((talk as Dictionary)["ok"]), "contract talks get a full answer")
+	var drill: StringName = TrainingDrills.DRILLS.keys()[0]
+	var line := str(await kay.session.act(&"training", [TrainingResult.make(drill, {"kills": 12, "accuracy": 0.4, "average_ms": 600.0, "time": 40.0}, true).to_dict()]))
+	check(repo.training_count(me, String(drill), repo.current_day()) == 1 and kay.session.repo.training_count(me, String(drill), repo.current_day()) == 1,
+		"training on their computer counts in the world (%s)" % line.left(60))
+	check(str(await kay.session.act(&"schedule", [MapTemplates.SANDBOX_ARENA_ID])).is_empty() and _booked(kay.session.repo, me) != null, "a match is booked")
+	var day := repo.current_day()
+	var run := _pass_days(0)
+	check(repo.current_day() == day and str(run.outcome["reason"]).contains("kayo"), "and the days wait for it (%s)" % run.outcome["reason"])
+	await wait_until(func() -> bool: return not kay.moving and _same(kay), WAIT)
+	var setup := _booked(kay.session.repo, me).setup
+	var played := MatchResult.create(setup.fixture_id, setup.rounds_to_win(), 1, MatchResult.SOURCE_FPS_RUNTIME)
+	played.map_id = setup.map_id
+	var elo := CareerDevelopment.current_elo(repo, me)
+	check(not str(await kay.session.act(&"result", [played.to_dict(), ["nonsense"]])).is_empty() and _booked(repo, me) != null, "nonsense is not a result")
+	var word := str(await kay.session.act(&"result", [played.to_dict(), []]))
+	check(word.is_empty() and _booked(repo, me) == null and _booked(kay.session.repo, me) == null and repo.current_day() == day,
+		"a match played on their computer is saved, and the day stays (%s)" % word)
+	check(CareerDevelopment.current_elo(repo, me) >= elo, "and counts")
+	await kay.session.act(&"schedule", [MapTemplates.SANDBOX_ARENA_ID])
+	var missed := _booked(repo, me).setup.fixture_id
+	kay.leave()
+	await wait_until(func() -> bool: return _host.friends_here().size() == 2, WAIT)
+	run = _pass_days(0)
+	check(repo.current_day() > day and repo.fixture_by_id(missed).result != null, "without them the world plays it for them (%s)" % run.outcome["reason"])
+	kay.connect_to_host(BIND, "LETMEIN2", PORT)
+	check(await wait_until(kay.is_in, WAIT) and kay.session.human_player_id == me, "and they are who they were")
+	kay.leave()
+	await wait_until(func() -> bool: return _host.friends_here().size() == 2, WAIT)
+	kay.queue_free()
+
+
 func _test_coming_back(anna: CareerSyncClient, bo: CareerSyncClient) -> void:
 	section("Leaving and coming back")
-	var who := anna.manager_id
+	var who := anna.human_id
 	anna.leave()
 	check(anna.session == null and await wait_until(func() -> bool: return _host.friends_here().size() == 1, WAIT), "a friend leaves")
-	check(not bool(_host.people().filter(func(person: Dictionary) -> bool: return str(person["manager_id"]) == who)[0]["here"]), "and is away")
+	check(not bool(_host.people().filter(func(person: Dictionary) -> bool: return str(person["human_id"]) == who)[0]["here"]), "and is away")
 	bo.set_ready(true)
 	_host.set_ready(true)
 	check(await wait_until(_host.everyone_ready, WAIT), "nobody waits for them")
 	_pass_days(0)
 	_asked.clear()
 	anna.connect_to_host(BIND, "LETMEIN2", PORT)
-	check(await wait_until(anna.is_in, WAIT) and anna.manager_id == who and _asked.is_empty() and _same(anna), "and is known again when they come back")
+	check(await wait_until(anna.is_in, WAIT) and anna.human_id == who and _asked.is_empty() and _same(anna), "and is known again when they come back")
 	_left.clear()
 	_host.stop()
 	check(await wait_until(func() -> bool: return _left.size() == 2, WAIT) and not anna.is_in() and not bo.is_in(), "when the host closes the career, everyone is out")
@@ -273,6 +332,11 @@ func _test_one_world() -> void:
 	check(repo.manager.humans().size() == 3 and repo.db.foreign_keys_are_valid() and repo.db.integrity_check() == "ok", "stays sound")
 	var again := _saves.backup(_career, "test")
 	check(not again.is_empty(), "and is backed up with everyone in it")
+	var mine := _career.human_manager_id
+	var save_id := _career.save_id
+	_career.close()
+	_career = _saves.open_career(save_id)
+	check(_career.is_ok() and _career.human_manager_id == mine and _career.human_player_id.is_empty(), "opened again, it is still the host's")
 
 
 ## The host is a professional and a friend manages their club.
@@ -306,6 +370,22 @@ func _test_player_at_a_friends_club() -> void:
 			repo.set_contract_substitute(other.id, true)
 			break
 	check(repo.sign_contract(contract), "the player signs for the same club")
+	var second := HumanCareer.create(repo, {"first_name": "Kay", "last_name": "Orr", "nickname": "kayo", "nation_id": "gb", "age": 19,
+		"preferred_role": "rifler", "difficulty": "standard"}, repo.next_player_slot(), errors)
+	repo.manager.add_member("k".repeat(64), second, 0)
+	for entry: Dictionary in repo.roster(club):
+		var other := entry["contract"] as CareerRecords.ContractRecord
+		if not other.is_substitute and other.player_id != career.human_player_id:
+			repo.set_contract_substitute(other.id, true)
+			break
+	var theirs := CareerRecords.ContractRecord.new()
+	theirs.id = Ids.generate("con")
+	theirs.player_id = second
+	theirs.organisation_id = club
+	theirs.role = &"rifler"
+	theirs.monthly_salary = 500
+	theirs.end_day = 700
+	check(repo.sign_contract(theirs) and repo.humans_at(club).size() == 3, "and so does another friend")
 	var fixture: CareerFixture = null
 	for attempt: int in 40:
 		var run := CalendarRun.continue_run(repo, career.human_player_id, _dice())
@@ -317,6 +397,10 @@ func _test_player_at_a_friends_club() -> void:
 	check(fixture != null, "their match day comes")
 	if fixture != null:
 		var day := repo.current_day()
+		var beside: Array = fixture.setup.home_lineup.filter(func(member: Dictionary) -> bool: return str(member["player_id"]) == second)
+		check(repo.pending_fixture(second) == null and beside.size() == 1 and not bool(beside[0]["is_human"])
+			and int((beside[0]["abilities"] as Dictionary).get("aim", 0)) > 0, "one of them plays it, the computer plays the other")
+		check(repo.human_name(second) == "kayo" and repo.human_club(second) == club, "both belong to the club")
 		check(LiveMatch.today(repo, friend, _dice()) == null and CalendarRun.news_for(repo, friend, day).contains("themself"),
 			"the manager cannot lead what the player plays")
 		var maps := 0

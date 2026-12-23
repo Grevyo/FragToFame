@@ -26,9 +26,9 @@ var moving: bool = false
 ## Why the world could not be sent, "" when all is well.
 var trouble: String = ""
 
-## peer_id -> {let_in: bool, key: String, manager_id: String, ready: bool}
+## peer_id -> {let_in: bool, key: String, human_id: String, ready: bool}
 var _friends: Dictionary[int, Dictionary] = {}
-## Matches being led by friends: {manager_id: LiveMatch}.
+## Matches being led by friends: {human_id: LiveMatch}.
 var _matches: Dictionary[String, LiveMatch] = {}
 var _image := PackedByteArray()
 var _sha: String = ""
@@ -80,41 +80,32 @@ func stop() -> void:
 
 # --- Who is here -----------------------------------------------------------------------------
 
-## Managers of the friends who are here.
+## The friends who are here, by who they are in this world.
 func friends_here() -> Array[String]:
 	var found: Array[String] = []
 	for peer_id: int in _friends:
-		var id := str(_friends[peer_id]["manager_id"])
+		var id := str(_friends[peer_id]["human_id"])
 		if not id.is_empty():
 			found.append(id)
 	return found
 
 
-## The humans of this world: [{manager_id, name, club, ready, here, host}], the host first.
+## The humans of this world: [{human_id, name, club, ready, here, host}], the host first.
 func people() -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	if session == null or not session.is_ok():
 		return found
-	var repo := session.repo
-	if not session.is_manager():
-		var player := session.human()
-		found.append({"manager_id": "", "name": player.nickname if player != null else "Host", "club": _club_name(session.club_id()),
-			"ready": host_ready, "here": true, "host": true})
-	var ready_now: Dictionary[String, bool] = {}
+	var ready_now: Dictionary[String, bool] = {session.human_id(): host_ready}
 	for peer_id: int in _friends:
-		ready_now[str(_friends[peer_id]["manager_id"])] = bool(_friends[peer_id]["ready"])
-	for staff_id: String in repo.manager.humans():
-		var person := repo.world.staff_member(staff_id)
-		var host := staff_id == session.human_manager_id
-		found.append({"manager_id": staff_id, "name": "%s %s" % [person["first_name"], person["last_name"]],
-			"club": _club_name(repo.manager.club_of(staff_id)), "ready": host_ready if host else bool(ready_now.get(staff_id, false)),
-			"here": host or ready_now.has(staff_id), "host": host})
+		ready_now[str(_friends[peer_id]["human_id"])] = bool(_friends[peer_id]["ready"])
+	var ids: Array[String] = [session.human_id()]
+	ids.append_array(session.repo.manager.friends())
+	for id: String in ids:
+		var org := session.repo.get_organisation(session.repo.human_club(id))
+		found.append({"human_id": id, "name": session.repo.human_name(id), "club": org.name if org != null else "",
+			"player": not session.repo.human_profile(id).is_empty(), "ready": bool(ready_now.get(id, false)),
+			"here": ready_now.has(id), "host": id == session.human_id()})
 	return found
-
-
-func _club_name(org_id: String) -> String:
-	var org := session.repo.get_organisation(org_id) if not org_id.is_empty() else null
-	return org.name if org != null else ""
 
 
 func everyone_ready() -> bool:
@@ -176,7 +167,7 @@ func publish() -> bool:
 func friend_peers() -> Array[int]:
 	var ids: Array[int] = []
 	for peer_id: int in _friends:
-		if not str(_friends[peer_id]["manager_id"]).is_empty():
+		if not str(_friends[peer_id]["human_id"]).is_empty():
 			ids.append(peer_id)
 	return ids
 
@@ -215,13 +206,13 @@ func _exit_tree() -> void:
 # --- Friends ---------------------------------------------------------------------------------
 
 func _on_peer_connected(peer_id: int) -> void:
-	_friends[peer_id] = {"let_in": false, "key": "", "manager_id": "", "ready": false}
+	_friends[peer_id] = {"let_in": false, "key": "", "human_id": "", "ready": false}
 	_send(peer_id, CareerProtocol.make(CareerProtocol.GREET, {"world_id": world_id, "schema": CareerSchema.CURRENT_VERSION}))
 
 
 func _on_peer_disconnected(peer_id: int) -> void:
 	if _friends.has(peer_id):
-		_matches.erase(str(_friends[peer_id]["manager_id"]))
+		_matches.erase(str(_friends[peer_id]["human_id"]))
 		_friends.erase(peer_id)
 		if friends_here().is_empty():
 			host_ready = false
@@ -241,22 +232,22 @@ func _handle(sender: int, message: Dictionary) -> void:
 		return
 	if not bool(friend["let_in"]):
 		return
-	var manager_id := str(friend["manager_id"])
-	if type == CareerProtocol.CREATE and manager_id.is_empty():
+	var human_id := str(friend["human_id"])
+	if type == CareerProtocol.CREATE and human_id.is_empty():
 		_create(sender, message)
 		return
-	if manager_id.is_empty():
+	if human_id.is_empty():
 		return
 	match type:
 		CareerProtocol.ACT:
 			var action := StringName(str(CareerProtocol.field(message, "action", "")))
 			var given: Array = CareerProtocol.field(message, "args", [])
 			_answer(sender, message, HumanActions.refused(action, DAYS_PASS) if moving
-				else HumanActions.run(session.repo, manager_id, action, given))
+				else HumanActions.run(session.repo, human_id, action, given))
 		CareerProtocol.LEAD:
-			_answer(sender, message, DAYS_PASS if moving else _lead(manager_id, int(CareerProtocol.field(message, "seed", 0))))
+			_answer(sender, message, DAYS_PASS if moving else _lead(human_id, int(CareerProtocol.field(message, "seed", 0))))
 		CareerProtocol.LED:
-			_answer(sender, message, DAYS_PASS if moving else _led(manager_id, message))
+			_answer(sender, message, DAYS_PASS if moving else _led(human_id, message))
 		CareerProtocol.READY:
 			friend["ready"] = bool(CareerProtocol.field(message, "on", false)) and not moving
 			_tell_people()
@@ -277,16 +268,16 @@ func _hello(sender: int, message: Dictionary) -> void:
 		return
 	friend["let_in"] = true
 	friend["key"] = key
-	var manager_id := session.repo.manager.member(key)
-	if manager_id.is_empty():
-		_ask_for_manager(sender, "")
-	elif friends_here().has(manager_id):
+	var human_id := session.repo.manager.member(key)
+	if human_id.is_empty():
+		_ask_who(sender, "")
+	elif friends_here().has(human_id):
 		_turn_away(sender, "You are already in this career.")
 	else:
-		_welcome(sender, manager_id)
+		_welcome(sender, human_id)
 
 
-func _ask_for_manager(peer_id: int, problem: String) -> void:
+func _ask_who(peer_id: int, problem: String) -> void:
 	var clubs: Array[Dictionary] = []
 	var taken := session.repo.manager.clubs()
 	for entry: Dictionary in session.repo.organisations():
@@ -295,36 +286,41 @@ func _ask_for_manager(peer_id: int, problem: String) -> void:
 			clubs.append({"id": org.id, "name": org.name, "tier": org.tier, "region_id": org.region_id})
 	clubs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["tier"]) < int(b["tier"]) if int(a["tier"]) != int(b["tier"]) else str(a["name"]) < str(b["name"]))
-	_send(peer_id, CareerProtocol.make(CareerProtocol.NEEDS_MANAGER, {"clubs": clubs, "problem": problem}))
+	_send(peer_id, CareerProtocol.make(CareerProtocol.NEEDS_HUMAN, {"clubs": clubs, "problem": problem}))
 
 
 func _create(sender: int, message: Dictionary) -> void:
 	if moving:
-		_ask_for_manager(sender, DAYS_PASS)
+		_ask_who(sender, DAYS_PASS)
 		return
 	var given: Dictionary = CareerProtocol.field(message, "profile", {})
 	var profile := {}
-	for name: String in ["first_name", "last_name", "nation_id", "background", "organisation_id"]:
+	for name: String in ["first_name", "last_name", "nickname", "nation_id", "background", "organisation_id", "preferred_role", "difficulty"]:
 		profile[name] = str(CareerProtocol.field(given, name, "")).left(40)
-	profile["age"] = int(CareerProtocol.field(given, "age", 35))
+	profile["age"] = int(CareerProtocol.field(given, "age", 0))
+	var playing := str(CareerProtocol.field(given, "career", "")) == "player"
 	var repo := session.repo
 	var errors: Array[String] = []
 	var made: Array[String] = [""]
 	var ok := repo.transaction(func() -> bool:
-		made[0] = HumanManager.create(repo, profile, repo.manager.next_slot(), errors)
-		return not made[0].is_empty() and repo.manager.add_member(str(_friends[sender]["key"]), made[0], repo.current_day()))
+		made[0] = HumanCareer.create(repo, profile, repo.next_player_slot(), errors) if playing \
+			else HumanManager.create(repo, profile, repo.manager.next_slot(), errors)
+		return not made[0].is_empty() and repo.manager.add_member(str(_friends[sender]["key"]), made[0], repo.current_day()) \
+			and (not playing or repo.add_news(repo.current_day(), WorldSimulation.NEWS_SIGNING, WorldSimulation.NOTABLE,
+				"%s starts looking for a first team." % repo.human_name(made[0]), made[0])))
 	if not ok:
-		_ask_for_manager(sender, "; ".join(errors) if not errors.is_empty() else "The manager could not be created.")
+		_ask_who(sender, "; ".join(errors) if not errors.is_empty() else "That could not be created.")
 		return
 	_welcome(sender, made[0])
 	world_changed.emit()
 
 
-func _welcome(peer_id: int, manager_id: String) -> void:
+func _welcome(peer_id: int, human_id: String) -> void:
 	# The others hear of what is new first, so that everybody continues from the same world.
 	publish()
-	_friends[peer_id]["manager_id"] = manager_id
-	_send(peer_id, CareerProtocol.make(CareerProtocol.WELCOME, {"manager_id": manager_id}))
+	_friends[peer_id]["human_id"] = human_id
+	_send(peer_id, CareerProtocol.make(CareerProtocol.WELCOME, {"human_id": human_id,
+		"player": not session.repo.human_profile(human_id).is_empty()}))
 	_send_everything(peer_id)
 	_send(peer_id, CareerProtocol.make(CareerProtocol.MOVING, {"on": moving}))
 	_tell_people()
@@ -349,14 +345,14 @@ func _answer(peer_id: int, message: Dictionary, answer: Variant) -> void:
 # --- Matches led from afar -------------------------------------------------------------------
 
 ## Both games set the match up from the same world and the same dice. "" or why not.
-func _lead(manager_id: String, dice_seed: int) -> String:
-	var live := _set_up(manager_id, dice_seed)
+func _lead(human_id: String, dice_seed: int) -> String:
+	var live := _set_up(human_id, dice_seed)
 	if live == null:
 		return "Your team has nothing left to play today."
 	for other: String in _matches:
-		if other != manager_id and int(_matches[other].run.fixture["id"]) == int(live.run.fixture["id"]):
+		if other != human_id and int(_matches[other].run.fixture["id"]) == int(live.run.fixture["id"]):
 			return "The other manager is leading this match already."
-	_matches[manager_id] = live
+	_matches[human_id] = live
 	return ""
 
 
@@ -365,18 +361,18 @@ func is_led(fixture_id: int) -> bool:
 	return _matches.values().any(func(live: LiveMatch) -> bool: return int(live.run.fixture["id"]) == fixture_id)
 
 
-func _set_up(manager_id: String, dice_seed: int) -> LiveMatch:
+func _set_up(human_id: String, dice_seed: int) -> LiveMatch:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = dice_seed
-	return LiveMatch.today(session.repo, manager_id, dice)
+	return LiveMatch.today(session.repo, human_id, dice)
 
 
 ## Plays the match the way it was led and writes it into the world. "" or what to tell the manager.
-func _led(manager_id: String, message: Dictionary) -> String:
-	if not _matches.has(manager_id):
+func _led(human_id: String, message: Dictionary) -> String:
+	if not _matches.has(human_id):
 		return "This match is no longer open."
-	var live := _matches[manager_id]
-	_matches.erase(manager_id)
+	var live := _matches[human_id]
+	_matches.erase(human_id)
 	var steps: Array = CareerProtocol.field(message, "steps", [])
 	if not live.replay(steps):
 		return "The match could not be followed. It is still to be played."

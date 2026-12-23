@@ -93,7 +93,7 @@ func _ready() -> void:
 ## cosmetic profile when the hub opens (after every match). Returns the items newly granted.
 func grant_character_unlocks() -> Array[String]:
 	var granted: Array[String] = []
-	if App.career == null or App.career.repo == null or App.career.human_player_id.is_empty() 			or not is_player_save(App.career.repo.db.path):
+	if App.career == null or App.career.repo == null or App.career.human_player_id.is_empty() 			or not (App.career.is_guest() or is_player_save(App.career.repo.db.path)):
 		return granted
 	var profile := CosmeticProfile.current()
 	var catalog := CharacterCatalog.shared()
@@ -192,7 +192,7 @@ func _on_continue_pressed() -> void:
 
 
 func _on_people_changed() -> void:
-	if continue_button == null:
+	if continue_button == null or not is_inside_tree():
 		return
 	var company := CareerSync.has_company()
 	holiday_button.visible = not company
@@ -229,6 +229,8 @@ func _exit_tree() -> void:
 
 ## Someone else changed the world. What is being typed, chosen or led is left alone.
 func _on_world_changed() -> void:
+	if not is_inside_tree():
+		return
 	_refresh_date()
 	var focus := get_viewport().gui_get_focus_owner()
 	if current_page_id == &"match_day" or focus is LineEdit or focus is Range or focus is OptionButton or focus is CheckBox:
@@ -240,6 +242,8 @@ func _on_world_changed() -> void:
 
 ## A guest sees that the days pass, and afterwards why they stopped.
 func _on_moving_changed(on: bool) -> void:
+	if not is_inside_tree():
+		return
 	if _days_pass != null:
 		_days_pass.queue_free()
 		_days_pass = null

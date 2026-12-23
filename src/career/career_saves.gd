@@ -174,10 +174,9 @@ func open_career(save_id: String) -> CareerSession:
 		session.warning = "The clubs and staff of this world could not be prepared."
 	if not CareerCompetitions.publish_due(repo, repo.current_day()):
 		session.warning = "The league calendar could not be prepared."
-	var humans := repo.human_players()
-	session.human_player_id = humans[0].id if not humans.is_empty() else ""
-	# A Player Career may have friends managing in it.
-	session.human_manager_id = repo.manager.human_id() if humans.is_empty() else ""
+	# Friends may live in it as well, as players or managers.
+	session.human_player_id = repo.own_player_id()
+	session.human_manager_id = repo.manager.human_id() if session.human_player_id.is_empty() else ""
 	repo.reader = session.human_id()
 	return session
 

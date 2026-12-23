@@ -64,12 +64,14 @@ func _build_spending(session: CareerSession, player_id: String) -> void:
 func spend(item_id: String, buy: bool) -> String:
 	var problem := ""
 	if item_id == CareerSpending.BOOTCAMP_ID:
-		problem = App.buy_career_bootcamp()
+		problem = await App.buy_career_bootcamp()
 	else:
-		problem = App.hire_career_service(item_id) if buy else App.cancel_career_service(item_id)
+		problem = (await App.hire_career_service(item_id)) if buy else (await App.cancel_career_service(item_id))
 	if not problem.is_empty():
 		spending_status.text = problem
 		return problem
+	if is_queued_for_deletion():
+		return ""
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()

@@ -90,7 +90,7 @@ func _refresh_fixture_card() -> void:
 		_fixture_card.add_child(UIFactory.label("Your finished match is waiting to be saved.", &"MutedLabel"))
 		var retry := UIFactory.button("Retry saving result", &"AccentButton")
 		retry.pressed.connect(func() -> void:
-			var problem := App.retry_career_result()
+			var problem: String = await App.retry_career_result()
 			if problem.is_empty():
 				App.open_career_hub()
 			else:
@@ -99,8 +99,8 @@ func _refresh_fixture_card() -> void:
 	elif fixture == null:
 		_fixture_card.add_child(UIFactory.label(
 			"Schedule a 5v5 amateur matchmaking game. Results build your ELO and reputation, which "
-			+ "organisations watch when deciding whom to invite to trials. The calendar advances after "
-			+ "the final score is saved.", &"MutedLabel", true))
+			+ "organisations watch when deciding whom to invite to trials. " + ("The days go on when everyone is ready."
+			if CareerSync.has_company() else "The calendar advances after the final score is saved."), &"MutedLabel", true))
 		var map_ids: Array[String] = []
 		var map_option := OptionButton.new()
 		map_option.tooltip_text = "Map for this fixture"
@@ -112,7 +112,9 @@ func _refresh_fixture_card() -> void:
 		_fixture_card.add_child(map_option)
 		var schedule := UIFactory.button("Schedule amateur match", &"AccentButton")
 		schedule.pressed.connect(func() -> void:
-			var problem := App.schedule_career_fixture(map_ids[maxi(0, map_option.selected)])
+			var problem: String = await App.schedule_career_fixture(map_ids[maxi(0, map_option.selected)])
+			if not is_inside_tree():
+				return
 			if problem.is_empty():
 				_refresh_fixture_card()
 			else:
@@ -128,7 +130,7 @@ func _refresh_fixture_card() -> void:
 		var play := UIFactory.button("Play fixture", &"AccentButton")
 		play.pressed.connect(func() -> void: _fixture_status.text = App.start_career_fixture(setup.fixture_id))
 		buttons.add_child(play)
-		if OS.is_debug_build():
+		if OS.is_debug_build() and not session.is_guest():
 			var simulate := UIFactory.button("Simulate match (dev)")
 			simulate.tooltip_text = "Development option: resolve this match like a world series (perceived ratings for you). The result counts for ELO and reputation; no match statistics are recorded."
 			simulate.pressed.connect(simulate_fixture)
@@ -193,7 +195,7 @@ func refresh_offers() -> void:
 
 ## Accepts or declines an offer and refreshes the cards. Returns "" or why not.
 func _answer_offer(offer_id: String, accept: bool) -> String:
-	var problem := App.accept_career_offer(offer_id) if accept else App.decline_career_offer(offer_id)
+	var problem: String = (await App.accept_career_offer(offer_id)) if accept else (await App.decline_career_offer(offer_id))
 	if not problem.is_empty():
 		offer_status.text = problem
 		return problem
@@ -213,7 +215,7 @@ func simulate_fixture() -> String:
 
 ## Contract talks from the Offers card. Returns the organisation's answer.
 func negotiate_offer(offer_id: String) -> String:
-	var answer := App.negotiate_career_offer(offer_id)
+	var answer: Dictionary = await App.negotiate_career_offer(offer_id)
 	refresh_offers()
 	offer_status.text = str(answer["message"])
 	return str(answer["message"])

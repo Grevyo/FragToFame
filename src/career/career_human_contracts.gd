@@ -97,7 +97,7 @@ static func accept(repo: CareerRepository, player_id: String, found: Dictionary)
 			return repo.end_contract(current.id, "expired", day) and repo.sign_contract(contract) \
 				and repo.set_offer_status(str(found["id"]), "accepted", day) \
 				and repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE, "You extend with %s until %s." % [
-					found["org_name"], GameDate.format(contract.end_day)], player_id, buyer_id))
+					found["org_name"], GameDate.format(contract.end_day)], player_id, buyer_id, player_id))
 		return "" if renewed else "Could not renew the contract: %s" % repo.db.last_error
 	var fee := int(found["fee"])
 	if not WorldFinance.can_afford(repo.organisation_balance(buyer_id), fee, int(found["monthly_salary"])):
@@ -111,7 +111,7 @@ static func accept(repo: CareerRepository, player_id: String, found: Dictionary)
 			return false
 		return CareerOffers.sign_human(repo, player_id, found).is_empty() and repo.add_news(day, WorldSimulation.NEWS_TRANSFER,
 			WorldSimulation.HEADLINE, "%s pay %s %s for you." % [found["org_name"], seller.name if seller != null else "your club",
-				CareerCatalog.format_money(fee)], player_id, buyer_id))
+				CareerCatalog.format_money(fee)], player_id, buyer_id, player_id))
 	return "" if moved else "Could not complete the transfer: %s" % repo.db.last_error
 
 
@@ -123,7 +123,7 @@ static func _renewal(repo: CareerRepository, human: CareerRecords.PlayerRecord, 
 	if not wants_to_keep(org.tier, repo.perceived_rating(human.id), repo.recent_ratings(human.id), contract.is_substitute, rng.randf()):
 		return repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE,
 			"%s will not renew your contract. It ends on %s and you will be a free agent." % [org.name,
-				GameDate.format(contract.end_day)], human.id, org.id)
+				GameDate.format(contract.end_day)], human.id, org.id, human.id)
 	var wanted := roundi(contract.monthly_salary * (1.0 + RENEWAL_RAISE) / 50.0) * 50
 	var salary := maxi(contract.monthly_salary, WorldFinance.affordable_salary(repo.organisation_balance(org.id), wanted, org.tier))
 	var years := rng.randi_range(CareerOffers.CONTRACT_YEARS.x, CareerOffers.CONTRACT_YEARS.y)
@@ -132,7 +132,7 @@ static func _renewal(repo: CareerRepository, human: CareerRecords.PlayerRecord, 
 		"expires_day": mini(contract.end_day - 1, day + RENEWAL_OPEN_DAYS)}
 	return repo.insert_offer(offer) and repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE,
 		"%s offer to extend your contract by %d year%s at %s a month. Answer from Home." % [org.name, years,
-			"" if years == 1 else "s", CareerCatalog.format_money(salary)], human.id, org.id)
+			"" if years == 1 else "s", CareerCatalog.format_money(salary)], human.id, org.id, human.id)
 
 
 static func _transfer_offer(repo: CareerRepository, human: CareerRecords.PlayerRecord, contract: CareerRecords.ContractRecord,
@@ -166,7 +166,7 @@ static func _transfer_offer(repo: CareerRepository, human: CareerRecords.PlayerR
 	return repo.insert_offer(offer) and repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE,
 		"%s (%s) want to sign you from %s for %s: %d-year contract at %s a month. Answer from Home." % [buyer.name,
 			CareerCatalog.tier_name(buyer.tier), current.name, CareerCatalog.format_money(fee), years,
-			CareerCatalog.format_money(int(pick["salary"]))], human.id, buyer.id)
+			CareerCatalog.format_money(int(pick["salary"]))], human.id, buyer.id, human.id)
 
 
 static func _bench(repo: CareerRepository, human: CareerRecords.PlayerRecord, contract: CareerRecords.ContractRecord,
@@ -182,7 +182,7 @@ static func _bench(repo: CareerRepository, human: CareerRecords.PlayerRecord, co
 		return repo.set_contract_substitute(other.id, false) and repo.set_contract_substitute(contract.id, true) \
 			and repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE,
 				"After your recent form (average rating %.2f) you lose your starting place to %s. Train and wait for your chance." % [
-					average(ratings), (entry["player"] as CareerRecords.PlayerRecord).nickname], human.id, contract.organisation_id)
+					average(ratings), (entry["player"] as CareerRecords.PlayerRecord).nickname], human.id, contract.organisation_id, human.id)
 	return true
 
 
@@ -202,7 +202,7 @@ static func _restore(repo: CareerRepository, human: CareerRecords.PlayerRecord, 
 	var org := repo.get_organisation(contract.organisation_id)
 	return repo.set_contract_substitute(contract.id, false) and repo.add_news(day, WorldSimulation.NEWS_CONTRACT,
 		WorldSimulation.HEADLINE, "%s bring you back into the starting five." % (org.name if org != null else "Your organisation"),
-		human.id, contract.organisation_id)
+		human.id, contract.organisation_id, human.id)
 
 
 static func _contract(player_id: String, org_id: String, role: StringName, substitute: bool, salary: int, start_day: int,

@@ -165,7 +165,7 @@ static func _tell_humans(repo: CareerRepository, competition: CareerRecords.Comp
 		var contract := repo.active_contract(human.id)
 		if contract != null and field.has(contract.organisation_id) and not repo.add_news(repo.current_day(), WorldSimulation.NEWS_SEASON,
 				WorldSimulation.NOTABLE, "Your organisation will play in the %s from %s." % [competition.name, GameDate.format(start)],
-				human.id, contract.organisation_id):
+				human.id, contract.organisation_id, human.id):
 			return false
 	var managed := repo.manager.clubs()
 	for org_id: String in managed:

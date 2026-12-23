@@ -144,11 +144,14 @@ Co-op career (two computers in one network, or two instances with separate user 
 
 - [ ] Host: open a career, **Friends → Open to friends**. The page shows a code, addresses and a port.
 - [ ] Friend: **Careers → Join a friend** with address and code. A wrong code is turned away.
-- [ ] Friend: choose a name, a background and a club, **Start here**. The hub opens in the host's world;
+- [ ] Friend: choose **A manager**, a name, a background and a club, **Start here**. The hub opens in the host's world;
       both see the other on **Friends**, and the news tells of the new manager.
 - [ ] Friend: change the five, the tactics, the week's orders; bid for a player. The host's pages show it.
 - [ ] The top bar says **Ready? 0/2**. When both press it the days pass, and stop when either is needed.
 - [ ] Friend: lead a match on match day. The result is the same on both sides.
+- [ ] Second friend (or the same with another user folder): choose **A player**. Schedule an amateur match, play
+      it, and see it saved. The days do not pass while it is waiting to be played.
+- [ ] Close the host during that match: the match goes on, and after joining again **Retry saving result** saves it.
 - [ ] Friend: **Friends → Leave**, then join again: same manager, no questions. While they are away the host
       continues alone.
 - [ ] Host: **Close to friends** or quit. The friend is told and is back on the Careers screen.

@@ -159,31 +159,38 @@ Two networks that share nothing but the ENet library:
 | Lifetime | Autoload `CareerSync`, survives scene changes | Lives inside the FPS scene, ends with it |
 | Version check | Protocol version and save schema, both ways → `REJECT` | `_rpc_welcome(protocol)` → client leaves on mismatch |
 
-**Co-op careers (M15, `src/net/career_sync/`, protocol v3).** One save, on the career host's computer.
-Friends manage clubs in the same world.
+**Co-op careers (M15, `src/net/career_sync/`, protocol v4).** One save, on the career host's computer.
+Friends are professionals or managers in the same world.
 - **The world.** A friend has an exact copy of the save file, so every career page reads it like any
   other career. `SavePages` compares the file as SQLite sees it (after `CareerDatabase.settle`) page by page; only changed pages travel, compressed, in parts of
   `PART_BYTES`, with a revision and a SHA-256 of the whole. A copy that does not match asks for
   everything again (`RESYNC`). The copy lives under `user://coop/`, is opened with
   `refuse_writes()` and is replaced under the same `CareerRepository`. The host looks for changes
   every `WATCH_SECONDS` through SQLite's change counter, so nothing has to announce itself.
-- **Decisions.** Everything a manager decides goes through `CareerSession.act(action, args)`, always
+- **Decisions.** Everything a human decides goes through `CareerSession.act(action, args)`, always
   awaited. At home it runs `HumanActions.run`; for a friend it travels as `ACT` and the host runs the
-  same function for the manager of that connection, which checks that the club or talk is theirs. The
+  same function for the human of that connection, which checks that the club or talk is theirs
+  (`PlayerActions` is the professional's half). The
   changed world is sent before the `ANSWER`, so the page that asked reads the result.
 - **Led matches.** `LiveMatch` depends only on the world and its dice. The friend sends a seed
   (`LEAD`), both sides set the match up, the friend leads it on their own computer and sends the
   steps (`LED`); the host replays them and writes its own result. One friend leads a series at a time.
+- **Friends who play.** They play their matches, drills and scrims on their own computer against bots; the
+  `MatchResult` with its events, or the `TrainingResult`, is handed in as a decision and checked like
+  a local one. A result that could not be handed in is kept until the friend is back in the career. One
+  human plays a series; another human in it is played by the computer from their perceived abilities.
+  A match of a friend who is away is simulated when the day passes (`CalendarDay`).
 - **Days.** They pass when everyone here is ready (`READY`, `PEOPLE`). The host runs the calendar
   (`CalendarRun.friends` also stops it for what friends need), refuses decisions meanwhile
   (`MOVING`) and sends the world once at the end. Friends who are away are not waited for; their
   staff do their matches.
 - **Who is who.** A game keeps a random secret (`CoopIdentity`) and shows each world its own key made
-  from it; `coop_member` ties the key to a manager. The career's code, new each time it is opened,
-  lets people in. `world_news.manager_id` marks news for one human (`CareerRepository.reader`).
+  from it; `coop_friend` ties the key to a player or a manager; the
+  save belongs to the human without a key (`own_player_id`, `ManagerStore.human_id`). The career's code, new each time it is opened,
+  lets people in. `world_news.human_id` marks news for one human (`CareerRepository.reader`).
 - **Limits.** The connection is not encrypted and the copy holds the whole save, hidden abilities
   included: it is for friends. Clubs run by friends do not trade with each other yet, and friends
-  cannot join as players yet.
+  are not in the same FPS match yet.
 
 **Match authority (proof only).** Clients are authoritative for their own position; the host
 relays snapshots at 20 Hz (clients send at 30 Hz). Server-authoritative movement, hit registration
@@ -1560,7 +1567,7 @@ keycodes so WASD works on non-QWERTY layouts.
 | Map editor **(M3, M16)** | Modular pieces, group editing, prefabs, snapping, materials, lighting, navigation validation, playtest | `src/maps/` + Creation Studio; see the M16 section. Sharing is M17. |
 | Tactical Play Creator **(M8)** | Five starts, ordered routes, editing, persistence and preview | Tactic documents are bound to saved map revisions. Roles, utility, triggers and playbooks are later work. |
 | Content loader **(planned)** | Official vs custom content, IDs, versions, dependencies | Saves record content manifest. |
-| Co-op career **(friends as managers, M15)** | Career host authority, exact copies, decisions, led matches, shared calendar | See Networking above. Friends as players are planned. |
+| Co-op career **(friends as players and managers, M15)** | Career host authority, exact copies, decisions, led matches, shared calendar | See Networking above. Friends in one FPS match are planned. |
 | Match netcode **(proof)** | Listen server on a player's PC, player state sync | `MatchSession`; position + facing only. |
 | Persistence & backup **(career: M9)** | Staged file replacement, rotating backups, migrations | Career: SQLite transactions, verified snapshots, migrations and recovery. Maps and templates retain the previous file during publication. |
 

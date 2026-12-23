@@ -23,7 +23,7 @@ Legend: ✅ done · 🔶 in progress / awaiting acceptance · ⬜ not started ·
 | 12 | Career development and scouting | 9, 11 | 🔶 awaiting manual test |
 | 13 | Competition and tournament systems | 9, 10 | 🔶 league scheduling |
 | 14 | World progression, transfers, rookies, retirement | 12, 13 | 🔶 living world, path to pro, transfers and finances |
-| 15 | Full cooperative career integration | 2, 10, 14 | 🔶 friends as managers; awaiting manual test |
+| 15 | Full cooperative career integration | 2, 10, 14 | 🔶 friends as players and managers; awaiting manual test |
 | 16 | Official content creation (5–7 maps) | 3, 6, 8 | 🔶 first map; awaiting manual test |
 | 17 | Community content import/export | 3, 9, 16 | ⬜ |
 | 18 | Steam integration, testing, release preparation | all | ⬜ |
@@ -800,7 +800,7 @@ Second slice — the human path to pro (`CareerOffers`, `CareerLeagueMatches`):
 
 **Goal:** Friends live in one career world, each with a human of their own.
 
-First part, friends as managers:
+First part, friends as managers, and second part, friends as players:
 
 - [x] Several human managers in one save, each with their own club, inbox, offers and private news
       (save schema v29).
@@ -811,12 +811,14 @@ First part, friends as managers:
       out and checks that it is theirs to decide.
 - [x] The days pass when everyone here is ready and stop when any of them is needed.
 - [x] The Milestone 2 proof (sample fixtures, stub results) is removed.
+- [x] Friends as players (save schema v30): their own professional, offers, contracts, money, training and
+      matches in the FPS runtime, saved in the host's world. Matches of friends who are away are simulated.
 - [ ] Manual test with two computers.
 
 Next:
 
-- [ ] Friends as players: their own professional, their own matches in the FPS runtime.
-- [ ] A player and a manager friend at the same club; both in one FPS match.
+- [ ] Friends in one FPS match, as teammates or opponents (needs the in-match netcode beyond the proof).
+- [ ] Playing for a club that a friend manages by signing for them (offers and talks between friends).
 - [ ] Trades between clubs run by friends; both leading when their clubs meet.
 
 ---
@@ -1320,6 +1322,7 @@ Planned scope:
 | 2026-12-23 | Money and boards (owner request; living world stage F): income now comes from sponsors, whose deals follow a team's name and following and pay a bonus when their hopes come true, and from supporters. Owners set wage and transfer budgets twice a year, ask for a place in the world every January and judge it in December, improve facilities, take money out in good times and help or sell in bad ones. Clubs run academies whose players learn faster and sign their first contract there. Clubs can close at the end of a season, and new ones start at the bottom. Professionals nobody wants for a long time give up, so the world keeps its size. Save schema v24. |
 | 2026-12-23 | Staff who decide (owner request; living world stage D): every manager has an idea of the game (pace, risk, structure) and bends it to the squad as well as they read players. It shapes round plans, saves, forces and defence in simulated matches and for the bots in matches you play. Managers choose line-ups by what they see, form and their trust in youth; clubs judge signings through their own best judge of players and bargain over fees. Owners set results against expectations every Monday; dismissed managers are paid off, the coach takes over and clubs look for a successor. Club pages show how a team plays and how safe the manager is. Save schema v23, world schema v4. |
 | 2026-12-23 | Co-op careers, first part (M15): friends join a career as managers of other clubs. The host keeps the one save; friends see an exact copy, decide from their own computers, lead their own matches, and the days pass when everyone is ready. Replaces the Milestone 2 career-sync proof. Tested with a host and two friends over loopback and with two running games on one computer. |
+| 2026-12-23 | Co-op careers, second part (M15): friends can also join as professionals. They get offers, sign, train and play their matches on their own computer, and it all counts in the host's world. The days wait for their matches; when they are away the world plays for them. |
 | 2026-12-22 | The team week (owner request; living world stage C): every team trains, scrims, studies opponents and rests by a weekly plan made by its manager; tiredness, confidence, injuries, map knowledge and a learned system follow from it and count in matches. Development now comes from the sessions players really took part in, not an estimate. New Team Week page; the human can play the team's scrims and practice. Three worlds simulated for six years: skill by tier holds, 40 to 50 reported injuries a year, under-23 starters end at about 32 (27 before). Still open: the match calendar is empty for half the year, and organisations still pile up money. |
 | 2026-12-21 | Tighter maps (owner request): lanes, open ground and sightlines on all seven official maps brought to competitive proportions, measured by the new `MapSpace` and held there by tests; Barnwell's leaking perimeter sealed. A backup that is not a database is refused before SQLite opens it (the add-on crashed on one). `tools/build_local.ps1` keeps a playable build ready. |
 | 2026-12-21 | Fixed drawn floors and walls going invisible on Switchyard, Cluts, Rooftops and Barnwell (lost when map meshes were joined; every official map is now checked), and matches no longer force fullscreen: the window stays as it is in the menus unless the player asks. |

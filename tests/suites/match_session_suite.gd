@@ -52,7 +52,7 @@ func run() -> void:
 	var career_client := CareerSyncClient.new()
 	career_client.identity = CoopIdentity.of_this_game("user://tests/match_session_identity.cfg")
 	var asked: Array[int] = [0]
-	career_client.needs_manager.connect(func(_clubs: Array, _problem: String) -> void: asked[0] += 1)
+	career_client.needs_human.connect(func(_clubs: Array, _problem: String) -> void: asked[0] += 1)
 	tree.root.add_child(career_host)
 	tree.root.add_child(career_client)
 	career_host.start(career, "PARALLEL", CAREER_PORT, BIND)

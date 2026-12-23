@@ -25,10 +25,13 @@ static func schedule_due(repo: CareerRepository, day: int) -> bool:
 		if contract.is_substitute and not repo.lineup(contract.organisation_id).any(func(member: Dictionary) -> bool:
 				return str(member["player_id"]) == human.id):
 			continue
-		var due := repo.due_series_for(contract.organisation_id, day)
+		# Two humans in one series: whoever it was booked for plays it.
+		var due := repo.due_series_for(contract.organisation_id, day).filter(func(series: Dictionary) -> bool:
+			return repo.series_maps(int(series["id"])).all(func(map: Dictionary) -> bool:
+				return repo.fixture_by_id(str(map["career_fixture_id"])).player_id == human.id))
 		if due.is_empty():
 			continue
-		var series := due[0]
+		var series := due[0] as Dictionary
 		var maps := repo.series_maps(int(series["id"]))
 		if not _schedule_map(repo, human, contract.organisation_id, series, maps.size() + 1, day):
 			return false
@@ -93,6 +96,10 @@ static func _schedule_map(repo: CareerRepository, human: CareerRecords.PlayerRec
 			setup.home_lineup.resize(CareerFixtures.TEAM_SIZE - 1)
 		setup.home_lineup.push_front(repo.match_player(human.id, human.nickname, human.preferred_role, true))
 	setup.away_lineup.assign(repo.lineup(opponent_id))
+	for lineup: Array[Dictionary] in [setup.home_lineup, setup.away_lineup]:
+		for member: Dictionary in lineup:
+			if bool(member["is_human"]) and str(member["player_id"]) != human.id:
+				_play_for(repo, member)
 	CareerMatches.dress(repo, setup)
 	var fixture := CareerFixture.new()
 	fixture.player_id = human.id
@@ -100,6 +107,16 @@ static func _schedule_map(repo: CareerRepository, human: CareerRecords.PlayerRec
 	fixture.kick_off = kick_off if kick_off >= 0 else int(series.get("kick_off", MatchTimes.DEFAULT_KICK_OFF))
 	fixture.setup = setup
 	return repo.insert_fixture(fixture) and repo.insert_series_map(int(series["id"]), map_number, setup.fixture_id, human_home)
+
+
+## Another human in this match is played by the computer, as good as the world thinks they are.
+static func _play_for(repo: CareerRepository, member: Dictionary) -> void:
+	member["is_human"] = false
+	var believed: Dictionary = {}
+	var seen := repo.perceived(str(member["player_id"]))
+	for ability: StringName in seen:
+		believed[String(ability)] = int(seen[ability])
+	member["abilities"] = believed
 
 
 ## Adds the names [method _schedule_map] needs to a bare league fixture row.

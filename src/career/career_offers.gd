@@ -65,7 +65,7 @@ static func daily(repo: CareerRepository, day: int, rng: RandomNumberGenerator) 
 	for lapsed: Dictionary in repo.lapsed_offers(day):
 		if not repo.set_offer_status(str(lapsed["id"]), "expired", day) or not repo.add_news(day, WorldSimulation.NEWS_OFFER,
 				WorldSimulation.MINOR, "%s's %s lapsed." % [lapsed["org_name"], _offer_noun(str(lapsed["kind"]))],
-				str(lapsed["player_id"]), str(lapsed["organisation_id"])):
+				str(lapsed["player_id"]), str(lapsed["organisation_id"]), str(lapsed["player_id"])):
 			return false
 	for human: CareerRecords.PlayerRecord in repo.human_players():
 		if human.status != "active":
@@ -85,7 +85,7 @@ static func daily(repo: CareerRepository, day: int, rng: RandomNumberGenerator) 
 			"created_day": day, "expires_day": day + OPEN_DAYS}
 		if not repo.insert_offer(invitation) or not repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE,
 				"%s invite you to a trial. Accept it from Home within %d days." % [org["name"], OPEN_DAYS],
-				human.id, str(org["id"])):
+				human.id, str(org["id"]), human.id):
 			return false
 	return true
 
@@ -141,7 +141,7 @@ static func decline(repo: CareerRepository, player_id: String, offer_id: String)
 	var ok := repo.transaction(func() -> bool:
 		return repo.set_offer_status(offer_id, "declined", day) and repo.add_news(day, WorldSimulation.NEWS_OFFER,
 			WorldSimulation.MINOR, "You turned down %s's %s." % [found["org_name"], _offer_noun(str(found["kind"]))],
-			player_id, str(found["organisation_id"])))
+			player_id, str(found["organisation_id"]), player_id))
 	return "" if ok else "Could not decline the offer."
 
 
@@ -156,7 +156,7 @@ static func apply_trial_result(repo: CareerRepository, trial: Dictionary, result
 	if not trial_passed(rating, won):
 		return repo.set_offer_status(str(trial["id"]), "failed", day) and repo.add_news(day, WorldSimulation.NEWS_OFFER,
 			WorldSimulation.HEADLINE, "%s decided not to offer you a contract after your trial (rating %.2f)." % [
-				trial["org_name"], rating], player_id, org_id)
+				trial["org_name"], rating], player_id, org_id, player_id)
 	var tier := int(trial["tier"])
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
@@ -169,7 +169,7 @@ static func apply_trial_result(repo: CareerRepository, trial: Dictionary, result
 	return repo.set_offer_status(str(trial["id"]), "passed", day) and repo.insert_offer(contract) \
 		and repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE,
 			"%s offer you a %d-year contract after your trial (rating %.2f)." % [trial["org_name"], years, rating],
-			player_id, org_id)
+			player_id, org_id, player_id)
 
 
 static func _interested_organisation(repo: CareerRepository, player_id: String, day: int,
@@ -279,8 +279,15 @@ static func sign_human(repo: CareerRepository, player_id: String, found: Diction
 				return false
 		return repo.add_news(day, WorldSimulation.NEWS_SIGNING, WorldSimulation.HEADLINE,
 			"You sign for %s until %s. Their league series are now yours to play." % [found["org_name"],
-				GameDate.format(contract.end_day)], player_id, org_id))
+				GameDate.format(contract.end_day)], player_id, org_id, player_id) and tell_friends(repo, player_id, "%s sign %s." % [
+					found["org_name"], repo.human_name(player_id)], org_id))
 	return "" if ok else "Could not sign the contract: %s" % repo.db.last_error
+
+
+## What the others in a shared career hear of a human's move.
+static func tell_friends(repo: CareerRepository, player_id: String, headline: String, org_id: String) -> bool:
+	return repo.manager.friends().is_empty() or repo.add_news(repo.current_day(), WorldSimulation.NEWS_SIGNING,
+		WorldSimulation.NOTABLE, headline, player_id, org_id)
 
 
 static func _offer_noun(kind: String) -> String:

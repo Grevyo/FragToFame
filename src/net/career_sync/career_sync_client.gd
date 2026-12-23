@@ -5,7 +5,7 @@ extends Node
 
 ## In: [member session] is open and up to date.
 signal joined()
-signal needs_manager(clubs: Array, problem: String)
+signal needs_human(clubs: Array, problem: String)
 ## Not in any more (or never let in).
 signal left(reason: String)
 ## The copy is newer than what is on screen.
@@ -25,7 +25,7 @@ var state: State = State.OFFLINE
 ## The copy as an open career; decisions go to the host.
 var session: CareerSession
 var world_id: String = ""
-var manager_id: String = ""
+var human_id: String = ""
 var revision: int = -1
 var people: Array[Dictionary] = []
 var moving: bool = false
@@ -35,6 +35,7 @@ var copies_root: String = ROOT
 ## Announced to the host. Only changed by tests.
 var protocol_version: int = CareerProtocol.PROTOCOL_VERSION
 
+var _is_player: bool = false
 var _peer: ENetMultiplayerPeer
 var _code: String = ""
 var _image := PackedByteArray()
@@ -77,7 +78,7 @@ func leave(reason: String = "You left the career.") -> void:
 	if session != null:
 		session.close()
 		session = null
-	manager_id = ""
+	human_id = ""
 	world_id = ""
 	revision = -1
 	people.clear()
@@ -91,7 +92,7 @@ func leave(reason: String = "You left the career.") -> void:
 		left.emit(reason)
 
 
-func create_manager(profile: Dictionary) -> void:
+func create_human(profile: Dictionary) -> void:
 	if state == State.CHOOSING:
 		_send(CareerProtocol.make(CareerProtocol.CREATE, {"profile": profile}))
 
@@ -192,11 +193,12 @@ func _handle(message: Dictionary) -> void:
 			var hello := CareerProtocol.make(CareerProtocol.HELLO, {"code": _code, "key": identity.key_for(world_id)})
 			hello["v"] = protocol_version
 			_send(hello)
-		CareerProtocol.NEEDS_MANAGER:
+		CareerProtocol.NEEDS_HUMAN:
 			state = State.CHOOSING
-			needs_manager.emit(CareerProtocol.field(message, "clubs", []), str(CareerProtocol.field(message, "problem", "")))
+			needs_human.emit(CareerProtocol.field(message, "clubs", []), str(CareerProtocol.field(message, "problem", "")))
 		CareerProtocol.WELCOME:
-			manager_id = str(CareerProtocol.field(message, "manager_id", ""))
+			human_id = str(CareerProtocol.field(message, "human_id", ""))
+			_is_player = bool(CareerProtocol.field(message, "player", false))
 			state = State.LOADING
 		CareerProtocol.WORLD:
 			_receive_part(message)
@@ -209,7 +211,7 @@ func _handle(message: Dictionary) -> void:
 			for person: Variant in CareerProtocol.field(message, "people", []) as Array:
 				if person is Dictionary:
 					people.append(person as Dictionary)
-					if str((person as Dictionary).get("manager_id", "")) == manager_id:
+					if str((person as Dictionary).get("human_id", "")) == human_id:
 						ready_on = bool((person as Dictionary).get("ready", false))
 			people_changed.emit()
 		CareerProtocol.MOVING:
@@ -218,7 +220,7 @@ func _handle(message: Dictionary) -> void:
 
 
 func _receive_part(message: Dictionary) -> void:
-	if manager_id.is_empty():
+	if human_id.is_empty():
 		return
 	var part := int(CareerProtocol.field(message, "part", 0))
 	if part == 0:
@@ -253,14 +255,18 @@ func _receive_part(message: Dictionary) -> void:
 
 ## Puts the newest world on disk under the same open career, so that pages keep working with it.
 func _open_copy() -> String:
-	var folder := "%s/%s_%s" % [copies_root, world_id, manager_id.right(8)]
+	var folder := "%s/%s_%s" % [copies_root, world_id, human_id.right(8)]
 	var path := "%s/%s" % [folder, COPY_FILE]
 	if session == null:
 		session = CareerSession.new()
 		session.repo = CareerRepository.new()
-		session.human_manager_id = manager_id
+		session.save_id = "coop_%s_%s" % [world_id, human_id]
+		if _is_player:
+			session.human_player_id = human_id
+		else:
+			session.human_manager_id = human_id
 		session.far_away = act
-		session.repo.reader = manager_id
+		session.repo.reader = human_id
 	session.repo.close()
 	var made := DirAccess.make_dir_recursive_absolute(folder)
 	if made != OK:

@@ -169,10 +169,19 @@ func _start_continue_day() -> void:
 	if pending != null and pending.scheduled_day <= repo.current_day():
 		outcome = {"days": days, "reason": CareerCalendar.BLOCKED_BY_FIXTURE, "ok": days > 0}
 		return
+	for friend: String in friends:
+		if _has_to_play(repo, friend, repo.current_day()):
+			outcome = {"days": days, "reason": "%s still has a match to play." % repo.human_name(friend), "ok": days > 0}
+			return
 	if not _open_day():
 		_fail("Could not advance the calendar: %s" % repo.db.last_error)
 		return
 	_step_day()
+
+
+static func _has_to_play(career_repo: CareerRepository, human_id: String, today: int) -> bool:
+	var booked := career_repo.pending_fixture(human_id)
+	return booked != null and booked.scheduled_day <= today
 
 
 func _end_of_continue_day() -> void:
@@ -193,21 +202,22 @@ func _end_of_continue_day() -> void:
 ## Why [param human_id] is needed on the morning of [param today], or "": their team's match, else the
 ## first headline.
 static func news_for(career_repo: CareerRepository, human_id: String, today: int) -> String:
+	if _has_to_play(career_repo, human_id, today):
+		return CareerCalendar.MATCH_DAY
 	var team_news := _team_match(career_repo, human_id, today)
 	if not team_news.is_empty():
 		return team_news
 	for story: Dictionary in career_repo.news_on(today, WorldSimulation.HEADLINE, true):
-		if story["manager_id"] == null or human_id.is_empty() or str(story["manager_id"]) == human_id:
+		if story["human_id"] == null or human_id.is_empty() or str(story["human_id"]) == human_id:
 			return str(story["headline"])
 	return ""
 
 
 ## The calendar also stops for the friends who are here.
 func _news_for_friends(today: int) -> String:
-	for staff_id: String in friends:
-		if not news_for(repo, staff_id, today).is_empty():
-			var person := repo.world.staff_member(staff_id)
-			return "Something needs %s %s." % [person["first_name"], person["last_name"]]
+	for friend: String in friends:
+		if not news_for(repo, friend, today).is_empty():
+			return "Something needs %s." % repo.human_name(friend)
 	return ""
 
 

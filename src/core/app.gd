@@ -101,6 +101,8 @@ func go_to(scene_id: StringName) -> Error:
 		push_error("App.go_to: failed to load '%s' (error %d)" % [SCENE_PATHS[scene_id], err])
 		return err
 	current_scene_id = scene_id
+	if scene_id == SCENE_FPS_SANDBOX and CareerSync.has_company():
+		CareerSync.set_ready(false)  # Busy: the days wait.
 	if scene_id != SCENE_FPS_SANDBOX:
 		_active_fixture_id = ""
 		_active_fixture_save_id = ""
@@ -122,8 +124,11 @@ func _on_left_friend(reason: String) -> void:
 	if career == null or not career.is_guest():
 		return
 	career = null
-	if not reason.is_empty():
-		career_notice = reason
+	if reason.is_empty():
+		return
+	career_notice = reason
+	# A match or drill being played goes on.
+	if current_scene_id != SCENE_FPS_SANDBOX:
 		go_to(SCENE_CAREER_SELECT)
 
 
@@ -223,7 +228,7 @@ func report_training_finished(result: TrainingResult) -> String:
 		return "Free training: not recorded."
 	if not has_career() or career.save_id != _training_save_id:
 		return "The career that started this drill is no longer open."
-	return CareerTraining.record(career.repo, career.human_player_id, result)
+	return await career.act(&"training", [result.to_dict()])
 
 
 ## A 5v5 scrim against an organisation (your own team's players beside you when signed). The
@@ -294,7 +299,7 @@ func _calendar_blocker() -> String:
 func accept_career_offer(offer_id: String) -> String:
 	if not has_career():
 		return "Open a career first."
-	var problem := CareerOffers.accept(career.repo, career.human_player_id, offer_id)
+	var problem := str(await career.act(&"accept_offer", [offer_id]))
 	if problem.is_empty():
 		career_day_changed.emit()
 	return problem
@@ -304,13 +309,13 @@ func accept_career_offer(offer_id: String) -> String:
 func negotiate_career_offer(offer_id: String) -> Dictionary:
 	if not has_career():
 		return {"ok": false, "message": "Open a career first."}
-	return CareerOffers.negotiate(career.repo, career.human_player_id, offer_id)
+	return await career.act(&"negotiate", [offer_id])
 
 
 func decline_career_offer(offer_id: String) -> String:
 	if not has_career():
 		return "Open a career first."
-	return CareerOffers.decline(career.repo, career.human_player_id, offer_id)
+	return await career.act(&"decline_offer", [offer_id])
 
 
 ## DEVELOPMENT OPTION: simulates the pending career match (and the rest of a league series)
@@ -320,7 +325,7 @@ func simulate_career_fixture() -> Dictionary:
 		return {"ok": false, "message": "Open a career first."}
 	if has_unsaved_fixture_result():
 		return {"ok": false, "message": "Save the completed match result first."}
-	var outcome := CareerMatchSimulator.simulate_pending(career.repo, career.human_player_id)
+	var outcome := CareerMatchSimulator.simulate_pending(career.repo, career.human_player_id, null, not CareerSync.has_company())
 	if bool(outcome["ok"]):
 		career_day_changed.emit()
 	return outcome
@@ -328,15 +333,15 @@ func simulate_career_fixture() -> Dictionary:
 
 ## Spending the human's own money ([CareerSpending]). Each returns "" or why not.
 func hire_career_service(service_id: String) -> String:
-	return CareerSpending.hire(career.repo, career.human_player_id, service_id) if has_career() else "Open a career first."
+	return await career.act(&"hire_service", [service_id]) if has_career() else "Open a career first."
 
 
 func cancel_career_service(service_id: String) -> String:
-	return CareerSpending.cancel(career.repo, career.human_player_id, service_id) if has_career() else "Open a career first."
+	return await career.act(&"cancel_service", [service_id]) if has_career() else "Open a career first."
 
 
 func buy_career_bootcamp() -> String:
-	return CareerSpending.buy_bootcamp(career.repo, career.human_player_id) if has_career() else "Open a career first."
+	return await career.act(&"bootcamp") if has_career() else "Open a career first."
 
 
 func schedule_career_fixture(map_id: String = MapTemplates.SANDBOX_ARENA_ID) -> String:
@@ -344,7 +349,7 @@ func schedule_career_fixture(map_id: String = MapTemplates.SANDBOX_ARENA_ID) -> 
 		return "Open a career first."
 	if map_by_id(map_id) == null:
 		return "The chosen map is unavailable."
-	return CareerFixtures.schedule(career.repo, career.human_player_id, map_id)
+	return await career.act(&"schedule", [map_id])
 
 
 func start_career_fixture(fixture_id: String) -> String:
@@ -352,6 +357,8 @@ func start_career_fixture(fixture_id: String) -> String:
 		return "Open a career first."
 	if has_unsaved_fixture_result():
 		return "Save the completed match result before playing another fixture."
+	if CareerSync.client.moving:
+		return CareerSyncHost.DAYS_PASS
 	var fixture := career.repo.fixture_by_id(fixture_id)
 	if fixture == null or fixture.player_id != career.human_player_id or fixture.result != null:
 		return "This fixture is unavailable or already completed."
@@ -376,7 +383,11 @@ func retry_career_result() -> String:
 	if not has_unsaved_fixture_result():
 		return "There is no match result waiting to be saved."
 	var result := _unsaved_fixture_results[career.save_id]
-	var error := CareerFixtures.record_result(career.repo, career.human_player_id, result, false, not CareerSync.has_company())
+	var error := ""
+	if career.is_guest():
+		error = await career.act(&"result", [result.to_dict(), result.events])
+	else:
+		error = CareerFixtures.record_result(career.repo, career.human_player_id, result, false, not CareerSync.has_company())
 	if error.is_empty():
 		_unsaved_fixture_results.erase(career.save_id)
 	return error
@@ -386,13 +397,16 @@ func retry_career_result() -> String:
 func report_match_finished(result: MatchResult) -> String:
 	last_match_result = result
 	if not _scrim_opponent.is_empty():
-		return _record_scrim(result)
+		return await _record_scrim(result)
 	if _active_fixture_id.is_empty():
 		return ""
+	if career == null and result.fixture_id == _active_fixture_id and _active_fixture_save_id.begins_with("coop_"):
+		_unsaved_fixture_results[_active_fixture_save_id] = result
+		return "Your friend's career is closed. Join it again and save this match from Home."
 	if not has_career() or career.save_id != _active_fixture_save_id or result.fixture_id != _active_fixture_id:
 		return "The finished match does not match the active career fixture."
 	_unsaved_fixture_results[career.save_id] = result
-	var error := retry_career_result()
+	var error := await retry_career_result()
 	return "Result saved to your career." if error.is_empty() else error
 
 
@@ -408,7 +422,7 @@ func _record_scrim(result: MatchResult) -> String:
 		"kills": int(human.get("kills", 0)), "deaths": int(human.get("deaths", 0)),
 		"rating": MatchStatistics.rating(human) if not human.is_empty() else 0.0,
 		"teammates": _scrim_teammates(result, counts)}
-	return CareerTraining.record(career.repo, career.human_player_id, TrainingResult.make(TrainingDrills.SCRIM, metrics, true))
+	return await career.act(&"training", [TrainingResult.make(TrainingDrills.SCRIM, metrics, true).to_dict()])
 
 
 ## The human's side in a scrim: [{player_id, kills, deaths, rating}] for each teammate who played.

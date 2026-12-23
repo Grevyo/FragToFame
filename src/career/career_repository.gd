@@ -171,6 +171,43 @@ func human_profile(player_id: String) -> Dictionary:
 	return db.row("SELECT * FROM human_profile WHERE player_id = ?;", [player_id])
 
 
+func next_player_slot() -> int:
+	return int(db.scalar("SELECT COALESCE(MAX(slot), 0) + 1 FROM human_profile;", [], 1))
+
+
+## The professional whose career the save is, or "" when it is a manager's. Friends may play in it too.
+func own_player_id() -> String:
+	return str(db.scalar("""SELECT player_id FROM human_profile WHERE player_id NOT IN (SELECT human_id FROM coop_friend)
+		ORDER BY slot LIMIT 1;""", [], ""))
+
+
+## What a human of this world, player or manager, is called.
+func human_name(human_id: String) -> String:
+	var player := get_player(human_id)
+	if player != null:
+		return player.nickname
+	var person := world.staff_member(human_id)
+	return "%s %s" % [person["first_name"], person["last_name"]] if not person.is_empty() else ""
+
+
+## The club a human plays for or manages, or "".
+func human_club(human_id: String) -> String:
+	var contract := active_contract(human_id)
+	return contract.organisation_id if contract != null else manager.club_of(human_id)
+
+
+## The humans who play for or manage [param org_id].
+func humans_at(org_id: String) -> Array[String]:
+	var found: Array[String] = []
+	for row: Dictionary in db.rows("""SELECT p.id FROM player p JOIN contract c ON c.player_id = p.id
+			WHERE p.is_human = 1 AND c.status = 'active' AND c.organisation_id = ? ORDER BY p.id;""", [org_id]):
+		found.append(str(row["id"]))
+	var head := manager.manager_of(org_id)
+	if not head.is_empty():
+		found.append(head)
+	return found
+
+
 ## Lightweight player list for browsers. [param filter] keys (all optional):
 ##   text (name/nickname contains), role, region, organisation_id, free_agents (bool),
 ##   humans (bool: only humans), sort_ability (perceived ability to sort by; default overall),
@@ -681,18 +718,18 @@ func set_organisation_form(org_id: String, value: int, day: int) -> bool:
 
 
 ## Adds one story to the world news log. [param importance]: 1 minor, 2 notable, 3 headline.
-## [param manager_id]: a human manager this is meant for; nobody else reads it.
+## [param human_id]: the human this is meant for, player or manager; nobody else reads it.
 func add_news(day: int, kind: String, importance: int, headline: String, player_id: String = "",
-		organisation_id: String = "", manager_id: String = "") -> bool:
-	return db.execute("""INSERT INTO world_news (day, kind, importance, headline, player_id, organisation_id, manager_id)
+		organisation_id: String = "", human_id: String = "") -> bool:
+	return db.execute("""INSERT INTO world_news (day, kind, importance, headline, player_id, organisation_id, human_id)
 		VALUES (?, ?, ?, ?, ?, ?, ?);""", [day, kind, clampi(importance, 1, 3), headline,
 		null if player_id.is_empty() else player_id, null if organisation_id.is_empty() else organisation_id,
-		null if manager_id.is_empty() else manager_id])
+		null if human_id.is_empty() else human_id])
 
 
 ## Latest stories first. Each row: id, day, kind, importance, headline, player_id, organisation_id.
 func news(limit: int = 30, min_importance: int = 1, offset: int = 0) -> Array[Dictionary]:
-	return db.rows("""SELECT * FROM world_news WHERE importance >= ? AND (? = '' OR manager_id IS NULL OR manager_id = ?)
+	return db.rows("""SELECT * FROM world_news WHERE importance >= ? AND (? = '' OR human_id IS NULL OR human_id = ?)
 		ORDER BY day DESC, id DESC LIMIT ? OFFSET ?;""", [min_importance, reader, reader, limit, offset])
 
 
@@ -700,7 +737,7 @@ func news(limit: int = 30, min_importance: int = 1, offset: int = 0) -> Array[Di
 ## those meant for another human manager.
 func news_on(day: int, min_importance: int = 1, everyone: bool = false) -> Array[Dictionary]:
 	var for_whom := "" if everyone else reader
-	return db.rows("""SELECT * FROM world_news WHERE day = ? AND importance >= ? AND (? = '' OR manager_id IS NULL OR manager_id = ?)
+	return db.rows("""SELECT * FROM world_news WHERE day = ? AND importance >= ? AND (? = '' OR human_id IS NULL OR human_id = ?)
 		ORDER BY id;""", [day, min_importance, for_whom, for_whom])
 
 
@@ -1367,7 +1404,7 @@ func player_lines(player_id: String, limit: int = 30) -> Array[Dictionary]:
 ## News about a player or an organisation, newest first.
 func news_about(player_id: String, org_id: String, limit: int = 20) -> Array[Dictionary]:
 	return db.rows("""SELECT * FROM world_news WHERE ((? <> '' AND player_id = ?) OR (? <> '' AND organisation_id = ?))
-		AND (? = '' OR manager_id IS NULL OR manager_id = ?)
+		AND (? = '' OR human_id IS NULL OR human_id = ?)
 		ORDER BY day DESC, id DESC LIMIT ?;""", [player_id, player_id, org_id, org_id, reader, reader, limit])
 
 

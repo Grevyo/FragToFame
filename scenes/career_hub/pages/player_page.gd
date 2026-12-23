@@ -118,6 +118,19 @@ func _development(repo: CareerRepository) -> void:
 	UIFactory.table(development_card, PackedStringArray(["Month", "Maps", "Rating", "What shaped it"]), rows)
 
 
+## Who speaks for them, where they really belong and what they were promised, as the news would have it.
+func _business(repo: CareerRepository, card: VBoxContainer) -> void:
+	var agent := repo.market.agent_of(player.id)
+	var lines: Array[PackedStringArray] = [PackedStringArray(["Agent", "Speaks for themselves" if agent.is_empty() else "%s %s" % [agent["first_name"], agent["last_name"]]])]
+	var loan: Dictionary = repo.market.loans().get(player.id, {})
+	if not loan.is_empty():
+		lines.append(PackedStringArray(["On loan", "From %s until %s" % [loan["parent_name"], GameDate.format(int(loan["until_day"]))]]))
+	var promise: Dictionary = repo.market.promises().get(player.id, {})
+	if not promise.is_empty():
+		lines.append(PackedStringArray(["Was promised", "%s, by %s" % [SquadPromises.NAMES[str(promise["kind"])].capitalize(), GameDate.format(int(promise["due_day"]))]]))
+	UIFactory.key_value_grid(card, lines)
+
+
 ## Who they are: personality, drive, goal, mood and relationships (AI professionals).
 func _person(repo: CareerRepository) -> void:
 	var person := repo.person(player.id)
@@ -138,6 +151,7 @@ func _person(repo: CareerRepository) -> void:
 			PackedStringArray(["Mood", "%s (%s)" % [PersonVoice.mood_word(happiness, wants), person["mood_reason"]]
 				if not str(person["mood_reason"]).is_empty() else PersonVoice.mood_word(happiness, wants)]),
 			PackedStringArray(["Speaks", PersonVoice.tone(person).capitalize()])] as Array[PackedStringArray])
+		_business(repo, card)
 	var people := UIFactory.card(row, "Relationships")
 	if bonds.is_empty():
 		people.add_child(UIFactory.label("No strong feelings either way yet.", &"MutedLabel", true))

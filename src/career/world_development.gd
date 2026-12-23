@@ -10,8 +10,6 @@ extends RefCounted
 ## Humans are never touched: their real skill is the person playing.
 
 ## Mechanical abilities fade with age; the rest is experience and keeps longer.
-## Days without a team after which a professional may give up.
-const UNWANTED_DAYS: int = 300
 const MECHANICAL: Array[StringName] = [&"aim", &"reaction", &"spray_control", &"crosshair_placement", &"movement"]
 ## Monthly chance per mechanical ability to drop a point, per year of age past this.
 const DECLINE_START_AGE: int = 29
@@ -27,6 +25,11 @@ const FULL_EXPOSURE_MAPS: float = 8.0
 ## A young player this much better than this long ago is a story.
 const BREAKTHROUGH_DAYS: int = 182
 const BREAKTHROUGH_POINTS: int = 5
+## Days without a team after which a professional may give up.
+const UNWANTED_DAYS: int = 300
+## Share of the distance to the team's level that a player nobody knows is misjudged by, and the most.
+const COMPANY_SHARE: float = 0.7
+const MOST_BIAS: float = 9.0
 ## Retirement: chance per year of age past this, certainty-ish at the hard age, extra for
 ## unsigned players who are not good enough to keep going.
 const RETIREMENT_START_AGE: int = 28
@@ -52,16 +55,25 @@ static func decline_chance(age: int) -> float:
 	return maxf(0.0, DECLINE_PER_YEAR * (age - DECLINE_START_AGE))
 
 
-## Opinion catching up with reality: each perceived ability may move a point towards the truth.
-## Returns only the abilities that changed.
+## Points by which the world misjudges a player in the long run: people judge by the company a player
+## keeps. Too good for their team, they are taken for another decent player there; carried by a great
+## one, they look better than they are. The better known, the smaller the mistake. Clubs that watch
+## for themselves ([ClubKnowledge]) see through it.
+static func company_bias(level: int, tier: int, confidence: int) -> float:
+	var typical: int = WorldGenerator.TIER_PROFILE.get(tier, WorldGenerator.TIER_PROFILE[4])[0]
+	return clampf((typical - level) * COMPANY_SHARE * (1.2 - clampf(confidence / 100.0, 0.0, 1.0)), -MOST_BIAS, MOST_BIAS)
+
+
+## Opinion catching up with reality, or with what passes for it ([param bias], [method company_bias]):
+## each perceived ability may move a point. Returns only the abilities that changed.
 static func drift(seen: Dictionary, truth: Dictionary, confidence: int, rng: RandomNumberGenerator,
-		exposure: float = 1.0) -> Dictionary:
+		exposure: float = 1.0, bias: float = 0.0) -> Dictionary:
 	var changes: Dictionary = {}
 	var chance := (DRIFT_BASE + DRIFT_CONFIDENCE * clampf(confidence / 100.0, 0.0, 1.0)) * clampf(exposure, 0.0, 1.0)
 	for ability: StringName in CareerCatalog.ABILITIES:
 		if not seen.has(ability) or not truth.has(ability):
 			continue
-		var difference := int(truth[ability]) - int(seen[ability])
+		var difference := clampi(roundi(int(truth[ability]) + bias), 1, 99) - int(seen[ability])
 		if difference != 0 and rng.randf() < chance:
 			changes[ability] = int(seen[ability]) + signi(difference)
 	return changes
@@ -124,7 +136,7 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 		var cap: int = CareerStart.TIER_CONFIDENCE.get(tier, CareerStart.TIER_CONFIDENCE[0])
 		var maps := int(watched.get(id, 0))
 		var new_confidence := confidence_after(confidence, maps, cap, rng)
-		var revised := drift(seen, truth, confidence, rng, exposure(maps))
+		var revised := drift(seen, truth, confidence, rng, exposure(maps), company_bias(overall(truth), tier, confidence))
 		if revised.is_empty() and new_confidence == confidence:
 			continue
 		seen.merge(revised, true)

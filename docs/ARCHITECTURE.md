@@ -815,8 +815,8 @@ each team's approach: who decided it, the style, how well it suits the squad and
   both styles so that bots in played matches follow the same plan; it never touches a human's mechanics.
 - **`ManagerDecisions`**: Mondays, who is in charge (manager, else coach) and how the team plays; a new
   style costs part of what the squad knew of the old one. Monthly line-ups, and the view of a player
-  behind them: perceived rating, recent form, and the manager's taste in age. On market days a club's
-  best judge of players corrects part of the gap between a player's perceived and true level.
+  behind them: perceived rating, recent form, and the manager's taste in age. On market days a
+  club relies on its own reports ([ClubKnowledge], below).
 - **`JobSecurity`**: Mondays, each series result minus the expected one moves the owner's trust;
   ambition raises expectations and patience sets the limit. A club that cannot pay the severance keeps
   its manager. `WorldStaff.find_managers` finds the next one.
@@ -839,6 +839,24 @@ sponsor deals, owners' plans, building work and academy places.
   organisation starts in tier 4, so tiers keep their sizes.
 - The world is kept near `PLAYERS_PER_CLUB` professionals: rookies fill gaps, and those unwanted for
   `UNWANTED_DAYS` give up while there are too many.
+
+**Scouting and transfers (`src/career/market/`).** `MarketStore` (`repo.market`, save schema v25) keeps
+club reports, loans, agents and promises.
+
+- **Three views of a player.** The hidden level; what the world believes (`player_perceived`), which drifts
+  towards the truth plus `WorldDevelopment.company_bias` (players are judged by the level of their team,
+  less so the better known they are); and what one club has found out (`club_report`).
+- **`ClubKnowledge`**: Mondays, everyone whose job includes it looks at the players who could help the team
+  most. A look adds an estimate as blurred as the judge is poor and raises confidence. Opponents of the
+  past week count for less. Reports fade monthly. `view` blends reputation and report by confidence;
+  `WorldMarket` buys, signs prospects and finds loan hosts by it. Only members of a club see its reports.
+- **`Loans`**: in the windows, a bench player of up to `OLDEST` who hardly plays may join a lower-tier club that
+  would start them. It is a contract of its own with the host; the `loan` row holds the terms at home.
+  `settle` runs before contracts each day and brings players home at the end or when the host lets go.
+- **`Agents`**: move salaries by negotiation, take a cut from the club, and give clubs a flattering first
+  impression of clients who want to leave.
+- **`SquadPromises`**: made to win over a doubtful signing, an unhappy player at renewal or an ambitious
+  prospect; weigh on line-ups by the manager's loyalty; judged by the share of maps played.
 
 **Calendar and simulated series.** `CareerCalendar` is the only code that moves a career's date.
 `advance_to(day)` runs in one transaction: it resolves every unscored series scheduled before the

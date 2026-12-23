@@ -109,7 +109,6 @@ func _test_judgement() -> void:
 	check(ManagerDecisions.view(60.0, 25, {"maps": 20, "rating": 1.25}, veteran) > ManagerDecisions.view(60.0, 25, {"maps": 2, "rating": 1.25}, veteran),
 		"what a player shows counts once there is enough of it")
 	check(ManagerDecisions.takeover_margin(25, 26, veteran) > ManagerDecisions.takeover_margin(25, 26, romantic), "loyal managers stand by their players longer")
-	check(ManagerDecisions.eye([{&"judgement": 85}]) > ManagerDecisions.eye([{&"judgement": 45}]) and ManagerDecisions.eye([]) == 0.0, "a good judge sees past reputations")
 	check(ManagerDecisions.bargain(100000, 80.0, 40.0) < 100000 and ManagerDecisions.bargain(100000, 40.0, 80.0) > 100000, "negotiators earn their pay")
 
 

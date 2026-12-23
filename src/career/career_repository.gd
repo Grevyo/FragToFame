@@ -22,6 +22,8 @@ var circuit := CompetitionStore.new(db)
 var management := ManagementStore.new(db)
 ## Sponsors, owners' plans, building work and academies.
 var board := BoardroomStore.new(db)
+## What clubs know about players, loans, agents and promises.
+var market := MarketStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current
@@ -812,6 +814,7 @@ func free_agent_pool() -> Array[Dictionary]:
 		LEFT JOIN contract c ON c.player_id = p.id AND c.status = 'active'
 		LEFT JOIN player_reputation r ON r.player_id = p.id
 		WHERE p.status = 'active' AND p.is_human = 0 AND c.id IS NULL
+			AND NOT EXISTS (SELECT 1 FROM loan l WHERE l.player_id = p.id AND l.status = 'open')
 		ORDER BY rating DESC, p.id;""")
 
 
@@ -827,6 +830,7 @@ func transfer_pool(signed_before: int) -> Array[Dictionary]:
 		FROM contract c JOIN player p ON p.id = c.player_id JOIN organisation o ON o.id = c.organisation_id
 		LEFT JOIN organisation_reputation r ON r.organisation_id = o.id
 		WHERE c.status = 'active' AND p.is_human = 0 AND p.status = 'active' AND c.start_day < ?
+			AND NOT EXISTS (SELECT 1 FROM loan l WHERE l.player_id = p.id AND l.status = 'open')
 		ORDER BY rating DESC, p.id;""", [signed_before])
 
 

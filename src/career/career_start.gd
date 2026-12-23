@@ -20,6 +20,8 @@ const STAFF_VARIATION: int = 5
 const AMATEUR_VARIATION: int = 6
 ## Scouting confidence the world starts with, by organisation tier (0 = free agent).
 const TIER_CONFIDENCE: Dictionary[int, int] = {1: 82, 2: 66, 3: 46, 4: 30, 0: 22}
+## Part of the noise that is one mistake about the whole player rather than about each ability.
+const WHOLE_ERROR: float = 0.6
 
 
 ## Fills [param repo] (open, empty, migrated) from [param world]. Returns "" or an error; nothing
@@ -185,12 +187,14 @@ static func _add_player(repo: CareerRepository, rng: RandomNumberGenerator, foun
 	return true
 
 
-## Perceived values: the truth seen through scouting noise (less confident → noisier).
+## Perceived values: the truth seen through noise (less confident → noisier), part of it a mistake about
+## the player as a whole.
 static func perceive(rng: RandomNumberGenerator, truth: Dictionary, confidence: int) -> Dictionary:
 	var spread := (100.0 - confidence) / 8.0
 	var seen: Dictionary = {}
+	var whole := rng.randfn(0.0, spread * WHOLE_ERROR)
 	for ability: Variant in truth:
-		seen[ability] = clampi(roundi(float(truth[ability]) + rng.randfn(0.0, spread)), 1, 99)
+		seen[ability] = clampi(roundi(float(truth[ability]) + whole + rng.randfn(0.0, spread)), 1, 99)
 	return seen
 
 

@@ -64,6 +64,7 @@ static func monthly(repo: CareerRepository, day: int) -> bool:
 	var bills := repo.wage_bills()
 	var staff_bills := repo.world.staff_wages()
 	var sponsors := repo.board.all_sponsors()
+	var shares := repo.market.loan_shares()
 	var academies: Dictionary[String, int] = {}
 	for org_id: String in repo.board.academy_places().values():
 		academies[org_id] = academies.get(org_id, 0) + 1
@@ -83,6 +84,9 @@ static func monthly(repo: CareerRepository, day: int) -> bool:
 			return false
 		var wages: int = bills.get(org.id, 0)
 		if wages > 0 and not repo.add_organisation_money(org.id, -wages, day, "wages", "Player wages · %s" % month):
+			return false
+		var lent: int = shares.get(org.id, 0)
+		if lent > 0 and not repo.add_organisation_money(org.id, -lent, day, "wages", "Players on loan elsewhere · %s" % month):
 			return false
 		var staff: int = staff_bills.get(org.id, 0)
 		if staff > 0 and not repo.add_organisation_money(org.id, -staff, day, "wages", "Staff wages · %s" % month):

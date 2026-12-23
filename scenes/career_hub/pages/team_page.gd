@@ -7,6 +7,10 @@ extends CareerPage
 const TABS: Array[Array] = [["overview", "Overview"], ["squad", "Squad"], ["club", "Club & staff"], ["matches", "Matches"],
 	["finances", "Finances"], ["history", "History"]]
 
+## Only for people at the club.
+const INSIDE_TABS: Array[Array] = [["scouting", "Scouting"]]
+const SHOWN_REPORTS: int = 25
+
 var org: CareerRecords.OrganisationRecord
 
 
@@ -37,7 +41,14 @@ func build_page() -> void:
 		return
 	_header(repo)
 	var tab := str(args.get("tab", "overview"))
-	add_tabs(TABS, tab)
+	var own := repo.active_contract(career().human_player_id)
+	var inside := own != null and own.organisation_id == org.id
+	var tabs: Array[Array] = TABS.duplicate()
+	if inside:
+		tabs.append_array(INSIDE_TABS)
+	add_tabs(tabs, tab)
+	if tab == "scouting" and not inside:
+		tab = "overview"
 	match tab:
 		"squad":
 			_squad(repo)
@@ -49,6 +60,8 @@ func build_page() -> void:
 			_finances(repo)
 		"history":
 			_history(repo)
+		"scouting":
+			_scouting(repo)
 		_:
 			_overview(repo)
 
@@ -107,7 +120,41 @@ func _squad(repo: CareerRepository) -> void:
 			"%.2f (%d maps)" % [float(form["rating"]), int(form["maps"])] if int(form["maps"]) > 0 else "—",
 			"%+d" % repo.morale(player.id), _availability(conditions.get(player.id, {}), today), CareerCatalog.format_money(contract.monthly_salary), GameDate.format(contract.end_day)])
 	link_table(card, PackedStringArray(["Player", "Mood", "Role", "Age", "Nation", "Rating", "Form", "Morale", "Status", "Salary", "Contract until"]), rows)
+	_loans(repo)
 	_dynamics(repo, squad)
+
+
+## Players here on loan and those the club has lent out.
+func _loans(repo: CareerRepository) -> void:
+	var rows: Array[Array] = []
+	var open := repo.market.loans()
+	for player_id: String in open:
+		var loan := open[player_id]
+		var here := str(loan["host_id"]) == org.id
+		if here or str(loan["parent_id"]) == org.id:
+			rows.append([cell_player(player_id, str(loan["nickname"])), "Here from" if here else "Out at",
+				cell_team(str(loan["parent_id"] if here else loan["host_id"]), str(loan["parent_name"] if here else loan["host_name"])),
+				GameDate.format(int(loan["until_day"]))])
+	if not rows.is_empty():
+		link_table(UIFactory.card(self, "Loans"), PackedStringArray(["Player", "", "Club", "Until"]), rows)
+
+
+## What the club has found out about players elsewhere. Nobody outside the club sees this.
+func _scouting(repo: CareerRepository) -> void:
+	var card := UIFactory.card(self, "Players the club has watched")
+	card.add_child(UIFactory.label("What your club's staff make of players at other clubs, next to what the world believes. Good judges see more in fewer visits, and what they learned fades.",
+		&"MutedLabel", true))
+	var today := repo.current_day()
+	var rows: Array[Array] = []
+	for report: Dictionary in repo.market.reports_of(org.id, SHOWN_REPORTS):
+		rows.append([cell_player(str(report["player_id"]), str(report["nickname"])), CareerCatalog.role_name(StringName(str(report["preferred_role"]))),
+			str(GameDate.age(int(report["birth_day"]), today)), "Free agent" if report["org_name"] == null else str(report["org_name"]),
+			str(roundi(float(report["estimate"]))), str(repo.perceived_rating(str(report["player_id"]))), ClubKnowledge.sure_word(float(report["confidence"])),
+			GameDate.format(int(report["updated_day"]))])
+	if rows.is_empty():
+		card.add_child(UIFactory.label("Nobody has been watched yet.", &"MutedLabel"))
+	else:
+		link_table(card, PackedStringArray(["Player", "Role", "Age", "Club", "Your staff say", "The world says", "How sure", "Last seen"]), rows)
 
 
 ## Whether a player can play, as anyone could read in the news.

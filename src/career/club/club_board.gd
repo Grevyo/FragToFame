@@ -49,7 +49,7 @@ static func outlook(repo: CareerRepository, org_id: String) -> Dictionary:
 	for deal: Dictionary in repo.board.sponsors(org_id):
 		paid += int(deal["monthly"])
 	var crowd := audience(int(club.get("fans", 0)))
-	var players := repo.wage_bill(org_id)
+	var players: int = repo.wage_bill(org_id) + repo.market.loan_shares().get(org_id, 0)
 	var staff: int = repo.world.staff_wages().get(org_id, 0)
 	var running := upkeep(club) + repo.board.academy(org_id).size() * Academies.PLACE_COST
 	return {"sponsors": paid, "audience": crowd, "income": paid + crowd, "players": players, "staff": staff, "upkeep": running,

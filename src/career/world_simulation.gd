@@ -43,6 +43,7 @@ const NEWS_SEASON: String = "season"
 const NEWS_NEW_YEAR: String = "new_year"
 const NEWS_OFFER: String = "offer"
 const NEWS_TRANSFER: String = "transfer"
+const NEWS_LOAN: String = "loan"
 ## Stories about people: moods, friendships, rivalries, goals, life events ([CareerPeople]).
 const NEWS_PEOPLE: String = "people"
 ## A team's week: bootcamps, injuries and returns ([TeamWeeks]).
@@ -82,7 +83,7 @@ const NOTABLE_REPUTATION: int = 60
 ## the afternoon and evening, after these.
 static func day_phases(day: int) -> Array[Dictionary]:
 	var phases: Array[Dictionary] = [_phase(6 * 60, "Club finances", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-		return WorldFinance.ensure(repo, today) and WorldFoundation.ensure(repo, today, rng) and Sponsors.ensure(repo, today, rng) \
+		return WorldFinance.ensure(repo, today) and WorldFoundation.ensure(repo, today, rng) and Sponsors.ensure(repo, today, rng) and Agents.ensure(repo, today, rng) \
 			and ClubBoard.plan(repo, today, rng) and ClubBoard.finish_works(repo, today) and ClubBoard.review(repo, today) \
 			and ClubLife.yearly(repo, today, rng))]
 	if GameDate.day_of_year(day) == 0:
@@ -96,11 +97,14 @@ static func day_phases(day: int) -> Array[Dictionary]:
 				and WorldFinance.monthly(repo, today) and Sponsors.monthly(repo, today, rng) and ClubBoard.help(repo, today, rng) and CareerHumanContracts.monthly(repo, today, rng) \
 				and CareerSeriesEngine.monthly(repo, today) and CareerPeople.monthly(repo, today, rng) \
 				and WorldStaff.monthly(repo, today, rng) and WorldAmateurs.monthly(repo, today, rng) \
-				and Academies.monthly(repo, today, rng)))
+				and Academies.monthly(repo, today, rng) and ClubKnowledge.monthly(repo) and Agents.monthly(repo, today, rng)))
 	phases.append(_phase(9 * 60, "Contracts", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-		return WorldMarket.process_contracts(repo, today, rng)))
+		return Loans.settle(repo, today, rng) and SquadPromises.settle(repo, today, rng) and WorldMarket.process_contracts(repo, today, rng)))
+	phases.append(_phase(10 * 60, "Scouting", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
+		return Agents.weekly(repo, today, rng) and ClubKnowledge.weekly(repo, today, rng)))
 	phases.append(_phase(10 * 60 + 30, "Transfer market", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-		return WorldMarket.transfers(repo, today, rng) and WorldMarket.sign_prospects(repo, today, rng)))
+		return WorldMarket.transfers(repo, today, rng) and WorldMarket.sign_prospects(repo, today, rng) \
+			and Loans.arrange(repo, today, rng)))
 	phases.append(_phase(11 * 60 + 30, "Squads", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return WorldMarket.fill_rosters(repo, today, rng)))
 	phases.append(_phase(11 * 60 + 40, "Managers", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:

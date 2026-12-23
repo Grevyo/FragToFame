@@ -122,6 +122,7 @@ static func taste(age: int, manager: Dictionary) -> float:
 static func review_lineups(repo: CareerRepository, day: int) -> bool:
 	var in_charge := leaders(repo)
 	var ratings := repo.management.ratings_since(day - FORM_DAYS)
+	var promises := repo.market.promises()
 	for entry: Dictionary in repo.organisations():
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
 		var manager: Dictionary = in_charge.get(org.id, {})
@@ -133,7 +134,8 @@ static func review_lineups(repo: CareerRepository, day: int) -> bool:
 			var player := member["player"] as CareerRecords.PlayerRecord
 			if player.is_human:
 				continue
-			var worth := view(float(member["rating"]), player.age(day), ratings.get(player.id, {}), manager)
+			var worth := view(float(member["rating"]), player.age(day), ratings.get(player.id, {}), manager) \
+				+ SquadPromises.weight(promises.get(player.id, {}), org.id, manager)
 			if not (member["contract"] as CareerRecords.ContractRecord).is_substitute:
 				if worth < lowest:
 					lowest = worth
@@ -164,15 +166,6 @@ static func takeover_margin(newcomer_age: int, starter_age: int, manager: Dictio
 
 
 # --- Signings --------------------------------------------------------------------------------
-
-## How far a club sees past reputations to what a player can really do: 0 (believes what everyone
-## says) to 0.65, by the best judge of players it employs.
-static func eye(staff: Array) -> float:
-	var best := 0.0
-	for values: Dictionary in staff:
-		best = maxf(best, float(values.get(&"judgement", 0)))
-	return clampf((best - 35.0) / 90.0, 0.0, 0.65)
-
 
 ## How eager a club is to change its team, around 1: ambitious owners and managers do not wait.
 static func eagerness(manager: Dictionary, club: Dictionary) -> float:

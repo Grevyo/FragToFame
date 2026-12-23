@@ -55,6 +55,7 @@ const SUITES: Array[String] = [
 	"res://tests/suites/competitions_suite.gd",
 	"res://tests/suites/management_suite.gd",
 	"res://tests/suites/club_business_suite.gd",
+	"res://tests/suites/player_market_suite.gd",
 	"res://tests/suites/career_offers_suite.gd",
 	"res://tests/suites/world_seasons_suite.gd",
 	"res://tests/suites/world_cups_suite.gd",

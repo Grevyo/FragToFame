@@ -106,6 +106,14 @@ func throw(id: StringName, origin: Vector3, start_velocity: Vector3, thrower_id:
 	return grenade
 
 
+## [param id] goes off at [param at] without having been thrown (a match being watched).
+func show_effect(id: StringName, at: Vector3) -> void:
+	var grenade := ThrownGrenade.new()
+	grenade.setup(id, at, Vector3.ZERO, "", &"", [] as Array[RID], null)
+	_detonate(grenade)
+	grenade.free()
+
+
 ## Removes every grenade, smoke and fire (a new round).
 func clear() -> void:
 	for grenade: ThrownGrenade in grenades:

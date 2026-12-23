@@ -46,6 +46,21 @@ static func bake_mesh(source_root: Node3D, agent_height: float = AGENT_HEIGHT,
 	return navmesh
 
 
+## A navigation map of its own for [param mesh] that answers at once: [map, region]. The caller frees both.
+static func make_map(mesh: NavigationMesh) -> Array[RID]:
+	var map := NavigationServer3D.map_create()
+	NavigationServer3D.map_set_cell_size(map, CELL_SIZE)
+	NavigationServer3D.map_set_cell_height(map, CELL_HEIGHT)
+	NavigationServer3D.map_set_use_async_iterations(map, false)
+	NavigationServer3D.map_set_active(map, true)
+	var region := NavigationServer3D.region_create()
+	NavigationServer3D.region_set_use_async_iterations(region, false)
+	NavigationServer3D.region_set_map(region, map)
+	NavigationServer3D.region_set_navigation_mesh(region, mesh)
+	NavigationServer3D.map_force_update(map)
+	return [map, region]
+
+
 ## Length of the navigation path between two points, or -1 if no path reaches near [param to].
 static func path_length(map: RID, from: Vector3, to: Vector3, tolerance: float = 1.0) -> float:
 	var path := NavigationServer3D.map_get_path(map, from, to, true)

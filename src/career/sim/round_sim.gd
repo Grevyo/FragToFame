@@ -96,6 +96,8 @@ class Body extends RefCounted:
 
 
 var engine: MatchEngine
+## Where the round is written down to be watched, or null.
+var replay: RoundReplay
 var map: SimMap
 var rng: RandomNumberGenerator
 var teams: Array[MatchEngine.SimTeam]
@@ -160,6 +162,8 @@ func _init(owner: MatchEngine, round_teams: Array[MatchEngine.SimTeam], attackin
 ## "rotated": bool}.
 func play() -> Dictionary:
 	_place_players()
+	if replay != null:
+		_open_replay()
 	var how := ""
 	while how.is_empty():
 		time += STEP
@@ -171,6 +175,8 @@ func play() -> Dictionary:
 		_fight()
 		_bomb()
 		_move()
+		if replay != null:
+			_write_second()
 		how = _ended()
 	var winner := attackers if how == "detonated" or (how == "eliminated" and _alive(1 - attackers).is_empty()) else 1 - attackers
 	var rotated := false
@@ -215,6 +221,30 @@ func _place_players() -> void:
 			carrier = body
 	if carrier != null:
 		carrier.has_bomb = true
+
+
+# --- To be watched -------------------------------------------------------------------------------
+
+func _open_replay() -> void:
+	replay.map_id = map.map_id
+	replay.attackers = attackers
+	for index: int in 2:
+		replay.plans[index] = String(plans[index].kind)
+	for id: String in map.nodes:
+		var node := map.nodes[id]
+		replay.add_place(id, node["centre"], float(node.get("floor", 0.0)), str(node["kind"]) == SimMap.KIND_SPAWN)
+	for body: Body in bodies:
+		replay.add_player(body.player.id, body.player.name, body.team, String(body.weapon))
+	_write_second()
+
+
+func _write_second() -> void:
+	for index: int in bodies.size():
+		var body := bodies[index]
+		var next: String = body.path[0] if not body.path.is_empty() and body.hp > 0 else ""
+		var done := body.progress / maxf(map.distance(body.place, next), 0.5) if not next.is_empty() else 0.0
+		replay.add_second(index, body.place, next, done, body.hp, (RoundReplay.HIDDEN if body.hidden else 0) \
+			| (RoundReplay.BUSY if body.busy else 0) | (RoundReplay.BOMB if body.has_bomb else 0))
 
 
 func _carry_preference(body: Body) -> int:
@@ -591,6 +621,8 @@ func _shoot(shooter: Body, target: Body, distance: float) -> bool:
 	if _smoked(shooter.place) or _smoked(target.place):
 		hit_chance *= 0.5
 	var head_chance := 0.06 + 0.2 * (0.5 * p.skill(&"aim") + 0.5 * p.skill(&"crosshair_placement") + form) / 100.0
+	if replay != null:
+		replay.note(time, "burst", p.id, target.player.id, {"weapon": String(shooter.weapon), "rounds": int(weapon["burst"])})
 	for bullet: int in int(weapon["burst"]):
 		_log("shot", {"player": p.id, "weapon": String(shooter.weapon)})
 		if rng.randf() >= clampf(hit_chance, 0.03, 0.92):
@@ -674,6 +706,17 @@ func _kill(killer: Body, victim: Body, weapon: StringName, headshot: bool = fals
 ## Logs [param type] at this moment of the round.
 func _log(type: String, data: Dictionary) -> void:
 	engine.record(type, time, data)
+	if replay == null:
+		return
+	match type:
+		"damage":
+			replay.note(time, type, str(data["player"]), str(data["victim"]), {"hp": data["hp"], "weapon": data["weapon"]})
+		"kill":
+			replay.note(time, type, str(data["killer"]), str(data["victim"]), {"weapon": data["weapon"], "headshot": data["headshot"]})
+		"flashed":
+			replay.note(time, type, str(data["player"]), str(data["victim"]), {"seconds": data["seconds"]})
+		"bomb_planted", "bomb_defused":
+			replay.note(time, type.trim_prefix("bomb_"), str(data["player"]))
 
 
 func _note_clutch() -> void:
@@ -711,14 +754,14 @@ func _hit_utility() -> void:
 			continue
 		body.threw["hit"] = true
 		if body.grenades.has(EquipmentCatalog.SMOKE) and smoke_index < targets.size():
-			var quality := _throw(body, EquipmentCatalog.SMOKE)
+			var quality := _throw(body, EquipmentCatalog.SMOKE, targets[smoke_index])
 			if quality >= POOR_THROW:
 				smokes[targets[smoke_index]] = time + SMOKE_SECONDS
 			smoke_index += 1
 		if body.grenades.has(EquipmentCatalog.FIRE):
 			var hold := _held_place(site)
 			if not hold.is_empty():
-				var quality := _throw(body, EquipmentCatalog.FIRE)
+				var quality := _throw(body, EquipmentCatalog.FIRE, hold)
 				if quality >= POOR_THROW:
 					fires[hold] = {"until": time + _fire_seconds(), "by": body}
 
@@ -784,7 +827,7 @@ func _delay_utility() -> void:
 				if not body.grenades.has(id):
 					continue
 				body.threw["delay"] = true
-				var quality := _throw(body, id)
+				var quality := _throw(body, id, way)
 				if quality >= POOR_THROW:
 					if id == EquipmentCatalog.FIRE:
 						fires[way] = {"until": time + _fire_seconds(), "by": body}
@@ -794,12 +837,16 @@ func _delay_utility() -> void:
 
 
 ## Takes a grenade from [param body]'s pockets and returns how well it was thrown (0..1): their
-## utility skill (and being a utility expert), with the usual spread of a throw under pressure.
-func _throw(body: Body, id: StringName) -> float:
+## utility skill (and being a utility expert), with the usual spread of a throw under pressure. [param at] is the
+## place it is meant for.
+func _throw(body: Body, id: StringName, at: String) -> float:
 	body.grenades.erase(id)
 	_log("utility_thrown", {"player": body.player.id, "item": String(id)})
 	var skill := body.player.skill(&"utility") / 100.0 + 0.08 * body.player.trait_strength(&"tr_utility_expert")
-	return clampf(rng.randfn(skill, 0.18), 0.0, 1.0)
+	var quality := clampf(rng.randfn(skill, 0.18), 0.0, 1.0)
+	if replay != null:
+		replay.note(time, "throw", body.player.id, "", {"item": String(id), "place": replay.place_of(at), "good": quality >= POOR_THROW})
+	return quality
 
 
 ## A flash blinds each enemy caught by it for up to the flashbang's full blindness: less for a poor
@@ -807,7 +854,7 @@ func _throw(body: Body, id: StringName) -> float:
 ## altogether (balance harness: when every entry flash landed, attackers won about 62% of opening
 ## duels).
 func _flash(thrower: Body, enemies: Array[Body]) -> void:
-	var quality := _throw(thrower, EquipmentCatalog.FLASH)
+	var quality := _throw(thrower, EquipmentCatalog.FLASH, enemies[0].place)
 	if quality < POOR_THROW:
 		return
 	var flash := EquipmentCatalog.params(EquipmentCatalog.FLASH)
@@ -823,7 +870,7 @@ func _flash(thrower: Body, enemies: Array[Body]) -> void:
 
 
 func _frag(thrower: Body, enemies: Array[Body]) -> void:
-	var quality := _throw(thrower, EquipmentCatalog.FRAG)
+	var quality := _throw(thrower, EquipmentCatalog.FRAG, enemies[0].place)
 	var frag := EquipmentCatalog.params(EquipmentCatalog.FRAG)
 	var reach := float(frag.get("radius", 7.5))
 	var penetration := float(EquipmentCatalog.DATA[EquipmentCatalog.FRAG].get("armour_penetration", 0.55))

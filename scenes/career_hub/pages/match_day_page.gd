@@ -23,6 +23,11 @@ var _status: String = ""
 var _sliders: Dictionary[StringName, HSlider] = {}
 ## The match itself, null in a friend's career.
 var _led: LedMatch
+## The match in 3D: kept from round to round, so the map is built once.
+var _viewer: MatchViewer
+var _watching: bool = false
+## A time-out the manager asked for while a round was being shown.
+var _wants_timeout: bool = false
 
 
 func get_page_title() -> String:
@@ -70,6 +75,7 @@ func _come_from_afar() -> void:
 ## Leaves the team to its staff (the page closes, or the calendar moves on). A match that has not begun
 ## waits for the calendar as usual.
 func leaving() -> void:
+	_stop_watching()
 	if live == null:
 		return
 	var before := live
@@ -128,12 +134,17 @@ func _moved() -> void:
 	var company := _in_company()
 	if not playing or company:
 		_stop_clock()
+	elif _watching:
+		pass  # The viewer asks for the next round when this one has been seen.
 	elif not _playing or _together:
 		_running = true
 		_timer.start(float(SPEEDS[speed][1]))
+	var goes_on := playing and not _playing and _watching and not company
 	_playing = playing
 	_together = company
 	_draw_all()
+	if goes_on:
+		watch()
 
 
 func _stop_clock() -> void:
@@ -165,6 +176,73 @@ func step() -> void:
 ## Plays until something stops the game.
 func skip() -> void:
 	_wish(["rounds", LiveMatch.MOST_ROUNDS])
+
+
+# --- Watching in 3D --------------------------------------------------------------------------
+
+## Shows the coming rounds in 3D ([MatchViewer]): each is played when the one before has been seen.
+func watch() -> void:
+	if live == null or live.stage != LiveMatch.Stage.PLAYING or _in_company():
+		return
+	run_on(false)
+	if _viewer == null:
+		_viewer = MatchViewer.new()
+		_viewer.round_seen.connect(_watch_next)
+		_viewer.closed.connect(_on_viewer_closed)
+		_viewer.timeout_wanted.connect(func() -> void:
+			_wants_timeout = true
+			_viewer.say("You take the time-out after this round."))
+		get_tree().root.add_child(_viewer)
+	_watching = true
+	_watch_next()
+
+
+func _watch_next() -> void:
+	if not _watching or live == null:
+		return
+	if _wants_timeout:
+		_wants_timeout = false
+		if live.stage == LiveMatch.Stage.PLAYING:
+			await _wish(["timeout"])
+	if live == null or live.stage != LiveMatch.Stage.PLAYING or _in_company():
+		_rest_viewer()
+		return
+	await _wish(["rounds", 1])
+	if not _watching or live == null:
+		return
+	var rounds := live.run.engine.replays
+	if rounds.is_empty() or rounds[-1].number != live.run.engine.rounds_log.size():
+		_status = "This map cannot be watched."
+		_viewer.close()
+		return
+	var names: Array[String] = []
+	for team: MatchEngine.SimTeam in live.run.engine.playing_teams():
+		names.append(team.name)
+	_viewer.hud.buttons[&"timeout"].disabled = live.timeouts[live.club] == 0
+	var problem := await _viewer.play(rounds[-1], names)
+	if not problem.is_empty() and is_inside_tree():
+		_status = problem
+		_viewer.close()
+
+
+## Half-time, a time-out or the end of the map: back to the bench, and to the match when play goes on.
+func _rest_viewer() -> void:
+	_viewer.visible = false
+	_draw_all()
+
+
+func _on_viewer_closed() -> void:
+	_watching = false
+	_wants_timeout = false
+	if live != null:
+		_draw_all()
+
+
+func _stop_watching() -> void:
+	_watching = false
+	if _viewer != null:
+		_viewer.queue_free()
+		_viewer = null
 
 
 func start_map() -> void:
@@ -244,6 +322,7 @@ func _head() -> void:
 	var company := _in_company()
 	if not company:
 		_button(controls, "Pause" if _running else "Play", &"AccentButton", func() -> void: run_on(not _running))
+		_button(controls, "Watch in 3D", &"AccentButton", watch)
 		_button(controls, "Next round", &"", step)
 		_button(controls, "Skip to the next break", &"", skip)
 	var left: int = live.timeouts[live.club]

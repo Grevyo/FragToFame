@@ -1238,7 +1238,10 @@ Planned scope:
       match view, live, with half-time talks and adjustments, time-outs and changes between maps.
 - [x] Board expectations by tier and reputation, job security, sackings and job offers.
 - [ ] Automated tests for each system; manual walkthrough of a manager season.
-- [ ] Later (after M7): watch the managed team's matches live in the FPS runtime as a spectator.
+- [x] Watch the managed team's matches in 3D (`MatchViewer`): Match Day → Watch in 3D shows the rounds as they
+      are simulated, on the real map with the game's characters, weapons, grenades and sounds. Four cameras,
+      speeds, skip, and time-outs from there. It is a replay of the real result, not bots playing it again.
+  - [ ] The same for world series and past matches (they are not kept second by second).
 
 ---
 
@@ -1323,6 +1326,7 @@ Planned scope:
 | 2026-11-22 | Milestone 21 stage H (part 1): balance harness (`MatchBalance`, `tools/balance_harness.gd`) and a first tuning pass of the round simulation from its findings: fire burns once, holders' angle edge, dodgeable flashes. Attack round share 55% (maps 43–62%); round endings and per-map sides still to tune. |
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
+| 2026-12-23 | Match viewer (Milestone 20): the manager watches their match in 3D, round by round as it is simulated, with an action camera, player, overhead and free cameras, and time-outs from there. |
 | 2026-12-23 | Rivalries and interviews (Milestone 14, vision section 5): club rivalries grow from shared history and weigh on nerves, transfers and news; humans answer the press themselves before and after big matches, and teammates, rivals and the next result react. Save schema v32, co-op protocol 8. |
 | 2026-12-23 | Competition formats (Milestone 13): the F2F Universal Ladder for every organisation, Swiss stages, double elimination and groups with it; every competition sets its series lengths, rounds per half and overtime, also in the Database Editor. In the shipped world the Masters are now Swiss, the Invitational double elimination and the Championship starts with double elimination groups. |
 | 2026-12-23 | Co-op careers: friends play their matches together also when the host's player is not in them; people in a shared match no longer start on top of each other. Shared databases have version numbers. |

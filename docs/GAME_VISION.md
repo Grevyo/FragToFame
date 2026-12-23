@@ -225,7 +225,7 @@ Rules:
   offers and requests instead.
 - A manager's matches are played by AI professionals using their simulated abilities. They are
   resolved by the round-by-round match engine with a match view; once the tactical team AI
-  exists they can also be watched live in the FPS runtime as a spectator.
+  exists they can also be watched live in 3D as a spectator (a replay of the simulated rounds; done 2026-12-23).
 - A manager has reputation and history (trophies, jobs, records) kept separate from any
   player's.
 - In co-op, managers and players share one world: a friend's human player can sign for, play

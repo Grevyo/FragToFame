@@ -222,6 +222,9 @@ var series_decider: bool = false
 var rivalry: float = 0.0
 ## True while the map is in overtime.
 var _overtime: bool = false
+## Keeps every planned round of the map to be watched ([RoundReplay]). Never changes how it goes.
+var keeps_replays: bool = false
+var replays: Array[RoundReplay] = []
 ## Match time when the current round started, and its number (from 1).
 var _clock: float = 0.0
 var _round_number: int = 0
@@ -267,6 +270,7 @@ func begin_map(home: SimTeam, away: SimTeam) -> void:
 	rounds_log.clear()
 	highlights.clear()
 	events = []
+	replays.clear()
 	_clock = 0.0
 	_round_number = 0
 	_overtime = false
@@ -326,6 +330,9 @@ func step_round() -> bool:
 	var winner := _play_round(teams, _attackers, _decisive(_score))
 	var seconds := float(_outcome["seconds"]) if not _plans.is_empty() else _fight_time
 	record("round_ended", seconds, {"winner_team": winner, "reason": str(rounds_log.back()["how"])})
+	if replays.size() > 0 and replays[-1].number == _round_number:
+		replays[-1].winner = winner
+		replays[-1].how = str(rounds_log.back()["how"])
 	_after_round(teams)
 	_clock += snappedf(seconds, 0.01) + ROUND_GAP
 	_score[winner] += 1
@@ -750,6 +757,11 @@ func _plan_round(teams: Array[SimTeam], attackers: int) -> void:
 ## A round played out on the map ([RoundSim]): players move, meet and fight.
 func _play_planned(teams: Array[SimTeam], attackers: int, decisive: bool) -> int:
 	var sim := RoundSim.new(self, teams, attackers, _plans, _planners, decisive)
+	if keeps_replays:
+		sim.replay = RoundReplay.new()
+		sim.replay.number = _round_number
+		sim.replay.score = _score.duplicate()
+		replays.append(sim.replay)
 	_outcome = sim.play()
 	var winner := int(_outcome["winner"])
 	_finish_round(teams, winner, attackers, bool(_outcome["planted"]), str(_outcome["how"]), _outcome["clutch"] as Dictionary)

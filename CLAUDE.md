@@ -57,7 +57,8 @@ src/combat/    weapons, spread/recoil, damage, health, hitboxes, hitscan (FPS ru
 src/rules/     competitive match rules, economy, shop (pure; driven by the FPS runtime)
 src/training/  training drills: rules, scoring, TrainingResult (pure; driven by the FPS runtime)
 src/ai/        bot AI: navmesh baking, skills, aim model, BotController (FPS runtime only)
-src/orchestration/    MatchSetup / MatchResult contracts and match runners
+src/orchestration/    MatchSetup / MatchResult / RoundReplay contracts and match runners
+src/spectate/  a simulated round turned into movement for the 3D match viewer (no nodes)
 src/net/career_sync/  career-host networking (raw ENet messages) — never uses net/match
 src/net/match/        in-match netcode (SceneMultiplayer branch) — never uses net/career_sync
 scenes/<area>/ scene roots and their scripts, grouped by environment

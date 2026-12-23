@@ -285,9 +285,45 @@ func _test_match_day(app: Node, repo: CareerRepository, club: String, dice: Rand
 	check(page.live.stage == LiveMatch.Stage.BREAK, "the page plays to half-time")
 	page.speak(TeamTalk.CALM)
 	await wait_frames(1)
+	await _test_watching(page, club)
 	hub.call("navigate", &"squad", {"map": first})
 	await wait_frames(1)
 	check(repo.sim_maps(series).size() > 0 and not repo.manager.next_series(club, repo.current_day()).get("id", 0) == series, "walking out leaves the rest to the staff")
+
+
+## The second half in 3D, a time-out from there, and back to the bench.
+func _test_watching(page: CareerMatchDayPage, club: String) -> void:
+	page.watch()
+	check(not page._watching, "nothing to watch in the break")
+	page._wish(["resume"])
+	var rounds := page.live.run.engine.rounds_log.size()
+	page.watch()
+	for frame: int in 600:
+		await wait_frames(1)
+		if page._viewer.is_playing():
+			break
+	check(page._viewer.is_playing() and page.live.run.engine.rounds_log.size() == rounds + 1, "the next round is played and shown in 3D")
+	await wait_frames(5)
+	check(page.live.run.engine.rounds_log.size() == rounds + 1, "and the match waits for it to be seen")
+	var left: int = page.live.timeouts[club]
+	if page.live.stage != LiveMatch.Stage.PLAYING:
+		# An 8-0 half: that round was the map's last.
+		page._viewer.hud.pressed.emit(&"skip")
+		await wait_frames(2)
+		check(not page._viewer.visible, "the end of the map leads back to the bench")
+		return
+	page._viewer.hud.pressed.emit(&"timeout")
+	page._viewer.hud.pressed.emit(&"skip")
+	await wait_frames(2)
+	check(page.live.stage == LiveMatch.Stage.BREAK and page.live.timeouts[club] == left - 1 and not page._viewer.visible, "a time-out leads back to the bench")
+	page._wish(["resume"])
+	for frame: int in 300:
+		await wait_frames(1)
+		if page._viewer.is_playing():
+			break
+	check(page._viewer.visible, "and play goes on in 3D")
+	page._viewer.hud.pressed.emit(&"close")
+	check(not page._watching and not page._viewer.visible, "until the manager closes it")
 
 
 ## Runs the calendar to the morning of the club's next match.

@@ -56,6 +56,7 @@ static func today(career_repo: CareerRepository, staff_id: String, dice: RandomN
 		live.led[org_id] = true
 		live.leaders.append(staff_id)
 		live.run = SeriesRun.begin(career_repo, fixture, int(fixture["scheduled_day"]), dice, true)
+		live.run.engine.keeps_replays = true
 		var in_charge := ManagerDecisions.leaders(career_repo)
 		for team: MatchEngine.SimTeam in [live.run.home, live.run.away]:
 			live._motivation[team.id] = float((in_charge.get(team.id, {}) as Dictionary).get(&"motivation", 30))

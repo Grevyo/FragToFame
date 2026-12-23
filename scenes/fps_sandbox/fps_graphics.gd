@@ -242,14 +242,7 @@ func apply_options() -> void:
 	var ink_material := _ink.mesh.material as ShaderMaterial
 	ink_material.set_shader_parameter("fade_distance", options.ink in [1, 3])
 	ink_material.set_shader_parameter("fine_ink", options.ink == 3)
-	var fill: float = [0.0, 0.4, 0.62][options.shadow]
-	# At maximum shadow fill, use the map's lifted ambient colour even under dark skies.
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if options.shadow == 2 or _env.sky == null else Environment.AMBIENT_SOURCE_SKY
-	_env.ambient_light_color = _ambient.lerp(Color("dce6fa"), fill)
-	_env.ambient_light_energy = _energy + fill
-	_env.adjustment_contrast = [1.06, 0.995, 0.955][options.shadow]
-	_env.ambient_light_sky_contribution = 0.45 - fill * 0.5
-	_env.tonemap_exposure = 1.05 * float(options.exposure) / 100.0
+	fill_shadows(_env, options.shadow, options.exposure, _ambient, _energy)
 	_env.ssao_enabled = options.ao > 0
 	_env.ssao_intensity = 2.2 if options.ao == 2 else 1.1
 	_env.ssao_power = 1.6 if options.ao == 2 else 1.15
@@ -265,6 +258,18 @@ static func _pace(limit: int) -> void:
 		return
 	Engine.max_fps = LIMITS[limit]
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if limit == 0 else DisplayServer.VSYNC_DISABLED)
+
+
+## Lifts the dark parts of a map's own light by [param level]; the match viewer uses it too.
+static func fill_shadows(env: Environment, level: int, exposure: int, ambient: Color, energy: float) -> void:
+	var fill: float = [0.0, 0.4, 0.62][level]
+	# At maximum shadow fill, use the map's lifted ambient colour even under dark skies.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if level == 2 or env.sky == null else Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_color = ambient.lerp(Color("dce6fa"), fill)
+	env.ambient_light_energy = energy + fill
+	env.adjustment_contrast = [1.06, 0.995, 0.955][level]
+	env.ambient_light_sky_contribution = 0.45 - fill * 0.5
+	env.tonemap_exposure = 1.05 * float(exposure) / 100.0
 
 
 ## Below High the sun's shadow is drawn over two ranges instead of the map's own four, which

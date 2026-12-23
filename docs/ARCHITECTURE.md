@@ -639,6 +639,24 @@ reported per slot. The same route data can be consumed by future M7 play executi
   human's simulated matches (`CareerMatchSimulator`, kept). The hub page `match_view`
   (`CareerMatchViewPage`, args `{key}`) reads it through `CareerRepository.sim_timeline`.
 
+### Watching a simulated match (Milestone 20)
+
+The 3D match viewer is a replay, never a second simulation: the round is over before it is shown, so what is
+seen, what the match report says and what counts are the same thing.
+
+- **`RoundReplay`** (`src/orchestration`, a contract like `MatchSetup`): one round second by second (place, way,
+  health, flags per player) and its events. `RoundSim` writes it when `MatchEngine.keeps_replays` is on, which only
+  `LiveMatch` does. Writing it draws no dice; a test plays the same map with and without. Nothing is saved.
+- **`RoundChoreographer`** (`src/spectate`, no nodes) makes movement of it, ten samples a second: walks on the
+  navmesh at a human pace, a spot of their own for everyone in a place, and before a fight the one on the move
+  stops where they first see the other. The map answers through three callables, so tests use a made-up one.
+  On the seven official maps 90–99% of gun kills happen in sight of each other.
+- **`MatchViewer`** (`scenes/match_viewer`) is a layer with a world of its own (`SandboxLevel`, `CharacterAvatar`,
+  `UtilityField.show_effect`, the bomb and the sounds of a played match). Cameras: action (it knows what comes and is
+  there in time), one player, from above, free. It knows nothing of the career: `CareerMatchDayPage` hands it one
+  round at a time and plays the next when it has been seen. Not offered while two friends lead, because rounds
+  then follow the clock of both.
+
 ### Competitive rules (Milestone 5)
 
 ```

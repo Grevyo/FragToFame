@@ -226,7 +226,7 @@ func _run(doc: MapDocument, host: Node) -> void:
 	if _polygons.is_empty():
 		issues.append({"code": "no_navmesh", "text": "No walkable navigation could be baked for this map.", "position": Vector3.ZERO})
 	else:
-		var made := _make_map(navmesh)
+		var made := NavigationBuilder.make_map(navmesh)
 		_map = made[0]
 		_region = made[1]
 		_find_components()
@@ -235,7 +235,7 @@ func _run(doc: MapDocument, host: Node) -> void:
 		var candidates := _island_candidates()
 		if not candidates.is_empty():
 			var human := NavigationBuilder.bake_mesh(built, HUMAN_HEIGHT, HUMAN_CLIMB)
-			var human_made := _make_map(human)
+			var human_made := NavigationBuilder.make_map(human)
 			_human_map = human_made[0]
 			_human_region = human_made[1]
 			_classify_islands(candidates)
@@ -243,20 +243,6 @@ func _run(doc: MapDocument, host: Node) -> void:
 	host.remove_child(built)
 	built.free()
 	bake_msec = Time.get_ticks_msec() - started
-
-
-static func _make_map(mesh: NavigationMesh) -> Array[RID]:
-	var map := NavigationServer3D.map_create()
-	NavigationServer3D.map_set_cell_size(map, NavigationBuilder.CELL_SIZE)
-	NavigationServer3D.map_set_cell_height(map, NavigationBuilder.CELL_HEIGHT)
-	NavigationServer3D.map_set_use_async_iterations(map, false)
-	NavigationServer3D.map_set_active(map, true)
-	var region := NavigationServer3D.region_create()
-	NavigationServer3D.region_set_use_async_iterations(region, false)
-	NavigationServer3D.region_set_map(region, map)
-	NavigationServer3D.region_set_navigation_mesh(region, mesh)
-	NavigationServer3D.map_force_update(map)
-	return [map, region]
 
 
 ## Groups polygons that share an edge into connected components and sums their areas.

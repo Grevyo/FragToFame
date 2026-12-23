@@ -530,6 +530,15 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] A month of Continue takes a moment longer than before (every map is played round by
       round), with no errors in the console.
 
+### Manual test checklist (Watching a match in 3D)
+
+- [ ] Manager Career, on a match day: Home → Match Day → Start the map → **Watch in 3D**. The map loads and the
+      round plays: names over heads, health at the sides, kill feed, clock and bomb.
+- [ ] Buttons and keys: Pause (Space), Speed, Camera (C: action, player, above, free), Next player (Tab), Skip round.
+- [ ] Time-out, then wait for the round to end: you are at the bench, can talk and change the style, and Back to
+      the game returns to 3D. Half-time does the same.
+- [ ] Back to the bench (Esc): the score, kills and endings are what you saw.
+
 ### Manual test checklist (Rivalries and interviews)
 
 - [ ] Play or Continue until a big upset, a series against a rival or a title of your club: Home shows **The

@@ -28,13 +28,32 @@ func build_page() -> void:
 		return
 	var dice := RandomNumberGenerator.new()
 	dice.randomize()
-	live = LiveMatch.today(career().repo, dice)
 	_body = UIFactory.vbox(18)
 	add_child(_body)
 	_timer = Timer.new()
 	_timer.one_shot = true
 	_timer.timeout.connect(_on_time)
 	add_child(_timer)
+	if career().is_guest():
+		_set_up_afar(dice)
+		return
+	live = LiveMatch.today(career().repo, career().human_manager_id, dice)
+	if live != null and CareerSync.host.is_led(int(live.run.fixture["id"])):
+		live = null
+		_status = "The other manager is leading this match already."
+	_draw_all()
+
+
+## In a friend's career the host sets up the same match with the same dice, to follow it afterwards.
+func _set_up_afar(dice: RandomNumberGenerator) -> void:
+	_body.add_child(UIFactory.label("Setting up the match…", &"MutedLabel"))
+	var dice_seed := dice.randi()
+	_status = await CareerSync.client.lead(dice_seed)
+	if career() == null:
+		return
+	if _status.is_empty():
+		dice.seed = dice_seed
+		live = LiveMatch.today(career().repo, career().human_manager_id, dice)
 	_draw_all()
 
 
@@ -45,6 +64,8 @@ func leaving() -> void:
 	_running = false
 	# Nobody has turned up yet: the match waits for the calendar as usual.
 	if live.run.map_number == 0:
+		if career().is_guest():
+			CareerSync.client.led(live)
 		live = null
 		return
 	live.finish_alone()
@@ -56,8 +77,20 @@ func _exit_tree() -> void:
 
 
 func _save() -> void:
-	if not live.saved and not live.save():
+	if live.saved:
+		return
+	if career().is_guest():
+		live.saved = true
+		_hand_in()
+	elif not live.save():
 		_status = "The match could not be saved: %s" % live.repo.db.last_error
+
+
+## The host writes the match into the world as it was led.
+func _hand_in() -> void:
+	_status = await CareerSync.client.led(live)
+	if live != null and career() != null:
+		_draw_all()
 
 
 # --- Playing ---------------------------------------------------------------------------------
@@ -129,6 +162,9 @@ func _draw_all() -> void:
 		_body.remove_child(child)
 		child.queue_free()
 	_sliders.clear()
+	if live == null and not _status.is_empty():
+		_body.add_child(UIFactory.label(_status, &"WarningLabel", true))
+		return
 	if live == null:
 		var none := UIFactory.card(_body, "No match today")
 		none.add_child(UIFactory.label("Your team has nothing left to play today.", &"MutedLabel", true))

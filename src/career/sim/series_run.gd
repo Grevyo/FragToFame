@@ -23,8 +23,8 @@ var finished: Array[Dictionary] = []
 var _target: int = 1
 var _chance: float = 0.5
 var _keep_back: bool = false
-## The club whose manager is human: its plans per map apply.
-var _human_club: String = ""
+## The clubs whose manager is human: their plans per map apply.
+var _human_clubs: Dictionary[String, String] = {}
 var _lines: Dictionary[String, Array] = {}
 var _notes: PackedStringArray = []
 
@@ -45,7 +45,7 @@ static func begin(career_repo: CareerRepository, league_fixture: Dictionary, on_
 	run._target = int(league_fixture["best_of"]) / 2 + 1
 	run.engine = MatchEngine.new(dice, CareerSeriesEngine.ROUNDS_PER_HALF)
 	run.maps = MapVeto.maps_for(career_repo, league_fixture, on_day)
-	run._human_club = career_repo.manager.club_id()
+	run._human_clubs = career_repo.manager.clubs()
 	return run
 
 
@@ -71,7 +71,7 @@ func start_map() -> void:
 	engine.series_decider = score.x == _target - 1 and score.y == _target - 1
 	for team: MatchEngine.SimTeam in [home, away]:
 		CareerSeriesEngine.apply_history(repo, team, map_id, day)
-		if team.id == _human_club:
+		if _human_clubs.has(team.id):
 			CareerSeriesEngine.apply_map_plan(repo, team, map_id)
 	if flipped():
 		engine.begin_map(away, home)

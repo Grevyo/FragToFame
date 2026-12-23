@@ -225,7 +225,7 @@ func _test_match_day(app: Node, repo: CareerRepository, club: String, dice: Rand
 	if not _to_match_day(repo, club, dice):
 		check(false, "a match comes")
 		return
-	var live := LiveMatch.today(repo, dice)
+	var live := LiveMatch.today(repo, repo.manager.human_id(), dice)
 	check(live != null and live.own_team().id == club and live.own_team().players.size() == 5, "the manager goes to the match")
 	var first := live.run.maps[0]
 	_test_opponent_report(repo, club, live.rival().id)
@@ -256,7 +256,7 @@ func _test_match_day(app: Node, repo: CareerRepository, club: String, dice: Rand
 	var id := int(live.run.fixture["id"])
 	var kept := repo.manager.last_series(club, 1)[0]
 	check(int(kept["id"]) == id and Vector2i(int(kept["home_maps"]), int(kept["away_maps"])) == live.run.score and repo.sim_maps(id).size() == live.run.finished.size(), "with every map")
-	check(LiveMatch.today(repo, dice) == null, "and cannot be played again")
+	check(LiveMatch.today(repo, repo.manager.human_id(), dice) == null, "and cannot be played again")
 	check(HumanManager.set_map_plan(repo, club, first, {}).is_empty() and repo.manager.map_plan(club, first).is_empty(), "a plan is dropped")
 	var run := CalendarRun.continue_run(repo, "", dice)
 	run.run_all()
@@ -308,7 +308,7 @@ func _to_match_day(repo: CareerRepository, club: String, dice: RandomNumberGener
 		if not repo.management.set_trust(club, 90.0):
 			return false
 		if not next.is_empty():
-			return CareerCalendar.advance_to(repo, int(next["scheduled_day"]), dice) and repo.manager.club_id() == club
+			return CareerCalendar.advance_to(repo, int(next["scheduled_day"]), dice) and repo.manager.club_of(repo.manager.human_id()) == club
 		CareerCalendar.advance_to(repo, repo.current_day() + 7, dice)
 	return false
 

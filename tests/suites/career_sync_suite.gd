@@ -1,165 +1,347 @@
 class_name CareerSyncSuite
 extends TestSuite
-## Career sync over real ENet loopback: one host, two clients, idempotent result submission,
-## protocol-version rejection and resend-after-reconnect.
+## Friends in one career over real ENet loopback: exact copies of the world, a manager of one's own,
+## decisions and matches carried out by the career host, days that pass together, and who is kept out.
 
 const PORT: int = 24661
 const BIND: String = "127.0.0.1"
+const TEST_ROOT: String = "user://tests/career_sync"
+const WAIT: float = 15.0
+const HOST_PROFILE: Dictionary = {"career": "manager", "first_name": "Robin", "last_name": "Marsh", "nation_id": "gb", "background": "coach", "age": 38}
+const ANNA: Dictionary = {"first_name": "Anna", "last_name": "Vale", "nation_id": "gb", "background": "analyst", "age": 33}
+const BO: Dictionary = {"first_name": "Bo", "last_name": "Lind", "nation_id": "gb", "background": "business", "age": 41}
 
+var _saves: CareerSaves
+var _career: CareerSession
 var _host: CareerSyncHost
-var _a: CareerSyncClient
-var _b: CareerSyncClient
-var _acks_a: Array[Dictionary] = []
-var _acks_b: Array[Dictionary] = []
+var _asked: Array[Array] = []
+var _left: Array[String] = []
 
 
 func suite_name() -> String:
-	return "Career sync (loopback)"
+	return "Friends in one career (loopback)"
 
 
 func run() -> void:
+	_clean(ProjectSettings.globalize_path(TEST_ROOT))
+	DirAccess.make_dir_recursive_absolute(TEST_ROOT)
+	_test_pages()
+	_saves = CareerSaves.new(TEST_ROOT)
+	_career = _saves.create_career("Together", HOST_PROFILE.merged({"organisation_id": ""}))
+	check(_career.is_ok(), "a career to share (%s)" % _career.error)
+	if not _career.is_ok():
+		return
+	var clubs := _clubs()
+	check(HumanManager.take_charge(_career.repo, _career.human_manager_id, clubs[0], 500, 700, _dice()), "the host has a club")
 	_host = CareerSyncHost.new()
 	tree.root.add_child(_host)
-	_a = CareerSyncClient.new()
-	_b = CareerSyncClient.new()
-	tree.root.add_child(_a)
-	tree.root.add_child(_b)
-	_a.result_acknowledged.connect(func(ack: Dictionary) -> void: _acks_a.append(ack))
-	_b.result_acknowledged.connect(func(ack: Dictionary) -> void: _acks_b.append(ack))
-
-	await _test_connect()
-	if _a.is_ready() and _b.is_ready():
-		await _test_submissions()
-		await _test_resend_after_reconnect()
-		await _test_switch_worlds()
-	await _test_version_mismatch()
-
-	_a.queue_free()
-	_b.queue_free()
+	check(_host.start(_career, "LETMEIN2", PORT, BIND) == OK, "the career is open")
+	await _test_kept_out()
+	var anna := await _come_in("anna", ANNA.merged({"organisation_id": clubs[1]}))
+	var bo := await _come_in("bo", BO.merged({"organisation_id": clubs[2]}))
+	if anna.is_in() and bo.is_in():
+		await _test_decisions(anna, bo)
+		await _test_days(anna, bo)
+		await _test_match(anna)
+		await _test_coming_back(anna, bo)
+	_test_one_world()
+	_test_player_at_a_friends_club()
+	for client: CareerSyncClient in [anna, bo]:
+		client.queue_free()
 	_host.queue_free()
 	await wait_frames(2)
+	_career.close()
+	_clean(ProjectSettings.globalize_path(TEST_ROOT))
 
 
-func _test_connect() -> void:
-	section("Handshake")
-	check(_host.start(CareerWorld.create_dev_world(), PORT, BIND) == OK, "host listens on loopback")
-	check(_a.connect_to_host("127.0.0.1", PORT, "Alice") == OK, "client A starts connecting")
-	check(_b.connect_to_host("127.0.0.1", PORT, "Bob") == OK, "client B starts connecting")
-	var both_ready := await wait_until(func() -> bool: return _a.is_ready() and _b.is_ready(), 5.0)
-	check(both_ready, "both clients complete the handshake")
-	check(_host.authenticated_peer_ids().size() == 2, "host sees two authenticated clients")
-	check(_a.peer_id != _b.peer_id and _a.peer_id > 1, "clients get distinct peer ids")
-	check(_a.fixtures.size() == 5 and _b.fixtures.size() == 5, "both clients receive the fixture list")
-	check(_a.world_id == _host.world.world_id and _a.world_is_dev_sample, "client knows world id and dev-sample flag")
-	check(_a.revision == _host.world.revision and _b.revision == _host.world.revision, "clients start at host revision")
+func _dice() -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	return rng
 
 
-func _test_submissions() -> void:
-	section("Result submission")
-	var fixture: Dictionary = _a.fixtures[0]
-	var setup := MatchSetup.from_fixture(fixture)
-	var result := StubMatchRunner.run(setup)
-	var submission_id := _a.submit_result(result, _a.world_id)
-	check(_a.pending_submissions.has(submission_id), "submission is pending until acknowledged")
-	var acked := await wait_until(func() -> bool: return _acks_a.size() >= 1, 3.0)
-	check(acked and _acks_a[0]["status"] == "ACCEPTED", "host ACCEPTS the first result")
-	check(not _a.pending_submissions.has(submission_id), "acknowledged submission is no longer pending")
-	var b_updated := await wait_until(func() -> bool:
-		return not (_b.find_fixture(setup.fixture_id).get("result", {}) as Dictionary).is_empty(), 3.0)
-	check(b_updated, "other client receives the world update")
-	check(_b.revision == _host.world.revision, "other client is at the new revision")
-	var stored := _host.world.get_result(setup.fixture_id)
-	check(stored != null and stored.submitted_by == "Alice", "host records who submitted it")
-
-	_a.resend_submission(result.to_dict(), _a.world_id)
-	acked = await wait_until(func() -> bool: return _acks_a.size() >= 2, 3.0)
-	check(acked and _acks_a[1]["status"] == "DUPLICATE", "resending the same submission is DUPLICATE")
-
-	var conflicting := MatchResult.create(setup.fixture_id, result.away_score, result.home_score, MatchResult.SOURCE_STUB)
-	_b.submit_result(conflicting, _b.world_id)
-	acked = await wait_until(func() -> bool: return _acks_b.size() >= 1, 3.0)
-	check(acked and _acks_b[0]["status"] == "CONFLICT", "a different result from another client is CONFLICT")
-	check(_host.world.get_result(setup.fixture_id).submission_id == result.submission_id, "original result is kept")
-
-	var bogus := MatchResult.create("fix_does_not_exist", 11, 0, MatchResult.SOURCE_STUB)
-	_b.submit_result(bogus, _b.world_id)
-	acked = await wait_until(func() -> bool: return _acks_b.size() >= 2, 3.0)
-	check(acked and _acks_b[1]["status"] == "UNKNOWN_FIXTURE", "unknown fixture is rejected over the network")
-
-	var second: Dictionary = _b.fixtures[1]
-	_b.submit_result(StubMatchRunner.run(MatchSetup.from_fixture(second)), _b.world_id)
-	acked = await wait_until(func() -> bool: return _acks_b.size() >= 3, 3.0)
-	check(acked and _acks_b[2]["status"] == "ACCEPTED", "second client can resolve a different fixture")
-	check(_host.world.unresolved_fixture_ids().size() == 3, "host world has exactly two resolved fixtures")
+## Clubs with somebody on the bench.
+func _clubs() -> Array[String]:
+	var found: Array[String] = []
+	for entry: Dictionary in _career.repo.organisations():
+		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		if org.active and _career.repo.roster(org.id).size() >= 6:
+			found.append(org.id)
+	found.reverse()
+	return found
 
 
-func _test_resend_after_reconnect() -> void:
-	section("Recovery after reconnect")
-	var fixture: Dictionary = _a.fixtures[2]
-	var world_id := _a.world_id
-	_a.disconnect_from_host("test")
-	await wait_until(func() -> bool: return _host.authenticated_peer_ids().size() == 1, 3.0)
-	check(not _a.is_ready(), "client A is offline")
-	check(_a.fixtures.is_empty() and _a.revision == -1 and _a.world_id.is_empty(), "connection view is cleared on disconnect")
-	var offline_result := StubMatchRunner.run(MatchSetup.from_fixture(fixture))
-	_a.submit_result(offline_result, world_id)
-	check(_a.pending_count(world_id) == 1, "result submitted while offline is kept pending")
-	var acks_before := _acks_a.size()
-	_a.connect_to_host("127.0.0.1", PORT, "Alice")
-	var acked := await wait_until(func() -> bool: return _acks_a.size() > acks_before, 5.0)
-	check(acked and _acks_a.back()["status"] == "ACCEPTED", "pending result is delivered after reconnect")
-	check(_a.pending_submissions.is_empty(), "nothing left pending")
-	check(_host.world.get_result(str(fixture["id"])) != null, "host applied the recovered result")
+func _test_pages() -> void:
+	section("What changed in a file")
+	var before := PackedByteArray()
+	before.resize(SavePages.PAGE * 5 + 100)
+	for index: int in before.size():
+		before[index] = index % 251
+	var after := before.duplicate()
+	after[SavePages.PAGE * 2 + 7] = 9
+	after[after.size() - 1] = 77
+	after.resize(SavePages.PAGE * 6 + 3)
+	var change := SavePages.changes(before, after)
+	check((change["pages"] as PackedInt32Array) == PackedInt32Array([2, 5, 6]), "only what changed is sent")
+	check(SavePages.apply(before, change) == after, "and it makes the same file")
+	check(SavePages.apply(after, SavePages.changes(after, before)) == before, "a file that got shorter too")
+	check(SavePages.apply(PackedByteArray(), SavePages.changes(PackedByteArray(), after)) == after, "and a whole one")
+	var broken := change.duplicate()
+	broken["raw"] = 12
+	check(SavePages.apply(before, broken).is_empty() and SavePages.apply(before, {}).is_empty(), "nonsense is refused")
 
 
-func _test_switch_worlds() -> void:
-	section("Switching career worlds")
-	var original := _host.world
-	var fixture: Dictionary = original.fixtures_snapshot()[3]
-	var queued := StubMatchRunner.run(MatchSetup.from_fixture(fixture))
-	var other := CareerWorld.create_dev_world()
-	var other_host := CareerSyncHost.new()
-	tree.root.add_child(other_host)
-	check(other_host.start(other, PORT + 2, BIND) == OK, "second world starts on a different port")
-	_a.disconnect_from_host("switching")
-	_a.submit_result(queued, original.world_id)
-	check(_a.connect_to_host(BIND, PORT + 2, "Alice") == OK, "connects to the other host")
-	var connected := await wait_until(func() -> bool: return _a.is_ready())
-	check(connected and _a.world_id == other.world_id and _a.revision == other.revision
-		and _a.fixtures == other.fixtures_snapshot(), "lower-revision world has its own snapshot")
-	check(other.get_result(queued.fixture_id) == null and _a.pending_count(original.world_id) == 1,
-		"the other world never receives the queued result, even with the same fixture ID")
-	_a.resend_submission(queued.to_dict(), original.world_id)
-	await wait_frames(4)
-	check(other.get_result(queued.fixture_id) == null, "explicit resend cannot cross worlds")
-
-	var queued_other := StubMatchRunner.run(MatchSetup.from_fixture(fixture))
-	_a.disconnect_from_host("returning")
-	_a.submit_result(queued_other, other.world_id)
-	_a.connect_to_host(BIND, PORT, "Alice")
-	var applied := await wait_until(func() -> bool: return original.get_result(queued.fixture_id) != null)
-	check(applied and _a.world_id == original.world_id and _a.pending_count(other.world_id) == 1,
-		"returning to the original world delivers only its own result")
-	_a.connect_to_host(BIND, PORT + 2, "Alice")
-	applied = await wait_until(func() -> bool: return other.get_result(queued_other.fixture_id) != null)
-	check(applied and _a.world_id == other.world_id, "returning to the other world delivers its own result")
-	_a.disconnect_from_host("test complete")
-	other_host.queue_free()
-	await wait_frames(2)
+func _client(name: String) -> CareerSyncClient:
+	var client := CareerSyncClient.new()
+	client.name = name
+	client.identity = CoopIdentity.of_this_game("%s/%s.cfg" % [TEST_ROOT, name])
+	client.copies_root = "%s/%s" % [TEST_ROOT, name]
+	client.needs_manager.connect(func(clubs: Array, problem: String) -> void: _asked.append([clubs, problem]))
+	client.left.connect(func(reason: String) -> void: _left.append(reason))
+	tree.root.add_child(client)
+	return client
 
 
-func _test_version_mismatch() -> void:
-	section("Protocol version check")
-	var old_client := CareerSyncClient.new()
-	old_client.protocol_version = CareerProtocol.PROTOCOL_VERSION + 1
-	tree.root.add_child(old_client)
-	var rejected_reason: Array[String] = []
-	old_client.rejected.connect(func(reason: String) -> void: rejected_reason.append(reason))
-	if not _host.is_running():
-		_host.start(CareerWorld.create_dev_world(), PORT, BIND)
-	old_client.connect_to_host("127.0.0.1", PORT, "Old")
-	var got := await wait_until(func() -> bool: return not rejected_reason.is_empty(), 5.0)
-	check(got, "host rejects a client with a different protocol version")
-	check(not old_client.is_ready(), "rejected client never becomes ready")
-	old_client.queue_free()
-	await wait_frames(1)
+func _test_kept_out() -> void:
+	section("At the door")
+	var stranger := _client("stranger")
+	stranger.connect_to_host(BIND, "WRONG", PORT)
+	await wait_until(func() -> bool: return not _left.is_empty(), WAIT)
+	check(_left.size() == 1 and _left[0].contains("code") and _host.friends_here().is_empty(), "a wrong code keeps people out (%s)" % str(_left))
+	stranger.protocol_version = 99
+	stranger.connect_to_host(BIND, "LETMEIN2", PORT)
+	await wait_until(func() -> bool: return _left.size() == 2, WAIT)
+	check(_left.size() == 2 and _left[1].contains("version"), "and so does another version of the game")
+	stranger.queue_free()
+	var one := CoopIdentity.of_this_game(TEST_ROOT + "/one.cfg")
+	check(one.key_for("wld_a") == CoopIdentity.of_this_game(TEST_ROOT + "/one.cfg").key_for("wld_a") and one.key_for("wld_a") != one.key_for("wld_b"),
+		"a game is known again in each world, by another key")
+
+
+func _come_in(name: String, profile: Dictionary) -> CareerSyncClient:
+	section("%s comes in" % profile["first_name"])
+	_asked.clear()
+	var client := _client(name)
+	client.connect_to_host(BIND, "letmein2", PORT)
+	await wait_until(func() -> bool: return not _asked.is_empty(), WAIT)
+	check(_asked.size() == 1 and (_asked[0][0] as Array).size() > 20, "a new friend is asked who they are")
+	client.create_manager(profile.merged({"organisation_id": _career.club_id()}, true))
+	await wait_until(func() -> bool: return _asked.size() == 2, WAIT)
+	check(_asked.size() == 2 and str(_asked[1][1]).contains("friend"), "the host's club is taken")
+	client.create_manager(profile)
+	await wait_until(client.is_in, WAIT)
+	check(client.is_in() and client.session.is_ok() and client.session.club_id() == str(profile["organisation_id"]), "and starts at the club they chose")
+	check(_same(client), "with an exact copy of the world")
+	check(client.session.is_manager() and not client.session.repo.set_meta_value("x", "y"), "which cannot be written to")
+	return client
+
+
+func _same(client: CareerSyncClient) -> bool:
+	return client.revision == _host.revision and SavePages.fingerprint(client.get("_image") as PackedByteArray) == str(_host.get("_sha"))
+
+
+func _five(repo: CareerRepository, club: String, substitutes: bool) -> Array[String]:
+	var found: Array[String] = []
+	for member: Dictionary in repo.roster(club):
+		if (member["contract"] as CareerRecords.ContractRecord).is_substitute == substitutes:
+			found.append((member["player"] as CareerRecords.PlayerRecord).id)
+	return found
+
+
+func _test_decisions(anna: CareerSyncClient, bo: CareerSyncClient) -> void:
+	section("Decisions from afar")
+	var club := anna.session.club_id()
+	var starter := _five(anna.session.repo, club, false)[0]
+	var bench := _five(anna.session.repo, club, true)[0]
+	var answer: Variant = await anna.session.act(&"swap", [starter, bench])
+	check(str(answer).is_empty() and _five(_career.repo, club, false).has(bench), "a friend changes their five in the host's world (%s)" % answer)
+	check(_five(anna.session.repo, club, false).has(bench), "and sees it when the answer comes")
+	await wait_until(func() -> bool: return bo.revision == _host.revision, WAIT)
+	check(_five(bo.session.repo, club, false).has(bench) and _same(anna) and _same(bo), "and so does everybody")
+	answer = await bo.session.act(&"swap", [bench, starter])
+	check(not str(answer).is_empty() and _five(_career.repo, club, false).has(bench), "nobody picks another club's team")
+	answer = await bo.session.act(&"meet_price", ["dea_nothing"])
+	check(str(answer) == HumanActions.NOT_YOURS, "or meddles in others' talks")
+	answer = await bo.session.act(&"no_such_thing", [Vector2.ZERO, {}, null])
+	check(str(answer) == HumanActions.NOT_YOURS, "and nonsense does nothing")
+	var theirs := _five(_career.repo, club, false)[1]
+	answer = await bo.session.act(&"bid", [theirs, 1000000])
+	check(not str(answer).is_empty(), "friends' clubs do not trade yet (%s)" % answer)
+	var talk: Variant = await bo.session.act(&"offer_terms", ["dea_nothing", 1, 1, ""])
+	check(talk is Dictionary and not bool((talk as Dictionary)["ok"]), "talks always get a full answer")
+	check(str(await _career.act(&"style", [{"pace": 80.0, "daring": 60.0, "structure": 30.0}])).is_empty(), "the host decides as before")
+	var seen := func() -> bool: return float(anna.session.repo.management.approach(_career.club_id()).get("pace", 0.0)) == 80.0
+	await wait_until(seen, WAIT)
+	check(seen.call() and _same(anna), "and friends see that too")
+
+
+## Runs days the way the host's hub does.
+func _pass_days(until: int) -> CalendarRun:
+	_host.set_moving(true)
+	var run := CalendarRun.continue_run(_career.repo, "", _dice())
+	run.friends = _host.friends_here()
+	while run.step():
+		if _career.repo.current_day() >= until and until > 0:
+			run.stop_requested = true
+	_host.set_moving(false)
+	return run
+
+
+func _test_days(anna: CareerSyncClient, bo: CareerSyncClient) -> void:
+	section("Days pass together")
+	anna.set_ready(true)
+	_host.set_ready(true)
+	await wait_until(func() -> bool: return _host.people().filter(func(person: Dictionary) -> bool: return bool(person["ready"])).size() == 2, WAIT)
+	check(not _host.everyone_ready(), "the days wait for everyone")
+	bo.set_ready(true)
+	check(await wait_until(_host.everyone_ready, WAIT), "until everyone is ready")
+	var day := _career.repo.current_day()
+	_host.set_moving(true)
+	var held: Variant = await anna.session.act(&"resign")
+	check(str(held) == CareerSyncHost.DAYS_PASS, "nothing is decided while they pass")
+	_host.set_moving(false)
+	var run := _pass_days(0)
+	check(bool(run.outcome["ok"]) and _career.repo.current_day() > day, "days pass (%s)" % run.outcome["reason"])
+	await wait_until(func() -> bool: return _same(anna) and _same(bo) and not anna.moving and not bo.moving, WAIT)
+	check(_same(anna) and _same(bo) and anna.session.repo.current_day() == _career.repo.current_day(), "and everyone is at the same morning")
+	check(not anna.ready_on and not _host.host_ready, "with everything to decide again")
+	check(_career.repo.add_news(_career.repo.current_day(), WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, "Only for Anna.", "", "", anna.manager_id), "news for one")
+	await wait_until(func() -> bool: return anna.session.repo.news(1)[0]["headline"] == "Only for Anna.", WAIT)
+	check(str(anna.session.repo.news(1)[0]["headline"]) == "Only for Anna." and str(bo.session.repo.news(1)[0]["headline"]) != "Only for Anna."
+		and str(_career.repo.news(1)[0]["headline"]) != "Only for Anna.", "is read by one")
+
+
+func _test_match(anna: CareerSyncClient) -> void:
+	section("A match led from afar")
+	for attempt: int in 40:
+		var next := _career.repo.manager.next_series(anna.session.club_id(), _career.repo.current_day())
+		if not next.is_empty() and int(next["scheduled_day"]) == _career.repo.current_day():
+			break
+		_career.repo.management.set_trust(anna.session.club_id(), 90.0)
+		_pass_days(0)
+	await wait_until(func() -> bool: return _same(anna), WAIT)
+	var refusal := await anna.lead(77)
+	check(refusal.is_empty(), "the host sets the match up (%s)" % refusal)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 77
+	var live := LiveMatch.today(anna.session.repo, anna.manager_id, dice)
+	check(live != null and _host.is_led(int(live.run.fixture["id"])), "and it is theirs to lead")
+	if live == null:
+		return
+	while live.stage != LiveMatch.Stage.OVER:
+		match live.stage:
+			LiveMatch.Stage.BEFORE_MAP:
+				live.start_map()
+			LiveMatch.Stage.PLAYING:
+				live.play_round()
+				if live.run.round_score() == Vector2i(1, 1):
+					live.call_timeout()
+			LiveMatch.Stage.BREAK:
+				live.talk(TeamTalk.CALM)
+				live.change_style({"pace": 70.0, "daring": 40.0, "structure": 60.0})
+				live.resume()
+	var word := await anna.led(live)
+	check(word.is_empty(), "the match on the host's side ends the same (%s)" % word)
+	var fixture := _career.repo.manager.series_on(anna.session.club_id(), _career.repo.current_day())
+	check(Vector2i(int(fixture["home_maps"]), int(fixture["away_maps"])) == live.run.score, "and is in the world")
+	check(_career.repo.sim_maps(int(fixture["id"])).size() == live.run.finished.size() and _same(anna), "with every map, for everyone")
+	check(not (await anna.led(live)).is_empty() and not (await anna.lead(5)).is_empty(), "once")
+
+
+func _test_coming_back(anna: CareerSyncClient, bo: CareerSyncClient) -> void:
+	section("Leaving and coming back")
+	var who := anna.manager_id
+	anna.leave()
+	check(anna.session == null and await wait_until(func() -> bool: return _host.friends_here().size() == 1, WAIT), "a friend leaves")
+	check(not bool(_host.people().filter(func(person: Dictionary) -> bool: return str(person["manager_id"]) == who)[0]["here"]), "and is away")
+	bo.set_ready(true)
+	_host.set_ready(true)
+	check(await wait_until(_host.everyone_ready, WAIT), "nobody waits for them")
+	_pass_days(0)
+	_asked.clear()
+	anna.connect_to_host(BIND, "LETMEIN2", PORT)
+	check(await wait_until(anna.is_in, WAIT) and anna.manager_id == who and _asked.is_empty() and _same(anna), "and is known again when they come back")
+	_left.clear()
+	_host.stop()
+	check(await wait_until(func() -> bool: return _left.size() == 2, WAIT) and not anna.is_in() and not bo.is_in(), "when the host closes the career, everyone is out")
+	check(str(await bo.act(&"resign")) == CareerSyncClient.LOST, "and a late decision says so")
+
+
+func _test_one_world() -> void:
+	section("The world with three managers")
+	var repo := _career.repo
+	check(repo.manager.humans().size() == 3 and repo.db.foreign_keys_are_valid() and repo.db.integrity_check() == "ok", "stays sound")
+	var again := _saves.backup(_career, "test")
+	check(not again.is_empty(), "and is backed up with everyone in it")
+
+
+## The host is a professional and a friend manages their club.
+func _test_player_at_a_friends_club() -> void:
+	section("A player and a friend as their manager")
+	var career := _saves.create_career("Player", {"first_name": "Kit", "last_name": "Hale", "nickname": "kite", "nation_id": "gb",
+		"preferred_role": "rifler", "difficulty": "standard", "age": 19})
+	check(career.is_ok(), "a player's career (%s)" % career.error)
+	if not career.is_ok():
+		return
+	var repo := career.repo
+	var club := ""
+	for entry: Dictionary in repo.organisations():
+		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		if not repo.manager.next_series(org.id, 0).is_empty():
+			club = org.id
+			break
+	var errors: Array[String] = []
+	var friend := HumanManager.create(repo, ANNA.merged({"organisation_id": club}), repo.manager.next_slot(), errors)
+	check(not friend.is_empty() and not career.is_manager(), "a friend manages in it (%s)" % str(errors))
+	var contract := CareerRecords.ContractRecord.new()
+	contract.id = Ids.generate("con")
+	contract.player_id = career.human_player_id
+	contract.organisation_id = club
+	contract.role = &"rifler"
+	contract.monthly_salary = 500
+	contract.end_day = 700
+	for entry: Dictionary in repo.roster(club):
+		var other := entry["contract"] as CareerRecords.ContractRecord
+		if not other.is_substitute:
+			repo.set_contract_substitute(other.id, true)
+			break
+	check(repo.sign_contract(contract), "the player signs for the same club")
+	var fixture: CareerFixture = null
+	for attempt: int in 40:
+		var run := CalendarRun.continue_run(repo, career.human_player_id, _dice())
+		run.friends = [friend]
+		run.run_all()
+		fixture = repo.pending_fixture(career.human_player_id)
+		if fixture != null and not repo.series_map_for_fixture(fixture.setup.fixture_id).is_empty():
+			break
+	check(fixture != null, "their match day comes")
+	if fixture != null:
+		var day := repo.current_day()
+		check(LiveMatch.today(repo, friend, _dice()) == null and CalendarRun.news_for(repo, friend, day).contains("themself"),
+			"the manager cannot lead what the player plays")
+		var maps := 0
+		while fixture != null and maps < 6:
+			var target := fixture.setup.rounds_to_win()
+			var result := MatchResult.create(fixture.setup.fixture_id, target, 2, MatchResult.SOURCE_FPS_RUNTIME)
+			result.map_id = fixture.setup.map_id
+			var problem := CareerFixtures.record_result(repo, career.human_player_id, result, false, false)
+			check(problem.is_empty(), "a map is saved (%s)" % problem)
+			maps += 1
+			fixture = repo.pending_fixture(career.human_player_id)
+		check(repo.current_day() == day and repo.manager.series_on(club, day)["home_maps"] != null, "the match is over and the day is not")
+		var run := CalendarRun.continue_run(repo, career.human_player_id, _dice())
+		run.friends = [friend]
+		run.run_all()
+		check(bool(run.outcome["ok"]) and repo.current_day() > day, "until everyone goes on (%s)" % run.outcome["reason"])
+	career.close()
+
+
+func _clean(path: String) -> void:
+	var dir := DirAccess.open(path)
+	if dir == null:
+		return
+	for file: String in dir.get_files():
+		dir.remove(file)
+	for sub: String in dir.get_directories():
+		_clean(path.path_join(sub))
+		dir.remove(sub)

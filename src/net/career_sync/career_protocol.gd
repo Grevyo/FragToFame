@@ -1,29 +1,39 @@
 class_name CareerProtocol
 extends RefCounted
-## Wire protocol for CAREER SYNC (career host <-> career clients).
+## Wire protocol for CAREER SYNC (career host <-> friends in the same career).
 ##
-## Low-frequency, reliable, message-based. Every message is a Dictionary with a protocol
-## version "v" and a "type", serialised with var_to_bytes (objects are never allowed).
-## This protocol is completely separate from in-match netcode (see MatchSession).
+## Low-frequency, reliable, message-based. Every message is a Dictionary with a protocol version "v" and a
+## "type", serialised with var_to_bytes (objects are never allowed). Completely separate from in-match
+## netcode (see MatchSession).
 
-const PROTOCOL_VERSION: int = 2
+const PROTOCOL_VERSION: int = 3
 const DEFAULT_PORT: int = 24560
 const MAX_CLIENTS: int = 16
+## The world travels in parts of this size.
+const PART_BYTES: int = 256 * 1024
 
-# client -> host
-const HELLO: String = "hello"                    # {player_name}
-const REQUEST_SNAPSHOT: String = "request_snapshot"
-const SUBMIT_RESULT: String = "submit_result"    # {world_id, result: MatchResult dict}
-# host -> client
-const WELCOME: String = "welcome"                # {peer_id, world_id, is_dev_sample, revision, fixtures}
-const REJECT: String = "reject"                  # {reason}
-const SNAPSHOT: String = "snapshot"              # {revision, fixtures}
-const RESULT_ACK: String = "result_ack"          # {submission_id, fixture_id, status, message, revision}
-const WORLD_UPDATED: String = "world_updated"    # {revision, fixtures}
+# host -> friend, on connecting
+const GREET: String = "greet"          # {world_id, schema}
+# friend -> host
+const HELLO: String = "hello"          # {code, key}
+const CREATE: String = "create"        # {profile}: a manager of one's own ([HumanManager.create])
+const ACT: String = "act"              # {id, action, args} ([HumanActions])
+const READY: String = "ready"          # {on}: nothing left to do before the days go on
+const LEAD: String = "lead"            # {id, seed}: leads today's match
+const LED: String = "led"              # {id, steps, score}: the match as it was led ([LiveMatch.steps])
+const RESYNC: String = "resync"        # the copy went wrong: send the whole world
+# host -> friend
+const REJECT: String = "reject"        # {reason}
+const NEEDS_MANAGER: String = "needs_manager" # {clubs, problem}: nobody plays with this key yet
+const WELCOME: String = "welcome"      # {manager_id}; the world follows
+const WORLD: String = "world"          # {revision, sha, part, parts, bytes}: a [SavePages] change
+const ANSWER: String = "answer"        # {id, answer}
+const PEOPLE: String = "people"        # {people: [{manager_id, name, club, ready, here, host}]}
+const MOVING: String = "moving"        # {on}: the days are passing
 
 
 static func make(type: String, payload: Dictionary = {}) -> Dictionary:
-	var message := payload.duplicate(true)
+	var message := payload.duplicate()
 	message["v"] = PROTOCOL_VERSION
 	message["type"] = type
 	return message
@@ -41,6 +51,12 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 	if not value is Dictionary:
 		return {}
 	var message := value as Dictionary
-	if not message.has("type") or not message.has("v"):
+	if not message.get("type") is String or not message.get("v") is int:
 		return {}
 	return message
+
+
+## A field of a message when it has the type of [param fallback], else [param fallback].
+static func field(message: Dictionary, name: String, fallback: Variant) -> Variant:
+	var value: Variant = message.get(name, fallback)
+	return value if typeof(value) == typeof(fallback) else fallback

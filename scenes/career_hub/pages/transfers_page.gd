@@ -82,10 +82,10 @@ func _contracts(repo: CareerRepository) -> void:
 		grid.add_child(actions)
 		if talks:
 			if contract.end_day - today <= ManagerDeals.RENEW_FROM:
-				_action(actions, "New contract", func() -> String: return ManagerDeals.open_renewal(repo, _club, player.id))
+				_action(actions, "New contract", &"open_renewal", player.id)
 			_release_button(actions, repo, player, contract, today)
 		if trades and contract.is_substitute and player.age(today) <= Loans.OLDEST:
-			_action(actions, "Find a loan", func() -> String: return ManagerDeals.lend(repo, _club, player.id))
+			_action(actions, "Find a loan", &"lend", player.id)
 	if not talks or not trades:
 		card.add_child(UIFactory.label("Your staff decide what is not shown here. You can take it back under My Career.", &"MutedLabel", true))
 
@@ -93,7 +93,7 @@ func _contracts(repo: CareerRepository) -> void:
 func _release_button(actions: Control, repo: CareerRepository, player: CareerRecords.PlayerRecord, contract: CareerRecords.ContractRecord, today: int) -> void:
 	var sure := ConfirmationDialog.new()
 	sure.dialog_text = "Release %s today? Paying off the contract costs %s." % [player.nickname, CareerCatalog.format_money(ManagerDeals.release_cost(contract, today))]
-	sure.confirmed.connect(func() -> void: _done(ManagerDeals.release(repo, _club, player.id)))
+	sure.confirmed.connect(func() -> void: decide(self, status_label, &"release", [player.id]))
 	add_child(sure)
 	var button := UIFactory.button("Release")
 	button.pressed.connect(func() -> void: sure.popup_centered())
@@ -117,7 +117,7 @@ func _academy(repo: CareerRepository) -> void:
 			int(member["believed"]), " · leaves the academy soon" if age >= Academies.LAST_AGE else ""])
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
-		_action(row, "Sign as a substitute", func() -> String: return Academies.promote(repo, _club, str(member["id"])))
+		_action(row, "Sign as a substitute", &"promote_youth", str(member["id"]))
 
 
 func _watched(repo: CareerRepository) -> void:
@@ -147,17 +147,10 @@ func _finished(repo: CareerRepository) -> void:
 		link_table(UIFactory.card(self, "Recent talks"), PackedStringArray(["Date", "Player", "About", "Result", ""]), rows)
 
 
-func _action(parent: Control, text: String, act: Callable) -> void:
+func _action(parent: Control, text: String, action: StringName, about: String) -> void:
 	var button := UIFactory.button(text)
-	button.pressed.connect(func() -> void: _done(str(act.call())))
+	button.pressed.connect(func() -> void: decide(self, status_label, action, [about]))
 	parent.add_child(button)
-
-
-func _done(problem: String) -> void:
-	if problem.is_empty():
-		refresh()
-	else:
-		status_label.text = problem
 
 
 # --- Shared with the player page --------------------------------------------------------------
@@ -182,18 +175,18 @@ static func talk_card(page: CareerPage, repo: CareerRepository, deal: Dictionary
 			card.add_child(UIFactory.label("%s are thinking about %s. They answer in a few days." % [deal["other_name"], fee], &"", true))
 		"counter":
 			card.add_child(UIFactory.label("%s want %s." % [deal["other_name"], fee], &"", true))
-			_button(row, "Pay it", &"AccentButton", func() -> void: _finish(page, status, ManagerDeals.meet_price(repo, id)))
+			_button(row, "Pay it", &"AccentButton", func() -> void: decide(page, status, &"meet_price", [id]))
 		"terms":
 			_terms(page, card, repo, deal, row, status)
 		"offered":
 			card.add_child(UIFactory.label("%s offer %s." % [deal["other_name"], fee], &"", true))
-			_button(row, "Accept", &"AccentButton", func() -> void: _show(page, status, ManagerDeals.answer_bid(repo, id, true), true))
-			_button(row, "Turn down", &"", func() -> void: _show(page, status, ManagerDeals.answer_bid(repo, id, false), true))
+			_button(row, "Accept", &"AccentButton", func() -> void: _talk(page, status, &"answer_bid", [id, true], true))
+			_button(row, "Turn down", &"", func() -> void: _talk(page, status, &"answer_bid", [id, false], true))
 			if int(deal["tries"]) == 0:
 				var more := _amount(row, roundi(int(deal["fee"]) * 1.2 / 1000.0) * 1000, 1000)
-				_button(row, "Ask for this", &"", func() -> void: _show(page, status, ManagerDeals.ask_more(repo, id, roundi(more.value)), true))
+				_button(row, "Ask for this", &"", func() -> void: _talk(page, status, &"ask_more", [id, roundi(more.value)], true))
 	if stage != "offered":
-		_button(row, "Break off", &"", func() -> void: _finish(page, status, ManagerDeals.break_off(repo, id)))
+		_button(row, "Break off", &"", func() -> void: decide(page, status, &"break_off", [id]))
 	card.add_child(row)
 	card.add_child(status)
 	card.add_child(UIFactory.label("Open until %s." % GameDate.format(int(deal["expires_day"])), &"MutedLabel", true))
@@ -224,7 +217,7 @@ static func _terms(page: CareerPage, card: VBoxContainer, repo: CareerRepository
 		promise.add_item("No promise" if kind.is_empty() else "Promise %s" % SquadPromises.NAMES[kind])
 	row.add_child(promise)
 	_button(row, "Offer", &"AccentButton", func() -> void:
-		_show(page, status, ManagerDeals.offer_terms(repo, str(deal["id"]), roundi(salary.value), WorldMarket.MIN_YEARS + years.selected, kinds[promise.selected]), false))
+		_talk(page, status, &"offer_terms", [str(deal["id"]), roundi(salary.value), WorldMarket.MIN_YEARS + years.selected, kinds[promise.selected]], false))
 	card.add_child(UIFactory.label("A promise counts: a player who does not play as promised is let down and may want to leave.", &"MutedLabel", true))
 
 
@@ -244,16 +237,14 @@ static func approach_card(page: CareerPage, repo: CareerRepository, org_id: Stri
 	card.add_child(row)
 	if repo.manager.runs(org_id, HumanManager.TRANSFERS):
 		if contract == null:
-			_button(row, "Open talks", &"AccentButton", func() -> void: _finish(page, status, ManagerDeals.bid(repo, org_id, player.id, 0)))
+			_button(row, "Open talks", &"AccentButton", func() -> void: decide(page, status, &"bid", [player.id, 0]))
 		else:
 			var worth := WorldFinance.transfer_fee(repo.perceived_rating(player.id), player.age(repo.current_day()), contract.end_day - repo.current_day())
 			card.add_child(UIFactory.label("Players like this usually go for about %s." % CareerCatalog.format_money(worth), &"MutedLabel", true))
 			var fee := _amount(row, worth, 1000)
-			_button(row, "Bid", &"AccentButton", func() -> void: _finish(page, status, ManagerDeals.bid(repo, org_id, player.id, roundi(fee.value))))
+			_button(row, "Bid", &"AccentButton", func() -> void: decide(page, status, &"bid", [player.id, roundi(fee.value)]))
 	var watched := repo.deals.watched(org_id).has(player.id)
-	_button(row, "Stop watching" if watched else "Have them watched", &"", func() -> void:
-		var ok := repo.deals.unwatch(org_id, player.id) if watched else repo.deals.watch(org_id, player.id, repo.current_day())
-		_finish(page, status, "" if ok else "That could not be saved."))
+	_button(row, "Stop watching" if watched else "Have them watched", &"", func() -> void: decide(page, status, &"watch", [player.id, not watched]))
 	card.add_child(status)
 
 
@@ -274,15 +265,12 @@ static func _button(parent: Control, text: String, variation: StringName, act: C
 	parent.add_child(button)
 
 
-static func _finish(page: CareerPage, status: Label, problem: String) -> void:
-	if problem.is_empty():
-		page.refresh()
-	else:
-		status.text = problem
-
-
-## Shows an answer. The page is built again when the talks moved on, and says there what happened.
-static func _show(page: CareerPage, status: Label, answer: Dictionary, always: bool) -> void:
+## A word in the talks ([constant HumanActions.TALKS]): shows the answer. The page is built again when the
+## talks moved on, and says there what happened.
+static func _talk(page: CareerPage, status: Label, action: StringName, given: Array, always: bool) -> void:
+	var answer: Dictionary = await page.career().act(action, given)
+	if not is_instance_valid(page) or not is_instance_valid(status):
+		return
 	status.text = str(answer["message"])
 	if bool(answer["ok"]) and (bool(answer["signed"]) or always):
 		page.refresh()

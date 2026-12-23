@@ -57,11 +57,9 @@ src/core/input_actions.gd       InputActions: action names + default bindings, r
   core/ids.gd                 Ids: stable "<prefix>_<time><random>" string IDs
   ui/f2f_theme.gd             F2FTheme: builds the dark esports Theme in code (palette + variations)
   ui/ui_factory.gd            UIFactory: small helpers for cards, tables, stat tiles
-  career/dev_sample_data.gd   DevSampleData: clearly-labelled placeholder data (NOT a database)
-  career/career_world.gd      CareerWorld: in-memory authoritative fixtures + idempotent results
-  orchestration/              MatchSetup / MatchResult contracts, StubMatchRunner (placeholder)
-  net/career_sync/            CAREER SYNC: protocol, CareerSyncHost, CareerSyncClient,
-                              career_sync_service.gd (autoload "CareerSync")
+  orchestration/              MatchSetup / MatchResult contracts
+  net/career_sync/            CAREER SYNC (co-op): CareerProtocol, CareerSyncHost, CareerSyncClient,
+                              CoopIdentity, career_sync_service.gd (autoload "CareerSync")
   net/match/                  IN-MATCH NETCODE: MatchSession (listen server), RemotePlayerAvatar
   world/block_builder.gd      BlockBuilder: textured static box geometry helper
   maps/                       MAPS: PieceCatalog, PieceShapes, MapMaterials, MapDocument (f2f.map v2),
@@ -147,30 +145,45 @@ Pages render a "no career open" card when no career is loaded.
   the clock, the event and each series' score, and finishes a run synchronously if it leaves the
   tree mid-day so no transaction is left open.
 
-### Networking (Milestone 2 proof)
+### Networking
 
 Two networks that share nothing but the ENet library:
 
 | | Career sync | In-match netcode |
 |---|---|---|
-| Purpose | Authoritative world data, results, calendar (later) | Real-time player state in one match |
-| Owner | Career host (`CareerSyncHost`, owns `CareerWorld`) | Match host — any participating player's PC (`MatchSession`) |
+| Purpose | One shared career: the world, decisions, led matches, the calendar | Real-time player state in one match |
+| Owner | Career host (`CareerSyncHost`, owns the one save) | Match host — any participating player's PC (`MatchSession`) |
 | Transport | Raw `ENetMultiplayerPeer`, polled manually, no RPC | `SceneMultiplayer` on its **own scene-tree branch** (`SceneTree.set_multiplayer(api, path)`), RPCs |
 | Messages | Versioned dictionaries (`CareerProtocol`, `var_to_bytes`, never objects), all reliable | RPCs: unreliable-ordered state, reliable welcome and character looks |
 | Default port | 24560 | 24570 |
 | Lifetime | Autoload `CareerSync`, survives scene changes | Lives inside the FPS scene, ends with it |
-| Version check | `HELLO.v` vs host → `REJECT` | `_rpc_welcome(protocol)` → client leaves on mismatch |
+| Version check | Protocol version and save schema, both ways → `REJECT` | `_rpc_welcome(protocol)` → client leaves on mismatch |
 
-**The career host plays through its own client.** `CareerSync.host_career()` starts the host and
-then connects a local `CareerSyncClient` over loopback, so there is one code path for every player.
-
-**Safe result submission.** A `MatchResult` carries a fixture ID and a unique submission ID.
-`CareerWorld.submit_result` returns ACCEPTED / DUPLICATE / CONFLICT / UNKNOWN_FIXTURE / INVALID.
-The same submission, or an identical scoreline, is a harmless DUPLICATE; a different scoreline for
-an already-resolved fixture is a CONFLICT and the original stands. Clients keep submissions
-pending by originating world ID. Protocol v2 tags snapshots, acknowledgements and submissions
-with the world ID. Only a handshake for the same world resumes its pending submissions.
-Every accepted change bumps `revision`; clients never apply an older snapshot over a newer one.
+**Co-op careers (M15, `src/net/career_sync/`, protocol v3).** One save, on the career host's computer.
+Friends manage clubs in the same world.
+- **The world.** A friend has an exact copy of the save file, so every career page reads it like any
+  other career. `SavePages` compares the file as SQLite sees it (after `CareerDatabase.settle`) page by page; only changed pages travel, compressed, in parts of
+  `PART_BYTES`, with a revision and a SHA-256 of the whole. A copy that does not match asks for
+  everything again (`RESYNC`). The copy lives under `user://coop/`, is opened with
+  `refuse_writes()` and is replaced under the same `CareerRepository`. The host looks for changes
+  every `WATCH_SECONDS` through SQLite's change counter, so nothing has to announce itself.
+- **Decisions.** Everything a manager decides goes through `CareerSession.act(action, args)`, always
+  awaited. At home it runs `HumanActions.run`; for a friend it travels as `ACT` and the host runs the
+  same function for the manager of that connection, which checks that the club or talk is theirs. The
+  changed world is sent before the `ANSWER`, so the page that asked reads the result.
+- **Led matches.** `LiveMatch` depends only on the world and its dice. The friend sends a seed
+  (`LEAD`), both sides set the match up, the friend leads it on their own computer and sends the
+  steps (`LED`); the host replays them and writes its own result. One friend leads a series at a time.
+- **Days.** They pass when everyone here is ready (`READY`, `PEOPLE`). The host runs the calendar
+  (`CalendarRun.friends` also stops it for what friends need), refuses decisions meanwhile
+  (`MOVING`) and sends the world once at the end. Friends who are away are not waited for; their
+  staff do their matches.
+- **Who is who.** A game keeps a random secret (`CoopIdentity`) and shows each world its own key made
+  from it; `coop_member` ties the key to a manager. The career's code, new each time it is opened,
+  lets people in. `world_news.manager_id` marks news for one human (`CareerRepository.reader`).
+- **Limits.** The connection is not encrypted and the copy holds the whole save, hidden abilities
+  included: it is for friends. Clubs run by friends do not trade with each other yet, and friends
+  cannot join as players yet.
 
 **Match authority (proof only).** Clients are authoritative for their own position; the host
 relays snapshots at 20 Hz (clients send at 30 Hz). Server-authoritative movement, hit registration
@@ -680,7 +693,7 @@ The match state records weapon attempts before hit resolution and actual enemy h
 before any lethal hit triggers a round end. Events include the participant IDs and team
 assignments, completed rounds, and objective actions. The FPS runtime sends the local event
 stream with its completion result. The existing score-only network packet remains compatible
-with the dev co-op proof.
+with older hosts.
 
 `MatchStatistics` derives per-player counts from live rounds. A damage assist credits the
 teammate who dealt the most damage above a 40 HP threshold. A trade credits a kill of the player
@@ -1539,7 +1552,7 @@ keycodes so WASD works on non-QWERTY layouts.
 | Identity & traits **(planned)** | Stable IDs, trait library, trait-conflict rules | Traits are data (resources/JSON) with effect hooks consumed by decision systems. |
 | Competitions **(partial, M13)** | Persistent round-robin seasons, standings and series results | Brackets, the Universal Ladder and authored series rules are planned. |
 | Match simulation **(planned)** | Resolve AI-only fixtures without 3D | Must emit the **same event schema** as the FPS runtime. |
-| Match orchestration **(local fixtures, M10)** | `MatchSetup` → FPS runtime → `MatchResult`, idempotent submission by fixture ID | The dev co-op proof uses `StubMatchRunner`. |
+| Match orchestration **(local fixtures, M10)** | `MatchSetup` → FPS runtime → `MatchResult`, idempotent submission by fixture ID | |
 | FPS runtime **(partial: movement, weapons, health, match rules, bots)** | Rounds, economy, weapons, utility, bombsite | `src/combat/`, `src/rules/` + `scenes/fps_sandbox/`. Server-authoritative on match host later. |
 | Training **(drills and scrims)** | Played drills with measured results | `src/training/` (pure) + `TrainingDirector` in the FPS runtime; `CareerTraining` records results. |
 | Bot AI **(individual, M6)** / Tactical AI / IGL **(planned)** | Individual combat + team plans + calls | `src/ai/` + `BotSquad`; one team-tactics layer shared by AI and human IGLs in M7. |
@@ -1547,7 +1560,7 @@ keycodes so WASD works on non-QWERTY layouts.
 | Map editor **(M3, M16)** | Modular pieces, group editing, prefabs, snapping, materials, lighting, navigation validation, playtest | `src/maps/` + Creation Studio; see the M16 section. Sharing is M17. |
 | Tactical Play Creator **(M8)** | Five starts, ordered routes, editing, persistence and preview | Tactic documents are bound to saved map revisions. Roles, utility, triggers and playbooks are later work. |
 | Content loader **(planned)** | Official vs custom content, IDs, versions, dependencies | Saves record content manifest. |
-| Co-op career sync **(proof)** | Career host authority, client requests, calendar sync | Raw ENet message protocol; see Networking above. Calendar sync not yet. |
+| Co-op career **(friends as managers, M15)** | Career host authority, exact copies, decisions, led matches, shared calendar | See Networking above. Friends as players are planned. |
 | Match netcode **(proof)** | Listen server on a player's PC, player state sync | `MatchSession`; position + facing only. |
 | Persistence & backup **(career: M9)** | Staged file replacement, rotating backups, migrations | Career: SQLite transactions, verified snapshots, migrations and recovery. Maps and templates retain the previous file during publication. |
 
@@ -1669,6 +1682,8 @@ keycodes so WASD works on non-QWERTY layouts.
 | 2026-12-21 | Weapon and character textures are compressed for the graphics card (BC7) and weapon models stay in memory for the session | Uncompressed they took four times the video memory, which weaker cards lack; keeping them is what makes a weapon switch free |
 | 2026-12-22 | Map surfaces are kept on disk after painting (`SurfaceCache`), not shipped as image files | Painting them was most of a match's loading time; keeping the generator as the only source means no baked files to fall out of date |
 | 2026-12-22 | `validate.ps1` runs each suite in its own process with its own `user://`, several at a time | Half the time, and a test can no longer pass because of what the owner has saved on this computer |
+| 2026-12-23 | Friends in a co-op career read an exact copy of the host's save, sent as changed file pages | Every page and query works unchanged and cannot drift; sending rows or events would need a second description of ~60 tables. The cost is that friends hold the full save |
+| 2026-12-23 | A match led by a friend is replayed by the host from its seed and steps | The host never has to believe a result, and the friend gets no network delay between rounds |
 
 ### Surface relief (2026-11-20)
 

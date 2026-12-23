@@ -70,6 +70,8 @@ static func create(repo: CareerRepository, profile: Dictionary, slot: int, error
 	var org := repo.get_organisation(org_id) if not org_id.is_empty() else null
 	if not org_id.is_empty() and (org == null or not org.active):
 		errors.append("choose a club from this world")
+	elif org != null and not repo.manager.manager_of(org_id).is_empty():
+		errors.append("a friend manages this club")
 	if not errors.is_empty():
 		return ""
 	var rng := RandomNumberGenerator.new()
@@ -143,7 +145,7 @@ static func offer_job(repo: CareerRepository, person: Dictionary, org: CareerRec
 		day: int, rng: RandomNumberGenerator) -> bool:
 	return repo.manager.insert_offer({"id": Ids.seeded("mof", rng), "staff_id": str(person["id"]), "organisation_id": org.id, "kind": "job",
 			"monthly_salary": salary, "end_day": end_day, "made_day": day, "expires_day": day + OFFER_DAYS}) \
-		and repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, "%s want you as their manager." % org.name, "", org.id)
+		and repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, "%s want you as their manager." % org.name, "", org.id, str(person["id"]))
 
 
 ## Answers an offer. Returns "" or why not.
@@ -202,8 +204,14 @@ static func chances_word(me: Dictionary, club: Dictionary) -> String:
 
 ## Monthly: the owner talks about a new contract in good time, or lets it be known that there will be none.
 static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
-	var staff_id := repo.manager.human_id()
-	var me := repo.world.staff_member(staff_id) if not staff_id.is_empty() else {}
+	for staff_id: String in repo.manager.humans():
+		if not _renewal(repo, staff_id, day, rng):
+			return false
+	return true
+
+
+static func _renewal(repo: CareerRepository, staff_id: String, day: int, rng: RandomNumberGenerator) -> bool:
+	var me := repo.world.staff_member(staff_id)
 	if me.is_empty() or me["contract_id"] == null:
 		return true
 	var left := int(me["end_day"]) - day
@@ -212,11 +220,11 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 		return true
 	if float(repo.management.approach(org_id).get("trust", 0.0)) < WorldStaff.RENEW_TRUST:
 		return repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE,
-			"%s are not offering you a new contract for now. Yours ends on %s." % [me["org_name"], GameDate.format(int(me["end_day"]))], "", org_id)
+			"%s are not offering you a new contract for now. Yours ends on %s." % [me["org_name"], GameDate.format(int(me["end_day"]))], "", org_id, staff_id)
 	return repo.manager.insert_offer({"id": Ids.seeded("mof", rng), "staff_id": staff_id, "organisation_id": org_id, "kind": "renewal",
 			"monthly_salary": _salary(repo, staff_id, int(me["tier"])), "end_day": day + rng.randi_range(WorldStaff.CONTRACT_DAYS.x, WorldStaff.CONTRACT_DAYS.y),
 			"made_day": day, "expires_day": int(me["end_day"]) - 1}) \
-		and repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, "%s offer you a new contract." % me["org_name"], "", org_id)
+		and repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, "%s offer you a new contract." % me["org_name"], "", org_id, staff_id)
 
 
 # --- Staff -----------------------------------------------------------------------------------

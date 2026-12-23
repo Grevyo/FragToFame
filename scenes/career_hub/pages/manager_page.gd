@@ -61,7 +61,7 @@ func _job(card: VBoxContainer, repo: CareerRepository, me: Dictionary) -> void:
 	var leave := UIFactory.button("Resign")
 	var sure := ConfirmationDialog.new()
 	sure.dialog_text = "Leave %s today? You will not be paid off." % me["org_name"]
-	sure.confirmed.connect(func() -> void: _done(HumanManager.resign(repo, str(me["id"]))))
+	sure.confirmed.connect(func() -> void: decide(self, status_label, &"resign"))
 	card.add_child(sure)
 	leave.pressed.connect(func() -> void: sure.popup_centered())
 	card.add_child(leave)
@@ -73,7 +73,7 @@ func _duties(card: VBoxContainer, repo: CareerRepository, staff_id: String) -> v
 		var box := CheckBox.new()
 		box.text = HumanManager.DUTY_NAMES[duty]
 		box.button_pressed = own.has(duty)
-		box.toggled.connect(func(on: bool) -> void: repo.manager.set_duty(staff_id, duty, on))
+		box.toggled.connect(func(on: bool) -> void: decide(self, status_label, &"duty", [duty, on]))
 		card.add_child(box)
 	card.add_child(UIFactory.label("What you leave unticked, your staff decide. The owner's budgets hold whoever decides.",
 		&"MutedLabel", true))
@@ -97,10 +97,7 @@ func _vacancies(card: VBoxContainer, repo: CareerRepository, me: Dictionary) -> 
 		row.add_child(text)
 		var button := UIFactory.button("Withdraw" if asked.has(org_id) else "Apply", &"" if asked.has(org_id) else &"AccentButton")
 		button.pressed.connect(func() -> void:
-			if asked.has(org_id):
-				_done("" if repo.manager.withdraw(str(me["id"]), org_id) else "The application could not be withdrawn.")
-			else:
-				_done(HumanManager.apply(repo, str(me["id"]), org_id)))
+			decide(self, status_label, &"withdraw" if asked.has(org_id) else &"apply", [org_id]))
 		row.add_child(button)
 		card.add_child(row)
 	card.add_child(UIFactory.label("Clubs take a week or more to decide.", &"MutedLabel", true))
@@ -116,12 +113,6 @@ func _history(card: VBoxContainer, repo: CareerRepository, staff_id: String) -> 
 		return
 	link_table(card, PackedStringArray(["From", "Until", "Club"]), rows)
 
-
-func _done(problem: String) -> void:
-	if problem.is_empty():
-		refresh()
-	else:
-		status_label.text = problem
 
 
 ## A card for every offer open to [param staff_id], with the buttons to answer it.
@@ -139,9 +130,5 @@ static func offer_cards(page: CareerPage, repo: CareerRepository, staff_id: Stri
 		for choice: Array in [["Accept", true, &"AccentButton"], ["Decline", false, &""]]:
 			var button := UIFactory.button(str(choice[0]), choice[2] as StringName)
 			button.pressed.connect(func() -> void:
-				var problem := HumanManager.answer(repo, str(offer["id"]), bool(choice[1]))
-				if problem.is_empty():
-					page.refresh()
-				else:
-					status.text = problem)
+				decide(page, status, &"answer_offer", [str(offer["id"]), bool(choice[1])]))
 			row.add_child(button)

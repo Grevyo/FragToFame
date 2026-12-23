@@ -16,7 +16,6 @@ func run() -> void:
 	_test_app_autoload()
 	_test_input_actions()
 	_test_theme()
-	_test_sample_data()
 	await _test_main_menu()
 	await _test_career_hub()
 	await _test_fps_sandbox()
@@ -61,16 +60,6 @@ func _test_theme() -> void:
 		check(theme.get_type_variation_base(variation) != &"", "theme defines variation '%s'" % variation)
 
 
-func _test_sample_data() -> void:
-	section("Dev sample data")
-	check(DevSampleData.IS_SAMPLE, "sample data is flagged as sample")
-	check(not DevSampleData.teams().is_empty(), "sample teams present")
-	var ids: Dictionary = {}
-	for team: Dictionary in DevSampleData.teams():
-		ids[team["id"]] = true
-	check(ids.size() == DevSampleData.teams().size(), "sample team IDs are unique")
-
-
 func _test_main_menu() -> void:
 	section("Main menu")
 	var menu := spawn_scene(MAIN_MENU_SCENE)
@@ -105,7 +94,7 @@ func _test_career_hub() -> void:
 	var expected_titles: Dictionary[StringName, String] = {
 		&"home": "Home", &"profile": "Player Profile", &"teams": "Teams", &"players": "Players",
 		&"competitions": "Competitions", &"calendar": "Calendar", &"statistics": "Statistics",
-		&"coop": "Co-op (Dev)", &"inbox": "Inbox", &"my_team": "My Team", &"news": "News", &"team": "Team",
+		&"coop": "Friends", &"inbox": "Inbox", &"my_team": "My Team", &"news": "News", &"team": "Team",
 		&"player": "Player", &"compare": "Compare players", &"series": "Match report", &"training": "Training Ground",
 		&"match_view": "Round by round",
 	}

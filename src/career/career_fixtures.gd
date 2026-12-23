@@ -30,9 +30,10 @@ static func schedule(repo: CareerRepository, player_id: String, map_id: String) 
 
 
 ## [param allow_simulated]: accept a [constant MatchResult.SOURCE_SIMULATION] result (the
-## development "simulate match" option, [CareerMatchSimulator]).
+## development "simulate match" option, [CareerMatchSimulator]). [param day_ends]: a finished match moves
+## the world to the next day; not while friends are here, who may have a match of their own to play.
 static func record_result(repo: CareerRepository, player_id: String, result: MatchResult,
-		allow_simulated: bool = false) -> String:
+		allow_simulated: bool = false, day_ends: bool = true) -> String:
 	if result == null:
 		return "Missing match result."
 	var problem := result.validate()
@@ -88,7 +89,7 @@ static func record_result(repo: CareerRepository, player_id: String, result: Mat
 				totals.get(player_id, {}) as Dictionary):
 			return false
 		# Days passed while playing resolve their other series and new seasons too.
-		return CareerCalendar.advance_to(repo, maxi(repo.current_day(), fixture.scheduled_day + 1)))
+		return not day_ends or CareerCalendar.advance_to(repo, maxi(repo.current_day(), fixture.scheduled_day + 1)))
 	if stored:
 		return ""
 	return rejected[0] if not rejected.is_empty() else "Could not save the result. Try again from the Career Hub."

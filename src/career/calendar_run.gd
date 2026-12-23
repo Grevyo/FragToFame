@@ -28,6 +28,8 @@ var simulated: int = 0
 var days: int = 0
 ## Series simulated so far.
 var series_played: int = 0
+## Friends who are in the world now, by manager id: the calendar stops for them too.
+var friends: Array[String] = []
 ## Set by the player to end the run before the next day starts.
 var stop_requested: bool = false
 ## The finished run's outcome ({days, reason, ok}, plus "simulated" on a holiday); empty while running.
@@ -179,31 +181,51 @@ func _end_of_continue_day() -> void:
 	if pending != null and pending.scheduled_day <= today:
 		outcome = {"days": days, "reason": CareerCalendar.MATCH_DAY, "ok": true}
 		return
-	var team_news := _team_match(today)
-	if not team_news.is_empty():
-		outcome = {"days": days, "reason": team_news, "ok": true}
-		return
-	var headlines := repo.news_on(today, WorldSimulation.HEADLINE)
-	if not headlines.is_empty():
-		outcome = {"days": days, "reason": str(headlines[0]["headline"]), "ok": true}
+	var reason := news_for(repo, repo.reader, today)
+	if reason.is_empty():
+		reason = _news_for_friends(today)
+	if not reason.is_empty():
+		outcome = {"days": days, "reason": reason, "ok": true}
 	elif days >= CareerCalendar.CONTINUE_LIMIT:
 		outcome = {"days": days, "reason": CareerCalendar.QUIET_MONTH, "ok": true}
 
 
+## Why [param human_id] is needed on the morning of [param today], or "": their team's match, else the
+## first headline.
+static func news_for(career_repo: CareerRepository, human_id: String, today: int) -> String:
+	var team_news := _team_match(career_repo, human_id, today)
+	if not team_news.is_empty():
+		return team_news
+	for story: Dictionary in career_repo.news_on(today, WorldSimulation.HEADLINE, true):
+		if story["manager_id"] == null or human_id.is_empty() or str(story["manager_id"]) == human_id:
+			return str(story["headline"])
+	return ""
+
+
+## The calendar also stops for the friends who are here.
+func _news_for_friends(today: int) -> String:
+	for staff_id: String in friends:
+		if not news_for(repo, staff_id, today).is_empty():
+			var person := repo.world.staff_member(staff_id)
+			return "Something needs %s %s." % [person["first_name"], person["last_name"]]
+	return ""
+
+
 ## Manager Career: yesterday's result and today's match of the human's team, or "".
-func _team_match(today: int) -> String:
-	var club := repo.manager.club_id()
+static func _team_match(career_repo: CareerRepository, human_id: String, today: int) -> String:
+	var club := career_repo.manager.club_of(human_id)
 	if club.is_empty():
 		return ""
 	var parts: PackedStringArray = []
-	var played := repo.manager.series_on(club, today - 1)
-	if not played.is_empty() and played["home_maps"] != null and not repo.manager.has_seen(int(played["id"])):
+	var played := career_repo.manager.series_on(club, today - 1)
+	if not played.is_empty() and played["home_maps"] != null and not career_repo.manager.has_seen(human_id, int(played["id"])):
 		var home := str(played["home_id"]) == club
 		var score := Vector2i(int(played["home_maps"]), int(played["away_maps"])) if home else Vector2i(int(played["away_maps"]), int(played["home_maps"]))
 		parts.append("%s %d-%d against %s." % ["Won" if score.x > score.y else "Lost", score.x, score.y, played["away_name"] if home else played["home_name"]])
-	var next := repo.manager.series_on(club, today)
+	var next := career_repo.manager.series_on(club, today)
 	if not next.is_empty() and next["home_maps"] == null:
-		parts.append("Match day: %s vs %s. Lead it from Home, or Continue and leave it to your staff." % [next["home_name"], next["away_name"]])
+		parts.append("Match day: %s vs %s. %s" % [next["home_name"], next["away_name"], "A friend plays in it themself."
+			if career_repo.manager.played_by_hand(int(next["id"])) else "Lead it from Home, or Continue and leave it to your staff."])
 	return " ".join(parts)
 
 

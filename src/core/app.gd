@@ -59,6 +59,8 @@ var last_match_result: MatchResult = null
 ## The open career (null when none is loaded). Career data stays inside its repository.
 var career: CareerSession = null
 var career_saves := CareerSaves.new()
+## Something to tell on the career select screen, once.
+var career_notice: String = ""
 
 var _active_fixture_id: String = ""
 ## Save that started the running training drill or scrim ("" = not a career session).
@@ -80,6 +82,12 @@ func _ready() -> void:
 	# Controls under a CanvasLayer do not inherit the Window theme; they fall back to the default
 	# theme. Merging ours into it makes HUDs and editor overlays use the same styling.
 	ThemeDB.get_default_theme().merge_with(theme)
+	_follow_friends.call_deferred()
+
+
+func _follow_friends() -> void:
+	CareerSync.joined.connect(_on_joined_friend)
+	CareerSync.left.connect(_on_left_friend)
 
 
 ## Switches the active top-level scene. Returns OK, or an error if the ID is unknown or loading fails.
@@ -101,6 +109,23 @@ func go_to(scene_id: StringName) -> Error:
 
 
 # --- Career ----------------------------------------------------------------------------------
+
+## A friend's career is open: the hub shows this game's copy of it ([CareerSyncClient]).
+func _on_joined_friend() -> void:
+	if career != null:
+		career.close()
+	career = CareerSync.client.session
+	go_to(SCENE_CAREER_HUB)
+
+
+func _on_left_friend(reason: String) -> void:
+	if career == null or not career.is_guest():
+		return
+	career = null
+	if not reason.is_empty():
+		career_notice = reason
+		go_to(SCENE_CAREER_SELECT)
+
 
 ## Main-menu entry: the hub if a career is open, otherwise the career select screen.
 func open_career_hub() -> Error:
@@ -133,6 +158,8 @@ func new_career(save_name: String, human_profile: Dictionary, database_path: Str
 
 
 func close_career() -> void:
+	if career != null and is_instance_valid(CareerSync):
+		CareerSync.stop()
 	if career != null:
 		career.close()
 	career = null
@@ -349,7 +376,7 @@ func retry_career_result() -> String:
 	if not has_unsaved_fixture_result():
 		return "There is no match result waiting to be saved."
 	var result := _unsaved_fixture_results[career.save_id]
-	var error := CareerFixtures.record_result(career.repo, career.human_player_id, result)
+	var error := CareerFixtures.record_result(career.repo, career.human_player_id, result, false, not CareerSync.has_company())
 	if error.is_empty():
 		_unsaved_fixture_results.erase(career.save_id)
 	return error

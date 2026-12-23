@@ -245,8 +245,8 @@ static func _human_orgs(repo: CareerRepository) -> Dictionary[String, String]:
 		var contract := repo.active_contract(human.id)
 		if contract != null:
 			found[contract.organisation_id] = human.id
-	if not repo.manager.club_id().is_empty():
-		found[repo.manager.club_id()] = ""
+	for org_id: String in repo.manager.clubs():
+		found[org_id] = ""
 	return found
 
 

@@ -18,6 +18,7 @@ const PAGES: Array[Dictionary] = [
 	{"id": &"home", "label": "Home", "group": "CAREER", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/manager_home_page.gd")},
 	{"id": &"inbox", "label": "Inbox", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/inbox_page.gd")},
 	{"id": &"calendar", "label": "Calendar", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/calendar_page.gd")},
+	{"id": &"coop", "label": "Friends", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/coop_page.gd")},
 	{"id": &"manager_career", "label": "My Career", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/manager_page.gd")},
 	{"id": &"squad", "label": "Squad & Tactics", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/squad_page.gd")},
 	{"id": &"transfers", "label": "Transfers & Contracts", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/transfers_page.gd")},
@@ -33,7 +34,6 @@ const PAGES: Array[Dictionary] = [
 	{"id": &"amateurs", "label": "Amateur scene", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/amateurs_page.gd")},
 	{"id": &"news", "label": "News", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/news_page.gd")},
 	{"id": &"statistics", "label": "Statistics", "group": "DATA", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/statistics_page.gd")},
-	{"id": &"coop", "label": "Co-op (Dev)", "group": "DATA", "script": preload("res://scenes/career_hub/pages/coop_page.gd")},
 	# Reached through links.
 	{"id": &"match_day", "label": "Match Day", "group": "", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/match_day_page.gd")},
 	{"id": &"team", "label": "Team", "group": "", "script": preload("res://scenes/career_hub/pages/team_page.gd")},
@@ -75,12 +75,17 @@ var _date_label: Label
 var _page_title: Label
 var _page_holder: MarginContainer
 var _scroll: ScrollContainer
+var _days_pass: Control
 
 
 func _ready() -> void:
 	add_to_group(&"career_hub")
 	_build_layout()
 	show_page(DEFAULT_PAGE)
+	CareerSync.people_changed.connect(_on_people_changed)
+	CareerSync.world_changed.connect(_on_world_changed)
+	CareerSync.moving_changed.connect(_on_moving_changed)
+	_on_people_changed()
 	grant_character_unlocks()
 
 
@@ -171,6 +176,87 @@ func continue_shown() -> void:
 	var run := App.begin_continue()
 	await CareerCalendarOverlay.play(self, run)
 	_continued(run)
+
+
+# --- With friends ----------------------------------------------------------------------------
+
+## The top bar's button: Continue, or with friends in the career "ready": the days pass once everyone is.
+func _on_continue_pressed() -> void:
+	if not CareerSync.has_company():
+		continue_shown()
+		return
+	var on := not CareerSync.is_ready_on()
+	if on:
+		_leave_page()
+	CareerSync.set_ready(on)
+
+
+func _on_people_changed() -> void:
+	if continue_button == null:
+		return
+	var company := CareerSync.has_company()
+	holiday_button.visible = not company
+	if not company:
+		continue_button.text = "Continue  ▸"
+		continue_button.tooltip_text = "Run days until something needs you."
+		return
+	var here := CareerSync.people().filter(func(person: Dictionary) -> bool: return bool(person["here"]))
+	var ready_count := here.filter(func(person: Dictionary) -> bool: return bool(person["ready"])).size()
+	continue_button.text = "%s  %d/%d" % ["Ready  ✓" if CareerSync.is_ready_on() else "Ready?", ready_count, here.size()]
+	continue_button.tooltip_text = "The days pass when everyone here is ready. Press again if you are not done yet."
+	if CareerSync.is_hosting() and CareerSync.host.everyone_ready() and not CareerSync.host.moving:
+		_continue_together()
+
+
+## The host runs the calendar for everybody; it stops for whoever is needed first.
+func _continue_together() -> void:
+	var host := CareerSync.host
+	host.set_moving(true)
+	_leave_page()
+	var run := App.begin_continue()
+	run.friends = host.friends_here()
+	await CareerCalendarOverlay.play(self, run)
+	host.set_moving(false)
+	if is_inside_tree():
+		_continued(run)
+
+
+func _exit_tree() -> void:
+	# Left while the days passed: the overlay has finished them.
+	if CareerSync.is_hosting():
+		CareerSync.host.set_moving(false)
+
+
+## Someone else changed the world. What is being typed, chosen or led is left alone.
+func _on_world_changed() -> void:
+	_refresh_date()
+	var focus := get_viewport().gui_get_focus_owner()
+	if current_page_id == &"match_day" or focus is LineEdit or focus is Range or focus is OptionButton or focus is CheckBox:
+		return
+	var place := _scroll.scroll_vertical
+	refresh()
+	_scroll.set_deferred(&"scroll_vertical", place)
+
+
+## A guest sees that the days pass, and afterwards why they stopped.
+func _on_moving_changed(on: bool) -> void:
+	if _days_pass != null:
+		_days_pass.queue_free()
+		_days_pass = null
+	if on:
+		_days_pass = ColorRect.new()
+		(_days_pass as ColorRect).color = Color(0, 0, 0, 0.6)
+		_days_pass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var text := UIFactory.label("The days are passing…", &"HeaderLabel")
+		text.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		text.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_days_pass.add_child(text)
+		add_child(_days_pass)
+	elif App.has_career():
+		var repo := App.career.repo
+		status_label.text = CalendarRun.news_for(repo, App.career.human_id(), repo.current_day())
+		_refresh_date()
+		refresh()
 
 
 ## A page in the middle of something finishes it before days pass.
@@ -392,7 +478,7 @@ func _build_top_bar() -> Control:
 		row.add_child(holiday_button)
 		continue_button = UIFactory.button("Continue  ▸", &"AccentButton")
 		continue_button.tooltip_text = "Run days until something needs you."
-		continue_button.pressed.connect(continue_shown)
+		continue_button.pressed.connect(_on_continue_pressed)
 		row.add_child(continue_button)
 	else:
 		var badge := PanelContainer.new()

@@ -12,6 +12,8 @@ const ContractRecord := CareerRecords.ContractRecord
 const CompetitionRecord := CareerRecords.CompetitionRecord
 
 var db := CareerDatabase.new()
+## The human manager who reads the news here: stories meant for someone else are left out ("" = all).
+var reader: String = ""
 ## Clubs, staff, places, earlier careers and the amateur scene.
 var world := FoundationStore.new(db)
 ## Teams at work: weeks, sessions and what they leave on the players.
@@ -656,7 +658,7 @@ func league_fixtures_between(from_day: int, to_day: int, limit: int = 40) -> Arr
 
 ## True when a human plays for the organisation or manages it.
 func organisation_has_human(org_id: String) -> bool:
-	return manager.club_id() == org_id or int(db.scalar("""SELECT COUNT(*) FROM contract c JOIN player p ON p.id = c.player_id
+	return not manager.manager_of(org_id).is_empty() or int(db.scalar("""SELECT COUNT(*) FROM contract c JOIN player p ON p.id = c.player_id
 		WHERE c.organisation_id = ? AND c.status = 'active' AND p.is_human = 1;""", [org_id], 0)) > 0
 
 
@@ -679,22 +681,27 @@ func set_organisation_form(org_id: String, value: int, day: int) -> bool:
 
 
 ## Adds one story to the world news log. [param importance]: 1 minor, 2 notable, 3 headline.
+## [param manager_id]: a human manager this is meant for; nobody else reads it.
 func add_news(day: int, kind: String, importance: int, headline: String, player_id: String = "",
-		organisation_id: String = "") -> bool:
-	return db.execute("""INSERT INTO world_news (day, kind, importance, headline, player_id, organisation_id)
-		VALUES (?, ?, ?, ?, ?, ?);""", [day, kind, clampi(importance, 1, 3), headline,
-		null if player_id.is_empty() else player_id, null if organisation_id.is_empty() else organisation_id])
+		organisation_id: String = "", manager_id: String = "") -> bool:
+	return db.execute("""INSERT INTO world_news (day, kind, importance, headline, player_id, organisation_id, manager_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?);""", [day, kind, clampi(importance, 1, 3), headline,
+		null if player_id.is_empty() else player_id, null if organisation_id.is_empty() else organisation_id,
+		null if manager_id.is_empty() else manager_id])
 
 
 ## Latest stories first. Each row: id, day, kind, importance, headline, player_id, organisation_id.
 func news(limit: int = 30, min_importance: int = 1, offset: int = 0) -> Array[Dictionary]:
-	return db.rows("""SELECT * FROM world_news WHERE importance >= ?
-		ORDER BY day DESC, id DESC LIMIT ? OFFSET ?;""", [min_importance, limit, offset])
+	return db.rows("""SELECT * FROM world_news WHERE importance >= ? AND (? = '' OR manager_id IS NULL OR manager_id = ?)
+		ORDER BY day DESC, id DESC LIMIT ? OFFSET ?;""", [min_importance, reader, reader, limit, offset])
 
 
-## Stories dated [param day] at or above [param min_importance], oldest first.
-func news_on(day: int, min_importance: int = 1) -> Array[Dictionary]:
-	return db.rows("SELECT * FROM world_news WHERE day = ? AND importance >= ? ORDER BY id;", [day, min_importance])
+## Stories dated [param day] at or above [param min_importance], oldest first; [param everyone]: also
+## those meant for another human manager.
+func news_on(day: int, min_importance: int = 1, everyone: bool = false) -> Array[Dictionary]:
+	var for_whom := "" if everyone else reader
+	return db.rows("""SELECT * FROM world_news WHERE day = ? AND importance >= ? AND (? = '' OR manager_id IS NULL OR manager_id = ?)
+		ORDER BY id;""", [day, min_importance, for_whom, for_whom])
 
 
 ## Active AI players with simulated abilities: id, nickname, birth_day, preferred_role,
@@ -1359,8 +1366,9 @@ func player_lines(player_id: String, limit: int = 30) -> Array[Dictionary]:
 
 ## News about a player or an organisation, newest first.
 func news_about(player_id: String, org_id: String, limit: int = 20) -> Array[Dictionary]:
-	return db.rows("""SELECT * FROM world_news WHERE (? <> '' AND player_id = ?) OR (? <> '' AND organisation_id = ?)
-		ORDER BY day DESC, id DESC LIMIT ?;""", [player_id, player_id, org_id, org_id, limit])
+	return db.rows("""SELECT * FROM world_news WHERE ((? <> '' AND player_id = ?) OR (? <> '' AND organisation_id = ?))
+		AND (? = '' OR manager_id IS NULL OR manager_id = ?)
+		ORDER BY day DESC, id DESC LIMIT ?;""", [player_id, player_id, org_id, org_id, reader, reader, limit])
 
 
 ## An organisation's final placings in every completed season, newest first.

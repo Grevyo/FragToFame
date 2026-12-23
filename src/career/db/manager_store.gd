@@ -52,6 +52,15 @@ const MATCH_DAY: PackedStringArray = [
 	) WITHOUT ROWID;""",
 	"ALTER TABLE human_manager ADD COLUMN seen_series INTEGER NOT NULL DEFAULT 0;",
 ]
+## Friends in one world: whose game each human manager belongs to, and news meant for one of them only.
+const SHARED_WORLD: PackedStringArray = [
+	"""CREATE TABLE coop_member (
+		friend_key TEXT PRIMARY KEY,
+		staff_id TEXT NOT NULL UNIQUE REFERENCES human_manager(staff_id) ON DELETE CASCADE,
+		joined_day INTEGER NOT NULL
+	) WITHOUT ROWID;""",
+	"ALTER TABLE world_news ADD COLUMN manager_id TEXT REFERENCES staff(id);",
+]
 
 var db: CareerDatabase
 
@@ -60,19 +69,56 @@ func _init(database: CareerDatabase) -> void:
 	db = database
 
 
-## The human manager's id, or "" in a Player Career.
+## The manager whose career the save is, or "" in a Player Career. Friends may manage in the same world
+## ([method humans]).
 func human_id() -> String:
 	return str(db.scalar("SELECT staff_id FROM human_manager ORDER BY slot LIMIT 1;", [], ""))
+
+
+## Every human manager of this world: {staff_id: true}.
+func humans() -> Dictionary[String, bool]:
+	var found: Dictionary[String, bool] = {}
+	for row: Dictionary in db.rows("SELECT staff_id FROM human_manager ORDER BY slot;"):
+		found[str(row["staff_id"])] = true
+	return found
+
+
+## The manager a friend's game plays as in this world ([param friend_key]: see [CoopIdentity]), or "".
+func member(friend_key: String) -> String:
+	return str(db.scalar("SELECT staff_id FROM coop_member WHERE friend_key = ?;", [friend_key], ""))
+
+
+func add_member(friend_key: String, staff_id: String, day: int) -> bool:
+	return db.execute("INSERT INTO coop_member VALUES (?, ?, ?);", [friend_key, staff_id, day])
+
+
+func next_slot() -> int:
+	return int(db.scalar("SELECT COALESCE(MAX(slot), 0) + 1 FROM human_manager;", [], 1))
 
 
 func profile(staff_id: String) -> Dictionary:
 	return db.row("SELECT * FROM human_manager WHERE staff_id = ?;", [staff_id])
 
 
-## The club the human manages now, or "".
-func club_id() -> String:
+## The clubs with a human manager: {organisation_id: staff_id}.
+func clubs() -> Dictionary[String, String]:
+	var found: Dictionary[String, String] = {}
+	for row: Dictionary in db.rows("""SELECT c.organisation_id, h.staff_id FROM human_manager h JOIN staff_contract c ON c.staff_id = h.staff_id
+			AND c.status = 'active' AND c.job = 'manager' ORDER BY h.slot;"""):
+		found[str(row["organisation_id"])] = str(row["staff_id"])
+	return found
+
+
+## The club [param staff_id] manages now, or "".
+func club_of(staff_id: String) -> String:
 	return str(db.scalar("""SELECT c.organisation_id FROM human_manager h JOIN staff_contract c ON c.staff_id = h.staff_id
-		AND c.status = 'active' AND c.job = 'manager' ORDER BY h.slot LIMIT 1;""", [], ""))
+		AND c.status = 'active' AND c.job = 'manager' WHERE h.staff_id = ?;""", [staff_id], ""))
+
+
+## The human who manages [param org_id], or "".
+func manager_of(org_id: String) -> String:
+	return str(db.scalar("""SELECT h.staff_id FROM human_manager h JOIN staff_contract c ON c.staff_id = h.staff_id
+		AND c.status = 'active' AND c.job = 'manager' WHERE c.organisation_id = ?;""", [org_id], ""))
 
 
 ## Whether the human decides [param duty] ([HumanManager]) at [param org_id], so that the world must not.
@@ -122,12 +168,12 @@ func drop_map_plan(org_id: String, map_id: String) -> bool:
 
 
 ## A series the human led themselves, whose result is no news to them.
-func set_seen_series(series_id: int) -> bool:
-	return db.execute("UPDATE human_manager SET seen_series = ?;", [series_id])
+func set_seen_series(staff_id: String, series_id: int) -> bool:
+	return db.execute("UPDATE human_manager SET seen_series = ? WHERE staff_id = ?;", [series_id, staff_id])
 
 
-func has_seen(series_id: int) -> bool:
-	return int(db.scalar("SELECT COUNT(*) FROM human_manager WHERE seen_series = ?;", [series_id], 0)) > 0
+func has_seen(staff_id: String, series_id: int) -> bool:
+	return int(db.scalar("SELECT COUNT(*) FROM human_manager WHERE seen_series = ? AND staff_id = ?;", [series_id, staff_id], 0)) > 0
 
 
 # --- Jobs ------------------------------------------------------------------------------------
@@ -206,6 +252,15 @@ func vacancies() -> Array[Dictionary]:
 # --- Matches ---------------------------------------------------------------------------------
 
 ## The club's series on [param day], or {}.
+func is_played(series_id: int) -> bool:
+	return int(db.scalar("SELECT COUNT(*) FROM league_fixture WHERE id = ? AND home_maps IS NOT NULL;", [series_id], 0)) > 0
+
+
+## Whether a human player plays this series themself, map by map.
+func played_by_hand(series_id: int) -> bool:
+	return int(db.scalar("SELECT COUNT(*) FROM league_series_map WHERE league_fixture_id = ?;", [series_id], 0)) > 0
+
+
 func series_on(org_id: String, day: int) -> Dictionary:
 	return db.row(_SERIES + "WHERE (f.home_id = ? OR f.away_id = ?) AND f.scheduled_day = ? ORDER BY f.kick_off LIMIT 1;", [org_id, org_id, day])
 

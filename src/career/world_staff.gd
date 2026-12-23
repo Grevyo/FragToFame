@@ -50,14 +50,14 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 static func _contracts(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
 	var opinions := repo.world.staff_abilities(true)
 	var free := _available(repo)
-	var human := repo.manager.human_id()
+	var humans := repo.manager.humans()
 	for person: Dictionary in repo.world.staff_contracts_ending(day):
 		var job := StringName(str(person["current_job"]))
 		var tier := int(person["tier"])
-		if str(person["id"]) == human:
+		if humans.has(str(person["id"])):
 			if not repo.world.end_staff_contract(str(person["contract_id"]), "expired", day) or not repo.manager.clear_orders(str(person["organisation_id"])) \
 					or not repo.add_news(day, WorldSimulation.NEWS_STAFF, WorldSimulation.HEADLINE, "Your contract with %s has ended." % person["org_name"],
-					"", str(person["organisation_id"])):
+					"", str(person["organisation_id"]), str(person["id"])):
 				return false
 			continue
 		var own := StaffCatalog.fit(job, opinions[str(person["id"])])
@@ -95,8 +95,10 @@ static func find_managers(repo: CareerRepository, day: int, rng: RandomNumberGen
 	if not repo.manager.expire_offers(day):
 		return false
 	managed.merge(repo.manager.waiting())
-	var human := repo.manager.human_id()
-	var applied: Dictionary[String, int] = repo.manager.applications(human)
+	var humans := repo.manager.humans()
+	var applied: Dictionary[String, Dictionary] = {}
+	for human: String in humans:
+		applied[human] = repo.manager.applications(human)
 	var opinions: Dictionary[String, Dictionary] = {}
 	var natures: Dictionary[String, Dictionary] = {}
 	var standing: Dictionary[String, int] = {}
@@ -113,10 +115,11 @@ static func find_managers(repo: CareerRepository, day: int, rng: RandomNumberGen
 		var best: Dictionary = {}
 		var best_score := -INF
 		for person: Dictionary in repo.world.active_staff():
-			var is_human := str(person["id"]) == human
-			var asked := is_human and applied.has(org.id)
+			var id := str(person["id"])
+			var is_human := humans.has(id)
+			var asked := is_human and applied[id].has(org.id)
 			if not _would_manage(person, org, int(entry["reputation"]), funds, standing, day, asked) \
-					or (is_human and repo.manager.approached_since(human, org.id, "job", day - HumanManager.ASK_AGAIN)):
+					or (is_human and repo.manager.approached_since(id, org.id, "job", day - HumanManager.ASK_AGAIN)):
 				continue
 			var believed: Dictionary = opinions.get(str(person["id"]), {})
 			var level := StaffCatalog.fit(StaffCatalog.MANAGER, believed)
@@ -133,8 +136,8 @@ static func find_managers(repo: CareerRepository, day: int, rng: RandomNumberGen
 				best = person
 		if best.is_empty():
 			continue
-		if str(best["id"]) == human:
-			if not HumanManager.offer_job(repo, best, org, StaffCatalog.salary(org.tier, StaffCatalog.MANAGER, StaffCatalog.fit(StaffCatalog.MANAGER, opinions[human])),
+		if humans.has(str(best["id"])):
+			if not HumanManager.offer_job(repo, best, org, StaffCatalog.salary(org.tier, StaffCatalog.MANAGER, StaffCatalog.fit(StaffCatalog.MANAGER, opinions[str(best["id"])])),
 					day + rng.randi_range(CONTRACT_DAYS.x, CONTRACT_DAYS.y), day, rng):
 				return false
 			managed[org.id] = true
@@ -300,9 +303,9 @@ static func _keep_supply(repo: CareerRepository, free: int, day: int, rng: Rando
 
 ## New year: old staff stop, and some of the [param retired] players stay in the game.
 static func new_year(repo: CareerRepository, retired: Array[Dictionary], day: int, rng: RandomNumberGenerator) -> bool:
-	var human := repo.manager.human_id()
+	var humans := repo.manager.humans()
 	for person: Dictionary in repo.world.active_staff():
-		if str(person["id"]) == human or rng.randf() >= (GameDate.age(int(person["birth_day"]), day) - RETIRE_FROM) * 0.08:
+		if humans.has(str(person["id"])) or rng.randf() >= (GameDate.age(int(person["birth_day"]), day) - RETIRE_FROM) * 0.08:
 			continue
 		if person["contract_id"] != null and not repo.world.end_staff_contract(str(person["contract_id"]), "terminated", day):
 			return false
@@ -349,8 +352,8 @@ static func _become_staff(repo: CareerRepository, found: Dictionary, day: int, r
 
 
 static func _available(repo: CareerRepository) -> Array[Dictionary]:
-	var human := repo.manager.human_id()
-	return repo.world.active_staff().filter(func(person: Dictionary) -> bool: return person["contract_id"] == null and str(person["id"]) != human)
+	var humans := repo.manager.humans()
+	return repo.world.active_staff().filter(func(person: Dictionary) -> bool: return person["contract_id"] == null and not humans.has(str(person["id"])))
 
 
 static func _importance(tier: int) -> int:

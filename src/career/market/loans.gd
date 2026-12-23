@@ -48,11 +48,12 @@ static func arrange(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 	var known := repo.market.reports()
 	var in_charge := ManagerDecisions.leaders(repo)
 	var clubs := repo.organisations()
+	var human := repo.manager.clubs()
 	var lent := repo.market.loans()
 	var promised := repo.market.promises()
 	for entry: Dictionary in clubs:
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
-		if org.tier == 4 or repo.manager.club_id() == org.id:
+		if org.tier == 4 or human.has(org.id):
 			continue
 		var squad := repo.roster(org.id)
 		if squad.size() <= CareerFixtures.TEAM_SIZE:
@@ -75,11 +76,12 @@ static func arrange(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 static func host_for(repo: CareerRepository, clubs: Array[Dictionary], known: Dictionary[String, Dictionary], in_charge: Dictionary[String, Dictionary],
 		member: Dictionary, parent: CareerRecords.OrganisationRecord, day: int, rng: RandomNumberGenerator) -> Dictionary:
 	var player := member["player"] as CareerRecords.PlayerRecord
+	var human := repo.manager.clubs()
 	var best: Dictionary = {}
 	var best_score := -INF
 	for entry: Dictionary in clubs:
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
-		if org.tier <= parent.tier or repo.manager.club_id() == org.id or repo.organisation_balance(org.id) <= 0:
+		if org.tier <= parent.tier or human.has(org.id) or repo.organisation_balance(org.id) <= 0:
 			continue
 		var squad := repo.roster(org.id)
 		if squad.size() >= WorldMarket.MAX_SQUAD:

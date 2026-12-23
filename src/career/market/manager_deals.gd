@@ -112,6 +112,9 @@ static func bid(repo: CareerRepository, org_id: String, player_id: String, fee: 
 	var rng := _dice()
 	if contract == null:
 		return _saved(repo.deals.insert(Ids.seeded("dea", rng), org_id, player_id, "buy", "", "terms", 0, day, day, day + TALKS_DAYS))
+	# Two humans' clubs do not trade yet: the world would have to answer for the other one.
+	if repo.organisation_has_human(contract.organisation_id):
+		return "%s is at a friend's club. Clubs run by friends cannot trade with each other yet." % player.nickname
 	if day - contract.start_day < WorldMarket.SETTLE_DAYS:
 		return "%s joined %s only recently and is not for sale." % [player.nickname, repo.get_organisation(contract.organisation_id).name]
 	var problem := _fee_problem(repo, org_id, fee)
@@ -377,6 +380,7 @@ static func _sell(repo: CareerRepository, deal: Dictionary, fee: int) -> Diction
 
 ## Clubs answer bids; talks nobody follows up come to an end.
 static func daily(repo: CareerRepository, day: int, _rng: RandomNumberGenerator) -> bool:
+	var humans := repo.manager.clubs()
 	for deal: Dictionary in repo.deals.all_open():
 		var id := str(deal["id"])
 		var fee := int(deal["fee"])
@@ -384,7 +388,7 @@ static func daily(repo: CareerRepository, day: int, _rng: RandomNumberGenerator)
 		var contract := repo.active_contract(str(deal["player_id"]))
 		var current := contract.organisation_id if contract != null else ""
 		var expected: String = org_id if str(deal["kind"]) != "buy" else ("" if deal["other_id"] == null else str(deal["other_id"]))
-		if current != expected or repo.manager.club_id() != org_id:
+		if current != expected or not humans.has(org_id) or (str(deal["kind"]) == "buy" and humans.has(current)):
 			if not repo.deals.move_on(id, "failed", fee, day, "The player's situation changed"):
 				return false
 			continue
@@ -400,22 +404,25 @@ static func daily(repo: CareerRepository, day: int, _rng: RandomNumberGenerator)
 			"counter": "%s want %s for %s." % [deal["other_name"], CareerCatalog.format_money(price), deal["nickname"]],
 			"failed": "%s turn down your bid for %s out of hand." % [deal["other_name"], deal["nickname"]]}[stage]
 		if not repo.deals.move_on(id, stage, price if stage == "counter" else fee, day, "They turned the bid down" if stage == "failed" else "") \
-				or not repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, said, str(deal["player_id"]), org_id):
+				or not repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE, said, str(deal["player_id"]), org_id, humans[org_id]):
 			return false
 	return true
 
 
 ## Monthly: a reminder of contracts about to run out.
 static func monthly(repo: CareerRepository, day: int) -> bool:
-	var org_id := repo.manager.club_id()
-	if org_id.is_empty() or not repo.manager.runs(org_id, HumanManager.CONTRACTS):
-		return true
-	var names: PackedStringArray = []
-	for member: Dictionary in repo.roster(org_id):
-		if (member["contract"] as CareerRecords.ContractRecord).end_day - day <= WARN_DAYS:
-			names.append((member["player"] as CareerRecords.PlayerRecord).nickname)
-	return names.is_empty() or repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE,
-		"Contracts running out soon: %s." % ", ".join(names), "", org_id)
+	var humans := repo.manager.clubs()
+	for org_id: String in humans:
+		if not repo.manager.runs(org_id, HumanManager.CONTRACTS):
+			continue
+		var names: PackedStringArray = []
+		for member: Dictionary in repo.roster(org_id):
+			if (member["contract"] as CareerRecords.ContractRecord).end_day - day <= WARN_DAYS:
+				names.append((member["player"] as CareerRecords.PlayerRecord).nickname)
+		if not names.is_empty() and not repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE,
+				"Contracts running out soon: %s." % ", ".join(names), "", org_id, humans[org_id]):
+			return false
+	return true
 
 
 static func _said(ok: bool, signed: bool, message: String) -> Dictionary:

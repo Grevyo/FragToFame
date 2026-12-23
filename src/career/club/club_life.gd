@@ -69,8 +69,9 @@ static func close(repo: CareerRepository, org: CareerRecords.OrganisationRecord,
 		if player.is_human and not repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE,
 				"%s close their doors. You are a free agent." % org.name, player.id, org.id):
 			return false
-	if repo.manager.club_id() == org.id and not repo.add_news(day, WorldSimulation.NEWS_STAFF, WorldSimulation.HEADLINE,
-			"%s close their doors. You are looking for a new job." % org.name, "", org.id):
+	var human := repo.manager.manager_of(org.id)
+	if not human.is_empty() and not repo.add_news(day, WorldSimulation.NEWS_STAFF, WorldSimulation.HEADLINE,
+			"%s close their doors. You are looking for a new job." % org.name, "", org.id, human):
 		return false
 	return repo.board.close_club(org.id, day) and repo.add_news(day, WorldSimulation.NEWS_CLUB, WorldSimulation.NOTABLE,
 		"%s close their doors after %d years. Their players and staff are free to go." % [org.name, maxi(roundi((day - org.founded_day) / 365.0), 1)], "", org.id)

@@ -68,7 +68,7 @@ func _player_row(grid: GridContainer, member: Dictionary, others: Array[Dictiona
 		for role: StringName in CareerCatalog.ROLES:
 			roles.add_item(CareerCatalog.role_name(role))
 		roles.select(CareerCatalog.ROLES.find(contract.role))
-		roles.item_selected.connect(func(index: int) -> void: _done(HumanManager.set_role(career().repo, _club, player.id, CareerCatalog.ROLES[index])))
+		roles.item_selected.connect(func(index: int) -> void: decide(self, status_label, &"role", [player.id, String(CareerCatalog.ROLES[index])]))
 		grid.add_child(roles)
 	else:
 		grid.add_child(UIFactory.label(CareerCatalog.role_name(contract.role)))
@@ -81,7 +81,7 @@ func _player_row(grid: GridContainer, member: Dictionary, others: Array[Dictiona
 	grid.add_child(UIFactory.label(PlayerCondition.confidence_word(float(condition.get("confidence", 50.0)))))
 	if own and contract.is_substitute and others.size() < CareerFixtures.TEAM_SIZE:
 		var start := UIFactory.button("Put in the five", &"AccentButton")
-		start.pressed.connect(func() -> void: _done(HumanManager.promote(career().repo, _club, player.id)))
+		start.pressed.connect(func() -> void: decide(self, status_label, &"promote", [player.id]))
 		grid.add_child(start)
 		return
 	if not own or others.is_empty():
@@ -94,7 +94,7 @@ func _player_row(grid: GridContainer, member: Dictionary, others: Array[Dictiona
 		swap.get_popup().add_item((other["player"] as CareerRecords.PlayerRecord).nickname)
 	swap.get_popup().index_pressed.connect(func(index: int) -> void:
 		var other_id := (others[index]["player"] as CareerRecords.PlayerRecord).id
-		_done(HumanManager.swap(career().repo, _club, other_id if contract.is_substitute else player.id, player.id if contract.is_substitute else other_id)))
+		decide(self, status_label, &"swap", [other_id if contract.is_substitute else player.id, player.id if contract.is_substitute else other_id]))
 	grid.add_child(swap)
 
 
@@ -153,11 +153,14 @@ func _tactics(repo: CareerRepository) -> void:
 	card.add_child(cost)
 	apply_button = UIFactory.button("Play this way" if map_id.is_empty() else "Play this way on %s" % map_name(map_id), &"AccentButton")
 	apply_button.pressed.connect(func() -> void:
-		_done(HumanManager.set_style(career().repo, _club, chosen_style()) if map_id.is_empty() else HumanManager.set_map_plan(career().repo, _club, map_id, chosen_style())))
+		if map_id.is_empty():
+			decide(self, status_label, &"style", [chosen_style()])
+		else:
+			decide(self, status_label, &"map_plan", [map_id, chosen_style()]))
 	card.add_child(apply_button)
 	if own and not plan.is_empty():
 		var back := UIFactory.button("Play the usual way here")
-		back.pressed.connect(func() -> void: _done(HumanManager.set_map_plan(career().repo, _club, map_id, {})))
+		back.pressed.connect(func() -> void: decide(self, status_label, &"map_plan", [map_id, {}]))
 		card.add_child(back)
 	card.add_child(UIFactory.label("Pace is how quickly the team acts, risk how much it gambles with its money and its lives, structure how much is rehearsed. Players do better in a style that suits them.",
 		&"MutedLabel", true))
@@ -184,10 +187,3 @@ func chosen_style() -> Dictionary:
 	for part: StringName in TeamStyle.PARTS:
 		style[part] = sliders[part].value
 	return style
-
-
-func _done(problem: String) -> void:
-	if problem.is_empty():
-		refresh()
-	else:
-		status_label.text = problem

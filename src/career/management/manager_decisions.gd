@@ -23,7 +23,7 @@ const FRESH_TRUST: float = 60.0
 ## a manager nor a coach are left out.
 static func leaders(repo: CareerRepository) -> Dictionary[String, Dictionary]:
 	var abilities := repo.world.staff_abilities(false)
-	var human := repo.manager.human_id()
+	var humans := repo.manager.humans()
 	var found: Dictionary[String, Dictionary] = {}
 	for person: Dictionary in repo.world.active_staff():
 		if person["organisation_id"] == null:
@@ -34,7 +34,7 @@ static func leaders(repo: CareerRepository) -> Dictionary[String, Dictionary]:
 			continue
 		found[org_id] = leader_from(person, abilities.get(str(person["id"]), {}))
 		found[org_id]["caretaker"] = not manager
-		found[org_id]["is_human"] = str(person["id"]) == human
+		found[org_id]["is_human"] = humans.has(str(person["id"]))
 	return found
 
 

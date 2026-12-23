@@ -31,6 +31,8 @@ func build_page() -> void:
 		+ "signings, releases, development and news. Continue keeps going until something needs you. "
 		+ "Your own scheduled match has to be played first.", &"MutedLabel", true))
 	var buttons := UIFactory.hbox(8)
+	# With friends here the days pass when everyone is ready (the top bar's button).
+	buttons.visible = not CareerSync.has_company()
 	advance_button = UIFactory.button("Next day", &"AccentButton")
 	advance_button.pressed.connect(advance_day)
 	buttons.add_child(advance_button)

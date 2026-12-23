@@ -5,6 +5,7 @@ extends TestSuite
 
 const MATCH_PORT: int = 24671
 const CAREER_PORT: int = 24662
+const CAREER_PATH: String = "user://tests/match_session_career.db"
 const BIND: String = "127.0.0.1"
 
 
@@ -41,12 +42,21 @@ func run() -> void:
 		and host_session.multiplayer != tree.root.multiplayer, "each session has its own multiplayer branch")
 
 	# A career session runs at the same time on its own port.
+	DirAccess.make_dir_recursive_absolute("user://tests")
+	for suffix: String in ["", "-wal", "-shm"]:
+		DirAccess.remove_absolute(CAREER_PATH + suffix)
+	var career := CareerSession.new()
+	career.repo = CareerRepository.new()
+	check(career.repo.open(CAREER_PATH).is_empty() and career.repo.set_meta_value("world_id", "wld_parallel"), "a career to open")
 	var career_host := CareerSyncHost.new()
 	var career_client := CareerSyncClient.new()
+	career_client.identity = CoopIdentity.of_this_game("user://tests/match_session_identity.cfg")
+	var asked: Array[int] = [0]
+	career_client.needs_manager.connect(func(_clubs: Array, _problem: String) -> void: asked[0] += 1)
 	tree.root.add_child(career_host)
 	tree.root.add_child(career_client)
-	career_host.start(CareerWorld.create_dev_world(), CAREER_PORT, BIND)
-	career_client.connect_to_host("127.0.0.1", CAREER_PORT, "Parallel")
+	career_host.start(career, "PARALLEL", CAREER_PORT, BIND)
+	career_client.connect_to_host("127.0.0.1", "PARALLEL", CAREER_PORT)
 
 	check(host_session.host(MATCH_PORT, BIND) == OK, "match host listens")
 	check(host_session.is_connected_to_match() and host_session.local_peer_id() == 1, "host is peer 1")
@@ -76,20 +86,16 @@ func run() -> void:
 	check(moved, "movement and facing propagate in both directions")
 	check(host_session.player_count() == 2 and client_session.player_count() == 2, "both report 2 players")
 
-	var career_ready := await wait_until(func() -> bool: return career_client.is_ready(), 3.0)
-	check(career_ready, "career sync session works while a match is running")
-	if career_ready and not career_client.fixtures.is_empty():
-		career_client.submit_result(StubMatchRunner.run(MatchSetup.from_fixture(career_client.fixtures[0])), career_client.world_id)
-	var accepted := await wait_until(func() -> bool: return career_host.world.unresolved_fixture_ids().size() == 4, 3.0)
-	check(accepted, "career result submission works while a match is running")
+	check(await wait_until(func() -> bool: return asked[0] == 1, 5.0), "a friend reaches the career while a match is running")
 
 	host_session.leave("test over")
 	var dropped := await wait_until(func() -> bool: return not client_session.is_active(), 5.0)
 	check(dropped, "client notices when the match host leaves")
-	check(career_client.is_ready(), "ending the match does not affect the career connection")
+	check(career_client.state == CareerSyncClient.State.CHOOSING, "ending the match does not affect the career connection")
 
 	career_client.queue_free()
 	career_host.queue_free()
+	career.close()
 	host_root.queue_free()
 	client_root.queue_free()
 	await wait_frames(2)

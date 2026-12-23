@@ -1,200 +1,286 @@
 class_name CareerSyncClient
 extends Node
-## Career client: connects to a career host, mirrors its fixture list and submits results.
-##
-## Unacknowledged submissions are kept by their originating world and replayed only after a
-## handshake for that world. The connection's fixtures and revision are cleared on disconnect.
+## A friend in someone else's career: keeps an exact copy of its world on this computer, which the career
+## hub reads like any other career, and sends decisions to the career host.
 
-signal connected_to_host(peer_id: int)
-signal rejected(reason: String)
-signal disconnected(reason: String)
-signal fixtures_changed(revision: int)
-signal result_acknowledged(ack: Dictionary)
+## In: [member session] is open and up to date.
+signal joined()
+signal needs_manager(clubs: Array, problem: String)
+## Not in any more (or never let in).
+signal left(reason: String)
+## The copy is newer than what is on screen.
+signal world_changed()
+signal people_changed()
+signal moving_changed(on: bool)
 
-enum State { OFFLINE, CONNECTING, HANDSHAKING, READY }
+enum State { OFFLINE, CONNECTING, CHOOSING, LOADING, READY }
+
+const ROOT: String = "user://coop"
+const COPY_FILE: String = "career.db"
+const ANSWER_SECONDS: float = 30.0
+const CONNECT_SECONDS: float = 15.0
+const LOST: String = "The connection to the career host was lost."
 
 var state: State = State.OFFLINE
-var peer_id: int = 0
-var player_name: String = "Player"
-var host_address: String = ""
-var host_port: int = 0
+## The copy as an open career; decisions go to the host.
+var session: CareerSession
 var world_id: String = ""
-var world_is_dev_sample: bool = false
+var manager_id: String = ""
 var revision: int = -1
-var fixtures: Array[Dictionary] = []
-## Submissions awaiting an acknowledgement from the currently connected world.
-var pending_submissions: Dictionary:
-	get: return _pending_by_world.get(world_id, {})
-var last_ack: Dictionary = {}
-## Protocol version announced in HELLO. Only overridden by tests (version-mismatch check).
+var people: Array[Dictionary] = []
+var moving: bool = false
+var ready_on: bool = false
+var identity: CoopIdentity
+var copies_root: String = ROOT
+## Announced to the host. Only changed by tests.
 var protocol_version: int = CareerProtocol.PROTOCOL_VERSION
 
 var _peer: ENetMultiplayerPeer
-var _pending_by_world: Dictionary[String, Dictionary] = {}
+var _code: String = ""
+var _image := PackedByteArray()
+var _parts := PackedByteArray()
+var _next_part: int = 0
+var _asked: int = 0
+## Decisions on their way: {id: answer, or null while waiting}.
+var _answers: Dictionary[int, Variant] = {}
+var _waiting: int = 0
+var _news_waits: bool = false
+var _since: float = 0.0
 
 
-func is_ready() -> bool:
+func is_in() -> bool:
 	return state == State.READY
 
 
-func connect_to_host(address: String, port: int = CareerProtocol.DEFAULT_PORT,
-		name_for_host: String = "Player") -> Error:
-	disconnect_from_host("reconnecting")
+func connect_to_host(address: String, code: String, port: int = CareerProtocol.DEFAULT_PORT) -> Error:
+	leave("")
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, port)
 	if err != OK:
 		return err
+	if identity == null:
+		identity = CoopIdentity.of_this_game()
 	_peer = peer
-	host_address = address
-	host_port = port
-	player_name = name_for_host
+	_code = code
+	_since = 0.0
 	state = State.CONNECTING
 	return OK
 
 
-func disconnect_from_host(reason: String = "left") -> void:
-	if _peer == null:
-		return
-	_peer.close()
-	_peer = null
-	var was_online := state != State.OFFLINE
-	_clear_connection_state()
-	if was_online:
-		disconnected.emit(reason)
+## Leaves the career. The copy is closed; the host's career goes on.
+func leave(reason: String = "You left the career.") -> void:
+	if _peer != null:
+		_peer.close()
+		_peer = null
+	var was_on := state != State.OFFLINE
+	state = State.OFFLINE
+	if session != null:
+		session.close()
+		session = null
+	manager_id = ""
+	world_id = ""
+	revision = -1
+	people.clear()
+	moving = false
+	ready_on = false
+	_image.clear()
+	_parts.clear()
+	_next_part = 0
+	_news_waits = false
+	if was_on:
+		left.emit(reason)
 
 
-## Queues the result against the world that supplied the fixture, even if disconnected.
-func submit_result(result: MatchResult, originating_world_id: String) -> String:
-	if originating_world_id.is_empty() or result == null:
-		return ""
-	if result.submitted_by.is_empty():
-		result.submitted_by = player_name
-	if not _pending_by_world.has(originating_world_id):
-		_pending_by_world[originating_world_id] = {}
-	var data := result.to_dict()
-	_pending_by_world[originating_world_id][result.submission_id] = data
-	resend_submission(data, originating_world_id)
-	return result.submission_id
+func create_manager(profile: Dictionary) -> void:
+	if state == State.CHOOSING:
+		_send(CareerProtocol.make(CareerProtocol.CREATE, {"profile": profile}))
 
 
-func pending_count(originating_world_id: String) -> int:
-	var pending: Dictionary = _pending_by_world.get(originating_world_id, {})
-	return pending.size()
+func set_ready(on: bool) -> void:
+	if is_in():
+		ready_on = on
+		_send(CareerProtocol.make(CareerProtocol.READY, {"on": on}))
 
 
-## Resends an already submitted result unchanged (used to demonstrate idempotency).
-func resend_submission(result_dict: Dictionary, originating_world_id: String) -> void:
-	if is_ready() and world_id == originating_world_id:
-		_send(CareerProtocol.make(CareerProtocol.SUBMIT_RESULT, {
-			"world_id": originating_world_id, "result": result_dict}))
+# --- Decisions -------------------------------------------------------------------------------
+
+## Has the host carry out a decision ([HumanActions]) and waits for the answer.
+func act(action: StringName, args: Array = []) -> Variant:
+	var answer: Variant = await _ask(CareerProtocol.ACT, {"action": String(action), "args": args})
+	return HumanActions.refused(action, LOST) if answer == null else answer
 
 
-func request_snapshot() -> void:
-	if is_ready():
-		_send(CareerProtocol.make(CareerProtocol.REQUEST_SNAPSHOT))
+## Asks to lead today's match with [param dice_seed]. "" when the host has set it up too.
+func lead(dice_seed: int) -> String:
+	var answer: Variant = await _ask(CareerProtocol.LEAD, {"seed": dice_seed})
+	return LOST if answer == null else str(answer)
 
 
-func find_fixture(fixture_id: String) -> Dictionary:
-	for fixture: Dictionary in fixtures:
-		if fixture.get("id", "") == fixture_id:
-			return fixture
-	return {}
+## Hands in the finished match. "" or what the host says about it.
+func led(live: LiveMatch) -> String:
+	var answer: Variant = await _ask(CareerProtocol.LED, {"steps": live.steps, "score": live.run.score})
+	return LOST if answer == null else str(answer)
 
 
-func _process(_delta: float) -> void:
+func _ask(type: String, payload: Dictionary) -> Variant:
+	if not is_in():
+		return null
+	_asked += 1
+	var id := _asked
+	var message := CareerProtocol.make(type, payload)
+	message["id"] = id
+	_answers[id] = null
+	_waiting += 1
+	_send(message)
+	var waited := Time.get_ticks_msec()
+	while is_in() and _answers[id] == null and Time.get_ticks_msec() - waited < ANSWER_SECONDS * 1000.0:
+		await get_tree().process_frame
+	var answer: Variant = _answers[id]
+	_answers.erase(id)
+	_waiting -= 1
+	# Whoever asked shows the answer first; then the rest of the screen may follow the world.
+	if _news_waits and _waiting == 0:
+		_tell_news.call_deferred()
+	return answer
+
+
+func _tell_news() -> void:
+	if _news_waits and _waiting == 0 and is_in():
+		_news_waits = false
+		world_changed.emit()
+
+
+# --- Network ---------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
 	if _peer == null:
 		return
 	_peer.poll()
+	var status := _peer.get_connection_status()
+	if status == MultiplayerPeer.CONNECTION_CONNECTED:
+		while _peer != null and _peer.get_available_packet_count() > 0:
+			var message := CareerProtocol.decode(_peer.get_packet())
+			if not message.is_empty():
+				_handle(message)
 	if _peer == null:
 		return
-	var status := _peer.get_connection_status()
-	if status == MultiplayerPeer.CONNECTION_DISCONNECTED:
-		var reason := "could not reach host" if state == State.CONNECTING else "connection to host lost"
-		_peer = null
-		_clear_connection_state()
-		disconnected.emit(reason)
-		return
-	if status == MultiplayerPeer.CONNECTION_CONNECTED and state == State.CONNECTING:
-		state = State.HANDSHAKING
-		var hello := CareerProtocol.make(CareerProtocol.HELLO, {"player_name": player_name})
-		hello["v"] = protocol_version
-		_send(hello)
-	while _peer != null and _peer.get_available_packet_count() > 0:
-		var message := CareerProtocol.decode(_peer.get_packet())
-		if not message.is_empty():
-			_handle(message)
+	_since += delta
+	if state == State.CONNECTING and _since > CONNECT_SECONDS:
+		leave("Nobody answered at that address.")
+	elif status == MultiplayerPeer.CONNECTION_DISCONNECTED:
+		leave("Nobody answered at that address." if state == State.CONNECTING else LOST)
 
 
 func _exit_tree() -> void:
-	disconnect_from_host("shutting down")
-
-
-func _clear_connection_state() -> void:
-	state = State.OFFLINE
-	peer_id = 0
-	world_id = ""
-	world_is_dev_sample = false
-	revision = -1
-	fixtures.clear()
-	last_ack.clear()
+	leave("")
 
 
 func _handle(message: Dictionary) -> void:
 	var type := str(message["type"])
-	if type == CareerProtocol.REJECT and state == State.HANDSHAKING:
-		var reason := str(message.get("reason", "rejected"))
-		rejected.emit(reason)
-		disconnect_from_host("rejected: " + reason)
+	if type == CareerProtocol.REJECT:
+		leave(str(CareerProtocol.field(message, "reason", "The host turned you away.")))
 		return
 	if int(message["v"]) != CareerProtocol.PROTOCOL_VERSION:
-		return
-	var message_world := str(message.get("world_id", ""))
-	if type == CareerProtocol.WELCOME and state == State.HANDSHAKING and not message_world.is_empty():
-		world_id = message_world
-		peer_id = int(message["peer_id"])
-		world_is_dev_sample = bool(message.get("is_dev_sample", false))
-		state = State.READY
-		_apply_snapshot(message)
-		connected_to_host.emit(peer_id)
-		_resend_pending()
-		return
-	if not is_ready() or message_world != world_id:
+		leave("Your games are different versions.")
 		return
 	match type:
-		CareerProtocol.SNAPSHOT, CareerProtocol.WORLD_UPDATED:
-			_apply_snapshot(message)
-		CareerProtocol.RESULT_ACK:
-			last_ack = message.duplicate()
-			var pending := pending_submissions
-			pending.erase(str(message.get("submission_id", "")))
-			if pending.is_empty():
-				_pending_by_world.erase(world_id)
-			result_acknowledged.emit(last_ack)
-			if int(message.get("revision", -1)) > revision:
-				request_snapshot()
+		CareerProtocol.GREET:
+			world_id = str(CareerProtocol.field(message, "world_id", ""))
+			if int(CareerProtocol.field(message, "schema", 0)) != CareerSchema.CURRENT_VERSION or not Ids.is_file_id(world_id):
+				leave("Your games are different versions.")
+				return
+			var hello := CareerProtocol.make(CareerProtocol.HELLO, {"code": _code, "key": identity.key_for(world_id)})
+			hello["v"] = protocol_version
+			_send(hello)
+		CareerProtocol.NEEDS_MANAGER:
+			state = State.CHOOSING
+			needs_manager.emit(CareerProtocol.field(message, "clubs", []), str(CareerProtocol.field(message, "problem", "")))
+		CareerProtocol.WELCOME:
+			manager_id = str(CareerProtocol.field(message, "manager_id", ""))
+			state = State.LOADING
+		CareerProtocol.WORLD:
+			_receive_part(message)
+		CareerProtocol.ANSWER:
+			var id := int(CareerProtocol.field(message, "id", 0))
+			if _answers.has(id):
+				_answers[id] = message.get("answer", "")
+		CareerProtocol.PEOPLE:
+			people.clear()
+			for person: Variant in CareerProtocol.field(message, "people", []) as Array:
+				if person is Dictionary:
+					people.append(person as Dictionary)
+					if str((person as Dictionary).get("manager_id", "")) == manager_id:
+						ready_on = bool((person as Dictionary).get("ready", false))
+			people_changed.emit()
+		CareerProtocol.MOVING:
+			moving = bool(CareerProtocol.field(message, "on", false))
+			moving_changed.emit(moving)
 
 
-func _apply_snapshot(message: Dictionary) -> void:
-	var new_revision := int(message.get("revision", -1))
-	if new_revision < revision:
-		return  # Stale snapshot; never go backwards.
-	revision = new_revision
-	fixtures.clear()
-	var incoming: Variant = message.get("fixtures", [])
-	if incoming is Array:
-		for item: Variant in incoming as Array:
-			if item is Dictionary:
-				fixtures.append(item as Dictionary)
-	fixtures_changed.emit(revision)
+func _receive_part(message: Dictionary) -> void:
+	if manager_id.is_empty():
+		return
+	var part := int(CareerProtocol.field(message, "part", 0))
+	if part == 0:
+		_parts.clear()
+		_next_part = 0
+	if part != _next_part or _parts.size() > SavePages.LARGEST:
+		return
+	_parts.append_array(CareerProtocol.field(message, "bytes", PackedByteArray()) as PackedByteArray)
+	_next_part += 1
+	if _next_part < int(CareerProtocol.field(message, "parts", 0)):
+		return
+	var change: Variant = bytes_to_var(_parts)
+	_parts.clear()
+	var now := SavePages.apply(_image, change as Dictionary) if change is Dictionary else PackedByteArray()
+	if now.is_empty() or SavePages.fingerprint(now) != str(message.get("sha", "")):
+		_send(CareerProtocol.make(CareerProtocol.RESYNC))
+		return
+	_image = now
+	revision = int(CareerProtocol.field(message, "revision", 0))
+	var problem := _open_copy()
+	if not problem.is_empty():
+		leave("The copy of the career could not be opened: %s" % problem)
+		return
+	if state == State.LOADING:
+		state = State.READY
+		joined.emit()
+		return
+	_news_waits = true
+	if _waiting == 0:
+		_tell_news()
 
 
-func _resend_pending() -> void:
-	for data: Dictionary in pending_submissions.values():
-		resend_submission(data, world_id)
+## Puts the newest world on disk under the same open career, so that pages keep working with it.
+func _open_copy() -> String:
+	var folder := "%s/%s_%s" % [copies_root, world_id, manager_id.right(8)]
+	var path := "%s/%s" % [folder, COPY_FILE]
+	if session == null:
+		session = CareerSession.new()
+		session.repo = CareerRepository.new()
+		session.human_manager_id = manager_id
+		session.far_away = act
+		session.repo.reader = manager_id
+	session.repo.close()
+	var made := DirAccess.make_dir_recursive_absolute(folder)
+	if made != OK:
+		return error_string(made)
+	for suffix: String in ["-wal", "-shm"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return error_string(FileAccess.get_open_error())
+	file.store_buffer(_image)
+	file.close()
+	var problem := session.repo.open(path)
+	if problem.is_empty() and not session.repo.db.refuse_writes():
+		problem = session.repo.db.last_error
+	return problem
 
 
 func _send(message: Dictionary) -> void:
-	if _peer == null:
+	if _peer == null or _peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return
 	_peer.set_target_peer(MultiplayerPeer.TARGET_PEER_SERVER)
 	_peer.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE

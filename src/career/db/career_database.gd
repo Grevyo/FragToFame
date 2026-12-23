@@ -85,6 +85,22 @@ func is_open() -> bool:
 	return _db != null
 
 
+## Writes everything still in the journal to the file itself, so the file alone is the whole database.
+## False in the middle of a transaction, or when another connection is busy.
+func settle() -> bool:
+	return _db != null and _transaction_depth == 0 and int(row("PRAGMA wal_checkpoint(TRUNCATE);").get("busy", 1)) == 0
+
+
+## Rows written through this connection since it was opened: when it moves, something changed.
+func change_count() -> int:
+	return int(scalar("SELECT total_changes();", [], 0)) if _db != null else 0
+
+
+## Lets nothing be written from now on (a copy of a friend's career, which only its host changes).
+func refuse_writes() -> bool:
+	return execute("PRAGMA query_only = ON;")
+
+
 func close() -> void:
 	if _db != null:
 		_db.close_db()

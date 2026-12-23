@@ -167,9 +167,12 @@ static func _tell_humans(repo: CareerRepository, competition: CareerRecords.Comp
 				WorldSimulation.NOTABLE, "Your organisation will play in the %s from %s." % [competition.name, GameDate.format(start)],
 				human.id, contract.organisation_id):
 			return false
-	var managed := repo.manager.club_id()
-	return not field.has(managed) or repo.add_news(repo.current_day(), WorldSimulation.NEWS_SEASON, WorldSimulation.NOTABLE,
-		"Your team will play in the %s from %s." % [competition.name, GameDate.format(start)], "", managed)
+	var managed := repo.manager.clubs()
+	for org_id: String in managed:
+		if field.has(org_id) and not repo.add_news(repo.current_day(), WorldSimulation.NEWS_SEASON, WorldSimulation.NOTABLE,
+				"Your team will play in the %s from %s." % [competition.name, GameDate.format(start)], "", org_id, managed[org_id]):
+			return false
+	return true
 
 
 # --- Rounds ----------------------------------------------------------------------------------

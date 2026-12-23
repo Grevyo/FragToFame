@@ -42,6 +42,18 @@ func leaving() -> void:
 	pass
 
 
+## A decision of the human manager ([HumanActions]): shows the page again, or why it was not possible in
+## [param status]. The answer may come from a friend's game, and the page may be gone by then.
+static func decide(page: CareerPage, status: Label, action: StringName, given: Array = []) -> void:
+	var problem := str(await page.career().act(action, given))
+	if not is_instance_valid(page) or not page.is_inside_tree():
+		return
+	if problem.is_empty():
+		page.refresh()
+	elif is_instance_valid(status):
+		status.text = problem
+
+
 ## Opens this page again with the same arguments (after something on it changed).
 func refresh() -> void:
 	var hub := hub_node()
@@ -167,11 +179,6 @@ func add_no_career_notice() -> bool:
 	open.pressed.connect(func() -> void: App.go_to(App.SCENE_CAREER_SELECT))
 	card.add_child(open)
 	return true
-
-
-## A warning-coloured note telling the user the page shows placeholder data.
-func add_sample_notice(text: String = DevSampleData.NOTICE) -> void:
-	add_child(UIFactory.label(text, &"WarningLabel", true))
 
 
 ## Adds an HBox row whose children can expand side by side, and returns it.

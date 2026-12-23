@@ -10,10 +10,14 @@ enum Stage { BEFORE_MAP, PLAYING, BREAK, OVER }
 const TIMEOUTS: int = 2
 ## Rounds lost in a row that make the other manager stop the game.
 const RIVAL_STOPS_AT: int = 4
+## More rounds in a row than any map has.
+const MOST_ROUNDS: int = 200
 
 var repo: CareerRepository
 var run: SeriesRun
 var club: String
+## The human who leads it.
+var manager_id: String
 var stage: Stage = Stage.BEFORE_MAP
 ## Why play is stopped ("Half-time", "Time-out").
 var break_name: String = ""
@@ -25,23 +29,28 @@ var saved: bool = false
 ## Whether the manager may talk during the break that is on.
 var can_talk: bool = false
 
+## What the manager did, in order: [name, arguments...], rounds in a row as ["rounds", count]. With the
+## same dice and the same world [method replay] ends the same way.
+var steps: Array[Array] = []
+
 var _talks: Dictionary[String, int] = {}
 var _people: Dictionary[String, Dictionary] = {}
 var _motivation: Dictionary[String, float] = {}
 
 
-## Today's match of the human's club, or null when there is none left to play.
-static func today(career_repo: CareerRepository, dice: RandomNumberGenerator) -> LiveMatch:
-	var org_id := career_repo.manager.club_id()
+## Today's match of the club [param staff_id] manages, or null when there is none left to play.
+static func today(career_repo: CareerRepository, staff_id: String, dice: RandomNumberGenerator) -> LiveMatch:
+	var org_id := career_repo.manager.club_of(staff_id)
 	if org_id.is_empty():
 		return null
 	var day := career_repo.current_day()
 	for fixture: Dictionary in career_repo.unresolved_league_fixtures(day + 1):
-		if str(fixture["home_id"]) != org_id and str(fixture["away_id"]) != org_id:
+		if (str(fixture["home_id"]) != org_id and str(fixture["away_id"]) != org_id) or career_repo.manager.played_by_hand(int(fixture["id"])):
 			continue
 		var live := LiveMatch.new()
 		live.repo = career_repo
 		live.club = org_id
+		live.manager_id = staff_id
 		live.run = SeriesRun.begin(career_repo, fixture, int(fixture["scheduled_day"]), dice, true)
 		var leaders := ManagerDecisions.leaders(career_repo)
 		for team: MatchEngine.SimTeam in [live.run.home, live.run.away]:
@@ -50,6 +59,46 @@ static func today(career_repo: CareerRepository, dice: RandomNumberGenerator) ->
 				live._people[player.id] = career_repo.person(player.id)
 		return live
 	return null
+
+
+## Plays the match again as the manager led it on another machine ([member steps]). False when the steps
+## do not lead to the end of the match.
+func replay(taken: Array) -> bool:
+	for step: Variant in taken:
+		if not step is Array or (step as Array).is_empty() or stage == Stage.OVER:
+			return false
+		var what := step as Array
+		var given: Variant = what[1] if what.size() > 1 else null
+		match str(what[0]):
+			"start":
+				start_map()
+			"rounds":
+				for round_number: int in clampi(int(given) if given is int else 0, 0, MOST_ROUNDS):
+					play_round()
+			"timeout":
+				call_timeout()
+			"resume":
+				resume()
+			"talk":
+				talk(str(given))
+			"style":
+				if given is Dictionary:
+					change_style(given as Dictionary)
+			"substitute":
+				if what.size() > 2:
+					substitute(str(given), str(what[2]))
+			"alone":
+				finish_alone()
+			_:
+				return false
+	return stage == Stage.OVER
+
+
+func _note_step(step: Array) -> void:
+	if str(step[0]) == "rounds" and not steps.is_empty() and str(steps[-1][0]) == "rounds":
+		steps[-1][1] = int(steps[-1][1]) + 1
+	else:
+		steps.append(step)
 
 
 func own_team() -> MatchEngine.SimTeam:
@@ -75,6 +124,11 @@ func maps_won() -> Vector2i:
 func start_map() -> void:
 	if stage != Stage.BEFORE_MAP:
 		return
+	_note_step(["start"])
+	_begin_map()
+
+
+func _begin_map() -> void:
 	run.start_map()
 	notes.clear()
 	timeouts = {run.home.id: TIMEOUTS, run.away.id: TIMEOUTS}
@@ -86,6 +140,7 @@ func start_map() -> void:
 func play_round() -> void:
 	if stage != Stage.PLAYING:
 		return
+	_note_step(["rounds", 1])
 	if not run.step_round():
 		run.finish_map()
 		stage = Stage.OVER if run.is_over() else Stage.BEFORE_MAP
@@ -109,6 +164,7 @@ func _stop(why: String) -> void:
 func call_timeout() -> bool:
 	if stage != Stage.PLAYING or timeouts[club] <= 0:
 		return false
+	_note_step(["timeout"])
 	timeouts[club] -= 1
 	notes.append("Round %d: you take a time-out." % run.engine.rounds_log.size())
 	_stop("Time-out")
@@ -117,15 +173,19 @@ func call_timeout() -> bool:
 
 func resume() -> void:
 	if stage == Stage.BREAK:
+		_note_step(["resume"])
 		stage = Stage.PLAYING
 		can_talk = false
 
 
 ## The rest without the human: no more talks from either side.
 func finish_alone() -> void:
+	if stage == Stage.OVER:
+		return
+	_note_step(["alone"])
 	while stage != Stage.OVER:
 		if stage == Stage.BEFORE_MAP:
-			start_map()
+			_begin_map()
 		while run.step_round():
 			pass
 		run.finish_map()
@@ -139,6 +199,7 @@ func talk(kind: String) -> Array[Dictionary]:
 	if stage != Stage.BREAK or not can_talk or not TeamTalk.KINDS.has(kind):
 		return []
 	can_talk = false
+	_note_step(["talk", kind])
 	return _talk(own_team(), kind)
 
 
@@ -185,6 +246,7 @@ func change_style(style: Dictionary) -> String:
 		return "Your staff decide how the team plays."
 	var team := own_team()
 	var wanted := TeamStyle.parse(style)
+	_note_step(["style", wanted])
 	CareerSeriesEngine.play_differently(team, wanted, CareerSeriesEngine.nature_of(team), 0.0)
 	return ""
 
@@ -220,6 +282,7 @@ func substitute(out_id: String, in_id: String) -> String:
 			team.players[index] = CareerSeriesEngine.sim_player(repo, entry)
 			team.chemistry = CareerSeriesEngine.chemistry(repo, team.players)
 			_people[player.id] = repo.person(player.id)
+			_note_step(["substitute", out_id, in_id])
 			return ""
 	return "They cannot play."
 
@@ -249,8 +312,11 @@ func save() -> bool:
 	if saved or stage != Stage.OVER:
 		return saved
 	var fixture := run.fixture
+	# Two friends may meet each other: the match counts once.
+	if repo.manager.is_played(int(fixture["id"])):
+		return false
 	saved = repo.transaction(func() -> bool:
 		return run.conclude() and repo.store_league_score(int(fixture["id"]), run.score.x, run.score.y) \
 			and WorldSimulation.apply_series(repo, run.home.id, run.away.id, run.score, int(fixture["best_of"]), int(fixture["tier"]), run.day, run.rng) \
-			and repo.manager.set_seen_series(int(fixture["id"])))
+			and repo.manager.set_seen_series(manager_id, int(fixture["id"])))
 	return saved

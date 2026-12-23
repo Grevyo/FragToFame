@@ -1,13 +1,16 @@
 extends Node
-## Autoload "CareerSync": the game's single career-sync connection, alive across scene changes.
-##
-## Hosting runs a CareerSyncHost (owning the CareerWorld) AND a local CareerSyncClient that
-## connects to it over loopback, so the host player uses exactly the same code path as remote
-## players. The FPS runtime never touches this; results arrive as MatchResult objects.
+## Autoload "CareerSync": the game's place in a shared career, alive across scene changes. Either this
+## game's own career is open to friends ([CareerSyncHost]) or it plays in a friend's
+## ([CareerSyncClient]). The FPS runtime never touches this.
 
-enum Role { OFFLINE, HOST, CLIENT }
+signal people_changed()
+## Something changed in the open career that this game did not do itself.
+signal world_changed()
+signal moving_changed(on: bool)
+signal joined()
+signal needs_manager(clubs: Array, problem: String)
+signal left(reason: String)
 
-var role: Role = Role.OFFLINE
 var host: CareerSyncHost
 var client: CareerSyncClient
 
@@ -16,48 +19,61 @@ func _ready() -> void:
 	host = CareerSyncHost.new()
 	host.name = "Host"
 	add_child(host)
+	host.people_changed.connect(people_changed.emit)
+	host.world_changed.connect(world_changed.emit)
 	client = CareerSyncClient.new()
 	client.name = "Client"
 	add_child(client)
-	client.disconnected.connect(_on_client_disconnected)
+	client.people_changed.connect(people_changed.emit)
+	client.world_changed.connect(world_changed.emit)
+	client.moving_changed.connect(moving_changed.emit)
+	client.joined.connect(joined.emit)
+	client.needs_manager.connect(needs_manager.emit)
+	client.left.connect(left.emit)
 
 
-func default_player_name() -> String:
-	return "Player %d" % OS.get_process_id()
+func is_hosting() -> bool:
+	return host.is_running()
 
 
-## Hosts a new DEVELOPMENT SAMPLE career world and joins it locally.
-func host_career(port: int = CareerProtocol.DEFAULT_PORT, bind_address: String = "*") -> Error:
-	leave()
-	var err := host.start(CareerWorld.create_dev_world(), port, bind_address)
-	if err != OK:
-		return err
-	err = client.connect_to_host("127.0.0.1", port, default_player_name())
-	if err != OK:
+func is_guest() -> bool:
+	return client.is_in()
+
+
+## Whether anybody else is in the open career now.
+func has_company() -> bool:
+	return is_guest() or (is_hosting() and not host.friends_here().is_empty())
+
+
+## Opens [param career] to friends. The code they need is in [member CareerSyncHost.code].
+func open_to_friends(career: CareerSession, port: int = CareerProtocol.DEFAULT_PORT, bind_address: String = "*") -> Error:
+	stop()
+	return host.start(career, CoopIdentity.new_code(), port, bind_address)
+
+
+func join(address: String, code: String, port: int = CareerProtocol.DEFAULT_PORT) -> Error:
+	stop()
+	return client.connect_to_host(address, code, port)
+
+
+## Ends the shared career for this game, whichever side it is on.
+func stop() -> void:
+	client.leave("")
+	if host.is_running():
 		host.stop()
-		return err
-	role = Role.HOST
-	return OK
+		people_changed.emit()
 
 
-func join_career(address: String, port: int = CareerProtocol.DEFAULT_PORT) -> Error:
-	leave()
-	var err := client.connect_to_host(address, port, default_player_name())
-	if err == OK:
-		role = Role.CLIENT
-	return err
+func people() -> Array[Dictionary]:
+	return host.people() if is_hosting() else client.people
 
 
-func leave() -> void:
-	client.disconnect_from_host("left")
-	host.stop()
-	role = Role.OFFLINE
+func is_ready_on() -> bool:
+	return host.host_ready if is_hosting() else client.ready_on
 
 
-func role_name() -> String:
-	return Role.keys()[role]
-
-
-func _on_client_disconnected(_reason: String) -> void:
-	if role == Role.CLIENT:
-		role = Role.OFFLINE
+func set_ready(on: bool) -> void:
+	if is_hosting():
+		host.set_ready(on)
+	else:
+		client.set_ready(on)

@@ -133,26 +133,25 @@ Exit code 0 means all tests passed. Two `ERROR:` lines in the output (`unknown p
 - [ ] **Quit** closes the game.
 - [ ] Window resizing keeps layouts usable.
 
-### Manual test checklist (Milestone 2 — networking proof)
+### Manual test checklist (Milestones 2 and 15 — playing together)
 
 Run two game instances. In the Godot editor: **Debug → Customize Run Instances…**, enable
 *Enable Multiple Instances*, set the count to **2**, then press F5. (Or export and run the
 build twice.) Windows may show a firewall prompt the first time you host — allow it for
 private networks if you want LAN friends to join; local two-instance testing works either way.
 
-Career sync (Career Hub → **Co-op (Dev)**):
+Co-op career (two computers in one network, or two instances with separate user folders):
 
-- [ ] Instance A: **Host career**. Status shows Role HOST, Connection READY, five fixtures.
-- [ ] Instance B: **Join career** (127.0.0.1). Status shows Role CLIENT, same World ID and revision.
-- [ ] On B, **Play stub match** on a fixture: the log shows `ACCEPTED`; the score appears on
-      **both** instances and the revision increases on both.
-- [ ] On B, **Resend** that fixture: log shows `DUPLICATE`; nothing changes.
-- [ ] On A, **Conflict test** on the same fixture: log shows `CONFLICT`; the original score stays.
-- [ ] Visit FPS Sandbox and come back: the career connection is still READY (it persists).
-- [ ] Disconnect B and rejoin A without restarting A. The same world and fixtures return.
-- [ ] Join a different career host with a new dev world. Its own fixtures and revision appear.
-      Return to A and confirm its original results are still present.
-- [ ] Close A and confirm B's connection and fixture view clear.
+- [ ] Host: open a career, **Friends → Open to friends**. The page shows a code, addresses and a port.
+- [ ] Friend: **Careers → Join a friend** with address and code. A wrong code is turned away.
+- [ ] Friend: choose a name, a background and a club, **Start here**. The hub opens in the host's world;
+      both see the other on **Friends**, and the news tells of the new manager.
+- [ ] Friend: change the five, the tactics, the week's orders; bid for a player. The host's pages show it.
+- [ ] The top bar says **Ready? 0/2**. When both press it the days pass, and stop when either is needed.
+- [ ] Friend: lead a match on match day. The result is the same on both sides.
+- [ ] Friend: **Friends → Leave**, then join again: same manager, no questions. While they are away the host
+      continues alone.
+- [ ] Host: **Close to friends** or quit. The friend is told and is back on the Careers screen.
 
 Match netcode (FPS Sandbox → Esc → *Local match network*):
 

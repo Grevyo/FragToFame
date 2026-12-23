@@ -77,8 +77,10 @@ func create_career(save_name: String, human_profile: Dictionary, database_path: 
 			error = "; ".join(errors)
 		elif managing:
 			session.human_manager_id = human_id
+			repo.reader = human_id
 		else:
 			session.human_player_id = human_id
+			repo.reader = human_id
 	if not error.is_empty():
 		repo.close()
 		session.error = error
@@ -174,7 +176,9 @@ func open_career(save_id: String) -> CareerSession:
 		session.warning = "The league calendar could not be prepared."
 	var humans := repo.human_players()
 	session.human_player_id = humans[0].id if not humans.is_empty() else ""
-	session.human_manager_id = repo.manager.human_id()
+	# A Player Career may have friends managing in it.
+	session.human_manager_id = repo.manager.human_id() if humans.is_empty() else ""
+	repo.reader = session.human_id()
 	return session
 
 

@@ -98,8 +98,8 @@ func _orders(repo: CareerRepository, org_id: String) -> void:
 	camp_choice.button_pressed = int(orders.get("camp", 0)) == 1
 	row.add_child(camp_choice)
 	var save := UIFactory.button("Give orders", &"AccentButton")
-	save.pressed.connect(func() -> void: _done(HumanManager.set_orders(repo, org_id, HumanManager.INTENSITIES.keys()[intensity_choice.selected],
-		HumanManager.FOCUSES.keys()[focus_choice.selected], camp_choice.button_pressed)))
+	save.pressed.connect(func() -> void: decide(self, status_label, &"orders", [HumanManager.INTENSITIES.keys()[intensity_choice.selected],
+		HumanManager.FOCUSES.keys()[focus_choice.selected], camp_choice.button_pressed]))
 	row.add_child(save)
 	card.add_child(UIFactory.label("Your staff follow these from next Monday. A bootcamp for this squad costs about %s and needs a week without a match and a club that can afford it."
 		% CareerCatalog.format_money(TeamWeeks.camp_cost(repo.get_organisation(org_id).tier, repo.roster(org_id).size())), &"MutedLabel", true))
@@ -149,7 +149,7 @@ func _session_choice(repo: CareerRepository, org_id: String, day: int, slot: int
 			choice.select(index)
 	choice.item_selected.connect(func(index: int) -> void:
 		if options[index][1] != TeamSessions.SCRIM:
-			_done(HumanManager.set_session(repo, org_id, day, slot, options[index][1] as StringName, str(options[index][2]))))
+			decide(self, status_label, &"session", [day, slot, str(options[index][1]), str(options[index][2])]))
 	return choice
 
 
@@ -176,12 +176,6 @@ static func _choice(row: HBoxContainer, caption: String, options: Dictionary[Str
 	row.add_child(choice)
 	return choice
 
-
-func _done(problem: String) -> void:
-	if problem.is_empty():
-		refresh()
-	else:
-		status_label.text = problem
 
 
 ## What you can play yourself today.

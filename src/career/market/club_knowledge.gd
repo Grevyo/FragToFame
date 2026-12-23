@@ -50,7 +50,7 @@ static func weekly(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 		players.append({"player_id": free["id"], "preferred_role": free["preferred_role"], "birth_day": free["birth_day"], "rating": free["rating"],
 			"region_id": free["region_id"], "organisation_id": "", "tier": 5, "org_reputation": 0, "end_day": day})
 	var watchers := _watchers(repo)
-	var human := repo.manager.club_id()
+	var human := repo.manager.clubs()
 	var squads: Dictionary[String, Array] = {}
 	for player: Dictionary in players:
 		(squads.get_or_add(str(player["organisation_id"]), []) as Array).append(player)
@@ -63,7 +63,7 @@ static func weekly(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 				for look: int in int(watcher["looks"]):
 					looks.append(float(watcher["judgement"]))
 			var chosen := _worth_watching(players, squads.get(org.id, []), own, org, int(entry["reputation"]), looks.size(), day, rng)
-			if org.id == human:
+			if human.has(org.id):
 				chosen = _asked_for(repo, org.id, players, chosen, looks.size())
 			for i: int in chosen.size():
 				var id := str(chosen[i]["player_id"])

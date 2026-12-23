@@ -20,6 +20,8 @@ var difficulty_option: OptionButton
 var age_spin: SpinBox
 var create_button: Button
 var back_button: Button
+## Joining a friend's career.
+var join_panel: JoinCareerPanel
 
 const PLAYER_AGES: Vector3i = Vector3i(16, 30, 18)
 const MANAGER_AGES: Vector3i = Vector3i(21, 60, 35)
@@ -38,6 +40,8 @@ var _restore_button: Button
 func _ready() -> void:
 	_build()
 	refresh_saves()
+	status_label.text = App.career_notice
+	App.career_notice = ""
 
 
 func refresh_saves() -> void:
@@ -155,6 +159,10 @@ func _build() -> void:
 	var saves_card := UIFactory.card(row, "Continue a career")
 	saves_box = UIFactory.vbox(10)
 	saves_card.add_child(saves_box)
+
+	saves_card.add_child(UIFactory.expand_spacer())
+	join_panel = JoinCareerPanel.new()
+	saves_card.add_child(join_panel)
 
 	var form := UIFactory.card(row, "New career")
 	form.add_child(UIFactory.label("Play as a professional, or take charge of a club as its manager. Each career "

@@ -104,11 +104,6 @@ func _employ(repo: CareerRepository, id: String) -> void:
 		return
 	var card := UIFactory.card(self, "Work for you" if free else "Works for you")
 	var status := UIFactory.label("", &"WarningLabel", true)
-	var act := func(problem: String) -> void:
-		if problem.is_empty():
-			refresh()
-		else:
-			status.text = problem
 	if free:
 		var row := UIFactory.hbox(8)
 		card.add_child(row)
@@ -117,7 +112,7 @@ func _employ(repo: CareerRepository, id: String) -> void:
 				continue
 			var hire := UIFactory.button("%s · %s a month" % [StaffCatalog.job_name(job), CareerCatalog.format_money(HumanManager.staff_salary(repo, club, member, job))],
 				&"AccentButton" if str(member["job"]) == String(job) else &"")
-			hire.pressed.connect(func() -> void: act.call(HumanManager.hire(repo, club, id, job)))
+			hire.pressed.connect(func() -> void: decide(self, status, &"hire", [id, String(job)]))
 			row.add_child(hire)
 		if row.get_child_count() == 0:
 			row.add_child(UIFactory.label("Every job at your club is taken.", &"MutedLabel"))
@@ -125,7 +120,7 @@ func _employ(repo: CareerRepository, id: String) -> void:
 		var cost := JobSecurity.severance(int(member["monthly_salary"]), int(member["end_day"]) - repo.current_day())
 		var sure := ConfirmationDialog.new()
 		sure.dialog_text = "Let %s %s go? Paying them off costs %s." % [member["first_name"], member["last_name"], CareerCatalog.format_money(cost)]
-		sure.confirmed.connect(func() -> void: act.call(HumanManager.dismiss(repo, club, id)))
+		sure.confirmed.connect(func() -> void: decide(self, status, &"dismiss", [id]))
 		card.add_child(sure)
 		card.add_child(UIFactory.label("Earns %s a month." % CareerCatalog.format_money(int(member["monthly_salary"])), &"MutedLabel"))
 		var leave := UIFactory.button("Let them go")

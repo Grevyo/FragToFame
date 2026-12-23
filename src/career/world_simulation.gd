@@ -213,8 +213,7 @@ static func _season_openings(repo: CareerRepository, day: int) -> bool:
 		var contract := repo.active_contract(human.id)
 		if contract != null:
 			human_orgs.append(contract.organisation_id)
-	if not repo.manager.club_id().is_empty():
-		human_orgs.append(repo.manager.club_id())
+	human_orgs.append_array(repo.manager.clubs().keys())
 	for season: Dictionary in starting:
 		var org_id := ""
 		for candidate: String in human_orgs:

@@ -152,10 +152,10 @@ Co-op career (two computers in one network, or two instances with separate user 
 - [ ] Second friend (or the same with another user folder): choose **A player**. Schedule an amateur match, play
       it, and see it saved. The days do not pass while it is waiting to be played.
 - [ ] Close the host during that match: the match goes on, and after joining again **Retry saving result** saves it.
-- [ ] Host as **a player**, friend as **a player**, both without a club: the host schedules an amateur match and starts it. The
-      friend is asked to join; both are in one team, see each other move, shoot and die, buy and plant, and the
+- [ ] Host as **a player**, friend as **a player**, the host opens **Matchmaking**, invites the friend under
+      **In this career now**, queues and starts the match. The friend is asked to join; both are in one team, see each other move, shoot and die, buy and plant, and the
       result counts for both.
-- [ ] Two friends as players, both without a club, the host a manager: one friend schedules and starts an amateur match, the
+- [ ] Two friends as players, the host a manager: one friend invites the other to their lobby, queues and starts the match, the
       other is asked to join. They play together without the host, and the result counts for both.
 - [ ] Same again, and the friend leaves mid-match: a bot plays on for them. **Not this time** gives a bot from the start.
 - [ ] Host and friend as managers: bid for a player of the other club (player page). The other one sees it under Inbox and
@@ -389,8 +389,8 @@ from spawn, so rounds often start with a long-range fight.
 
 ### Manual test checklist (Milestone 10 — playable career fixtures)
 
-- [ ] Continue an existing career or create one. From **Career Hub → Home**, choose **Schedule
-      amateur match**. Check the opponent, date and MR5 format, then check Calendar for the entry.
+- [ ] Continue an existing career or create one. From **Career Hub → Home**, choose **Queue
+      solo**. Check the opponent, date and MR5 format, then check Calendar for the entry.
 - [ ] Choose **Play fixture**. Confirm it opens five versus five against the scheduled roster.
       Pause and return to the Career Hub mid-match. The same fixture and date remain available.
 - [ ] Play again and complete the match. Check the final score and saved-result message. Return
@@ -410,6 +410,15 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] Press **Continue** with nothing planned: it stops after a week and suggests a match. After
       three matches or more, a club that has watched you may invite you to a trial.
 - [ ] To move faster, **Simulate match (testing)** on Home plays a match for you.
+
+### Manual test checklist (Matchmaking lobby)
+
+- [ ] **Matchmaking → Queue solo**: you play with and against strangers of your level, with or without a club.
+- [ ] After a match, **People you met** lists the other nine. **Add friend** after a win you played well in; somebody
+      much better than you, or who lost with you, may say no.
+- [ ] **Your lobby** shows friends and, once you have a club, teammates: online, offline, injured, resting or with a
+      match today. **Invite** up to four; the button says how many queue, and they are on your side in the match.
+- [ ] Continue a day: other people are online.
 
 ### Manual test checklist (Player and manager careers)
 

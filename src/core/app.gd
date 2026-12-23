@@ -410,14 +410,15 @@ func buy_career_bootcamp() -> String:
 	return await career.act(&"bootcamp") if has_career() else "Open a career first."
 
 
-func schedule_career_fixture(map_id: String = MapTemplates.SANDBOX_ARENA_ID) -> String:
+## [param party]: who queues with the player ([MatchLobby]).
+func schedule_career_fixture(map_id: String = MapTemplates.SANDBOX_ARENA_ID, party: Array[String] = []) -> String:
 	if not has_career():
 		return "Open a career first."
 	if map_by_id(map_id) == null:
 		return "The chosen map is unavailable."
 	if CareerSync.is_hosting():
-		return CareerFixtures.schedule(career.repo, career.human_player_id, map_id, CareerSync.others_here())
-	return await career.act(&"schedule", [map_id])
+		return CareerFixtures.schedule(career.repo, career.human_player_id, map_id, party, CareerSync.others_here())
+	return await career.act(&"schedule", [map_id, party])
 
 
 func start_career_fixture(fixture_id: String) -> String:

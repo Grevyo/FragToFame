@@ -37,6 +37,8 @@ var press := PressStore.new(db)
 var life := LifeStore.new(db)
 ## Talks between unhappy players and their managers.
 var talks := TalkStore.new(db)
+## The people humans met in matchmaking, and their friends.
+var lobby := LobbyStore.new(db)
 ## What the news needs to follow its stories.
 var stories := StoryStore.new(db)
 

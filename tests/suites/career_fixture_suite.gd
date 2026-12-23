@@ -44,7 +44,7 @@ func _run_fixture_flow() -> void:
 		return
 	_app.call("open_career_hub")
 	await wait_frames(3)
-	var schedule := _button(tree.current_scene, "Schedule amateur match")
+	var schedule := _button(tree.current_scene, "Queue solo")
 	check(schedule != null, "Career Home offers amateur matchmaking")
 	if schedule == null:
 		return

@@ -291,7 +291,7 @@ func _handle(sender: int, message: Dictionary) -> void:
 			var action := StringName(str(CareerProtocol.field(message, "action", "")))
 			var given: Array = CareerProtocol.field(message, "args", [])
 			if action == &"schedule":
-				given = [given[0] if not given.is_empty() else "", company()]
+				given = [given[0] if not given.is_empty() else "", given[1] if given.size() > 1 else [], company()]
 			_answer(sender, message, HumanActions.refused(action, DAYS_PASS) if moving
 				else HumanActions.run(session.repo, human_id, action, given))
 		CareerProtocol.LEAD:

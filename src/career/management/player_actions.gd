@@ -24,10 +24,11 @@ static func run(repo: CareerRepository, player_id: String, action: StringName, a
 		&"bootcamp":
 			return CareerSpending.buy_bootcamp(repo, player_id)
 		&"schedule":
-			var company: Array[String] = []
-			if args.size() > 1:
-				company.assign(args[1] as Array)
-			return CareerFixtures.schedule(repo, player_id, first, company)
+			return CareerFixtures.schedule(repo, player_id, first, _names(args, 1), _names(args, 2))
+		&"befriend":
+			return MatchLobby.befriend(repo, player_id, first)
+		&"unfriend":
+			return MatchLobby.unfriend(repo, player_id, first)
 		&"scout":
 			return CareerDevelopment.scout(repo, player_id, first)
 		&"interview":
@@ -38,6 +39,15 @@ static func run(repo: CareerRepository, player_id: String, action: StringName, a
 			# Handed in from a friend's game: the day goes on for everybody together.
 			return CareerFixtures.record_result(repo, player_id, _result(args), false, false)
 	return HumanActions.refused(action, HumanActions.NOT_YOURS)
+
+
+## The list of ids at [param index]; it may come from another computer.
+static func _names(args: Array, index: int) -> Array[String]:
+	var found: Array[String] = []
+	if index < args.size() and args[index] is Array:
+		for id: Variant in args[index] as Array:
+			found.append(str(id))
+	return found
 
 
 static func _training(args: Array) -> TrainingResult:

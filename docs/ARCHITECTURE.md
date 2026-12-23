@@ -1208,10 +1208,16 @@ Offers live in `career_offer`. The status flow is pending → accepted (trial bo
 failed, or declined / expired / withdrawn. A partial unique index allows one open approach per
 organisation.
 
-**Amateur matches.** `AmateurMatches.fill` finds nine others for an unsigned human near the level
-their ELO says ((ELO − 600) / 8) from the amateur scene and unsigned professionals, and splits them
-into two even mixes. Amateurs have no `player` row, so `career_match_stat` skips them; their part is
-in the match's raw events only. A signed human plays amateur matches against organisations.
+**Matchmaking.** `CareerFixtures.schedule` takes a party (up to four). `AmateurMatches.fill` finds the others near the
+party's average level, a human's being what their ELO says ((ELO − 600) / 8), from the amateur scene and unsigned
+professionals, and splits them into two even mixes. Amateurs have no `player` row, so `career_match_stat` skips them; their part is
+in the match's raw events only. A signed human also meets professionals of other clubs without
+a match that day. `_against_club` is only for worlds with too few people.
+`MatchLobby` says who can be invited: humans in the career now, friends and teammates. Whether somebody is online is
+drawn once a day from their id and the day, so that the career host and a friend's game agree; matches, injuries,
+tiredness and dislike rule them out. `remember` runs with each result: it moves `lobby_contact.liking` (`LobbyStore`, save
+schema v36) and, for professionals on the same side, their `relationship`. `liking`, the gap in level and how sociable
+they are decide whether they accept as a friend. The career host fills in who is here; a friend's game cannot claim it.
 
 **Testing help.** `App.can_skip_matches()` allows "Simulate match (testing)" in the editor and in
 builds with the `playtest` export feature (the owner's local build), never in a public one.

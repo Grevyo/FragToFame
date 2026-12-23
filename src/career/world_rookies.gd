@@ -58,7 +58,8 @@ static func turn_professional(repo: CareerRepository, amateur: Dictionary, day: 
 	player.birth_day = int(amateur["birth_day"])
 	player.preferred_role = role
 	player.created_day = day
-	if not repo.world.remove_amateur(str(amateur["id"])) or not repo.insert_player(player):
+	if not repo.world.remove_amateur(str(amateur["id"])) or not repo.insert_player(player) \
+			or not repo.lobby.rename(str(amateur["id"]), player.id):
 		return ""
 	var truth := roll_abilities(rng, role, float(amateur["level"]), int(amateur["ceiling"]))
 	var seen: Dictionary = truth.duplicate()

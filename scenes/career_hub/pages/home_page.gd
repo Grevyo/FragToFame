@@ -102,7 +102,7 @@ func _refresh_fixture_card() -> void:
 		_fixture_card.add_child(retry)
 	elif fixture == null:
 		_fixture_card.add_child(UIFactory.label(
-			"Schedule a 5v5 amateur matchmaking game with people of your level. Results build your ELO and reputation, which "
+			"A 5v5 matchmaking game with people of your level. Results build your ELO and reputation, which "
 			+ "organisations watch when deciding whom to invite to trials. " + ("The days go on when everyone is ready."
 			if CareerSync.has_company() else "The calendar advances after the final score is saved."), &"MutedLabel", true))
 		var map_ids: Array[String] = []
@@ -117,9 +117,9 @@ func _refresh_fixture_card() -> void:
 			map_option.add_item("Sandbox Arena (dev)")
 			map_ids.append(MapTemplates.SANDBOX_ARENA_ID)
 		_fixture_card.add_child(map_option)
-		var schedule := UIFactory.button("Schedule amateur match", &"PrimaryAction")
+		var schedule := UIFactory.button(_queue_text(), &"PrimaryAction")
 		schedule.pressed.connect(func() -> void:
-			var problem: String = await App.schedule_career_fixture(_chosen_map(map_ids, map_option.selected))
+			var problem: String = await App.schedule_career_fixture(_chosen_map(map_ids, map_option.selected), _party())
 			if not is_inside_tree():
 				return
 			if problem.is_empty():
@@ -127,6 +127,7 @@ func _refresh_fixture_card() -> void:
 			else:
 				_fixture_status.text = problem)
 		_fixture_card.add_child(schedule)
+		_below_queue()
 	else:
 		var setup := fixture.setup
 		_fixture_card.add_child(UIFactory.label("%s vs %s" % [setup.home_team_name, setup.away_team_name],
@@ -144,6 +145,19 @@ func _refresh_fixture_card() -> void:
 			buttons.add_child(simulate)
 		_fixture_card.add_child(buttons)
 	_fixture_card.add_child(_fixture_status)
+
+
+## Who queues with the player, and how the button and the space below it say so. Home only queues alone.
+func _party() -> Array[String]:
+	return []
+
+
+func _queue_text() -> String:
+	return "Queue solo"
+
+
+func _below_queue() -> void:
+	_fixture_card.add_child(link("Invite people to your lobby", &"matchmaking", {}))
 
 
 ## The map picked for an amateur match; "Any map" draws one from the world's pool.

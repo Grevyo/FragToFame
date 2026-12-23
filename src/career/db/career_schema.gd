@@ -35,7 +35,7 @@ extends RefCounted
 ##   team_approach  how a team plays and how far the owner trusts its manager ([ManagementStore])
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 35
+const CURRENT_VERSION: int = 36
 ## The first version in which the human may be a manager instead of a player.
 const MANAGER_VERSION: int = 26
 
@@ -573,6 +573,8 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	TalkStore.TABLES,
 	# v35 — clubs human managers started themselves.
 	ManagerStore.OWN_CLUB,
+	# v36 — people met in matchmaking, and friends.
+	LobbyStore.TABLES,
 ]
 
 

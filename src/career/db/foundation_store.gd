@@ -260,6 +260,11 @@ func set_amateur_level(id: String, level: float, believed: int) -> bool:
 	return db.execute("UPDATE amateur SET level = ?, believed = ? WHERE id = ?;", [clampf(level, 1.0, 100.0), clampi(believed, 1, 100), id])
 
 
+## One amateur, or {}.
+func amateur(id: String) -> Dictionary:
+	return db.row("SELECT * FROM amateur WHERE id = ?;", [id])
+
+
 func remove_amateur(id: String) -> bool:
 	return db.execute("DELETE FROM amateur WHERE id = ?;", [id])
 

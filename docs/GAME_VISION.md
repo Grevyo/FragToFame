@@ -35,7 +35,8 @@ same living world (owner, 2026-11-20):
   your team's matches are simulated or watched, never played by you (see section 3A).
 
 The main menu asks which one it is, and each has its own screens and goals (owner, 2026-12-23). A player
-plays matchmaking, is noticed, gets into a professional team and wins events. A manager joins or starts a
+plays matchmaking (alone, or in a lobby with friends met in earlier matches, teammates who are online and real
+friends in co-op), is noticed, gets into a professional team and wins events. A manager joins or starts a
 club, builds a team and wins events with it. A player can stop playing and become a manager in the same world.
 
 It combines:

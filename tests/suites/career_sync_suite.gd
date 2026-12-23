@@ -417,7 +417,7 @@ func _test_friends_call(kay: CareerSyncClient, repo: CareerRepository, setup: Ma
 	check(not theirs.home_lineup.any(func(member: Dictionary) -> bool: return str(member["player_id"]) == kay.human_id), "without a friend who has a match waiting")
 	repo.db.execute("DELETE FROM career_fixture WHERE id = ?;", [setup.fixture_id])
 	repo.db.execute("DELETE FROM career_fixture WHERE id = ?;", [theirs.fixture_id])
-	check(str(await kay.session.act(&"schedule", [MapTemplates.SANDBOX_ARENA_ID])).is_empty(), "then both are free")
+	check(str(await kay.session.act(&"schedule", [MapTemplates.SANDBOX_ARENA_ID, [lee.human_id]])).is_empty(), "then both are free, and one invites the other")
 	var shared := _booked(repo, kay.human_id).setup
 	check(shared.home_lineup.any(func(member: Dictionary) -> bool: return str(member["player_id"]) == lee.human_id), "and in one side")
 	check(CareerMatches.let_in(_booked(kay.session.repo, kay.human_id).setup, kay.others_here()).size() == 1, "which the friend's own game knows")
@@ -438,12 +438,13 @@ func _test_amateurs_together(career: CareerSession, friend: String) -> void:
 	var repo := career.repo
 	var own := career.human_player_id
 	var company: Array[String] = [friend, "ply_nobody"]
-	check(CareerFixtures._free_friends(repo, own, repo.human_club(own), company).is_empty(), "a friend without the player's club is not in its amateur side")
+	check(MatchLobby.problem(repo, own, [friend] as Array[String], company).is_empty() and not MatchLobby.problem(repo, own, [friend] as Array[String], []).is_empty(),
+		"a friend who is here can be invited, whatever their club")
 	var other := HumanCareer.create(repo, {"first_name": "Lou", "last_name": "Fay", "nickname": "loufay", "nation_id": "gb", "age": 20,
 		"preferred_role": "support", "difficulty": "standard"}, repo.next_player_slot(), [] as Array[String])
 	repo.manager.add_member("l".repeat(64), other, 0)
 	company.append(other)
-	check(CareerFixtures.schedule(repo, friend, MapTemplates.SANDBOX_ARENA_ID, company).is_empty(), "two free agents look for a match")
+	check(CareerFixtures.schedule(repo, friend, MapTemplates.SANDBOX_ARENA_ID, [other] as Array[String], company).is_empty(), "two free agents look for a match")
 	var setup := repo.pending_fixture(friend).setup
 	check(setup.home_lineup.size() == 5 and setup.away_lineup.size() == 5
 		and setup.home_lineup.any(func(member: Dictionary) -> bool: return str(member["player_id"]) == other), "and are on one side")

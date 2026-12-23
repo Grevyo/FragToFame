@@ -22,6 +22,8 @@ func build_page() -> void:
 	var welcome := UIFactory.card(self, "Welcome, %s" % (me.nickname if me != null else "professional"))
 	_fixture_card = UIFactory.card(self, "Your next match")
 	_refresh_fixture_card()
+	if me != null:
+		press_card(me.id)
 	offers_card = UIFactory.card(self, "Offers")
 	refresh_offers()
 

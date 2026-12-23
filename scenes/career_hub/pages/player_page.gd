@@ -54,8 +54,7 @@ func build_page() -> void:
 					said.append(story)
 				else:
 					stories.append(story)
-			story_table(talks, said, "Has not spoken to the press yet." if not player.is_human
-				else "Your own interviews are not part of the game yet.")
+			story_table(talks, said, "Has not spoken to the press yet.")
 			var card := UIFactory.card(self, "In the news")
 			story_table(card, stories, "No stories about this player yet.")
 		_:

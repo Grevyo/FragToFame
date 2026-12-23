@@ -344,7 +344,8 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 					return false
 				continue
 			if possible and rng.randf() < willing:
-				var keen := CareerPeople.accepts_move(person, int(target["tier"]), buyer.tier, rng)
+				var keen := CareerPeople.accepts_move(person, int(target["tier"]), buyer.tier, rng) \
+					and rng.randf() >= Rivalries.refusal(person, Rivalries.between(repo, seller_id, buyer.id, day))
 				if not keen and SquadPromises.persuades(person, manager, rng):
 					if not SquadPromises.make(repo, str(target["player_id"]), buyer.id, SquadPromises.STARTING, day):
 						return false

@@ -155,6 +155,8 @@ static func apply_series(repo: CareerRepository, home_id: String, away_id: Strin
 	var home_rep := repo.organisation_reputation(home_id)
 	var away_rep := repo.organisation_reputation(away_id)
 	var change := reputation_change(home_rep, away_rep, score.x > score.y, tier)
+	if not PressRoom.after_series(repo, home_id, away_id, score, expected_score(home_rep, away_rep), tier, day):
+		return false
 	if not WorldFinance.award_series(repo, home_id if score.x > score.y else away_id, tier, day):
 		return false
 	for side: Array in [[home_id, outcome, change, home_rep], [away_id, -outcome, -change, away_rep]]:

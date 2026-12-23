@@ -30,6 +30,8 @@ var market := MarketStore.new(db)
 var manager := ManagerStore.new(db)
 ## The human manager's talks with clubs and players, and the players to watch.
 var deals := DealStore.new(db)
+## Interviews with the humans, and the history rivalries grow from.
+var press := PressStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current

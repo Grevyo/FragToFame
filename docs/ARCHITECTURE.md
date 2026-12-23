@@ -795,6 +795,14 @@ versioned performance ratings, career opinions and reputation remain separate.
   -100..100) move with compatibility and results. Moods move toward a target built from named
   reasons, and goals and life events are checked. Stories use `NEWS_PEOPLE`; interviews use
   `NEWS_INTERVIEW` with text from `PersonVoice` (all original lines).
+- **`Rivalries`** (pure rules plus reads): the heat between two clubs (0–100) is worked out from their stored
+  series of three years and the humans' harsh answers, never stored itself, so there is nothing to keep in
+  step. `SeriesRun` hands it to `MatchEngine.rivalry` (nerves), and transfers ask `refusal`.
+- **`PressRoom`**: after every series (`WorldSimulation.apply_series`) and title (`WorldSeasons`) it may ask a human
+  a question. The answer is the action `interview` of `HumanActions` and `PlayerActions`, so it works in a
+  friend's career too. It moves relationships (professionals) or moods (a manager's players), and a boast
+  moves reputation at the next series. It never touches abilities or confidence. `PressStore` (`repo.press`)
+  holds the questions and answers (save schema v32).
 - **Feedback:**
   - `WorldMarket` adds `renewal_modifier` and `sell_modifier`, and asks `accepts_move` before a
     transfer.

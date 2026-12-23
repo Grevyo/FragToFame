@@ -218,6 +218,8 @@ var highlights: PackedStringArray = []
 var events: Array[Dictionary] = []
 ## True when this map decides the series (set by the caller): every round of it weighs more.
 var series_decider: bool = false
+## How much of a rivalry the match is (0..1): it weighs on every round.
+var rivalry: float = 0.0
 ## True while the map is in overtime.
 var _overtime: bool = false
 ## Match time when the current round started, and its number (from 1).
@@ -606,9 +608,9 @@ static func tilt(player: SimPlayer) -> float:
 
 
 ## Ability points [param player] loses to nerves this round: how big it is (a decisive round,
-## overtime, a deciding map) against their composure, softened by experience.
+## overtime, a deciding map, a rival) against their composure, softened by experience.
 func nerves(player: SimPlayer, decisive: bool) -> float:
-	var pressure := (1.0 if decisive else 0.0) + (0.5 if _overtime else 0.0) + (0.5 if series_decider else 0.0)
+	var pressure := (1.0 if decisive else 0.0) + (0.5 if _overtime else 0.0) + (0.5 if series_decider else 0.0) + rivalry * 0.5
 	var shaky := maxf(0.0, NERVE_COMPOSURE - player.skill(&"composure")) * NERVE_PER_POINT
 	return pressure * shaky * (1.0 - EXPERIENCE_CALM * clampf(player.experience, 0.0, 1.0))
 

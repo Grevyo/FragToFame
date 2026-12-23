@@ -28,6 +28,8 @@ static func run(repo: CareerRepository, player_id: String, action: StringName, a
 			return CareerFixtures.schedule(repo, player_id, first, company)
 		&"scout":
 			return CareerDevelopment.scout(repo, player_id, first)
+		&"interview":
+			return PressRoom.answer(repo, player_id, HumanActions.whole(args, 0), HumanActions.text(args, 1))
 		&"training":
 			return CareerTraining.record(repo, player_id, _training(args))
 		&"result":

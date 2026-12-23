@@ -66,6 +66,7 @@ const SUITES: Array[String] = [
 	"res://tests/suites/match_engine_suite.gd",
 	"res://tests/suites/training_suite.gd",
 	"res://tests/suites/people_suite.gd",
+	"res://tests/suites/press_suite.gd",
 	"res://tests/suites/player_growth_suite.gd",
 ]
 

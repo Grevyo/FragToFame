@@ -530,6 +530,14 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] A month of Continue takes a moment longer than before (every map is played round by
       round), with no errors in the console.
 
+### Manual test checklist (Rivalries and interviews)
+
+- [ ] Play or Continue until a big upset, a series against a rival or a title of your club: Home shows **The
+      press want a word** with four answers and No comment. Answer: News quotes you, and your news says who
+      liked it.
+- [ ] Talk big, then play the next series: your reputation follows the result, and News says so.
+- [ ] After some months, Teams → a top club → Overview lists its **Rivals** with the record between them.
+
 ### Manual test checklist (Competition formats and the Universal Ladder)
 
 - [ ] Competitions → **F2F Universal Ladder** (from 3 February): every organisation is in it. After each

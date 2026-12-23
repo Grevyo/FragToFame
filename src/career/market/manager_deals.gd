@@ -380,7 +380,9 @@ static func _sell(repo: CareerRepository, deal: Dictionary, fee: int) -> Diction
 		repo.deals.move_on(str(deal["id"]), "failed", fee, day, "They can no longer do it")
 		return said(false, false, "The move can no longer happen.")
 	var rng := _dice()
-	if not CareerPeople.accepts_move(repo.person(player_id), int(target["tier"]), buyer.tier, rng):
+	var person := repo.person(player_id)
+	if not CareerPeople.accepts_move(person, int(target["tier"]), buyer.tier, rng) \
+			or rng.randf() < Rivalries.refusal(person, Rivalries.between(repo, str(target["organisation_id"]), buyer.id, day)):
 		repo.deals.move_on(str(deal["id"]), "failed", fee, day, "The player chose to stay")
 		return said(true, false, "%s does not want to join %s and stays." % [deal["nickname"], buyer.name])
 	var ok := repo.transaction(func() -> bool:

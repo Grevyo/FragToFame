@@ -28,6 +28,8 @@ static func run(repo: CareerRepository, staff_id: String, action: StringName, ar
 			if str(repo.manager.offer(text(args, 0)).get("staff_id", "")) != staff_id:
 				return NOT_YOURS
 			return HumanManager.answer(repo, text(args, 0), yes(args, 1))
+		&"interview":
+			return PressRoom.answer(repo, staff_id, whole(args, 0), text(args, 1))
 		&"duty":
 			if not HumanManager.DUTIES.has(text(args, 0)):
 				return NOT_YOURS

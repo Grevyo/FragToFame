@@ -79,6 +79,8 @@ static func close(repo: CareerRepository, season: Dictionary, table: Array[Dicti
 	if not repo.add_news(day, WorldSimulation.NEWS_SEASON, WorldSimulation.NOTABLE if int(season["tier"]) <= 2 else WorldSimulation.MINOR,
 			"%s win the %s%s." % [table[0]["name"], name, how], "", champion_id):
 		return false
+	if table.size() > 1 and not PressRoom.after_title(repo, champion_id, str(table[1]["organisation_id"]), day):
+		return false
 	if str(season["kind"]) == "league":
 		return _movement(repo, season, table, day)
 	var champion := repo.get_organisation(champion_id)

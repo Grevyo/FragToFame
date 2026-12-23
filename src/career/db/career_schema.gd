@@ -29,10 +29,11 @@ extends RefCounted
 ##   player_practice  what it leaves on its players ([TeamStore])
 ##   competition_place  places one competition gives in another; world_ranking, ranking_history where
 ##   everyone stands; series_veto  how a series' maps were chosen ([CompetitionStore])
+##   press_question  interviews the humans gave or can give ([PressStore])
 ##   team_approach  how a team plays and how far the owner trusts its manager ([ManagementStore])
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 31
+const CURRENT_VERSION: int = 32
 ## The first version in which the human may be a manager instead of a player.
 const MANAGER_VERSION: int = 26
 
@@ -562,6 +563,8 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	ManagerStore.SHARED_WORLD_PLAYERS,
 	# v31 — competitions with rules of their own: Swiss, double elimination, series and map length.
 	CompetitionStore.RULES,
+	# v32 — what journalists ask the humans, and what they say.
+	PressStore.TABLES,
 ]
 
 

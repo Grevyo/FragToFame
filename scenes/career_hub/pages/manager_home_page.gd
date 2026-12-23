@@ -27,6 +27,7 @@ func build_page() -> void:
 		card.add_child(link("Free jobs", &"manager_career", {}))
 	else:
 		_next_match(repo, club)
+		press_card(session.human_manager_id)
 		var row := add_row()
 		_standing(UIFactory.card(row, str(me["org_name"])), repo, club)
 		_results(UIFactory.card(row, "Latest results"), repo, club)

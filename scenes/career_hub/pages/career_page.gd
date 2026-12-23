@@ -54,6 +54,33 @@ static func decide(page: CareerPage, status: Label, action: StringName, given: A
 		status.text = problem
 
 
+## The journalists' question waiting for the human, with the ways to answer it (nothing when there is none).
+func press_card(human_id: String) -> void:
+	var question := PressRoom.waiting(career().repo, human_id)
+	if question.is_empty():
+		return
+	var card := UIFactory.card(self, "The press want a word")
+	card.add_child(UIFactory.label(str(question["question"]), &"", true))
+	var status := UIFactory.label("Until %s. Teammates, rivals and the public hear what you say, and each takes it their own way." % \
+		GameDate.format(int(question["expires_day"])), &"MutedLabel", true)
+	for tone: String in PressRoom.TONES:
+		var row := UIFactory.hbox(12)
+		var button := UIFactory.button(PressRoom.TONE_NAMES[tone])
+		button.custom_minimum_size.x = 170
+		button.pressed.connect(func() -> void: decide(self, status, &"interview", [int(question["id"]), tone]))
+		row.add_child(button)
+		var words := UIFactory.label("\"%s\"" % question["answers"][tone], &"", true)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(words)
+		card.add_child(row)
+	var decline := UIFactory.button("No comment")
+	decline.custom_minimum_size.x = 170
+	decline.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	decline.pressed.connect(func() -> void: decide(self, status, &"interview", [int(question["id"]), PressRoom.DECLINED]))
+	card.add_child(decline)
+	card.add_child(status)
+
+
 ## Opens this page again with the same arguments (after something on it changed).
 func refresh() -> void:
 	var hub := hub_node()

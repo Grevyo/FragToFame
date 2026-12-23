@@ -91,12 +91,26 @@ func _overview(repo: CareerRepository) -> void:
 	var recent := UIFactory.card(self, "Recent results")
 	_series_table(repo, recent, repo.organisation_series(org.id, 6), false)
 	recent.add_child(link("All matches", &"team", {"org_id": org.id, "tab": "matches"}))
+	_rivals(repo)
 	var news := UIFactory.card(self, "In the news")
 	_news(repo.news_about("", org.id, 8), news)
 	var practice := UIFactory.button("Practice match vs %s (MR3, bots)" % org.short_name)
 	var org_id := org.id
 	practice.pressed.connect(func() -> void: App.start_practice_against(org_id))
 	add_child(practice)
+
+
+## Clubs with a history between them ([Rivalries]).
+func _rivals(repo: CareerRepository) -> void:
+	var card := UIFactory.card(self, "Rivals")
+	var rows: Array[Array] = []
+	for rival: Dictionary in Rivalries.of(repo, org.id, repo.current_day()).slice(0, 5):
+		rows.append([cell_team(str(rival["organisation_id"]), str(rival["name"])), Rivalries.describe(int(rival["heat"])),
+			"%d – %d" % [int(rival["won"]), int(rival["lost"])], GameDate.format(int(rival["last_day"]))])
+	if rows.is_empty():
+		card.add_child(UIFactory.label("None yet. Rivalries grow from close and important series against the same club.", &"MutedLabel", true))
+		return
+	link_table(card, PackedStringArray(["Club", "", "Series won and lost", "Last met"]), rows)
 
 
 func _squad(repo: CareerRepository) -> void:

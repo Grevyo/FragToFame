@@ -22,6 +22,7 @@ func _ready() -> void:
 	add_child(host)
 	host.people_changed.connect(people_changed.emit)
 	host.world_changed.connect(world_changed.emit)
+	host.match_called.connect(match_called.emit)
 	client = CareerSyncClient.new()
 	client.name = "Client"
 	add_child(client)
@@ -64,6 +65,24 @@ func stop() -> void:
 	if host.is_running():
 		host.stop()
 		people_changed.emit()
+
+
+## The others who are here, by who they are in this world.
+func others_here() -> Array[String]:
+	return host.friends_here() if is_hosting() else client.others_here()
+
+
+## Port for a match this game runs for others: next to the career's, and never the same for the career
+## host and a friend on one computer.
+func match_port() -> int:
+	return host.port + 1 if is_hosting() else client.host_port + 2
+
+
+func call_to_match(human_ids: Array[String], port: int, word: String, title: String) -> void:
+	if is_hosting():
+		host.call_to_match(human_ids, port, word, title)
+	else:
+		client.call_to_match(human_ids, port, word, title)
 
 
 func people() -> Array[Dictionary]:

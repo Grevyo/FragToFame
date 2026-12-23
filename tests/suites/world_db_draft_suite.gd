@@ -131,17 +131,20 @@ func _test_publish(draft: WorldDbDraft, library: WorldDatabases) -> void:
 	draft.release_player(str(someone["player_id"]))
 	check(not draft.publish(library).is_empty() and not library.list().any(func(entry: Dictionary) -> bool: return not bool(entry["builtin"])), "not with problems")
 	check(draft.sign_player(str(someone["player_id"]), club, StringName(str(someone["role"])), false, 700).is_empty() and draft.publish(library).is_empty(), "a sound one goes into the library")
-	check(draft.publish(library).is_empty(), "again after changes")
+	check(draft.world.version() == 1 and draft.publish(library).is_empty() and draft.world.version() == 1, "as version 1, also when nothing changed")
 	var newcomer := str(draft.add_organisation(_club({"name": "Newcomers", "tier": 3}))["id"])
 	_fill(draft, newcomer, 0)
-	check(draft.publish(library).is_empty(), "a new club can come along")
+	check(draft.publish(library).is_empty() and draft.world.version() == 2, "a new club can come along, as version 2")
 	_play(draft, "the edited world", newcomer)
 	var found := library.list().filter(func(entry: Dictionary) -> bool: return not bool(entry["builtin"]))
 	check(found.size() == 1 and str(found[0]["name"]) == "My world", "once, under its name")
 	var world := library.open_database(str(found[0]["path"]))
 	check(world != null and world.organisation_count() == draft.world.organisation_count() and world.validate().is_empty(), "and opens like any other")
 	if world != null:
+		check(world.version() == draft.world.version(), "with its version")
 		world.close()
+	var again := library.import_database(str(found[0]["path"]))
+	check(bool(again["requires_confirmation"]) and int(again["version"]) == 2 and int(again["old_version"]) == 2, "importing one says which version would replace which")
 
 
 ## The screens, over the same operations.

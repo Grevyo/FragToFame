@@ -52,6 +52,8 @@ var _capsule: CapsuleShape3D
 
 func _initialize_movement() -> void:
 	floor_snap_length = FLOOR_SNAP
+	# Standing on someone does not carry you along, least of all when they are moved to their start.
+	platform_floor_layers = Hitscan.LAYER_WORLD
 	# A packed-scene capsule can be shared by multiple instances before crouching resizes it.
 	_capsule = (collision.shape as CapsuleShape3D).duplicate() as CapsuleShape3D
 	collision.shape = _capsule

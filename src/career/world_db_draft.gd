@@ -56,7 +56,8 @@ static func start(source: WorldDatabase, name: String, author: String, errors: A
 		error = source.export_to(draft.path)
 		if error.is_empty():
 			error = draft.open(draft.path)
-		if error.is_empty() and not (draft.world.set_meta_value("database_id", id) and draft.world.set_meta_value("status", "draft")):
+		if error.is_empty() and not (draft.world.set_meta_value("database_id", id) and draft.world.set_meta_value("status", "draft")
+				and draft.world.set_meta_value("version", 0) and draft.world.set_meta_value("released", "")):
 			error = draft.world.db.last_error
 	if error.is_empty():
 		error = draft.describe(name, author, "" if source == null else source.meta_value("description"))
@@ -99,11 +100,17 @@ func publish(library: WorldDatabases) -> String:
 	var found := problems()
 	if not found.is_empty():
 		return found[0]
-	return world.export_to("%s/%s.%s" % [library.user_dir, world.database_id(), WorldDbSchema.FILE_EXTENSION])
+	return export_to("%s/%s.%s" % [library.user_dir, world.database_id(), WorldDbSchema.FILE_EXTENSION])
 
 
-## Writes a copy to share.
+## Writes a copy to share. Changed content gets a new version number, so people can tell copies apart.
 func export_to(target: String) -> String:
+	var content := world.fingerprint()
+	if world.meta_value("released") != content:
+		var error := _saved(world.transaction(func() -> bool:
+			return world.set_meta_value("version", world.version() + 1) and world.set_meta_value("released", content)))
+		if not error.is_empty():
+			return error
 	return world.export_to(target)
 
 

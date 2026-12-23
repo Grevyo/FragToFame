@@ -22,7 +22,10 @@ static func run(repo: CareerRepository, player_id: String, action: StringName, a
 		&"bootcamp":
 			return CareerSpending.buy_bootcamp(repo, player_id)
 		&"schedule":
-			return CareerFixtures.schedule(repo, player_id, first)
+			var company: Array[String] = []
+			if args.size() > 1:
+				company.assign(args[1] as Array)
+			return CareerFixtures.schedule(repo, player_id, first, company)
 		&"scout":
 			return CareerDevelopment.scout(repo, player_id, first)
 		&"training":

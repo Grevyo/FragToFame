@@ -155,6 +155,8 @@ Co-op career (two computers in one network, or two instances with separate user 
 - [ ] Host as **a player**, friend as **a player**, both without a club: the host schedules an amateur match and starts it. The
       friend is asked to join; both are in one team, see each other move, shoot and die, buy and plant, and the
       result counts for both.
+- [ ] Two friends as players, both without a club, the host a manager: one friend schedules and starts an amateur match, the
+      other is asked to join. They play together without the host, and the result counts for both.
 - [ ] Same again, and the friend leaves mid-match: a bot plays on for them. **Not this time** gives a bot from the start.
 - [ ] Host and friend as managers: bid for a player of the other club (player page). The other one sees it under Inbox and
       Transfers, asks for more or accepts; then the buyer agrees terms with the player.

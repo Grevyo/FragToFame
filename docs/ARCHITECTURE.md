@@ -161,7 +161,7 @@ Two networks that share nothing but the ENet library:
 | Lifetime | Autoload `CareerSync`, survives scene changes | Lives inside the FPS scene, ends with it |
 | Version check | Protocol version and save schema, both ways → `REJECT` | `_rpc_welcome(protocol)` → client leaves on mismatch |
 
-**Co-op careers (M15, `src/net/career_sync/`, protocol v6).** One save, on the career host's computer.
+**Co-op careers (M15, `src/net/career_sync/`, protocol v7).** One save, on the career host's computer.
 Friends are professionals or managers in the same world.
 - **The world.** A friend has an exact copy of the save file, so every career page reads it like any
   other career. `SavePages` compares the file as SQLite sees it (after `CareerDatabase.settle`) page by page; only changed pages travel, compressed, in parts of
@@ -192,9 +192,12 @@ Friends are professionals or managers in the same world.
   staff, the world answers as usual. A friend who plays gets a manager's offer as a `career_offer`: they sign, decline or ask
   for more, which only tells the manager. Where a human manages, the automatic renewals, benching and sales
   of friends stop: the club's manager decides, and the player always has the last word on a move.
-- **Matches together.** When the career host starts a match with friends in its line-ups who are here,
+- **Matches together.** When a player starts a match with others in its line-ups who are here,
   `CareerMatches.let_in` gives them their own part back, the FPS runtime opens a `SharedMatch` on the
-  career port + 1, and the host calls them (`KICK_OFF`: port, one-time code, title). The two systems
+  career port + 1 (a friend's game: + 2), and the others are called (`KICK_OFF`: address, port, one-time
+  code, title). Whoever starts it runs it: a friend's game asks the career host to pass the call on
+  (`CALL`), which only reaches people of that friend's booked match and only names the address the friend's
+  own connection comes from. The two systems
   meet only in `App`. Amateur matches take free friends along (`CareerFixtures._free_friends`), and
   count for every human in them; a series is booked for the save's own player first.
 - **Days.** They pass when everyone here is ready (`READY`, `PEOPLE`). The host runs the calendar
@@ -206,8 +209,8 @@ Friends are professionals or managers in the same world.
   save belongs to the human without a key (`own_player_id`, `ManagerStore.human_id`). The career's code, new each time it is opened,
   lets people in. `world_news.human_id` marks news for one human (`CareerRepository.reader`).
 - **Limits.** The connection is not encrypted and the copy holds the whole save, hidden abilities
-  included: it is for friends. Only the
-  career host can run a match friends share: a match without the host's own player is played alone.
+  included: it is for friends. Friends who play without the career host must reach each other directly (one
+  network, or the match port open where the match runs); otherwise a bot plays for whoever cannot come.
 - **Patience.** Loading a map keeps a game silent for seconds, so both connections count a peer as gone
   only after `PATIENCE_MSEC` (45 s) without an answer; leaving properly is noticed at once.
 
@@ -691,7 +694,7 @@ reported per slot. The same route data can be consumed by future M7 play executi
   `user://database_drafts/`; it never touches shipped files, the library or a career. Every operation
   is one transaction and is refused with a reason when it would leave nonsense. `problems()` says what
   is still missing before a career can start; `publish()` puts a sound draft into `WorldDatabases`'
-  library under its own ID. `scenes/database_editor/` shows it: `RecordsPage` (list, form, pending
+  library under its own ID. Releasing changed content (publishing or saving a copy) raises `version`. `scenes/database_editor/` shows it: `RecordsPage` (list, form, pending
   edits) with a page each for organisations, players and competitions. What the editor does not ask
   for (clubs' homes, staff, amateurs) is made up by `WorldFoundation` when a career starts, for each
   organisation that lacks it.

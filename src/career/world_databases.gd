@@ -66,7 +66,8 @@ func open_database(path: String, errors: Array[String] = []) -> WorldDatabase:
 ## Validates [param source_path] and adds it to the library. Returns
 ## {path, error, replaced, name, requires_confirmation}; replacing an existing ID is explicit.
 func import_database(source_path: String, replace_existing: bool = false) -> Dictionary:
-	var result := {"path": "", "error": "", "replaced": false, "name": "", "requires_confirmation": false}
+	var result := {"path": "", "error": "", "replaced": false, "name": "", "requires_confirmation": false,
+		"version": 0, "old_version": 0}
 	if source_path.get_extension().to_lower() != WorldDbSchema.FILE_EXTENSION:
 		result["error"] = "choose a .%s world database file" % WorldDbSchema.FILE_EXTENSION
 		return result
@@ -88,6 +89,7 @@ func import_database(source_path: String, replace_existing: bool = false) -> Dic
 			error = "the database is not usable: %s" % "; ".join(problems)
 	var database_id := world.database_id() if error.is_empty() else ""
 	result["name"] = world.display_name() if error.is_empty() else ""
+	result["version"] = world.version() if error.is_empty() else 0
 	world.close()
 	if error.is_empty() and _builtin_ids().has(database_id.to_lower()):
 		error = "it has the same ID as a database shipped with the game"
@@ -100,6 +102,7 @@ func import_database(source_path: String, replace_existing: bool = false) -> Dic
 	if replaced and not replace_existing:
 		DirAccess.remove_absolute(incoming)
 		result["requires_confirmation"] = true
+		result["old_version"] = int(_describe(target, false).get("version", 0))
 		return result
 	var moved := FileReplacement.install(incoming, target, target + ".bak")
 	if moved != OK:

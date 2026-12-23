@@ -12,9 +12,9 @@ signal left(reason: String)
 signal world_changed()
 signal people_changed()
 signal moving_changed(on: bool)
-## The host is starting a match this friend plays in: where to join it, and what it is.
 ## Something happened in the match this friend leads a team in ([member led]).
 signal match_moved()
+## Someone is starting a match this friend plays in: where to join it, and what it is.
 signal match_called(address: String, port: int, code: String, title: String)
 
 enum State { OFFLINE, CONNECTING, CHOOSING, LOADING, READY }
@@ -50,6 +50,8 @@ var _is_player: bool = false
 var _peer: ENetMultiplayerPeer
 var _code: String = ""
 var _address: String = ""
+## Where the career host listens.
+var host_port: int = CareerProtocol.DEFAULT_PORT
 var _image := PackedByteArray()
 var _parts := PackedByteArray()
 var _next_part: int = 0
@@ -76,6 +78,7 @@ func connect_to_host(address: String, code: String, port: int = CareerProtocol.D
 	_peer = peer
 	_code = code
 	_address = address
+	host_port = port
 	_since = 0.0
 	state = State.CONNECTING
 	return OK
@@ -116,6 +119,21 @@ func set_ready(on: bool) -> void:
 	if is_in():
 		ready_on = on
 		_send(CareerProtocol.make(CareerProtocol.READY, {"on": on}))
+
+
+## The others in the career who are here now, by who they are in this world.
+func others_here() -> Array[String]:
+	var found: Array[String] = []
+	for person: Dictionary in people:
+		if bool(person.get("here", false)) and str(person.get("human_id", "")) != human_id:
+			found.append(str(person["human_id"]))
+	return found
+
+
+## Has the host call people to the match this game runs on [param match_port].
+func call_to_match(human_ids: Array[String], match_port: int, word: String, title: String) -> void:
+	if is_in():
+		_send(CareerProtocol.make(CareerProtocol.CALL, {"ids": human_ids, "port": match_port, "code": word, "title": title}))
 
 
 # --- Decisions -------------------------------------------------------------------------------
@@ -274,7 +292,8 @@ func _handle(message: Dictionary) -> void:
 		CareerProtocol.KICK_OFF:
 			var match_port := int(CareerProtocol.field(message, "port", 0))
 			if state == State.READY and match_port > 0 and match_port < 65536:
-				match_called.emit(_address, match_port, str(CareerProtocol.field(message, "code", "")).left(64),
+				var address := str(CareerProtocol.field(message, "address", "")).left(64)
+				match_called.emit(_address if address.is_empty() else address, match_port, str(CareerProtocol.field(message, "code", "")).left(64),
 					str(CareerProtocol.field(message, "title", "")).left(120))
 
 

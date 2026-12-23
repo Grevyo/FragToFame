@@ -6,7 +6,7 @@ extends RefCounted
 ## "type", serialised with var_to_bytes (objects are never allowed). Completely separate from in-match
 ## netcode (see MatchSession).
 
-const PROTOCOL_VERSION: int = 6
+const PROTOCOL_VERSION: int = 7
 const DEFAULT_PORT: int = 24560
 const MAX_CLIENTS: int = 16
 ## The world travels in parts of this size.
@@ -22,6 +22,7 @@ const READY: String = "ready"          # {on}: nothing left to do before the day
 const LEAD: String = "lead"            # {id}: comes to today's match to lead a team ([LedMatch])
 const WISH: String = "wish"            # {id, what}: what should happen in it ([method LedMatch.ask])
 const LEAVE: String = "leave"          # leaves it
+const CALL: String = "call"            # {ids, port, code, title}: runs a match these people are in; pass it on
 const RESYNC: String = "resync"        # the copy went wrong: send the whole world
 # host -> friend
 const REJECT: String = "reject"        # {reason}
@@ -32,7 +33,7 @@ const ANSWER: String = "answer"        # {id, answer}
 const PEOPLE: String = "people"        # {people: [{human_id, name, club, ready, here, host, waits_for}]}
 const MOVING: String = "moving"        # {on}: the days are passing
 const MATCH: String = "match"          # {number, step, state}: what happened in the match you lead; step [] = only the state
-const KICK_OFF: String = "kick_off"    # {port, code, title}: the host is starting a match you are in
+const KICK_OFF: String = "kick_off"    # {address, port, code, title}: a match you are in starts; address "" = the career host's
 
 
 ## A game that loads a map says nothing for many seconds and is still there: only a longer silence

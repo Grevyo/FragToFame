@@ -228,7 +228,9 @@ func _keep() -> bool:
 
 
 static func _counts(summary: Dictionary) -> String:
-	return "%d organisations  ·  %d players  ·  %d competitions" % [summary["organisations"], summary["players"], summary["competitions"]]
+	var version := int(summary["version"])
+	return "%d organisations  ·  %d players  ·  %d competitions  ·  %s" % [summary["organisations"], summary["players"], summary["competitions"],
+		"version %d" % version if version > 0 else "not released yet"]
 
 
 func _say(text: String) -> void:

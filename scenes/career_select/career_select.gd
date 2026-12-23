@@ -238,7 +238,7 @@ func _refresh_databases(selected_path: String = "") -> void:
 		if not str(entry["error"]).is_empty():
 			continue
 		_database_paths.append(str(entry["path"]))
-		_database_option.add_item(str(entry["name"]))
+		_database_option.add_item(str(entry["name"]) + ("  ·  version %d" % entry["version"] if int(entry["version"]) > 0 else ""))
 	var selected := _database_paths.find(selected_path)
 	if selected < 0:
 		selected = _database_paths.find(WorldDatabases.default_path())
@@ -296,7 +296,8 @@ func _import_world(path: String, confirmed: bool = false) -> void:
 	var result := App.career_saves.databases.import_database(path, confirmed)
 	if bool(result["requires_confirmation"]):
 		_replacement_source = path
-		_replace_dialog.dialog_text = "Replace '%s' for future careers? The previous file is kept as a backup." % result["name"]
+		_replace_dialog.dialog_text = "Replace '%s' (version %d) with version %d for future careers? The previous file is kept as a backup." % [
+			result["name"], result["old_version"], result["version"]]
 		_replace_dialog.popup_centered()
 	elif not str(result["error"]).is_empty():
 		_show_error(str(result["error"]))

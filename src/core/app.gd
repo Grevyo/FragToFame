@@ -35,7 +35,7 @@ const SCENE_PATHS: Dictionary[StringName, String] = {
 
 ## Emitted after the open career moves to a later day.
 signal career_day_changed()
-## The career host called this game to a match ([method open_match_call]).
+## Someone in the career called this game to a match ([method open_match_call]).
 signal match_call_changed()
 
 var current_scene_id: StringName = SCENE_MAIN_MENU
@@ -361,7 +361,7 @@ func schedule_career_fixture(map_id: String = MapTemplates.SANDBOX_ARENA_ID) -> 
 	if map_by_id(map_id) == null:
 		return "The chosen map is unavailable."
 	if CareerSync.is_hosting():
-		return CareerFixtures.schedule(career.repo, career.human_player_id, map_id, CareerSync.host.friends_here())
+		return CareerFixtures.schedule(career.repo, career.human_player_id, map_id, CareerSync.others_here())
 	return await career.act(&"schedule", [map_id])
 
 
@@ -380,7 +380,7 @@ func start_career_fixture(fixture_id: String) -> String:
 	if map == null:
 		return "The required fixture map is unavailable."
 	var options := {"opponents": "bots", "career_fixture": true}
-	if CareerSync.is_hosting():
+	if CareerSync.has_company():
 		_invite_friends(setup, options)
 	var err := start_match(setup, MatchRules.competitive(setup.max_rounds), map, options)
 	if err != OK:
@@ -549,13 +549,13 @@ func join_shared_match(address: String, port: int, code: String, player_id: Stri
 ## Friends who are here and in the line-ups play the match themselves, on this computer's match.
 func _invite_friends(setup: MatchSetup, options: Dictionary) -> void:
 	_to_call = {}
-	var friends := CareerMatches.let_in(setup, CareerSync.host.friends_here())
+	var friends := CareerMatches.let_in(setup, CareerSync.others_here())
 	if friends.is_empty():
 		return
 	var ids: Array[String] = []
 	for friend: Dictionary in friends:
 		ids.append(str(friend["player_id"]))
-	var port := CareerSync.host.port + 1
+	var port := CareerSync.match_port()
 	var code := Crypto.new().generate_random_bytes(8).hex_encode()
 	options["shared"] = {"friends": friends, "own_name": career.repo.human_name(career.human_player_id), "port": port, "code": code}
 	_to_call = {"ids": ids, "port": port, "code": code,
@@ -564,12 +564,12 @@ func _invite_friends(setup: MatchSetup, options: Dictionary) -> void:
 
 ## The FPS runtime opened the match for friends (or could not: bots then play for them).
 func shared_match_opened(open: bool) -> void:
-	if open and not _to_call.is_empty() and CareerSync.is_hosting():
-		CareerSync.host.call_to_match(_to_call["ids"] as Array[String], int(_to_call["port"]), str(_to_call["code"]), str(_to_call["title"]))
+	if open and not _to_call.is_empty() and CareerSync.has_company():
+		CareerSync.call_to_match(_to_call["ids"] as Array[String], int(_to_call["port"]), str(_to_call["code"]), str(_to_call["title"]))
 	_to_call = {}
 
 
-## The career host is starting a match this game's player is in. The hub asks ([signal match_call_changed]).
+## Someone in the career is starting a match this game's player is in. The hub asks ([signal match_call_changed]).
 func _on_match_called(address: String, port: int, code: String, title: String) -> void:
 	match_call = {"address": address, "port": port, "code": code, "title": title,
 		"until": Time.get_ticks_msec() + int(MatchFriends.WAIT_SECONDS * 1000.0)}

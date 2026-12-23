@@ -150,7 +150,11 @@ func _test_match(friend_team: int) -> void:
 		"names read right on both sides")
 	check(friend.document.pieces_of_type("bombsite").size() == host.document.pieces_of_type("bombsite").size()
 		and not friend.state.setup.to_dict()["home_lineup"], "the map came along; abilities did not")
-	check(host.player.global_position.distance_to(friend.player.global_position) > 0.5, "teammates start on different spots")
+	for director: MatchDirector in [host, friend]:
+		var place := director.spawn_for(director.local_player_id)[0] as Vector3
+		check(director.player.global_position.distance_to(place) < 0.3, "everyone starts on their own spot (%s, %s)" % [director.player.global_position, place])
+	check(absf(host.player.global_position.x - friend.player.global_position.x) + absf(host.player.global_position.z - friend.player.global_position.z) > 0.5,
+		"teammates start on different spots")
 
 	section("Shared match: money and movement")
 	check(friend.try_buy(ShopCatalog.ARMOUR_VEST) == "", "the friend asks to buy")

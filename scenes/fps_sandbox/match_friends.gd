@@ -56,6 +56,8 @@ func add_people() -> void:
 		for friend: Dictionary in _friends:
 			var id := str(friend["player_id"])
 			state.add_player(id, str(friend["name"]), int(friend.get("team", MatchState.HOME)), true)
+		for friend: Dictionary in _friends:
+			var id := str(friend["player_id"])
 			_add_puppet(id)
 			director.record_puppet(puppets[id])
 		return
@@ -107,7 +109,7 @@ func _add_puppet(id: String) -> void:
 	puppets[id] = puppet
 	if DevOptions.bot_character_models():
 		puppet.wear_appearance(CharacterAvatar.bot_look(hash(id), colour))
-	var spawn := director.level.spawn_point(String(director.state.side_of(id)))
+	var spawn := director.spawn_for(id)
 	puppet.respawn_at(spawn[0] as Vector3, float(spawn[1]))
 
 
@@ -391,7 +393,7 @@ func _on_happened(what: StringName, args: Array, mirror: Dictionary) -> void:
 		&"round_started":
 			waiting = false
 			for id: String in puppets:
-				var spawn := director.level.spawn_point(String(state.side_of(id)))
+				var spawn := director.spawn_for(id)
 				puppets[id].respawn_at(spawn[0] as Vector3, float(spawn[1]))
 				puppets[id].visible = true
 			state.round_started.emit(int(args[0]))

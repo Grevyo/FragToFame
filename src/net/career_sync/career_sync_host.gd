@@ -9,6 +9,8 @@ extends Node
 signal people_changed()
 ## A friend changed the world.
 signal world_changed()
+## A friend's game runs a match the host's own player is in.
+signal match_called(address: String, port: int, code: String, title: String)
 
 ## How often the career is checked for changes to send (seconds).
 const WATCH_SECONDS: float = 0.25
@@ -137,11 +139,42 @@ func set_moving(on: bool) -> void:
 	_tell_people()
 
 
-## Calls friends to a match this game runs on [param match_port], which only opens to [param word].
-func call_to_match(human_ids: Array[String], match_port: int, word: String, title: String) -> void:
+## Everyone who can play now: the host's own player and the friends who are here.
+func company() -> Array[String]:
+	var found := friends_here()
+	found.append(session.human_id())
+	return found
+
+
+## Calls friends to a match that runs on [param match_port], which only opens to [param word]: on this
+## computer, or on a friend's at [param address].
+func call_to_match(human_ids: Array[String], match_port: int, word: String, title: String, address: String = "") -> void:
 	for peer_id: int in _friends:
 		if human_ids.has(str(_friends[peer_id]["human_id"])):
-			_send(peer_id, CareerProtocol.make(CareerProtocol.KICK_OFF, {"port": match_port, "code": word, "title": title}))
+			_send(peer_id, CareerProtocol.make(CareerProtocol.KICK_OFF, {"address": address, "port": match_port, "code": word, "title": title}))
+
+
+## A friend runs their match and the others in it are called. Only people of that match are, and only to
+## where the friend's connection comes from.
+func _pass_on_call(sender: int, message: Dictionary) -> void:
+	var caller := str(_friends[sender]["human_id"])
+	var fixture := session.repo.pending_fixture(caller)
+	var match_port := int(CareerProtocol.field(message, "port", 0))
+	if fixture == null or match_port < 1 or match_port > 65535:
+		return
+	var playing := fixture.setup.home_lineup + fixture.setup.away_lineup
+	var ids: Array[String] = []
+	for id: Variant in CareerProtocol.field(message, "ids", []) as Array:
+		if id is String and str(id) != caller and playing.any(func(member: Dictionary) -> bool: return str(member["player_id"]) == str(id)):
+			ids.append(str(id))
+	var word := str(CareerProtocol.field(message, "code", "")).left(64)
+	var title := str(CareerProtocol.field(message, "title", "")).left(120)
+	var address := _peer.get_peer(sender).get_remote_address()
+	# A game on this very computer is where the others already found this one.
+	var same_computer := address.begins_with("127.") or address == "::1" or address == "0:0:0:0:0:0:0:1"
+	call_to_match(ids, match_port, word, title, "" if same_computer else address)
+	if ids.has(session.human_id()):
+		match_called.emit("127.0.0.1" if same_computer else address, match_port, word, title)
 
 
 func _tell_people() -> void:
@@ -257,6 +290,8 @@ func _handle(sender: int, message: Dictionary) -> void:
 		CareerProtocol.ACT:
 			var action := StringName(str(CareerProtocol.field(message, "action", "")))
 			var given: Array = CareerProtocol.field(message, "args", [])
+			if action == &"schedule":
+				given = [given[0] if not given.is_empty() else "", company()]
 			_answer(sender, message, HumanActions.refused(action, DAYS_PASS) if moving
 				else HumanActions.run(session.repo, human_id, action, given))
 		CareerProtocol.LEAD:
@@ -269,6 +304,9 @@ func _handle(sender: int, message: Dictionary) -> void:
 		CareerProtocol.READY:
 			friend["ready"] = bool(CareerProtocol.field(message, "on", false)) and not moving
 			_tell_people()
+		CareerProtocol.CALL:
+			if not moving:
+				_pass_on_call(sender, message)
 		CareerProtocol.RESYNC:
 			_send_everything(sender)
 

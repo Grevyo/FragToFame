@@ -101,6 +101,11 @@ func database_id() -> String:
 	return meta_value("database_id")
 
 
+## Counts the releases with changed content (0: never released by the editor).
+func version() -> int:
+	return meta_value("version", "0").to_int()
+
+
 func display_name() -> String:
 	return meta_value("name", "Unnamed database")
 
@@ -226,7 +231,7 @@ func traits(player_id: String) -> Dictionary[StringName, int]:
 ## {database_id, name, author, description, status, organisations, players, competitions}
 func summary() -> Dictionary:
 	return {"database_id": database_id(), "name": display_name(), "author": meta_value("author"),
-		"description": meta_value("description"), "status": meta_value("status", "community"),
+		"description": meta_value("description"), "status": meta_value("status", "community"), "version": version(),
 		"organisations": organisation_count(), "players": player_count(), "competitions": competition_count()}
 
 

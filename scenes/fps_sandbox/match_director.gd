@@ -76,6 +76,8 @@ func begin(setup: MatchSetup, rules: MatchRules, doc: MapDocument, player_node: 
 		state.add_player(local_player_id, "You", MatchState.HOME, true)
 	else:
 		friends.add_people()
+		var start := spawn_for(local_player_id)
+		player.set_spawn(start[0] as Vector3, float(start[1]))
 	player.set_team(BotSquad.TEAM_KEYS[local_team()])
 	if opponents != OPPONENTS_FOLLOWED:
 		_record(local_player_id, player, player.health)
@@ -162,12 +164,15 @@ func local_team() -> int:
 	return human().team
 
 
-## Where a human player starts the round: [feet position, yaw].
+## Where a player starts the round: [feet position, yaw]. People come first, bots take what is left.
 func spawn_for(player_id: String) -> Array:
 	var team_index := state.get_player(player_id).team
 	var spawns := level.spawn_points(String(state.teams[team_index].side))
 	var first := human_spawn_index(spawns.size()) if team_index == MatchState.HOME else 0
-	var slot := maxi(humans(team_index).find(player_id), 0)
+	var people := humans(team_index)
+	var slot := people.find(player_id)
+	if slot < 0:
+		slot = maxi(state.teams[team_index].player_ids.find(player_id), people.size())
 	var spawn := spawns[(first + slot) % spawns.size()]
 	return [(spawn[0] as Vector3) + Vector3(0.9 * floorf(float(slot) / spawns.size()), 0, 0), float(spawn[1])]
 

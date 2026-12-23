@@ -262,12 +262,15 @@ func _test_match_between_friends(anna: CareerSyncClient, bo: CareerSyncClient) -
 	var theirs := bo.session.club_id()
 	repo.management.set_trust(ours, 90.0)
 	repo.management.set_trust(theirs, 90.0)
-	# A series of ours to come, in a competition where the two have not met.
-	var next := repo.db.row("""SELECT f.* FROM league_fixture f WHERE (f.home_id = ? OR f.away_id = ?) AND f.home_maps IS NULL AND f.scheduled_day > ?
+	# A series to come, ours if there is one, in a competition where the two have not met. Rather a
+	# league's: other clubs in the middle of a cup would upset its next draw.
+	var next := repo.db.row("""SELECT f.* FROM league_fixture f JOIN competition c ON c.id = f.competition_id WHERE f.home_maps IS NULL AND f.scheduled_day > ?
 		AND NOT EXISTS (SELECT 1 FROM league_fixture g WHERE g.competition_id = f.competition_id AND g.season_year = f.season_year AND g.id <> f.id
-			AND MIN(g.home_id, g.away_id) = MIN(?, ?) AND MAX(g.home_id, g.away_id) = MAX(?, ?)) ORDER BY f.scheduled_day LIMIT 1;""",
-		[ours, ours, repo.current_day(), ours, theirs, ours, theirs])
-	check(not next.is_empty() and repo.db.execute("INSERT OR IGNORE INTO league_entrant VALUES (?, ?, ?);", [next["competition_id"], next["season_year"], theirs]) and repo.db.execute("DELETE FROM league_fixture WHERE scheduled_day = ? AND home_maps IS NULL AND (home_id = ? OR away_id = ?);", [
+			AND MIN(g.home_id, g.away_id) = MIN(?, ?) AND MAX(g.home_id, g.away_id) = MAX(?, ?))
+		ORDER BY c.kind = 'league' DESC, (f.home_id = ? OR f.away_id = ?) DESC, f.scheduled_day LIMIT 1;""",
+		[repo.current_day(), ours, theirs, ours, theirs, ours, ours])
+	check(not next.is_empty() and [ours, theirs].all(func(club: String) -> bool:
+		return repo.db.execute("INSERT OR IGNORE INTO league_entrant VALUES (?, ?, ?);", [next["competition_id"], next["season_year"], club])) and repo.db.execute("DELETE FROM league_fixture WHERE scheduled_day = ? AND home_maps IS NULL AND (home_id = ? OR away_id = ?);", [
 		repo.current_day(), theirs, theirs]) and repo.db.execute("UPDATE league_fixture SET home_id = ?, away_id = ?, scheduled_day = ? WHERE id = ?;", [
 		ours, theirs, repo.current_day(), int(next["id"])]), "their clubs meet today")
 	await wait_until(func() -> bool: return _host.publish() and _same(anna) and _same(bo), WAIT)
@@ -342,6 +345,7 @@ func _test_player() -> void:
 	var called: Array[String] = [me]
 	_host.call_to_match(called, 24999, "abcd", "Alphas vs Betas")
 	check(await wait_until(func() -> bool: return calls == [[BIND, 24999, "abcd", "Alphas vs Betas"]], WAIT), "the host calls them to a match")
+	await _test_friends_call(kay, repo, setup)
 	var word := str(await kay.session.act(&"result", [played.to_dict(), []]))
 	check(word.is_empty() and _booked(repo, me) == null and _booked(kay.session.repo, me) == null and repo.current_day() == day,
 		"a match played on their computer is saved, and the day stays (%s)" % word)
@@ -393,6 +397,43 @@ func _test_one_world() -> void:
 
 ## The host is a professional and a friend manages their club.
 ## An amateur match with a friend on the side: only a free one, and it counts for both.
+## A match the host's player is not in runs on a friend's computer, and another friend is called to it.
+func _test_friends_call(kay: CareerSyncClient, repo: CareerRepository, setup: MatchSetup) -> void:
+	var lee := _client("lee")
+	lee.connect_to_host(BIND, "LETMEIN2", PORT)
+	await wait_until(func() -> bool: return lee.state == CareerSyncClient.State.CHOOSING, WAIT)
+	lee.create_human({"career": "player", "first_name": "Lee", "last_name": "Ash", "nickname": "leash", "nation_id": "gb", "age": 20,
+		"preferred_role": "support", "difficulty": "standard"})
+	check(await wait_until(func() -> bool: return lee.is_in() and kay.others_here().has(lee.human_id), WAIT), "a second professional is here")
+	var calls: Array = []
+	lee.match_called.connect(func(address: String, port: int, code: String, title: String) -> void: calls.append([address, port, code, title]))
+	var ids: Array[String] = [lee.human_id]
+	kay.call_to_match(ids, 24998, "none", "Not theirs")
+	check(not setup.home_lineup.any(func(member: Dictionary) -> bool: return str(member["player_id"]) == lee.human_id), "who was not there when the match was booked")
+	await wait_frames(20)
+	check(calls.is_empty(), "is not called to it")
+	check(str(await lee.session.act(&"schedule", [MapTemplates.SANDBOX_ARENA_ID])).is_empty(), "they book their own")
+	var theirs := _booked(repo, lee.human_id).setup
+	check(not theirs.home_lineup.any(func(member: Dictionary) -> bool: return str(member["player_id"]) == kay.human_id), "without a friend who has a match waiting")
+	repo.db.execute("DELETE FROM career_fixture WHERE id = ?;", [setup.fixture_id])
+	repo.db.execute("DELETE FROM career_fixture WHERE id = ?;", [theirs.fixture_id])
+	check(str(await kay.session.act(&"schedule", [MapTemplates.SANDBOX_ARENA_ID])).is_empty(), "then both are free")
+	var shared := _booked(repo, kay.human_id).setup
+	check(shared.home_lineup.any(func(member: Dictionary) -> bool: return str(member["player_id"]) == lee.human_id), "and in one side")
+	check(CareerMatches.let_in(_booked(kay.session.repo, kay.human_id).setup, kay.others_here()).size() == 1, "which the friend's own game knows")
+	kay.call_to_match(ids, 24998, "wxyz", "Alphas vs Gammas")
+	check(await wait_until(func() -> bool: return calls == [[BIND, 24998, "wxyz", "Alphas vs Gammas"]], WAIT), "now the call arrives (%s)" % str(calls))
+	repo.db.execute("DELETE FROM career_fixture WHERE id = ?;", [shared.fixture_id])
+	var fixture := CareerFixture.new()
+	fixture.player_id = kay.human_id
+	fixture.scheduled_day = repo.current_day()
+	fixture.setup = setup
+	check(repo.insert_fixture(fixture), "the first match is put back")
+	lee.leave()
+	await wait_until(func() -> bool: return not _host.friends_here().has(ids[0]), WAIT)
+	lee.queue_free()
+
+
 func _test_amateurs_together(career: CareerSession, friend: String) -> void:
 	var repo := career.repo
 	var own := career.human_player_id

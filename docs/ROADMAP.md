@@ -819,11 +819,8 @@ First part, friends as managers, second part, friends as players, third part, ma
 - [x] Clubs run by friends trade players: bids, prices and counter-bids that the two managers answer themselves.
 - [x] A manager signs, renews and sells friends who play; the friend signs, declines or asks for more.
 - [x] When two friends' clubs meet, both lead their own team in the same match.
+- [x] Friends' matches without the host's player in one FPS match, on the computer of whoever starts it.
 - [ ] Manual test with two computers.
-
-Next:
-
-- [ ] Friends' matches without the host's player in one FPS match (now each is played alone).
 
 ---
 
@@ -1198,7 +1195,7 @@ Planned scope:
       published or chosen for a new career.
 - [x] Database metadata (name, author, description) and export for sharing; import already
       exists (M9).
-- [ ] A version number for shared databases.
+- [x] A version number for shared databases, raised when changed content is released.
 - [ ] Curate the shipped default database in the editor and mark it official, replacing the
       generated draft.
 - [x] Automated tests for every edit operation, validation and round-trip save/load.
@@ -1314,6 +1311,7 @@ Planned scope:
 | 2026-11-22 | Milestone 21 stage H (part 1): balance harness (`MatchBalance`, `tools/balance_harness.gd`) and a first tuning pass of the round simulation from its findings: fire burns once, holders' angle edge, dodgeable flashes. Attack round share 55% (maps 43–62%); round endings and per-map sides still to tune. |
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
+| 2026-12-23 | Co-op careers: friends play their matches together also when the host's player is not in them; people in a shared match no longer start on top of each other. Shared databases have version numbers. |
 | 2026-12-23 | Milestone 19: Database Editor. Drafts of world databases, from a copy or from nothing; organisations and starting teams, players with ability ranges and traits, competitions and the places they give; checked, published to the library and shared. Clubs added in the editor get staff when a career starts. Remaining: curating the shipped world. |
 | 2026-12-22 | Real progression (owner request; living world stage A): AI players grow from their matches, opposition, team, character and mood instead of by age; ceilings can rise or go to waste; prospects join benches and substitutes earn places; a Development card on player pages says what shaped each month. Four worlds simulated for six years: young starters close about 21% of the gap to their ceiling a year, substitutes 15%, players without a team 10% (all 29% before), and the top tier's level holds. Still open for stages B and C: more young players end up without a team over the years, and organisations pile up money. |
 | 2026-12-22 | Whole-game clean-up and speed pass (owner request): code nothing used removed, simulated matches about 1.75 times faster with identical results, repeat map loads cut from 5–13 s to about 2.5–5 s (measured on the owner's computer; the first load of a map after an update still paints its surfaces), full validation in half the time. Weapon grips (Astra): each character's hands are fitted to the gun being held. |

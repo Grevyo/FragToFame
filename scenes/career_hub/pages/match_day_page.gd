@@ -186,6 +186,11 @@ func _head() -> void:
 
 
 func _before_map() -> void:
+	_next_map()
+	UIFactory.key_value_grid(UIFactory.card(_body, live.rival().name), opponent_rows(live.rival().id))
+
+
+func _next_map() -> void:
 	var run := live.run
 	var card := UIFactory.card(_body, "Next: %s" % map_name(run.maps[run.map_number]))
 	var row := UIFactory.hbox(8)

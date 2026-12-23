@@ -47,12 +47,7 @@ func _next_match(repo: CareerRepository, club: String) -> void:
 	card.add_child(team_link(opponent, "Against %s" % next["away_name" if home else "home_name"]))
 	card.add_child(UIFactory.label("%s · best of %d · %s" % [next["competition_name"], int(next["best_of"]),
 		"today" if int(next["scheduled_day"]) == today else GameDate.format_at(int(next["scheduled_day"]), int(next["kick_off"]))], &"MutedLabel", true))
-	var approach := repo.management.approach(opponent)
-	var position := repo.circuit.position_of(opponent)
-	UIFactory.key_value_grid(card, [
-		PackedStringArray(["World ranking", WorldSeasons.ordinal(position) if position > 0 else "Unranked"]),
-		PackedStringArray(["Form", CareerNewsPage.form_label(repo.organisation_form(opponent))]),
-		PackedStringArray(["How they play", TeamStyle.describe(TeamStyle.parse(approach)) if not approach.is_empty() else "Unknown"])])
+	UIFactory.key_value_grid(card, opponent_rows(opponent))
 	var buttons := UIFactory.hbox(8)
 	card.add_child(buttons)
 	if int(next["scheduled_day"]) == today:

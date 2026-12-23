@@ -221,6 +221,22 @@ func last_series(org_id: String, count: int) -> Array[Dictionary]:
 		ORDER BY f.scheduled_day DESC, f.kick_off DESC LIMIT ?;""", [org_id, org_id, count])
 
 
+## Maps an organisation has played since [param since], best first: [{map_id, won, played}].
+func map_record(org_id: String, since: int) -> Array[Dictionary]:
+	return db.rows("""SELECT m.map_id, COUNT(*) AS played, SUM((m.home_rounds > m.away_rounds) = (f.home_id = ?)) AS won
+		FROM sim_map m JOIN league_fixture f ON f.id = m.league_fixture_id
+		WHERE (f.home_id = ? OR f.away_id = ?) AND f.scheduled_day >= ? GROUP BY m.map_id
+		ORDER BY won * 1.0 / COUNT(*) DESC, played DESC, m.map_id;""", [org_id, org_id, org_id, since])
+
+
+## The best rated of an organisation's present players since [param since], from the records.
+func best_players(org_id: String, since: int, least_maps: int, count: int) -> Array[Dictionary]:
+	return db.rows("""SELECT p.id, p.nickname, c.role, AVG(s.rating) AS rating, COUNT(*) AS maps
+		FROM contract c JOIN player p ON p.id = c.player_id JOIN sim_player_map s ON s.player_id = p.id
+		WHERE c.organisation_id = ? AND c.status = 'active' AND s.day >= ? GROUP BY p.id
+		HAVING COUNT(*) >= ? ORDER BY rating DESC, p.id LIMIT ?;""", [org_id, since, least_maps, count])
+
+
 const _SERIES: String = """SELECT f.*, c.name AS competition_name, COALESCE(f.series_length, s.best_of) AS best_of, h.name AS home_name, a.name AS away_name FROM league_fixture f
 	JOIN league_season s ON s.competition_id = f.competition_id AND s.season_year = f.season_year
 	JOIN competition c ON c.id = f.competition_id JOIN organisation h ON h.id = f.home_id JOIN organisation a ON a.id = f.away_id """

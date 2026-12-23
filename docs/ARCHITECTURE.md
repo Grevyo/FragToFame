@@ -884,6 +884,8 @@ contracts and approaches by other clubs need no second set of rules.
   talk in a led match, neither in one left to the staff. `map_plan` (save schema v28) holds plans per map.
   A page in the middle of something implements `CareerPage.leaving()`, which the hub calls before the
   calendar moves.
+- **Opponent report** (`OpponentReport`, `CareerPage.opponent_rows`): recorded maps and ratings are public; an
+  opponent's style shows only with a recent `review` session on them.
 - **Jobs**: where `WorldStaff.find_managers` picks the human, it makes a `manager_offer` and the club waits.
   Applying counts in the club's choice and lets the human leave a job for a smaller club.
 - The hub shows pages by career type (`"career"` in `PAGES`). `CalendarRun` stops on the morning of the

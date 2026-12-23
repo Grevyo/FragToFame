@@ -188,3 +188,24 @@ static func _panel(content: Control, variation: StringName) -> PanelContainer:
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.add_child(content)
 	return panel
+
+
+## What the club knows about an opponent ([OpponentReport]), for a key and value grid.
+func opponent_rows(rival: String) -> Array[PackedStringArray]:
+	var repo := career().repo
+	var report := OpponentReport.read(repo, career().club_id(), rival, repo.current_day())
+	var position := repo.circuit.position_of(rival)
+	var maps: PackedStringArray = []
+	for entry: Dictionary in report["maps"]:
+		maps.append("%s %d–%d" % [map_name(str(entry["map_id"])), int(entry["won"]), int(entry["played"]) - int(entry["won"])])
+	var players: PackedStringArray = []
+	for entry: Dictionary in report["players"]:
+		players.append("%s (%s) %.2f" % [entry["nickname"], CareerCatalog.role_name(StringName(str(entry["role"]))), float(entry["rating"])])
+	var style: Dictionary = report["style"]
+	return [
+		PackedStringArray(["World ranking", WorldSeasons.ordinal(position) if position > 0 else "Unranked"]),
+		PackedStringArray(["Form", CareerNewsPage.form_label(repo.organisation_form(rival))]),
+		PackedStringArray(["Maps won and lost", " · ".join(maps) if not maps.is_empty() else "None yet"]),
+		PackedStringArray(["Best rated", " · ".join(players) if not players.is_empty() else "Too few maps to say"]),
+		PackedStringArray(["How they play", TeamStyle.describe(style) if not style.is_empty()
+			else "Unknown until your team has an opponent study session on them"])]

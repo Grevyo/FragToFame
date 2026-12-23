@@ -228,6 +228,7 @@ func _test_match_day(app: Node, repo: CareerRepository, club: String, dice: Rand
 	var live := LiveMatch.today(repo, dice)
 	check(live != null and live.own_team().id == club and live.own_team().players.size() == 5, "the manager goes to the match")
 	var first := live.run.maps[0]
+	_test_opponent_report(repo, club, live.rival().id)
 	check(HumanManager.set_map_plan(repo, club, first, {TeamStyle.PACE: 5.0, TeamStyle.DARING: 10.0, TeamStyle.STRUCTURE: 95.0}).is_empty(), "with a plan for the first map")
 	live.start_map()
 	check(is_equal_approx(float(live.own_team().style[TeamStyle.PACE]), 5.0), "which the team follows")
@@ -288,6 +289,19 @@ func _test_match_day(app: Node, repo: CareerRepository, club: String, dice: Rand
 
 
 ## Runs the calendar to the morning of the club's next match.
+func _test_opponent_report(repo: CareerRepository, club: String, rival: String) -> void:
+	var day := repo.current_day()
+	check(repo.db.execute("DELETE FROM team_session WHERE organisation_id = ? AND partner_id = ?;", [club, rival]), "nobody has studied the opponent")
+	var report := OpponentReport.read(repo, club, rival, day)
+	var maps: Array = report["maps"]
+	check(not maps.is_empty() and maps.all(func(entry: Dictionary) -> bool: return int(entry["won"]) >= 0 and int(entry["won"]) <= int(entry["played"])), "their maps are on record")
+	var style: Dictionary = report["style"]
+	check(float(report["studied"]) == 0.0 and style.is_empty(), "how they play is not known without studying them")
+	check(repo.db.execute("INSERT OR REPLACE INTO team_session (organisation_id, day, slot, activity, partner_id, quality) VALUES (?, ?, 0, 'review', ?, 0.8);", [club, day - 1, rival]), "a study session")
+	style = OpponentReport.read(repo, club, rival, day)["style"]
+	check(TeamStyle.distance(style, TeamStyle.parse(repo.management.approach(rival))) == 0.0, "shows how they play")
+
+
 func _to_match_day(repo: CareerRepository, club: String, dice: RandomNumberGenerator) -> bool:
 	for attempt: int in 6:
 		var next := repo.manager.next_series(club, repo.current_day())

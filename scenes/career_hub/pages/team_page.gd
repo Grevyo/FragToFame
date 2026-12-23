@@ -167,8 +167,13 @@ func _club(repo: CareerRepository) -> void:
 	UIFactory.key_value_grid(facilities, [PackedStringArray(["Training", StaffCatalog.level_word(int(club["training_level"]))]),
 		PackedStringArray(["Match analysis", StaffCatalog.level_word(int(club["analysis_level"]))]),
 		PackedStringArray(["Player care", StaffCatalog.level_word(int(club["wellbeing_level"]))]),
-		PackedStringArray(["Youth", StaffCatalog.level_word(int(club["youth_level"]))])] as Array[PackedStringArray])
-	facilities.add_child(UIFactory.label("Staff and facilities decide how much the team gets out of its training, and how well tired players are looked after. A good judge of players on the staff helps the club find better signings. In development: the youth facilities do not do anything yet.", &"MutedLabel", true))
+		PackedStringArray(["Academy", StaffCatalog.level_word(int(club["youth_level"]))])] as Array[PackedStringArray])
+	facilities.add_child(UIFactory.label("Staff and facilities decide how much the team gets out of its training, and how well tired players are looked after. A good judge of players on the staff helps the club find better signings.", &"MutedLabel", true))
+	var work := repo.board.work_at(org.id)
+	if not work.is_empty():
+		facilities.add_child(UIFactory.label("Being improved: %s, ready on %s." % [ClubBoard.FACILITY_NAMES[str(work["facility"])],
+			GameDate.format(int(work["done_day"]))], &"AccentLabel", true))
+	_academy(repo, club)
 
 
 ## How the manager has the team play, and how safe the job looks.
@@ -203,19 +208,68 @@ func _matches(repo: CareerRepository) -> void:
 
 
 func _finances(repo: CareerRepository) -> void:
+	var money := ClubBoard.outlook(repo, org.id)
 	var row := add_row(12)
-	UIFactory.stat_tile(row, "Balance", CareerCatalog.format_money(repo.organisation_balance(org.id)))
-	UIFactory.stat_tile(row, "Monthly income", CareerCatalog.format_money(WorldFinance.monthly_income(org.tier,
-		repo.organisation_reputation(org.id))))
-	UIFactory.stat_tile(row, "Player wages", CareerCatalog.format_money(repo.wage_bill(org.id)))
-	var staff_wages: int = repo.world.staff_wages().get(org.id, 0)
-	UIFactory.stat_tile(row, "Staff wages", CareerCatalog.format_money(staff_wages))
+	for tile: Array in [["Balance", repo.organisation_balance(org.id)], ["Income a month", money["income"]], ["Costs a month", money["costs"]]]:
+		UIFactory.stat_tile(row, str(tile[0]), CareerCatalog.format_money(int(tile[1])))
+	var month := add_row()
+	var flow := UIFactory.card(month, "An ordinary month")
+	var lines: Array[PackedStringArray] = []
+	for part: Array in [["Sponsors", "sponsors"], ["Supporters", "audience"], ["Player wages", "players"], ["Staff wages", "staff"], ["Upkeep and academy", "upkeep"]]:
+		lines.append(PackedStringArray([str(part[0]), CareerCatalog.format_money(int(money[part[1]]))]))
+	UIFactory.key_value_grid(flow, lines)
+	flow.add_child(UIFactory.label("Prize money and transfer fees come on top.", &"MutedLabel", true))
+	_owner_plan(repo, month)
+	_sponsors(repo)
 	var card := UIFactory.card(self, "Ledger")
 	var rows: Array[PackedStringArray] = []
 	for entry: Dictionary in repo.ledger(org.id, false, 30):
 		rows.append(PackedStringArray([GameDate.format(int(entry["day"])), str(entry["kind"]).capitalize(),
 			str(entry["note"]), CareerCatalog.format_money(int(entry["amount"]))]))
 	UIFactory.table(card, PackedStringArray(["Date", "Kind", "Note", "Amount"]), rows)
+
+
+## What the owner wants and allows this year.
+func _owner_plan(repo: CareerRepository, parent: Container) -> void:
+	var plan := repo.board.plan(org.id)
+	if plan.is_empty():
+		return
+	var card := UIFactory.card(parent, "The owner's plan")
+	var position := repo.circuit.position_of(org.id)
+	UIFactory.key_value_grid(card, [PackedStringArray(["Wants to finish", "%s in the world or better" % WorldSeasons.ordinal(int(plan["target"]))]),
+		PackedStringArray(["Now", WorldSeasons.ordinal(position) if position > 0 else "Unranked"]),
+		PackedStringArray(["Player wages allowed", "%s a month" % CareerCatalog.format_money(int(plan["wage_budget"]))]),
+		PackedStringArray(["Left for transfers", CareerCatalog.format_money(int(plan["transfer_budget"]))])] as Array[PackedStringArray])
+	card.add_child(UIFactory.label("Budgets are set every January and July, the place to finish every January.", &"MutedLabel", true))
+
+
+func _sponsors(repo: CareerRepository) -> void:
+	var card := UIFactory.card(self, "Sponsors")
+	var rows: Array[PackedStringArray] = []
+	for deal: Dictionary in repo.board.sponsors(org.id):
+		rows.append(PackedStringArray([str(deal["name"]), "Main sponsor" if str(deal["kind"]) == Sponsors.MAIN else "Partner",
+			CareerCatalog.format_money(int(deal["monthly"])), "%s or better" % WorldSeasons.ordinal(int(deal["target"])),
+			CareerCatalog.format_money(int(deal["bonus"])) if int(deal["bonus"]) > 0 else "—", GameDate.format(int(deal["end_day"]))]))
+	if rows.is_empty():
+		card.add_child(UIFactory.label("Nobody at the moment.", &"MutedLabel"))
+	else:
+		UIFactory.table(card, PackedStringArray(["Company", "Kind", "A month", "Hopes for", "Bonus if so", "Until"]), rows)
+
+
+## Young amateurs who train with the club.
+func _academy(repo: CareerRepository, club: Dictionary) -> void:
+	var card := UIFactory.card(self, "Academy")
+	var members := repo.board.academy(org.id)
+	card.add_child(UIFactory.label("%d of %d places taken. Academy players learn faster than other amateurs and are offered a contract here first." % [
+		members.size(), Academies.places(int(club["youth_level"]))], &"MutedLabel", true))
+	var today := repo.current_day()
+	var rows: Array[PackedStringArray] = []
+	for member: Dictionary in members:
+		rows.append(PackedStringArray([str(member["nickname"]), "%s %s" % [member["first_name"], member["last_name"]], CareerCatalog.role_name(StringName(str(member["role"]))),
+			str(GameDate.age(int(member["birth_day"]), today)), CareerCatalog.nation_name(str(member["nation_id"])), str(int(member["believed"])),
+			GameDate.format(int(member["since_day"]))]))
+	if not rows.is_empty():
+		UIFactory.table(card, PackedStringArray(["Nickname", "Name", "Role", "Age", "Nation", "Rating", "Since"]), rows)
 
 
 func _history(repo: CareerRepository) -> void:

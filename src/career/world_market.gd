@@ -258,6 +258,8 @@ static func upgrade_target(pool: Array[Dictionary], buyer_id: String, buyer_tier
 static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
 	if not is_market_day(day):
 		return true
+	var plans := repo.board.plans()
+	var bills := repo.wage_bills()
 	var window := in_window(day)
 	var pool: Array[Dictionary] = []
 	for found: Dictionary in repo.transfer_pool(day - SETTLE_DAYS):
@@ -303,7 +305,9 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 			var person := repo.person(str(target["player_id"]))
 			var willing := sell_chance(days_left, is_best) + (DEBT_SELL_BONUS if repo.organisation_balance(seller_id) < 0 else 0.0) \
 				+ CareerPeople.sell_modifier(person)
-			if WorldFinance.can_afford(funds, fee, salary_for(buyer.tier, int(target["rating"]))) and rng.randf() < willing:
+			var salary := salary_for(buyer.tier, int(target["rating"]))
+			if WorldFinance.can_afford(funds, fee, salary) and _allowed(plans.get(buyer.id, {}), fee,
+					bills.get(buyer.id, 0) + salary - weak_contract.monthly_salary) and rng.randf() < willing:
 				if not CareerPeople.accepts_move(person, int(target["tier"]), buyer.tier, rng):
 					pool.remove_at(pick)
 					if int(target["tier"]) <= 2 and not repo.add_news(day, WorldSimulation.NEWS_PEOPLE, WorldSimulation.MINOR,
@@ -378,6 +382,11 @@ static func sign_prospects(repo: CareerRepository, day: int, rng: RandomNumberGe
 				org.name, GameDate.age(int(prospect["birth_day"]), day), prospect["nickname"]], str(prospect["id"]), org.id):
 			return false
 	return true
+
+
+## Whether the owner's budgets ([ClubBoard]) cover a fee and the wage bill it would lead to.
+static func _allowed(plan: Dictionary, fee: int, wages: int) -> bool:
+	return plan.is_empty() or (fee <= int(plan["transfer_budget"]) and wages <= int(plan["wage_budget"]))
 
 
 ## Index of the best free agent clearly better than a starter rated [param weakest], or -1.

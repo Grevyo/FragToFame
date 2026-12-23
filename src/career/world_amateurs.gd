@@ -57,11 +57,13 @@ static func believed(level: float, rng: RandomNumberGenerator) -> int:
 	return clampi(roundi(level + rng.randfn(0.0, OPINION_SPREAD)), 1, 99)
 
 
-## Monthly: everyone plays and learns; opinions follow slowly.
+## Monthly: everyone plays and learns, more in a good academy; opinions follow slowly.
 static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
+	var taught := Academies.worths(repo)
 	for amateur: Dictionary in repo.world.table_rows("amateur"):
 		var level := float(amateur["level"])
-		var next := level + month_of(level, int(amateur["ceiling"]), GameDate.age(int(amateur["birth_day"]), day), int(amateur["dedication"]), rng)
+		var next := level + month_of(level, int(amateur["ceiling"]), GameDate.age(int(amateur["birth_day"]), day), int(amateur["dedication"]), rng) \
+			* float(taught.get(str(amateur["id"]), 1.0))
 		var seen := int(amateur["believed"])
 		if rng.randf() < 0.3:
 			seen += signi(believed(next, rng) - seen)

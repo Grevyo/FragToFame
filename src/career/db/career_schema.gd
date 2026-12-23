@@ -32,7 +32,7 @@ extends RefCounted
 ##   team_approach  how a team plays and how far the owner trusts its manager ([ManagementStore])
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 23
+const CURRENT_VERSION: int = 24
 
 const MIGRATIONS: Array[PackedStringArray] = [
 	# v1 — world, organisations, players, abilities, perception, reputation, traits, contracts.
@@ -544,6 +544,8 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	CompetitionStore.DEFINITION + CompetitionStore.TABLES,
 	# v23 — managers with ideas of their own, and what they make of their teams.
 	ManagementStore.STAFF_IDEAS + ManagementStore.TABLES,
+	# v24 — money and boards: sponsors, owners' plans, building work and academies.
+	BoardroomStore.TABLES,
 ]
 
 

@@ -37,6 +37,8 @@ const NEWS_RETIREMENT: String = "retirement"
 const NEWS_ROOKIES: String = "rookies"
 ## A manager or other staff comes, goes, or starts a second career.
 const NEWS_STAFF: String = "staff"
+## Sponsors, owners, building work, and clubs that open or close.
+const NEWS_CLUB: String = "club"
 const NEWS_SEASON: String = "season"
 const NEWS_NEW_YEAR: String = "new_year"
 const NEWS_OFFER: String = "offer"
@@ -66,9 +68,10 @@ const ORG_DRIFT_MARGIN: int = 5
 ## Monthly chances: a free agent is forgotten a little; a signed player converges on the team.
 const FREE_AGENT_FADE: float = 0.5
 const PLAYER_CONVERGE: float = 0.3
-## Rookies per year: at least this many, and enough to replace the retired.
-const MIN_ROOKIES: int = 10
-const EXTRA_ROOKIES: int = 2
+## Amateurs turn professional at New Year until the world has this many players for each organisation;
+## some always do.
+const PLAYERS_PER_CLUB: float = 7.6
+const FEWEST_ROOKIES: int = 4
 ## Retirements notable enough to be their own story.
 const NOTABLE_REPUTATION: int = 60
 
@@ -79,7 +82,9 @@ const NOTABLE_REPUTATION: int = 60
 ## the afternoon and evening, after these.
 static func day_phases(day: int) -> Array[Dictionary]:
 	var phases: Array[Dictionary] = [_phase(6 * 60, "Club finances", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-		return WorldFinance.ensure(repo, today) and WorldFoundation.ensure(repo, today, rng))]
+		return WorldFinance.ensure(repo, today) and WorldFoundation.ensure(repo, today, rng) and Sponsors.ensure(repo, today, rng) \
+			and ClubBoard.plan(repo, today, rng) and ClubBoard.finish_works(repo, today) and ClubBoard.review(repo, today) \
+			and ClubLife.yearly(repo, today, rng))]
 	if GameDate.day_of_year(day) == 0:
 		phases.append(_phase(6 * 60 + 30, "New year: new seasons", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 			return _new_year(repo, today, rng)))
@@ -88,9 +93,10 @@ static func day_phases(day: int) -> Array[Dictionary]:
 	if GameDate.month_and_day(day).y == 1 and day > 0:
 		phases.append(_phase(8 * 60, "Monthly review", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 			return WorldDevelopment.monthly(repo, today, rng) and ManagerDecisions.review_lineups(repo, today) and _reputation_drift(repo, today, rng) \
-				and WorldFinance.monthly(repo, today) and CareerHumanContracts.monthly(repo, today, rng) \
+				and WorldFinance.monthly(repo, today) and Sponsors.monthly(repo, today, rng) and ClubBoard.help(repo, today, rng) and CareerHumanContracts.monthly(repo, today, rng) \
 				and CareerSeriesEngine.monthly(repo, today) and CareerPeople.monthly(repo, today, rng) \
-				and WorldStaff.monthly(repo, today, rng) and WorldAmateurs.monthly(repo, today, rng)))
+				and WorldStaff.monthly(repo, today, rng) and WorldAmateurs.monthly(repo, today, rng) \
+				and Academies.monthly(repo, today, rng)))
 	phases.append(_phase(9 * 60, "Contracts", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return WorldMarket.process_contracts(repo, today, rng)))
 	phases.append(_phase(10 * 60 + 30, "Transfer market", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
@@ -172,15 +178,18 @@ static func stochastic_round(value: float, rng: RandomNumberGenerator) -> int:
 
 static func _new_year(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
 	var retired: Array[Dictionary] = []
-	if not WorldDevelopment.retirements(repo, day, rng, retired):
+	var wanted := roundi(repo.organisation_count() * PLAYERS_PER_CLUB)
+	if not WorldDevelopment.retirements(repo, day, rng, retired) \
+			or not WorldDevelopment.give_up(repo, repo.player_count(false) + FEWEST_ROOKIES - wanted, day, retired):
 		return false
 	for player: Dictionary in retired:
 		var team := "" if str(player["org_name"]).is_empty() else " after playing for %s" % player["org_name"]
 		if not repo.add_news(day, NEWS_RETIREMENT, NOTABLE if int(player["reputation"]) >= NOTABLE_REPUTATION else MINOR,
-				"%s retires at %d%s." % [player["nickname"], int(player["age"]), team], str(player["id"])):
+				("%s retires at %d%s." if int(player["age"]) >= 26 or not team.is_empty() else "%s, still without a team at %d, gives up on a professional career%s.") % [
+					player["nickname"], int(player["age"]), team], str(player["id"])):
 			return false
 	var rookies: Array[String] = []
-	if not WorldRookies.generate(repo, maxi(MIN_ROOKIES, retired.size() + EXTRA_ROOKIES), day, rng, rookies):
+	if not WorldRookies.generate(repo, maxi(wanted - repo.player_count(false), FEWEST_ROOKIES), day, rng, rookies):
 		return false
 	if not repo.add_news(day, NEWS_ROOKIES, MINOR, "%d amateurs turn professional as free agents." % rookies.size()):
 		return false

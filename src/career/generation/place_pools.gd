@@ -42,3 +42,5 @@ const COMPANY_WORDS: Array[String] = ["Alderway", "Brightmoor", "Cinderpath", "D
 	"Greenholt", "Harrowgate", "Inverlane", "Kingsferry", "Lakehurst", "Marlowe", "Nettleton", "Oxcart", "Pennywell",
 	"Ravenscourt", "Silverbeck", "Tallowhill", "Underwood", "Windlass"]
 const COMPANY_KINDS: Array[String] = ["Holdings", "Group", "Partners", "Ventures"]
+const SPONSOR_KINDS: Array[String] = ["Energy", "Hardware", "Chairs", "Telecom", "Coffee", "Audio", "Insurance", "Travel", "Snacks",
+	"Clothing", "Motors", "Displays"]

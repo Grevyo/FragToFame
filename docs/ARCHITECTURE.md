@@ -821,6 +821,25 @@ each team's approach: who decided it, the style, how well it suits the squad and
   ambition raises expectations and patience sets the limit. A club that cannot pay the severance keeps
   its manager. `WorldStaff.find_managers` finds the next one.
 
+**Money and boards (`src/career/club/`).** `BoardroomStore` (`repo.board`, save schema v24) keeps
+sponsor deals, owners' plans, building work and academy places.
+
+- **`Sponsors`**: a main sponsor and two partners per club. A deal's worth is fixed when signed, from
+  reputation and following, so money trails results. When it ends the world ranking is set against the
+  sponsor's hopes: a bonus and often a new deal, or a farewell.
+- **`ClubBoard`**: `outlook` is a club's ordinary month. Budgets in January and July come from income
+  and savings, scaled by the owner's ambition; `WorldMarket.transfers` stays within them. Owners also
+  start building work (`FACILITIES`), take dividends, and set a target place every January that moves
+  the trust in the manager in December. Clubs in debt may be helped or taken over.
+- **`Academies`**: youth facilities decide how many amateurs train with a club and how much more they
+  learn (`worths`, used by `WorldAmateurs.monthly`). Ready ones sign there; New Year's rookies are taken
+  from the rest.
+- **`ClubLife`**: on 22 December, clubs in long debt or with a tired owner close if no series still needs
+  them. `active` is 0 and their history stays. The best of each lower tier moves up and a new
+  organisation starts in tier 4, so tiers keep their sizes.
+- The world is kept near `PLAYERS_PER_CLUB` professionals: rookies fill gaps, and those unwanted for
+  `UNWANTED_DAYS` give up while there are too many.
+
 **Calendar and simulated series.** `CareerCalendar` is the only code that moves a career's date.
 `advance_to(day)` runs in one transaction: it resolves every unscored series scheduled before the
 new day, runs the day's competitions and world, then sets the date. A failure
@@ -901,7 +920,7 @@ sit beside small appliers, so the maths is tested without a database:
 - **Money (`WorldFinance`):** balances live in `organisation_finance` and `player_finance`. Every
   movement is a `finance_ledger` row, so a balance always equals its ledger sum. `ensure` gives
   organisations without finances an opening balance, which covers older saves. Monthly: income
-  `TIER_INCOME × (0.75 + 0.5 × reputation)`, wages out, and humans paid. A series win pays
+  Sponsors and supporters in, wages and upkeep out, and humans paid (see **Money and boards**). A series win pays
   `SERIES_PRIZE` by tier. Transfer fee = `(rating − 40)² × 60 × age factor × contract share`.
   Every signing uses `affordable_salary`.
 - **Season endings (`WorldSeasons.close`):** a season whose last series or final is decided is

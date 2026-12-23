@@ -161,8 +161,8 @@ func _test_world(app: Node) -> void:
 	check((hub.get("current_page") as CareerStaffPage).get_page_title().contains(str(manager["last_name"])), "and each has a page")
 	hub.call("navigate", &"team", {"org_id": first.id, "tab": "club"})
 	await wait_frames(1)
-	check(_shows(hub, str(world.club(first.id)["city_name"])) and _shows(hub, "In development"),
-		"a club's page shows its home and staff, and says what does not count yet")
+	check(_shows(hub, str(world.club(first.id)["city_name"])) and _shows(hub, "Academy"),
+		"a club's page shows its home, staff and academy")
 	hub.call("navigate", &"amateurs", {})
 	await wait_frames(1)
 	check((hub.get("current_page") as CareerAmateursPage).listed == CareerAmateursPage.LIST_LIMIT, "the amateur scene is listed")
@@ -172,8 +172,8 @@ func _test_world(app: Node) -> void:
 	var rng := _rng(12)
 	check(WorldFinance.ensure(repo, 31), "organisations have money")
 	var wages: int = world.staff_wages().get(first.id, 0)
-	var expected := repo.organisation_balance(first.id) + WorldFinance.monthly_income(first.tier, repo.organisation_reputation(first.id)) \
-		- repo.wage_bill(first.id) - wages
+	var money := ClubBoard.outlook(repo, first.id)
+	var expected := repo.organisation_balance(first.id) + int(money["income"]) - int(money["costs"])
 	check(wages > 0 and WorldFinance.monthly(repo, 31) and repo.organisation_balance(first.id) == expected, "staff are paid")
 	var level := float(repo.db.scalar("SELECT AVG(level) FROM amateur;", [], 0.0))
 	check(WorldAmateurs.monthly(repo, 31, rng) and float(repo.db.scalar("SELECT AVG(level) FROM amateur;", [], 0.0)) > level, "amateurs improve by playing")

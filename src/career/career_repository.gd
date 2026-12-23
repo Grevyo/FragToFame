@@ -20,6 +20,8 @@ var team := TeamStore.new(db)
 var circuit := CompetitionStore.new(db)
 ## What managers have made of their teams, and how safe their jobs are.
 var management := ManagementStore.new(db)
+## Sponsors, owners' plans, building work and academies.
+var board := BoardroomStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current
@@ -788,6 +790,16 @@ func organisations_short_of_starters(size: int = 5) -> Array[Dictionary]:
 		LEFT JOIN player p ON p.id = c.player_id
 		WHERE o.active = 1 GROUP BY o.id HAVING starters < ?
 		ORDER BY o.tier, o.id;""", [size])
+
+
+## AI professionals without a team since before [param day], the least thought of first: id, nickname,
+## birth_day, reputation.
+func unwanted_players(day: int, limit: int) -> Array[Dictionary]:
+	return db.rows("""SELECT p.id, p.nickname, p.birth_day, COALESCE(r.value, 0) AS reputation FROM player p
+		LEFT JOIN player_reputation r ON r.player_id = p.id
+		WHERE p.status = 'active' AND p.is_human = 0 AND p.created_day < ?
+			AND NOT EXISTS (SELECT 1 FROM contract c WHERE c.player_id = p.id AND (c.status = 'active' OR c.end_day >= ?))
+		ORDER BY (SELECT AVG(value) FROM player_perceived pp WHERE pp.player_id = p.id), p.id LIMIT ?;""", [day, day, limit])
 
 
 ## Unsigned active AI players for the market: id, nickname, preferred_role, region_id, birth_day,

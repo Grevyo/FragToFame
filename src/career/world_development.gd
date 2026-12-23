@@ -10,6 +10,8 @@ extends RefCounted
 ## Humans are never touched: their real skill is the person playing.
 
 ## Mechanical abilities fade with age; the rest is experience and keeps longer.
+## Days without a team after which a professional may give up.
+const UNWANTED_DAYS: int = 300
 const MECHANICAL: Array[StringName] = [&"aim", &"reaction", &"spray_control", &"crosshair_placement", &"movement"]
 ## Monthly chance per mechanical ability to drop a point, per year of age past this.
 const DECLINE_START_AGE: int = 29
@@ -245,4 +247,17 @@ static func retirements(repo: CareerRepository, day: int, rng: RandomNumberGener
 			return false
 		retired.append({"id": id, "nickname": str(found["nickname"]), "reputation": int(found["reputation"]),
 			"age": age, "org_name": org_name})
+	return true
+
+
+## While the world has more professionals than it needs ([param surplus]), those no team has wanted for
+## a long time stop, the least thought of first. Appended to [param retired] like [method retirements].
+static func give_up(repo: CareerRepository, surplus: int, day: int, retired: Array[Dictionary]) -> bool:
+	if surplus <= 0:
+		return true
+	for found: Dictionary in repo.unwanted_players(day - UNWANTED_DAYS, surplus):
+		if not repo.retire_player(str(found["id"]), day):
+			return false
+		retired.append({"id": str(found["id"]), "nickname": str(found["nickname"]), "reputation": int(found["reputation"]),
+			"age": GameDate.age(int(found["birth_day"]), day), "org_name": ""})
 	return true

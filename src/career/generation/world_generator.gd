@@ -114,7 +114,7 @@ func _generate_organisation(tier: int) -> bool:
 	var org := CareerRecords.OrganisationRecord.new()
 	org.id = Ids.seeded("org", rng)
 	org.name = _unique_org_name()
-	org.short_name = _short_name(org.name)
+	org.short_name = short_name(org.name)
 	org.region_id = _pick_region()
 	org.tier = tier
 	org.founded_day = today - rng.randi_range(200, 3000)
@@ -244,7 +244,7 @@ func _competition(name: String, event: Dictionary, area_id: String) -> CareerRec
 	var competition := CareerRecords.CompetitionRecord.new()
 	competition.id = Ids.seeded("cmp", rng)
 	competition.name = name
-	competition.short_name = _short_name(name)
+	competition.short_name = short_name(name)
 	competition.kind = str(event["kind"])
 	competition.region_id = area_id
 	competition.tier = int(event["tier"])
@@ -307,7 +307,8 @@ func _unique_org_name() -> String:
 	return "Organisation %d" % (_used_org_names.size() + 1)
 
 
-static func _short_name(name: String) -> String:
+## Initials for tables and scoreboards.
+static func short_name(name: String) -> String:
 	var letters := ""
 	for word: String in name.replace("Team ", "").replace(" Esports", "").replace(" Gaming", "").split(" "):
 		if not word.is_empty():

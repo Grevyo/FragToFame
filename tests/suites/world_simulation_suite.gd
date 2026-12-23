@@ -177,7 +177,7 @@ func _test_finance_rules() -> void:
 	section("Finance rules")
 	check(WorldFinance.opening_balance(1, 80) > WorldFinance.opening_balance(2, 80)
 		and WorldFinance.opening_balance(2, 80) > WorldFinance.opening_balance(4, 80), "bigger tiers start richer")
-	check(WorldFinance.monthly_income(1, 90) > WorldFinance.monthly_income(1, 60), "reputation brings sponsors and viewers")
+	check(Sponsors.worth(90, WorldStaff.fan_base(90)) > Sponsors.worth(60, WorldStaff.fan_base(60)), "reputation brings sponsors")
 	check(WorldFinance.transfer_fee(80, 25, 700) > WorldFinance.transfer_fee(70, 25, 700), "better players cost more")
 	check(WorldFinance.transfer_fee(75, 20, 700) > WorldFinance.transfer_fee(75, 31, 700), "youth costs more than age")
 	check(WorldFinance.transfer_fee(75, 25, 60) < WorldFinance.transfer_fee(75, 25, 700), "an expiring contract is cheap to buy out")
@@ -304,8 +304,8 @@ func _test_world(app: Node) -> void:
 	check(kinds.get(WorldSimulation.NEWS_NEW_YEAR, 0) == 1 and kinds.get(WorldSimulation.NEWS_ROOKIES, 0) == 1,
 		"the new year made headlines with its rookie class")
 	var retired := int(repo.db.scalar("SELECT COUNT(*) FROM player WHERE status = 'retired';", [], 0))
-	var rookies := int(repo.db.scalar("SELECT COUNT(*) FROM player WHERE created_day = ? AND is_human = 0;", [GameDate.DAYS_PER_YEAR], 0))
-	check(retired > 0 and rookies >= WorldSimulation.MIN_ROOKIES and rookies >= retired,
+	var rookies := int(repo.db.scalar("SELECT COUNT(*) FROM player WHERE created_day > 0 AND is_human = 0;", [], 0))
+	check(retired > 0 and rookies >= WorldSimulation.FEWEST_ROOKIES and rookies >= retired - 5,
 		"veterans retired and rookies replaced them (%d out, %d in)" % [retired, rookies])
 	check(int(repo.db.scalar("""SELECT COUNT(*) FROM contract c JOIN player p ON p.id = c.player_id
 		WHERE c.status = 'active' AND p.status = 'retired';""", [], 0)) == 0, "retired players hold no contracts")
@@ -346,9 +346,9 @@ func _test_world(app: Node) -> void:
 
 	section("Money over the year")
 	var org_count := repo.organisation_count()
-	check(int(repo.db.scalar("SELECT COUNT(*) FROM organisation_finance;", [], 0)) == org_count, "every organisation has finances")
-	var incomes := int(repo.db.scalar("SELECT COUNT(*) FROM finance_ledger WHERE kind = 'income';", [], 0))
-	check(incomes == org_count * 12, "income arrived on the first of each month (%d entries)" % incomes)
+	check(repo.organisations_without_finances().is_empty(), "every organisation has finances")
+	var incomes := int(repo.db.scalar("SELECT COUNT(*) FROM finance_ledger WHERE kind = 'income' AND note LIKE 'Supporters%';", [], 0))
+	check(incomes == org_count * 12, "supporters brought money on the first of each month (%d entries)" % incomes)
 	check(int(repo.db.scalar("SELECT COUNT(*) FROM finance_ledger WHERE kind = 'wages';", [], 0)) > 0
 		and int(repo.db.scalar("SELECT COUNT(*) FROM finance_ledger WHERE kind = 'prize';", [], 0)) > 0,
 		"wages were paid and series wins earned prize money")

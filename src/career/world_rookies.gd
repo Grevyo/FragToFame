@@ -15,8 +15,16 @@ const REPUTATION: Vector2i = Vector2i(1, 8)
 ## Returns false if a write failed.
 static func generate(repo: CareerRepository, count: int, day: int, rng: RandomNumberGenerator,
 		created: Array[String]) -> bool:
-	for amateur: Dictionary in repo.world.best_amateurs(count, day - MIN_AGE * GameDate.DAYS_PER_YEAR, WorldAmateurs.YOUTH_PROMISE):
-		var id := _turn_professional(repo, amateur, day, rng)
+	var kept := repo.board.academy_places()
+	var turned := 0
+	for amateur: Dictionary in repo.world.best_amateurs(count + kept.size(), day - MIN_AGE * GameDate.DAYS_PER_YEAR, WorldAmateurs.YOUTH_PROMISE):
+		if turned >= count:
+			break
+		# Academies keep theirs until they are ready.
+		if kept.has(str(amateur["id"])):
+			continue
+		turned += 1
+		var id := turn_professional(repo, amateur, day, rng)
 		if id.is_empty():
 			return false
 		created.append(id)
@@ -38,7 +46,8 @@ static func roll_abilities(rng: RandomNumberGenerator, role: StringName, level: 
 	return truth
 
 
-static func _turn_professional(repo: CareerRepository, amateur: Dictionary, day: int, rng: RandomNumberGenerator) -> String:
+## Makes an amateur a professional without a team. Returns the new player's id or "".
+static func turn_professional(repo: CareerRepository, amateur: Dictionary, day: int, rng: RandomNumberGenerator) -> String:
 	var role := StringName(str(amateur["role"]))
 	var player := CareerRecords.PlayerRecord.new()
 	player.id = Ids.seeded("ply", rng)

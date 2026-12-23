@@ -18,6 +18,8 @@ var world := FoundationStore.new(db)
 var team := TeamStore.new(db)
 ## Formats, qualification, the world ranking and map vetoes.
 var circuit := CompetitionStore.new(db)
+## What managers have made of their teams, and how safe their jobs are.
+var management := ManagementStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current

@@ -87,6 +87,15 @@ func attack_weights(situation: Situation, player_count: int) -> Dictionary[Strin
 		RoundPlan.RUSH: pow(aggression, 2.0) * (2.2 if buy == &"eco" else 1.3 if buy == &"force" else 0.7 if buy == &"pistol" else 0.35),
 		RoundPlan.FAKE: pow(tactics, 3.0) * (0.4 + _rotation_rate()) * (0.9 if full else 0.25) * (1.0 if player_count >= 4 else 0.2),
 	}
+	# The way the team plays: fast teams rush, patient ones wait, rehearsed ones run their set plays.
+	var pace := TeamStyle.pull(team.style[TeamStyle.PACE])
+	var daring := TeamStyle.pull(team.style[TeamStyle.DARING])
+	var structure := TeamStyle.pull(team.style[TeamStyle.STRUCTURE])
+	weights[RoundPlan.RUSH] *= pace * sqrt(daring)
+	weights[RoundPlan.DEFAULT] /= pace
+	weights[RoundPlan.EXECUTE] *= structure
+	weights[RoundPlan.SPLIT] *= structure
+	weights[RoundPlan.FAKE] *= sqrt(structure * daring)
 	# Behind with few rounds to spare, leaders gamble; ahead, they play the slow default.
 	if pressure > 0.0:
 		weights[RoundPlan.RUSH] *= 1.0 + pressure
@@ -188,6 +197,9 @@ func defence_weights(situation: Situation) -> Dictionary[StringName, float]:
 		RoundPlan.STACK: pow(2.0 * read, 2.0) * sense * _attacks_seen() / (_attacks_seen() + 4.0) * (1.6 if eco else 1.0),
 		RoundPlan.AGGRESSIVE: pow(aggression, 2.0) * 0.6 * (1.5 if eco else 1.0) * (0.5 if situation.their_buy == &"eco" else 1.0),
 	}
+	var daring := TeamStyle.pull(team.style[TeamStyle.DARING])
+	weights[RoundPlan.AGGRESSIVE] *= daring
+	weights[RoundPlan.STACK] *= sqrt(daring)
 	if _attacked_at.is_empty():
 		weights[RoundPlan.STACK] = 0.0
 	return weights
@@ -416,7 +428,7 @@ func _hit_time(plan: RoundPlan, situation: Situation) -> float:
 	var travel := 0.0
 	for id: String in plan.spots:
 		travel = maxf(travel, map.distance(map.spawn("attack"), plan.spots[id]) / RUN_SPEED)
-	var patience := clampf(team.tactics / 60.0, 0.6, 1.4)
+	var patience := clampf(team.tactics / 60.0 / sqrt(TeamStyle.pull(team.style[TeamStyle.PACE])), 0.5, 1.6)
 	var latest := situation.round_time - 25.0
 	match plan.kind:
 		RoundPlan.RUSH:
@@ -516,7 +528,8 @@ func _caution() -> float:
 	var leader := _leader()
 	if leader == null:
 		return 0.0
-	return clampf(0.5 * (leader.trait_strength(&"tr_cautious") - leader.trait_strength(&"tr_risk_taker")), -1.0, 1.0)
+	return clampf(0.5 * (leader.trait_strength(&"tr_cautious") - leader.trait_strength(&"tr_risk_taker"))
+		- (float(team.style[TeamStyle.DARING]) - TeamStyle.NEUTRAL) / 100.0, -1.0, 1.0)
 
 
 func _leader() -> MatchEngine.SimPlayer:

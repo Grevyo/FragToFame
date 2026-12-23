@@ -109,6 +109,7 @@ func _test_career(app: Node) -> void:
 	repo.db.execute("DELETE FROM player_honour WHERE competition_id = ?;", [open_id])
 	repo.db.execute("DELETE FROM league_record WHERE competition_id = ?;", [open_id])
 	var season := repo.circuit.season(open_id, 1)
+	repo.db.execute("UPDATE world_ranking SET position = 9999 WHERE organisation_id = ?;", [bottom])
 	var table: Array[Dictionary] = [
 		{"organisation_id": bottom, "name": "Winner", "won": 4, "lost": 0, "map_diff": 8, "finish": "won"},
 		{"organisation_id": other, "name": "Runner-up", "won": 3, "lost": 1, "map_diff": 4, "finish": "reached the final"},

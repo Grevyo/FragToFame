@@ -1,0 +1,117 @@
+class_name JobSecurity
+extends RefCounted
+## How long a manager keeps the job. Every Monday the owner sets the week's results against what the
+## team should have managed: winning the matches it was favoured in earns little, losing them costs a
+## lot. Ambitious owners expect more, impatient ones run out of trust sooner. A manager whose trust is
+## gone is dismissed and paid off; the coach takes over until a new one is found
+## ([method WorldStaff.find_managers]).
+
+## Trust moved by one series lost that was sure to be won (or the other way round).
+const PER_SERIES: float = 14.0
+## Weekly share of the way back to [constant ORDINARY] when nothing speaks for or against.
+const FADE: float = 0.02
+const ORDINARY: float = 58.0
+## Trust at which an owner of no patience and one of endless patience act.
+const LIMIT: Vector2 = Vector2(42.0, 18.0)
+## A new manager is given this long.
+const GRACE_DAYS: int = 70
+const SEVERANCE_MONTHS: int = 3
+
+
+static func weekly(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
+	if GameDate.weekday(day) != 0 or day == 0:
+		return true
+	var earned := _week_against_expectations(repo, day)
+	var managers := repo.management.managers()
+	var approaches := repo.management.approaches()
+	var reputation := _reputations(repo)
+	for org_id: String in managers:
+		var manager := managers[org_id]
+		var approach: Dictionary = approaches.get(org_id, {})
+		if approach.is_empty() or str(approach["manager_id"]) != str(manager["id"]):
+			continue
+		var club := repo.world.club(org_id)
+		var week: Array = earned.get(org_id, [])
+		var trust := trust_after(float(approach["trust"]), week, int(club.get("ambition", 10)))
+		if not repo.management.set_trust(org_id, trust):
+			return false
+		var gained := WorldSimulation.stochastic_round(_sum(week) * 0.8, rng)
+		if gained != 0 and not repo.world.set_staff_reputation(str(manager["id"]), int(manager["reputation"]) + gained):
+			return false
+		if trust < limit(int(club.get("patience", 10))) and day - int(approach["since_day"]) >= GRACE_DAYS \
+				and not _dismiss(repo, manager, reputation.get(org_id, 0), day):
+			return false
+	return true
+
+
+## Trust after a week in which each series gave [param week] (result minus expectation, -1..1).
+static func trust_after(trust: float, week: Array, ambition: int) -> float:
+	var next := trust + (ORDINARY - trust) * FADE
+	for value: float in week:
+		next += (value - (ambition - 10) * 0.008) * PER_SERIES
+	return clampf(next, 0.0, 100.0)
+
+
+## Trust below which an owner of [param patience] (1-20) acts.
+static func limit(patience: int) -> float:
+	return lerpf(LIMIT.x, LIMIT.y, clampf((patience - 1) / 19.0, 0.0, 1.0))
+
+
+## What anyone can tell from outside about a manager's position.
+static func word(trust: float, patience: int) -> String:
+	var spare := trust - limit(patience)
+	if spare >= 45.0:
+		return "Untouchable"
+	if spare >= 25.0:
+		return "Secure"
+	if spare >= 10.0:
+		return "Under scrutiny"
+	return "Fighting for the job"
+
+
+static func severance(monthly_salary: int, days_left: int) -> int:
+	return roundi(monthly_salary * minf(maxf(days_left, 0.0) / 30.0, SEVERANCE_MONTHS))
+
+
+## Last week's series for each organisation: result minus what its standing promised.
+static func _week_against_expectations(repo: CareerRepository, day: int) -> Dictionary[String, Array]:
+	var reputation := _reputations(repo)
+	var found: Dictionary[String, Array] = {}
+	for series: Dictionary in repo.management.results_between(day - 7, day - 1):
+		var home := str(series["home_id"])
+		var away := str(series["away_id"])
+		var expected := WorldSimulation.expected_score(reputation.get(home, 0), reputation.get(away, 0))
+		var result := 1.0 if int(series["home_maps"]) > int(series["away_maps"]) else 0.0
+		(found.get_or_add(home, []) as Array).append(result - expected)
+		(found.get_or_add(away, []) as Array).append(expected - result)
+	return found
+
+
+static func _reputations(repo: CareerRepository) -> Dictionary[String, int]:
+	var found: Dictionary[String, int] = {}
+	for entry: Dictionary in repo.organisations():
+		found[(entry["organisation"] as CareerRecords.OrganisationRecord).id] = int(entry["reputation"])
+	return found
+
+
+static func _sum(values: Array) -> float:
+	var total := 0.0
+	for value: float in values:
+		total += value
+	return total
+
+
+static func _dismiss(repo: CareerRepository, manager: Dictionary, org_reputation: int, day: int) -> bool:
+	var org_id := str(manager["organisation_id"])
+	var cost := severance(int(manager["monthly_salary"]), int(manager["end_day"]) - day)
+	# A club that cannot pay its manager off has to live with them.
+	if cost > 0 and repo.organisation_balance(org_id) < cost:
+		return true
+	if cost > 0 and not repo.add_organisation_money(org_id, -cost, day, "expense", "Paid off %s %s" % [manager["first_name"], manager["last_name"]]):
+		return false
+	var own := repo.organisation_has_human(org_id)
+	var importance := WorldSimulation.HEADLINE if own else (WorldSimulation.NOTABLE if int(manager["tier"]) <= 2 else WorldSimulation.MINOR)
+	return repo.world.end_staff_contract(str(manager["contract_id"]), "terminated", day) \
+		and repo.world.set_staff_reputation(str(manager["id"]), mini(int(manager["reputation"]), org_reputation) - 3) \
+		and repo.add_news(day, WorldSimulation.NEWS_STAFF, importance, "%s dismiss manager %s %s after a run of poor results." % [
+			manager["org_name"], manager["first_name"], manager["last_name"]], "", org_id)

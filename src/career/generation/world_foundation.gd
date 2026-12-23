@@ -181,7 +181,7 @@ static func add_staff(store: FoundationStore, person: Dictionary, rng: RandomNum
 	record.erase("values")
 	record.erase("believed")
 	record["id"] = Ids.seeded("stf", rng)
-	for quality: StringName in StaffCatalog.QUALITIES:
+	for quality: StringName in StaffCatalog.QUALITIES + TeamStyle.PARTS:
 		if not record.has(String(quality)):
 			record[String(quality)] = PersonDrafts.quality(rng)
 	if not store.insert("staff", record):

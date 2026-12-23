@@ -4,8 +4,8 @@ extends RefCounted
 ## are renewed or not, jobs are filled, people retire, and players who stop playing may stay in the
 ## game. Judged on what the world believes about them, never on their hidden abilities.
 ##
-## Managers plan the week and staff lead its sessions ([TeamWeeks]); they do not yet decide tactics,
-## line-ups or signings.
+## Managers plan the week ([TeamWeeks]) and decide tactics, line-ups and signings
+## ([ManagerDecisions]); [JobSecurity] says how long they get to.
 
 const CONTRACT_DAYS: Vector2i = Vector2i(365, 1095)
 ## How much better someone available must look before a club lets its own person go.
@@ -17,6 +17,23 @@ const RETIRE_FROM: int = 56
 ## Staff between jobs the world keeps at least, so that clubs always have a choice.
 const MIN_FREE: int = 24
 const RUNWAY_MONTHS: int = 6
+## Weekly chance that a club's search for a manager ends, and what the search looks at besides ability.
+const SEARCH_CHANCE: float = 0.4
+const SUITS_BONUS: float = 6.0
+const OWN_COACH_BONUS: float = 3.0
+## A manager in work only moves to a club this much bigger, after this long, for this many months' pay
+## in compensation, which may cost at most this share of the buyer's funds.
+const BIGGER: int = 8
+const SETTLE_DAYS: int = 240
+const COMPENSATION_MONTHS: int = 6
+const COMPENSATION_SHARE: float = 0.15
+## Days before a club takes someone back.
+const FORGET_DAYS: int = 730
+## An owner who trusts the manager this little lets the contract run out.
+const RENEW_TRUST: float = 45.0
+## Monthly chance that the job teaches someone of average professionalism, and from when age tells.
+const LEARN_CHANCE: float = 0.12
+const AGE_TELLS: int = 58
 
 
 ## People who follow a club, from its standing.
@@ -26,7 +43,8 @@ static func fan_base(reputation: int) -> int:
 
 ## Monthly: renewals, departures, new appointments, standing and supporters.
 static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
-	return _contracts(repo, day, rng) and _vacancies(repo, day, rng) and _standing(repo, rng)
+	return _contracts(repo, day, rng) and find_managers(repo, day, rng, true) and _vacancies(repo, day, rng) \
+		and _standing(repo, rng) and _learn(repo, day, rng)
 
 
 static func _contracts(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
@@ -42,7 +60,8 @@ static func _contracts(repo: CareerRepository, day: int, rng: RandomNumberGenera
 			better = better or (str(other["job"]) == String(job) and int(other["reputation"]) <= org_reputation + STEP_DOWN
 				and StaffCatalog.fit(job, opinions[str(other["id"])]) > own + LOYALTY_MARGIN)
 		var outgrown := int(person["reputation"]) > org_reputation + 8 and int(person["ambition"]) > int(person["loyalty"])
-		if (StaffCatalog.TIER_JOBS[tier] as Array).has(job) and not better and not outgrown:
+		var doubted := job == StaffCatalog.MANAGER and float(repo.management.approach(str(person["organisation_id"])).get("trust", 100.0)) < RENEW_TRUST
+		if (StaffCatalog.TIER_JOBS[tier] as Array).has(job) and not better and not outgrown and not doubted:
 			if not repo.world.extend_staff_contract(str(person["contract_id"]), day + rng.randi_range(CONTRACT_DAYS.x, CONTRACT_DAYS.y),
 					StaffCatalog.salary(tier, job, own)):
 				return false
@@ -56,6 +75,116 @@ static func _contracts(repo: CareerRepository, day: int, rng: RandomNumberGenera
 	return true
 
 
+## Clubs without a manager look for one, and may take their time ([param certain]: they decide today).
+## They judge by what people say, by how a candidate's idea of the game would suit their players, and
+## may promote their own coach or tempt a manager away from a smaller club.
+static func find_managers(repo: CareerRepository, day: int, rng: RandomNumberGenerator, certain: bool = false) -> bool:
+	var managed: Dictionary[String, bool] = {}
+	for org_id: String in repo.management.managers():
+		managed[org_id] = true
+	var opinions: Dictionary[String, Dictionary] = {}
+	var natures: Dictionary[String, Dictionary] = {}
+	var standing: Dictionary[String, int] = {}
+	for entry: Dictionary in repo.organisations():
+		standing[(entry["organisation"] as CareerRecords.OrganisationRecord).id] = int(entry["reputation"])
+	for entry: Dictionary in repo.organisations():
+		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		if managed.has(org.id) or (not certain and rng.randf() >= SEARCH_CHANCE):
+			continue
+		if natures.is_empty():
+			opinions = repo.world.staff_abilities(true)
+			natures = ManagerDecisions.squad_natures(repo)
+		var funds := repo.organisation_balance(org.id)
+		var best: Dictionary = {}
+		var best_score := -INF
+		for person: Dictionary in repo.world.active_staff():
+			if not _would_manage(person, org, int(entry["reputation"]), funds, standing, day):
+				continue
+			var believed: Dictionary = opinions.get(str(person["id"]), {})
+			var level := StaffCatalog.fit(StaffCatalog.MANAGER, believed)
+			var salary := StaffCatalog.salary(org.tier, StaffCatalog.MANAGER, level)
+			if salary > 0 and funds < salary * RUNWAY_MONTHS:
+				continue
+			var nature: Dictionary = natures.get(org.id, TeamStyle.neutral())
+			var score := level + SUITS_BONUS * TeamStyle.suits(TeamStyle.choose(ManagerDecisions.leader_from(person, believed), nature), nature) \
+				+ int(person["reputation"]) * 0.15 + rng.randf_range(-3.0, 3.0) \
+				+ (SAME_REGION_BONUS if CareerCatalog.nation_region(str(person["nation_id"])) == org.region_id else 0.0) \
+				+ (OWN_COACH_BONUS if str(person["organisation_id"]) == org.id else 0.0)
+			if score > best_score and not repo.management.left_recently(str(person["id"]), org.id, day - FORGET_DAYS):
+				best_score = score
+				best = person
+		if best.is_empty():
+			continue
+		if not _appoint_manager(repo, org, best, StaffCatalog.fit(StaffCatalog.MANAGER, opinions[str(best["id"])]), day, rng):
+			return false
+		managed[org.id] = true
+	return true
+
+
+## Whether someone can be had as manager: free, the club's own coach, or a manager with ambition at a
+## clearly smaller club.
+static func _would_manage(person: Dictionary, org: CareerRecords.OrganisationRecord, reputation: int, funds: int,
+		standing: Dictionary[String, int], day: int) -> bool:
+	if str(person["job"]) not in ["manager", "coach"] or int(person["reputation"]) > reputation + STEP_DOWN:
+		return false
+	if person["contract_id"] == null:
+		return true
+	if str(person["organisation_id"]) == org.id:
+		return str(person["current_job"]) == "coach"
+	return str(person["current_job"]) == "manager" and standing.get(str(person["organisation_id"]), 100) + BIGGER <= reputation \
+		and day - int(person["start_day"]) >= SETTLE_DAYS and int(person["ambition"]) + 3 > int(person["loyalty"]) \
+		and int(person["monthly_salary"]) * COMPENSATION_MONTHS <= funds * COMPENSATION_SHARE
+
+
+static func _appoint_manager(repo: CareerRepository, org: CareerRecords.OrganisationRecord, person: Dictionary, level: float,
+		day: int, rng: RandomNumberGenerator) -> bool:
+	var id := str(person["id"])
+	var name := "%s %s" % [person["first_name"], person["last_name"]]
+	var importance := WorldSimulation.HEADLINE if repo.organisation_has_human(org.id) else _importance(org.tier)
+	var how := "%s appoint %s as manager." % [org.name, name]
+	if person["contract_id"] != null:
+		var from := str(person["organisation_id"])
+		if from == org.id:
+			how = "%s give their coach %s the manager's job." % [org.name, name]
+		else:
+			how = "%s take manager %s from %s." % [org.name, name, person["org_name"]]
+			var cost := int(person["monthly_salary"]) * COMPENSATION_MONTHS
+			if cost > 0 and not (repo.add_organisation_money(org.id, -cost, day, "fee_paid", "Compensation for manager %s" % name)
+					and repo.add_organisation_money(from, cost, day, "fee_received", "Compensation for manager %s" % name)):
+				return false
+		if not repo.world.end_staff_contract(str(person["contract_id"]), "terminated", day):
+			return false
+	return repo.world.insert("staff_contract", {"id": Ids.seeded("scn", rng), "staff_id": id, "organisation_id": org.id,
+			"job": String(StaffCatalog.MANAGER), "monthly_salary": StaffCatalog.salary(org.tier, StaffCatalog.MANAGER, level), "start_day": day,
+			"end_day": day + rng.randi_range(CONTRACT_DAYS.x, CONTRACT_DAYS.y), "status": "active"}) \
+		and repo.world.set_staff_job(id, StaffCatalog.MANAGER) \
+		and repo.add_news(day, WorldSimulation.NEWS_STAFF, importance, how, "", org.id)
+
+
+## Monthly: people get better at what their job asks of them, until age tells; and what is said about
+## them slowly follows what they can do.
+static func _learn(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
+	var truth := repo.world.staff_abilities(false)
+	var opinions := repo.world.staff_abilities(true)
+	for person: Dictionary in repo.world.active_staff():
+		if person["contract_id"] == null:
+			continue
+		var id := str(person["id"])
+		var age := GameDate.age(int(person["birth_day"]), day)
+		for ability: StringName in StaffCatalog.JOB_FOCUS[StringName(str(person["current_job"]))]:
+			var value := int((truth.get(id, {}) as Dictionary).get(ability, 50))
+			var believed := int((opinions.get(id, {}) as Dictionary).get(ability, value))
+			var next := value
+			if age < AGE_TELLS and rng.randf() < LEARN_CHANCE * int(person["professionalism"]) / 10.0 * clampf((95.0 - value) / 40.0, 0.0, 1.0):
+				next += 1
+			elif age >= AGE_TELLS and rng.randf() < 0.04:
+				next -= 1
+			var said := believed + (signi(next - believed) if rng.randf() < 0.15 else 0)
+			if (next != value or said != believed) and not repo.management.set_staff_ability(id, ability, next, said):
+				return false
+	return true
+
+
 static func _vacancies(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
 	var filled: Dictionary[String, bool] = {}
 	for person: Dictionary in repo.world.active_staff():
@@ -66,7 +195,7 @@ static func _vacancies(repo: CareerRepository, day: int, rng: RandomNumberGenera
 	for entry: Dictionary in repo.organisations():
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
 		for job: StringName in StaffCatalog.TIER_JOBS[org.tier]:
-			if filled.has("%s|%s" % [org.id, job]):
+			if job == StaffCatalog.MANAGER or filled.has("%s|%s" % [org.id, job]):
 				continue
 			var pick := best_candidate(free, opinions, job, org.region_id, int(entry["reputation"]), rng)
 			if pick < 0:
@@ -81,7 +210,7 @@ static func _vacancies(repo: CareerRepository, day: int, rng: RandomNumberGenera
 					"end_day": day + rng.randi_range(CONTRACT_DAYS.x, CONTRACT_DAYS.y), "status": "active"}) \
 					or not repo.world.set_staff_job(str(person["id"]), job):
 				return false
-			if (job == StaffCatalog.MANAGER or org.tier == 1) and not repo.add_news(day, WorldSimulation.NEWS_STAFF, _importance(org.tier),
+			if org.tier == 1 and not repo.add_news(day, WorldSimulation.NEWS_STAFF, _importance(org.tier),
 					"%s appoint %s %s as %s." % [org.name, person["first_name"], person["last_name"], StaffCatalog.job_name(job).to_lower()],
 					"", org.id):
 				return false

@@ -169,6 +169,8 @@ func spawn_bots() -> void:
 			if director.state.get_player(id).team == team_index:
 				ids.append(id)
 		tactics[team_index] = BotTactics.create(sim_map, ids, director.state.setup.lineup(team_index), level, rng)
+		if tactics[team_index] != null:
+			tactics[team_index].team.style = TeamStyle.parse(director.state.setup.style(team_index))
 	_listen_to(director.player, director.local_player_id)
 	director.level.utility.grenade_bounced.connect(func(_utility: StringName, at: Vector3, _speed: float) -> void:
 		make_noise(at, &"bounce", ""))

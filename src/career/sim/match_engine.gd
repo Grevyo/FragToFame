@@ -37,7 +37,9 @@ extends RefCounted
 ## - condition: tiredness from the weeks before and confidence from playing and preparing
 ##   ([member SimPlayer.condition], from [PlayerCondition]);
 ## - preparation: a team that has drilled its system plays as one ([member SimTeam.drilled]), and one
-##   that has studied this opponent knows what is coming ([member SimTeam.studied]).
+##   that has studied this opponent knows what is coming ([member SimTeam.studied]);
+## - style: the manager's way of playing shapes every call ([member SimTeam.style]), and players it
+##   suits play it better ([member SimTeam.suits]).
 ##
 ## Every map logs the FPS runtime's event stream ([member events]: match_started, round_started,
 ## shot, damage, utility_thrown, flashed, kill, bomb_planted, bomb_defused, round_ended,
@@ -106,6 +108,8 @@ const FAMILIARITY_POINTS: float = 3.0
 ## that studying the opponent is worth.
 const DRILLED_POINTS: float = 4.0
 const STUDIED_POINTS: float = 1.5
+## Ability points between a style that goes against the players and one made for them.
+const SUITS_POINTS: float = 3.0
 ## The fixture ID simulated maps log under (the career stores results by its own fixture IDs).
 const SIM_FIXTURE: String = "simulated"
 ## Seconds between one round's end and the next one's start (end of round and freeze time).
@@ -186,6 +190,9 @@ class SimTeam extends RefCounted:
 	## (set by the career).
 	var drilled: float = 0.5
 	var studied: float = 0.0
+	## How the team plays ([TeamStyle]) and how well that suits its players, 0..1 (set by the career).
+	var style: Dictionary = TeamStyle.neutral()
+	var suits: float = 0.5
 
 	func alive() -> Array[SimPlayer]:
 		var list: Array[SimPlayer] = []
@@ -541,7 +548,8 @@ func _duel_skill(player: SimPlayer, team: SimTeam, own: int, other: int, decisiv
 		value += 1.5 * player.trait_strength(&"tr_calm")
 	value -= tilt(player) + nerves(player, decisive) + fatigue(player)
 	value += player.map_comfort + (team.familiarity - 0.5) * FAMILIARITY_POINTS
-	value += player.condition + (team.drilled - 0.5) * DRILLED_POINTS + team.studied * STUDIED_POINTS
+	value += player.condition + (team.drilled - 0.5) * DRILLED_POINTS + team.studied * STUDIED_POINTS \
+		+ (team.suits - 0.5) * SUITS_POINTS
 	return value
 
 

@@ -58,6 +58,10 @@ static func sim_team(repo: CareerRepository, org_id: String, lineup: Array[Dicti
 	for member: Dictionary in members:
 		team.players.append(sim_player(repo, member))
 	team.chemistry = chemistry(repo, team.players)
+	var approach := repo.management.approach(org_id)
+	if not approach.is_empty():
+		team.style = TeamStyle.parse(approach)
+		team.suits = float(approach["suits"])
 	return team
 
 

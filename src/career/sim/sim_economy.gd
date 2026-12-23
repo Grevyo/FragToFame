@@ -74,7 +74,10 @@ static func call_buy(team: MatchEngine.SimTeam, side: String, pistol: bool, thei
 	for player: MatchEngine.SimPlayer in team.players:
 		average += player.money
 	average /= maxf(team.players.size(), 1.0)
-	if average >= 2000.0 and (streak >= 3 or their_money < 2000.0):
+	# A bold team forces sooner and with less; a careful one waits.
+	var daring := float(team.style[TeamStyle.DARING])
+	var patience := 2 if daring >= 70.0 else (4 if daring <= 30.0 else 3)
+	if average >= 2600.0 - 12.0 * daring and (streak >= patience or their_money < 2000.0):
 		return &"force"
 	return &"eco"
 

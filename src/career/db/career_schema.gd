@@ -29,9 +29,10 @@ extends RefCounted
 ##   player_practice  what it leaves on its players ([TeamStore])
 ##   competition_place  places one competition gives in another; world_ranking, ranking_history where
 ##   everyone stands; series_veto  how a series' maps were chosen ([CompetitionStore])
+##   team_approach  how a team plays and how far the owner trusts its manager ([ManagementStore])
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 22
+const CURRENT_VERSION: int = 23
 
 const MIGRATIONS: Array[PackedStringArray] = [
 	# v1 — world, organisations, players, abilities, perception, reputation, traits, contracts.
@@ -541,6 +542,8 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	TeamStore.TABLES,
 	# v22 — competitions: formats, venues, places, playoffs, the world ranking and map vetoes.
 	CompetitionStore.DEFINITION + CompetitionStore.TABLES,
+	# v23 — managers with ideas of their own, and what they make of their teams.
+	ManagementStore.STAFF_IDEAS + ManagementStore.TABLES,
 ]
 
 

@@ -8,6 +8,8 @@ extends RefCounted
 ##              organisations short of starters sign free agents; weekly (busiest in the
 ##              January and July windows, sooner when in poor form) they buy or sign upgrades;
 ##              season openings make news;
+##              on Mondays owners judge their managers ([JobSecurity]), clubs without one look for
+##              a manager ([WorldStaff]) and managers decide how to play ([ManagerDecisions]);
 ##              finished league seasons close with prizes and records, promotion and
 ##              relegation ([WorldSeasons]); cup rounds are drawn and finals close the cup
 ##              ([CareerCups]);
@@ -85,7 +87,7 @@ static func day_phases(day: int) -> Array[Dictionary]:
 		return CareerCompetitions.daily(repo, today) and _season_openings(repo, today)))
 	if GameDate.month_and_day(day).y == 1 and day > 0:
 		phases.append(_phase(8 * 60, "Monthly review", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-			return WorldDevelopment.monthly(repo, today, rng) and WorldMarket.review_lineups(repo, today) and _reputation_drift(repo, today, rng) \
+			return WorldDevelopment.monthly(repo, today, rng) and ManagerDecisions.review_lineups(repo, today) and _reputation_drift(repo, today, rng) \
 				and WorldFinance.monthly(repo, today) and CareerHumanContracts.monthly(repo, today, rng) \
 				and CareerSeriesEngine.monthly(repo, today) and CareerPeople.monthly(repo, today, rng) \
 				and WorldStaff.monthly(repo, today, rng) and WorldAmateurs.monthly(repo, today, rng)))
@@ -95,6 +97,9 @@ static func day_phases(day: int) -> Array[Dictionary]:
 		return WorldMarket.transfers(repo, today, rng) and WorldMarket.sign_prospects(repo, today, rng)))
 	phases.append(_phase(11 * 60 + 30, "Squads", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return WorldMarket.fill_rosters(repo, today, rng)))
+	phases.append(_phase(11 * 60 + 40, "Managers", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
+		return JobSecurity.weekly(repo, today, rng) and (GameDate.weekday(today) != 0 or WorldStaff.find_managers(repo, today, rng)) \
+			and ManagerDecisions.set_styles(repo, today)))
 	phases.append(_phase(11 * 60 + 45, "Team schedules", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return TeamWeeks.ensure(repo, today, rng)))
 	phases.append(_phase(12 * 60, "Offers and invitations", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:

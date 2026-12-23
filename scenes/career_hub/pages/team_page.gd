@@ -153,6 +153,7 @@ func _club(repo: CareerRepository) -> void:
 	else:
 		link_table(staff, PackedStringArray(["Name", "Job", "Known for", "Reputation", "Salary", "Contract until"]), rows)
 	var club := repo.world.club(org.id)
+	_approach(repo, club)
 	if club.is_empty():
 		return
 	var row := add_row()
@@ -167,7 +168,31 @@ func _club(repo: CareerRepository) -> void:
 		PackedStringArray(["Match analysis", StaffCatalog.level_word(int(club["analysis_level"]))]),
 		PackedStringArray(["Player care", StaffCatalog.level_word(int(club["wellbeing_level"]))]),
 		PackedStringArray(["Youth", StaffCatalog.level_word(int(club["youth_level"]))])] as Array[PackedStringArray])
-	facilities.add_child(UIFactory.label("Staff and facilities decide how much the team gets out of its training, and how well tired players are looked after. In development: scouts and the youth facilities do not do anything yet.", &"MutedLabel", true))
+	facilities.add_child(UIFactory.label("Staff and facilities decide how much the team gets out of its training, and how well tired players are looked after. A good judge of players on the staff helps the club find better signings. In development: the youth facilities do not do anything yet.", &"MutedLabel", true))
+
+
+## How the manager has the team play, and how safe the job looks.
+func _approach(repo: CareerRepository, club: Dictionary) -> void:
+	var approach := repo.management.approach(org.id)
+	if approach.is_empty():
+		return
+	var card := UIFactory.card(self, "How they play")
+	var style := TeamStyle.parse(approach)
+	card.add_child(UIFactory.label(TeamStyle.describe(style), &"AccentLabel", true))
+	var lines: Array[PackedStringArray] = []
+	for part: StringName in TeamStyle.PARTS:
+		lines.append(PackedStringArray([TeamStyle.NAMES[part], TeamStyle.word(part, float(style[part]))]))
+	lines.append(PackedStringArray(["Players", TeamStyle.suits_word(float(approach["suits"]))]))
+	var manager := repo.world.staff_member(str(approach["manager_id"]))
+	if not manager.is_empty() and str(manager["organisation_id"]) == org.id:
+		var in_charge := str(manager["current_job"]) == String(StaffCatalog.MANAGER)
+		lines.append(PackedStringArray(["Decided by", "%s %s%s, since %s" % [manager["first_name"], manager["last_name"],
+			"" if in_charge else " (coach, until a manager is found)", GameDate.format(int(approach["since_day"]))]]))
+		if in_charge and not club.is_empty():
+			lines.append(PackedStringArray(["Manager's position", JobSecurity.word(float(approach["trust"]), int(club["patience"]))]))
+	else:
+		lines.append(PackedStringArray(["Decided by", "Nobody at the moment"]))
+	UIFactory.key_value_grid(card, lines)
 
 
 func _matches(repo: CareerRepository) -> void:

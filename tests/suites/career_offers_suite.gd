@@ -176,7 +176,6 @@ func _test_path(app: Node) -> void:
 	check(not due.is_empty(), "the human's organisation has league series ahead")
 	if due.is_empty():
 		return
-	var series: Dictionary = due[0]
 	var stop := CareerCalendar.continue_until_event(repo, player_id, dice)
 	for attempt: int in 20:
 		if repo.pending_fixture(player_id) != null and repo.series_map_for_fixture(repo.pending_fixture(player_id).setup.fixture_id).size() > 0:
@@ -188,7 +187,10 @@ func _test_path(app: Node) -> void:
 		return
 	var series_map := repo.series_map_for_fixture(map_one.setup.fixture_id)
 	var series_id := int(series_map.get("league_fixture_id", -1))
-	check(series_id == int(series["id"]) and map_one.setup.home_team_id == org_id
+	# A cup drawn since may have put a series before the first one known earlier.
+	var series := repo.league_fixture(series_id)
+	check([str(series.get("home_id", "")), str(series.get("away_id", ""))].has(org_id) and int(series["scheduled_day"]) == repo.current_day()
+		and map_one.setup.home_team_id == org_id
 		and map_one.setup.max_rounds == CareerLeagueMatches.MAX_ROUNDS
 		and map_one.setup.home_lineup.any(func(p: Dictionary) -> bool: return str(p["player_id"]) == player_id),
 		"map 1 of the series is the human's to play, with their organisation at home")
@@ -227,8 +229,10 @@ func _test_path(app: Node) -> void:
 	check(repo.current_day() == sim_day + 1 and repo.pending_fixture(player_id) == null, "the day moves on afterwards")
 	var sim_home := int(next_series["human_home"]) == 1
 	var won := int(simulated_series["home_maps"] if sim_home else simulated_series["away_maps"]) == 2
+	# Losing a final still leaves the squad on the podium, which is worth something.
+	var podium := int(repo.db.scalar("SELECT COUNT(*) FROM player_honour WHERE player_id = ?;", [player_id], 0)) > 0
 	check(CareerDevelopment.current_elo(repo, player_id) == elo_before and (repo.reputation(player_id) >= rep_before if won
-		else repo.reputation(player_id) <= rep_before),
+		else (podium or repo.reputation(player_id) <= rep_before)),
 		"a simulated series counts for the human's reputation like a played one (%d → %d, %s)" % [rep_before,
 			repo.reputation(player_id), "won" if won else "lost"])
 	check(repo.performance_totals(player_id).get("matches", 0) == 0 or int(repo.performance_totals(player_id)["matches"]) == 0,

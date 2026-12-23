@@ -6,8 +6,9 @@ extends RefCounted
 ## to a versioned Dictionary so it can travel over the network or into a file.
 
 const FORMAT: String = "f2f.match_setup"
-## v2 adds team lineups; v3 adds team colours (v2 still loads, with the runtime's colours).
-const FORMAT_VERSION: int = 3
+## v2 adds team lineups; v3 adds team colours, v4 how each team plays (older ones
+## still load, with the runtime's colours and a balanced style).
+const FORMAT_VERSION: int = 4
 const OLDEST_VERSION: int = 2
 
 var fixture_id: String = ""
@@ -29,6 +30,9 @@ var away_lineup: Array[Dictionary] = []
 ## them (character models' team-colour channels); the career fills them from the organisations.
 var home_colour: String = ""
 var away_colour: String = ""
+## How each team plays, {"pace", "daring", "structure"} of 0-100 ({} = balanced). Drives bots only.
+var home_style: Dictionary = {}
+var away_style: Dictionary = {}
 
 
 ## Rounds needed to win in regulation.
@@ -50,6 +54,8 @@ static func from_fixture(fixture: Dictionary) -> MatchSetup:
 	setup.away_lineup = _lineup_from(fixture.get("away_lineup", []))
 	setup.home_colour = _colour_text(str(fixture.get("home_colour", "")))
 	setup.away_colour = _colour_text(str(fixture.get("away_colour", "")))
+	setup.home_style = _style_from(fixture.get("home_style", {}))
+	setup.away_style = _style_from(fixture.get("away_style", {}))
 	return setup
 
 
@@ -58,6 +64,14 @@ static func from_dict(data: Dictionary) -> MatchSetup:
 	if data.get("format") != FORMAT or version < OLDEST_VERSION or version > FORMAT_VERSION:
 		return null
 	return from_fixture(data)
+
+
+static func _style_from(value: Variant) -> Dictionary:
+	return (value as Dictionary).duplicate() if value is Dictionary else {}
+
+
+func style(team_index: int) -> Dictionary:
+	return home_style if team_index == 0 else away_style
 
 
 func lineup(team_index: int) -> Array[Dictionary]:
@@ -99,4 +113,6 @@ func to_dict() -> Dictionary:
 		"away_lineup": away_lineup.duplicate(true),
 		"home_colour": home_colour,
 		"away_colour": away_colour,
+		"home_style": home_style.duplicate(),
+		"away_style": away_style.duplicate(),
 	}

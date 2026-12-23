@@ -31,7 +31,7 @@ static func practice_setup(repo: CareerRepository, human_id: String, opponent_or
 	setup.away_team_id = opponent.id
 	setup.away_team_name = opponent.name
 	setup.away_lineup = repo.lineup(opponent.id)
-	CareerKits.apply(repo, setup)
+	CareerMatches.dress(repo, setup)
 	return setup
 
 
@@ -45,3 +45,19 @@ static func _with_human_first(lineup: Array[Dictionary], human_id: String,
 		if str(entry["player_id"]) != human_id and result.size() < 5:
 			result.append(entry)
 	return result
+
+
+## What a setup needs besides line-ups: both teams' colours and the way their managers have them play.
+static func dress(repo: CareerRepository, setup: MatchSetup) -> void:
+	CareerKits.apply(repo, setup)
+	setup.home_style = _style_of(repo, setup.home_team_id)
+	setup.away_style = _style_of(repo, setup.away_team_id)
+
+
+static func _style_of(repo: CareerRepository, org_id: String) -> Dictionary:
+	var approach := repo.management.approach(org_id)
+	var style: Dictionary = {}
+	for part: StringName in TeamStyle.PARTS:
+		if not approach.is_empty():
+			style[String(part)] = approach[String(part)]
+	return style

@@ -240,7 +240,7 @@ func _test_world(app: Node) -> void:
 	var great: Dictionary = {}
 	for ability: StringName in CareerCatalog.ABILITIES:
 		great[ability] = 95
-	check(repo.set_perceived(prospect, great, 50, 31) and WorldMarket.review_lineups(repo, 31)
+	check(repo.set_perceived(prospect, great, 50, 31) and ManagerDecisions.review_lineups(repo, 31)
 		and not repo.active_contract(prospect).is_substitute, "a substitute who has outgrown a starter takes their place")
 	check(repo.roster(weak).filter(func(m: Dictionary) -> bool: return not (m["contract"] as CareerRecords.ContractRecord).is_substitute).size() == 5,
 		"and the team still fields five")

@@ -11,7 +11,7 @@ extends RefCounted
 ## [TraitLibrary] and are checked by [method WorldDatabase.validate].
 
 const FORMAT: String = "f2f.world_db"
-const CURRENT_VERSION: int = 3
+const CURRENT_VERSION: int = 4
 const FILE_EXTENSION: String = "f2fdb"
 
 const MIGRATIONS: Array[PackedStringArray] = [
@@ -86,6 +86,8 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	FoundationStore.TABLES,
 	# v3 — how competitions are played and which lead into which.
 	CompetitionStore.DEFINITION,
+	# v4 — staff have their own idea of the game.
+	ManagementStore.STAFF_IDEAS,
 ]
 
 

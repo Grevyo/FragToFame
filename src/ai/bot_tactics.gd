@@ -143,6 +143,7 @@ func team_buy(carried: Dictionary[String, Dictionary], side: StringName, pistol:
 	var buying := MatchEngine.SimTeam.new()
 	buying.players = buyers
 	buying.loss_streak = loss_streak
+	buying.style = team.style
 	var economy_side := "attack" if side == MatchRules.SIDE_ATTACK else "defence"
 	buy_call = SimEconomy.call_buy(buying, economy_side, pistol, their_money)
 	SimEconomy.buy(buying, economy_side, buy_call)

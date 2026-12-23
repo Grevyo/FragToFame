@@ -713,7 +713,7 @@ func _test_team_kits() -> void:
 	setup.home_colour = "#2255aa"
 	setup.away_colour = "#aa2222"
 	var data := setup.to_dict()
-	check(int(data["format_version"]) == 3 and str(data["home_colour"]) == "#2255aa", "match setups carry team colours (v3)")
+	check(int(data["format_version"]) == MatchSetup.FORMAT_VERSION and str(data["home_colour"]) == "#2255aa", "match setups carry team colours")
 	var back := MatchSetup.from_dict(data)
 	check(back != null and back.team_colour(1, Color.WHITE).is_equal_approx(Color("aa2222")), "and they survive a round trip")
 	data["format_version"] = 2

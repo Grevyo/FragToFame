@@ -69,6 +69,8 @@ func _member(repo: CareerRepository) -> void:
 	UIFactory.key_value_grid(card, [PackedStringArray(["Age", str(GameDate.age(int(member["birth_day"]), repo.current_day()))]),
 		PackedStringArray(["Nation", CareerCatalog.nation_name(str(member["nation_id"]))]),
 		PackedStringArray(["Known for", StaffCatalog.known_for(opinions)])] as Array[PackedStringArray])
+	if str(member["job"]) in ["manager", "coach"]:
+		card.add_child(UIFactory.label("Idea of the game: %s" % TeamStyle.describe(TeamStyle.idea(ManagerDecisions.leader_from(member, {}))).to_lower(), &"MutedLabel", true))
 	if member["player_id"] != null:
 		var player := repo.get_player(str(member["player_id"]))
 		card.add_child(player_link(player.id, "Playing career as \"%s\"" % player.nickname))

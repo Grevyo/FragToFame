@@ -480,9 +480,7 @@ class _Clubs extends RefCounted:
 			var org_id := str(person["organisation_id"])
 			var values: Dictionary = abilities.get(str(person["id"]), {})
 			(all.staff.get_or_add(org_id, []) as Array).append(values)
-			if str(person["current_job"]) == String(StaffCatalog.MANAGER):
-				var manager := values.duplicate()
-				for quality: StringName in StaffCatalog.QUALITIES:
-					manager[quality] = person[String(quality)]
-				all.managers[org_id] = manager
+			# Without a manager the coach runs the week.
+			if str(person["current_job"]) == String(StaffCatalog.MANAGER) or (str(person["current_job"]) == "coach" and not all.managers.has(org_id)):
+				all.managers[org_id] = ManagerDecisions.leader_from(person, values)
 		return all

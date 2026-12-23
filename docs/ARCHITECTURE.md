@@ -806,6 +806,21 @@ season's entrants, seeds and fixtures.
 The Hub derives tables from stored series scores. The local career result writer checks the due date,
 the score and conflicting submissions.
 
+**Managers (`src/career/management/`).** `ManagementStore` (`repo.management`, save schema v23) keeps
+each team's approach: who decided it, the style, how well it suits the squad and the owner's trust.
+
+- **`TeamStyle`** (pure): pace, daring and structure, 0-100. A manager's idea (`staff.pace`, `daring`,
+  `structure`, 1-20; world schema v4) is bent towards the squad's nature by their tactics ability.
+  `RoundPlanner` weighs plans by it and `SimEconomy` forces and saves by it. `MatchSetup` v4 carries
+  both styles so that bots in played matches follow the same plan; it never touches a human's mechanics.
+- **`ManagerDecisions`**: Mondays, who is in charge (manager, else coach) and how the team plays; a new
+  style costs part of what the squad knew of the old one. Monthly line-ups, and the view of a player
+  behind them: perceived rating, recent form, and the manager's taste in age. On market days a club's
+  best judge of players corrects part of the gap between a player's perceived and true level.
+- **`JobSecurity`**: Mondays, each series result minus the expected one moves the owner's trust;
+  ambition raises expectations and patience sets the limit. A club that cannot pay the severance keeps
+  its manager. `WorldStaff.find_managers` finds the next one.
+
 **Calendar and simulated series.** `CareerCalendar` is the only code that moves a career's date.
 `advance_to(day)` runs in one transaction: it resolves every unscored series scheduled before the
 new day, runs the day's competitions and world, then sets the date. A failure
@@ -841,7 +856,7 @@ sit beside small appliers, so the maths is tested without a database:
   jobs go to the best believed candidate who would come and can be afforded. At New Year old staff
   stop, and retiring players who read the game and lead may start a second career
   (`staff.player_id`). Staff wages are paid. Managers plan the week and staff lead its
-  sessions; they do not yet decide tactics, line-ups or signings.
+  sessions; how managers decide tactics, line-ups and signings is under **Managers** below.
 - **The team week (`src/career/training/`, save schema v21, `TeamStore` as `repo.team`):** each Monday
   `TeamWeeks.ensure` plans every organisation's week. `TeamPlanner` (pure) picks the kind of week
   (match, training, light, bootcamp) and its sessions from the matches ahead, the squad's

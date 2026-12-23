@@ -1,6 +1,8 @@
 class_name CareerHomePage
 extends CareerPage
 
+const MISSING_MAPS: String = "This world is played on maps you do not have: %s. Install the pack it came in (main menu → Community Content) to play your own matches there."
+
 var _fixture_card: VBoxContainer
 var _fixture_status: Label
 var offers_card: VBoxContainer
@@ -20,6 +22,9 @@ func build_page() -> void:
 	var today := repo.current_day()
 
 	var welcome := UIFactory.card(self, "Welcome, %s" % (me.nickname if me != null else "professional"))
+	var missing := repo.missing_maps()
+	if not missing.is_empty():
+		welcome.add_child(UIFactory.label(MISSING_MAPS % ", ".join(missing), &"WarningLabel", true))
 	_fixture_card = UIFactory.card(self, "Your next match")
 	_refresh_fixture_card()
 	if me != null:

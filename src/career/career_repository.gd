@@ -90,6 +90,11 @@ func map_pool() -> Array[String]:
 	return _map_pool
 
 
+## Names of the world's maps this computer does not have.
+func missing_maps() -> Array[String]:
+	return CareerMaps.missing(meta_value(CareerMaps.META_KEY))
+
+
 func current_day() -> int:
 	return int(meta_value("current_day", "0"))
 

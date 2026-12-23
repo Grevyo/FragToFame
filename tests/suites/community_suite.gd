@@ -266,8 +266,10 @@ func _test_world_maps() -> void:
 		check(CareerCalendar.advance_to(repo, 28, dice), "four weeks pass")
 		var used := repo.db.rows("SELECT map_id, COUNT(*) AS maps FROM sim_map GROUP BY map_id;")
 		check(used.size() == 3 and used.any(func(entry: Dictionary) -> bool: return str(entry["map_id"]) == map.map_id), "and nothing else (%s)" % [used])
-		session.close()
 	check(library.remove(pack.id).is_empty() and not CareerMaps.can_play(map.map_id), "taken out, it is gone with its graph")
+	if session.error.is_empty():
+		check(session.repo.missing_maps() == (["Cleo's Keep"] as Array[String]) and CareerMaps.name_of(map.map_id) == "Cleo's Keep", "the career still knows it by name, and that it is missing")
+		session.close()
 	_forget(library, map.map_id)
 
 

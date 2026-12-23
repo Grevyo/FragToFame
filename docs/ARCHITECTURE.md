@@ -924,8 +924,9 @@ season's entrants, seeds and fixtures.
   metadata (`map_pool`, ID and name, 3 to 12; none stored = the official maps), `CareerStart` copies it into the
   career first of all, and everything asks `CareerRepository.map_pool()`. A community map counts once its simulation
   graph is baked (saving it in the Studio or installing its pack does that). A career does not start without the
-  world's maps and names the missing ones; a map deleted later drops out of the pool. In co-op every friend who
-  plays a match needs the map file, so a world with community maps is shared as a pack.
+  world's maps and names the missing ones; a map deleted later drops out of the pool. In co-op a
+  friend who joins a match gets the map with the invitation; for matches of their own they need it installed, and
+  Home says which are missing.
 - **`TeamTravel`:** two days before a team's first series at a venue the journey adds tiredness by
   distance and is paid for by the club.
 - `CompetitionStore` (`repo.circuit`) holds the tables of save schema v22 and world schema v3; formats and rules

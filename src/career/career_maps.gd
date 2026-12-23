@@ -14,6 +14,9 @@ const OFFICIAL: Array[String] = [OfficialMaps.DEFAULT_ID, "map_f2f_switchyard", 
 const LEAST: int = 3
 const MOST: int = 12
 
+## Names of a career's maps as its world gave them, for maps this computer does not have.
+static var _told: Dictionary[String, String] = {}
+
 
 ## Every map a world can be played on here: [{"map_id", "name", "official"}].
 static func available() -> Array[Dictionary]:
@@ -37,7 +40,7 @@ static func name_of(map_id: String) -> String:
 		if str(entry["map_id"]) == map_id:
 			return str(entry["name"])
 	var known := SimMap.for_map(map_id)
-	return known.map_name if known != null and not known.map_name.is_empty() else map_id
+	return known.map_name if known != null and not known.map_name.is_empty() else _told.get(map_id, map_id)
 
 
 ## A pool as it is stored: [{"id", "name"}]. The names are there to say what is missing elsewhere.
@@ -83,7 +86,8 @@ static func missing(text: String) -> Array[String]:
 ## The maps of a career, from what it stored. Maps that have gone missing since are left out.
 static func pool_from(text: String) -> Array[String]:
 	var pool: Array[String] = []
-	for map_id: String in parse(text):
+	_told = parse(text)
+	for map_id: String in _told:
 		if can_play(map_id):
 			pool.append(map_id)
 	return pool if not pool.is_empty() else OFFICIAL.duplicate()

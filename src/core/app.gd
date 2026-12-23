@@ -380,7 +380,7 @@ func start_career_fixture(fixture_id: String) -> String:
 	var setup := fixture.setup
 	var map := map_by_id(setup.map_id)
 	if map == null:
-		return "The required fixture map is unavailable."
+		return "You do not have %s, the map of this match. Install the pack this world came in (main menu, Community Content)." % CareerMaps.name_of(setup.map_id)
 	var options := {"opponents": "bots", "career_fixture": true}
 	if CareerSync.has_company():
 		_invite_friends(setup, options)

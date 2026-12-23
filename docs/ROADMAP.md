@@ -1269,7 +1269,7 @@ Planned scope:
 - [x] Installed packs are remembered and can be taken out; what you changed since stays.
 - [x] Worlds choose the maps they are played on (Database Editor → overview), official and community ones; a world's
       pack brings them along, and a career in it uses them for vetoes, matches, training and plans.
-- [ ] A friend who joins a co-op career without its community maps is told which pack to install.
+- [x] A friend in a co-op career without its community maps is told on Home which are missing.
 - [ ] Coats and character presets in packs (Coats wait for the owner's artwork and a rule on what images are allowed).
 - [ ] Steam Workshop (with Milestone 18).
 

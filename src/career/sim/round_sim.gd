@@ -43,7 +43,7 @@ const REACTION_PER_POINT: float = 0.002
 const PEEKER_ADVANTAGE: float = 0.04
 ## A holder already aiming at the angle the fight comes from (balance harness: without it attackers
 ## won about 63% of opening duels; real matches sit near half).
-const HOLD_ADVANTAGE: float = 0.06
+const HOLD_ADVANTAGE: float = 0.09
 ## Chance a player caught by a flash sees it coming and turns away completely (plus game sense).
 const FLASH_DODGE: float = 0.3
 ## Where a hit lands when it is not the head (the rest of the body, by how much of it shows).

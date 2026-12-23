@@ -552,11 +552,17 @@ static func _anchor_drive(player: MatchEngine.SimPlayer) -> float:
 
 # --- Choosing -----------------------------------------------------------------------------------
 
+## [param keys] by name. A plain sort puts StringNames in the order of their memory addresses, which is
+## another one in every process, and the same seed would then play another match.
+static func in_order(keys: Array) -> Array:
+	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
+	return keys
+
+
 ## Picks a key by weight. A sharper leader (tactics) leans harder towards the heaviest option.
 func _pick(weights: Dictionary) -> Variant:
 	var sharpness := clampf(0.6 + (team.tactics - 40.0) / 30.0, 0.6, 2.5)
-	var keys: Array = weights.keys()
-	keys.sort()
+	var keys := in_order(weights.keys())
 	var total := 0.0
 	var scaled: Array[float] = []
 	for key: Variant in keys:

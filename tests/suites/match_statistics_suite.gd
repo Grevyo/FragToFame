@@ -56,6 +56,9 @@ func run() -> void:
 	for counter: String in MatchStatistics.COUNTERS:
 		doubled[counter] = 2 * int(a[counter])
 	check(MatchStatistics.rating(a) == MatchStatistics.rating(doubled), "F2F rating normalises for match length")
+	var average := MatchStatistics.empty_counts()
+	average.merge({"rounds": 1000, "kills": 635, "damage": 70500, "kast_rounds": 720, "deaths": 635}, true)
+	check(is_equal_approx(MatchStatistics.rating(average), 1.0), "an average player is rated 1.00")
 	check(MatchStatistics.rating(MatchStatistics.empty_counts()) == 0.0, "empty counts are safe to rate")
 	result.home_score = 1
 	result.away_score = 1

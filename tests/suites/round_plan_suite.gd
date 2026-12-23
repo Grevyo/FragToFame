@@ -132,6 +132,13 @@ func _test_attack(map: SimMap) -> void:
 
 func _test_choices(map: SimMap) -> void:
 	section("What decides the call")
+	# Names made in another order lie in memory in another order.
+	var names: Array = []
+	for letter: String in ["d", "a", "c", "e", "b"]:
+		names.append(StringName("order_test_" + letter))
+	names.append("order_test_ab")
+	check("".join(RoundPlanner.in_order(names).map(func(key: Variant) -> String: return str(key).trim_prefix("order_test_"))) == "aabbcde",
+		"choices are gone through by name, so a seed plays the same match everywhere")
 	var hot := _team("H", 50.0, 1.6)
 	var calm := _team("C", 75.0, 0.7)
 	var hot_eco := _planner(map, hot).attack_weights(_situation(&"eco"), 5)

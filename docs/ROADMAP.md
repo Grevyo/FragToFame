@@ -413,7 +413,7 @@ Stages (each validated and committed on its own):
       map (`sim_timeline`, save schema v17) and shown on the hub's "Round by round" page, linked
       from each series map card and from the human's own simulated maps. World series keep
       theirs for 90 days; the human's are kept for good. Test suite "Match view timelines".
-- [ ] **H. Balance harness.** Thousands of headless matches checked against targets: side
+- [x] **H. Balance harness.** Thousands of headless matches checked against targets: side
       balance, round and score distributions, rating spread, upset rate, stat ranges by role.
       Harness done: `MatchBalance` + `tools/balance_harness.gd` (about 8 maps a second; prints
       every target, each map's side balance and round endings, and stats by role); test suite
@@ -433,6 +433,15 @@ Stages (each validated and committed on its own):
         distance between sites: Switchyard (48 m) favours defence at 42% attack; Kilnmarket,
         Rooftops and Saffra (84–85 m) favour attack at 55–60%. That is map layout, not engine
         balance; closing it means changing those official maps.
+      Third pass (2026-12-23), 2,800 maps on five seeds, every target met on average:
+      - a force buy takes the side's real rifle when there is money for it (it always settled for the
+        cheap one): force against full 26% (was 11%), the pistol winner's second round 86% (was 66%);
+      - rating v2: an average player is 1.00 (was 0.95, while morale, trust and growth took 1.00 as
+        neutral, so the whole world drifted down a little);
+      - `HOLD_ADVANTAGE` 0.06 → 0.09: attack 54% of rounds. Maps may favour a side (owner), so the
+        per-map target only catches broken ones (0.18);
+      - blowouts between even teams 35%, at the edge of the band and over it on some seeds. Money
+        makes about half of them: with full buys every round it is 21%. The rest is the short half.
 
 ## Milestone 8 — Tactical Play Creator 🔶
 
@@ -1327,6 +1336,7 @@ Planned scope:
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
 | 2026-12-23 | Match viewer (Milestone 20): the manager watches their match in 3D, round by round as it is simulated, with an action camera, player, overhead and free cameras, and time-outs from there. |
+| 2026-12-23 | Balance pass three (Milestone 21 stage H): better force buys, F2F rating v2 centred on 1.00, holders a little stronger; harness plays more even matches so its numbers move less with the seed. |
 | 2026-12-23 | Rivalries and interviews (Milestone 14, vision section 5): club rivalries grow from shared history and weigh on nerves, transfers and news; humans answer the press themselves before and after big matches, and teammates, rivals and the next result react. Save schema v32, co-op protocol 8. |
 | 2026-12-23 | Competition formats (Milestone 13): the F2F Universal Ladder for every organisation, Swiss stages, double elimination and groups with it; every competition sets its series lengths, rounds per half and overtime, also in the Database Editor. In the shipped world the Masters are now Swiss, the Invitational double elimination and the Championship starts with double elimination groups. |
 | 2026-12-23 | Co-op careers: friends play their matches together also when the host's player is not in them; people in a shared match no longer start on top of each other. Shared databases have version numbers. |

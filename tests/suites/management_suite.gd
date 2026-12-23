@@ -161,8 +161,9 @@ func _test_world(app: Node) -> void:
 	check(repo.db.execute("UPDATE team_approach SET trust = 1, since_day = -200 WHERE organisation_id = ?;", [org_id]), "whose owner has had enough")
 	var system := float(repo.db.scalar("SELECT AVG(understanding) FROM player_condition WHERE organisation_id = ?;", [org_id], 0.0))
 	check(CareerCalendar.advance_to(repo, 14, dice), "two weeks pass")
-	var last := repo.world.staff_contracts(str(manager["id"]))[0]
-	check(str(last["status"]) == "terminated", "the manager is dismissed")
+	# They may have found another club since.
+	check(repo.world.staff_contracts(str(manager["id"])).any(func(held: Dictionary) -> bool:
+		return str(held["organisation_id"]) == org_id and str(held["status"]) == "terminated"), "the manager is dismissed")
 	check(repo.news_about("", org_id, 30).any(func(story: Dictionary) -> bool: return str(story["headline"]).contains("dismiss manager")), "which makes the news")
 	check(CareerCalendar.advance_to(repo, 62, dice), "the club looks for someone new")
 	var successor: Dictionary = repo.management.managers().get(org_id, {})

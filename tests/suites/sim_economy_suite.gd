@@ -75,6 +75,12 @@ func _test_buying() -> void:
 	wolves.players[3].money = 400
 	SimEconomy.buy(wolves, "attack", &"full")
 	check(wolves.players[3].primary.is_empty(), "lone wolves do not drop")
+	var forcing := _team("F2", 60.0, 3400)
+	SimEconomy.buy(forcing, "attack", &"force")
+	check(forcing.players.any(func(p: MatchEngine.SimPlayer) -> bool: return p.primary == SimEconomy.ATTACK_RIFLE), "a force takes the real rifle when there is money for it")
+	var short := _team("F3", 60.0, 2600)
+	SimEconomy.buy(short, "attack", &"force")
+	check(short.players.all(func(p: MatchEngine.SimPlayer) -> bool: return p.primary != SimEconomy.ATTACK_RIFLE), "and not without")
 
 
 func _test_calls() -> void:

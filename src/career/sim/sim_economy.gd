@@ -194,7 +194,10 @@ static func _buy_player(player: MatchEngine.SimPlayer, side: String, call: Strin
 			spent += _utility(player, 4)
 		&"force":
 			if player.primary.is_empty():
-				var choice := CHEAP_RIFLE if player.money >= ShopCatalog.price(CHEAP_RIFLE) + 650 else &""
+				# The side's own rifle when it leaves enough for a vest, then the cheap one.
+				var choice := _rifle_for(player, side, 0)
+				if player.money < ShopCatalog.price(choice) + 650:
+					choice = CHEAP_RIFLE if player.money >= ShopCatalog.price(CHEAP_RIFLE) + 650 else &""
 				if choice.is_empty() and player.money >= ShopCatalog.price(HEAVY_PISTOL) + 650:
 					spent += _spend(player, HEAVY_PISTOL)
 					player.secondary = HEAVY_PISTOL

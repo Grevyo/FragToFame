@@ -3,7 +3,13 @@ extends RefCounted
 ## Reduces recorded round events into counters. The reducer has no scene or database dependencies.
 
 const EVENT_VERSION: int = 1
-const RATING_VERSION: int = 1
+const RATING_VERSION: int = 2
+## What an average player does in a round (kills, damage, KAST, survival), measured over simulated
+## maps between even teams. They make 1.00 the average rating, which the career treats as neutral.
+const AVERAGE_KILLS: float = 0.635
+const AVERAGE_DAMAGE: float = 70.5
+const AVERAGE_KAST: float = 0.72
+const AVERAGE_SURVIVAL: float = 0.365
 const ASSIST_DAMAGE: int = 40
 const TRADE_SECONDS: float = 5.0
 const COUNTERS: Array[String] = [
@@ -46,7 +52,7 @@ static func ratio(numerator: float, denominator: float) -> float:
 	return numerator / denominator if denominator > 0.0 else 0.0
 
 
-## F2F rating v1. Weights use rates per round so short and long matches are comparable.
+## F2F rating v2: 1.00 is an average player. Weights use rates per round so short and long matches are comparable.
 static func rating(counts: Dictionary) -> float:
 	var rounds := int(counts["rounds"])
 	if rounds <= 0:
@@ -55,8 +61,8 @@ static func rating(counts: Dictionary) -> float:
 	var damage := ratio(int(counts["damage"]), rounds)
 	var kast := ratio(int(counts["kast_rounds"]), rounds)
 	var survival := 1.0 - ratio(int(counts["deaths"]), rounds)
-	return snappedf(clampf(0.44 * kills / 0.70 + 0.27 * damage / 75.0
-		+ 0.19 * kast / 0.70 + 0.10 * survival / 0.35, 0.0, 3.0), 0.001)
+	return snappedf(clampf(0.44 * kills / AVERAGE_KILLS + 0.27 * damage / AVERAGE_DAMAGE
+		+ 0.19 * kast / AVERAGE_KAST + 0.10 * survival / AVERAGE_SURVIVAL, 0.0, 3.0), 0.001)
 
 
 func _reduce(result: MatchResult) -> Dictionary[String, Dictionary]:

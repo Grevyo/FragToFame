@@ -777,8 +777,9 @@ each player's first shot of a round. A clutch attempt starts when a side is down
 The same reducer builds simulated matches' statistics from their event streams (Milestone 21).
 
 The repository stores one versioned raw event stream per fixture, per-player counts, and
-per-player ratings calculated with an independently versioned formula. F2F rating v1 combines
-kills and damage per round with KAST and survival. Career totals combine counts across recorded
+per-player ratings calculated with an independently versioned formula. F2F rating v2 combines
+kills and damage per round with KAST and survival, each against what an average player does, so 1.00
+is average (v1 averaged 0.95 while morale, trust and growth took 1.00 as neutral). Career totals combine counts across recorded
 matches before computing rates. Older score-only fixtures remain in Calendar.
 
 ### Career development and scouting (Milestone 12)

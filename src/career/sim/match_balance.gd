@@ -29,7 +29,8 @@ const TRAITS: Array[StringName] = [&"tr_calm", &"tr_hot_headed", &"tr_clutch_pla
 ## counts only evenly matched teams (level gap under 2).
 const TARGETS: Dictionary[String, Vector2] = {
 	"attack_round_share": Vector2(0.44, 0.56),
-	"worst_map_side_gap": Vector2(0.0, 0.08),
+	# Maps may favour a side (owner, 2026-12-22): both teams play both. This only catches a broken one.
+	"worst_map_side_gap": Vector2(0.0, 0.18),
 	"pistol_attack_share": Vector2(0.35, 0.65),
 	"rounds_share": Vector2(0.75, 0.95),
 	"overtime_share": Vector2(0.03, 0.2),
@@ -67,6 +68,9 @@ static func run(map_ids: Array[String], count: int, seed_value: int, rounds_per_
 		var map_id := map_ids[i % map_ids.size()] if not map_ids.is_empty() else ""
 		var level := dice.randf_range(LEVEL_RANGE.x, LEVEL_RANGE.y)
 		var gap := dice.randf_range(-MAX_GAP, MAX_GAP) * dice.randf()
+		# Every third map is between equals: some targets count only those, and need enough of them.
+		if i % 3 == 0:
+			gap = dice.randf_range(-1.0, 1.0)
 		var home := sample_team(dice, "H%d" % i, level)
 		var away := sample_team(dice, "A%d" % i, clampf(level + gap, 20.0, 95.0))
 		var engine_dice := RandomNumberGenerator.new()

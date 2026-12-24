@@ -6,7 +6,7 @@ project. Every sound effect is synthesised by the project's own generator
 audio is used.
 The weapon and knife models below are third-party work used under their licences. Creative Commons
 Attribution (CC BY 4.0) allows commercial use provided the author is credited, which this file
-and the in-game credits (to be added before release) do.
+and the in-game credits (main menu → Credits, `src/core/credits.gd`) do.
 
 ## Weapon models
 

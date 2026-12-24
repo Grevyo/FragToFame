@@ -1385,6 +1385,19 @@ func sim_timeline(key: String) -> Dictionary:
 	return parsed
 
 
+## The recorded events of a fixture played in the FPS, or [].
+func fixture_events(fixture_id: String) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var parsed: Variant = JSON.parse_string(str(db.scalar("SELECT events_json FROM career_match_event WHERE fixture_id = ?;", [fixture_id], "")))
+	if parsed is Array:
+		found.assign(parsed as Array)
+	return found
+
+
+func has_fixture_events(fixture_id: String) -> bool:
+	return int(db.scalar("SELECT COUNT(*) FROM career_match_event WHERE fixture_id = ?;", [fixture_id], 0)) > 0
+
+
 func has_sim_timeline(key: String) -> bool:
 	return int(db.scalar("SELECT COUNT(*) FROM sim_timeline WHERE key = ?;", [key], 0)) > 0
 

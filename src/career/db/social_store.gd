@@ -50,6 +50,15 @@ const TABLES: PackedStringArray = [
 	"CREATE INDEX own_deal_by_player ON own_deal(player_id, status);",
 ]
 
+const ACHIEVEMENTS: PackedStringArray = [
+	"""CREATE TABLE achievement (
+		human_id TEXT NOT NULL,
+		id TEXT NOT NULL,
+		day INTEGER NOT NULL,
+		PRIMARY KEY (human_id, id)
+	) WITHOUT ROWID;""",
+]
+
 var db: CareerDatabase
 
 
@@ -148,11 +157,11 @@ func set_deal(id: String, status: String, strikes: int, start_day: int, end_day:
 func map_lines(player_id: String, since_day: int) -> Array[Dictionary]:
 	return db.rows("""SELECT f.scheduled_day AS day, json_extract(f.setup_json, '$.map_id') AS map_id, json_extract(f.setup_json, '$.competition') AS competition,
 			f.setup_json, f.result_json, s.counts_json, r.rating, 0 AS simulated, 0 AS won, 0 AS rounds, 0 AS kills, 0 AS deaths, 0 AS assists, 0 AS damage, 0 AS kast_rounds,
-			0 AS opening_kills, 0 AS clutch_wins, '' AS organisation_id, '' AS home_id, '' AS home_name, '' AS away_name, f.kick_off AS at
+			0 AS opening_kills, 0 AS clutch_wins, '' AS organisation_id, '' AS home_id, '' AS home_name, '' AS away_name, f.kick_off AS at, f.id AS fixture_id, NULL AS series_id
 		FROM career_match_stat s JOIN career_fixture f ON f.id = s.fixture_id
 		JOIN career_match_rating r ON r.fixture_id = s.fixture_id AND r.player_id = s.player_id WHERE s.player_id = ? AND f.scheduled_day >= ?
 		UNION ALL SELECT m.day, m.map_id, COALESCE(c.name, json_extract(f.setup_json, '$.competition'), ''), f.setup_json, f.result_json, '', m.rating, 1, m.won, m.rounds, m.kills, m.deaths,
-			m.assists, m.damage, m.kast_rounds, m.opening_kills, m.clutch_wins, COALESCE(m.organisation_id, ''), COALESCE(l.home_id, ''), COALESCE(h.name, ''), COALESCE(a.name, ''), COALESCE(f.kick_off, l.kick_off, 0)
+			m.assists, m.damage, m.kast_rounds, m.opening_kills, m.clutch_wins, COALESCE(m.organisation_id, ''), COALESCE(l.home_id, ''), COALESCE(h.name, ''), COALESCE(a.name, ''), COALESCE(f.kick_off, l.kick_off, 0), COALESCE(f.id, ''), l.id
 		FROM sim_player_map m LEFT JOIN career_fixture f ON f.id = m.career_fixture_id LEFT JOIN league_fixture l ON l.id = m.league_fixture_id
 			LEFT JOIN competition c ON c.id = l.competition_id LEFT JOIN organisation h ON h.id = l.home_id LEFT JOIN organisation a ON a.id = l.away_id
 		WHERE m.player_id = ? AND m.day >= ? AND NOT EXISTS (SELECT 1 FROM career_match_stat z WHERE z.fixture_id = m.career_fixture_id AND z.player_id = m.player_id)
@@ -166,3 +175,63 @@ func maps_since(player_id: String, since_day: int) -> Dictionary:
 			UNION ALL SELECT r.rating FROM career_match_rating r JOIN career_fixture f ON f.id = r.fixture_id
 				WHERE r.player_id = ? AND f.scheduled_day >= ? AND NOT EXISTS (SELECT 1 FROM sim_player_map z WHERE z.career_fixture_id = f.id));""",
 		[player_id, since_day, player_id, since_day])
+
+
+# --- Achievements ------------------------------------------------------------------------------
+
+## Achievement id → the day it was reached.
+func achieved(human_id: String) -> Dictionary[String, int]:
+	var found: Dictionary[String, int] = {}
+	for row: Dictionary in db.rows("SELECT id, day FROM achievement WHERE human_id = ?;", [human_id]):
+		found[str(row["id"])] = int(row["day"])
+	return found
+
+
+func achieve(human_id: String, id: String, day: int) -> bool:
+	return db.execute("INSERT OR IGNORE INTO achievement VALUES (?, ?, ?);", [human_id, id, day])
+
+
+## What a player did in the matches they played themself, added up in the database.
+func played_facts(player_id: String) -> Dictionary:
+	return db.row("""SELECT COUNT(*) AS played, COALESCE(SUM(json_extract(s.counts_json, '$.kills')), 0) AS kills, COALESCE(MAX(json_extract(s.counts_json, '$.kills')), 0) AS best_kills,
+			COALESCE(MAX(r.rating), 0) AS best_rating, COALESCE(SUM(json_extract(s.counts_json, '$.opening_kills')), 0) AS openings,
+			COALESCE(SUM(json_extract(s.counts_json, '$.clutches."3".wins')), 0) AS clutch_3, COALESCE(SUM(json_extract(s.counts_json, '$.clutches."5".wins')), 0) AS clutch_5,
+			COALESCE(SUM(json_extract(s.counts_json, '$.weapons.wpn_knife.kills')), 0) AS knife, COALESCE(SUM(json_extract(s.counts_json, '$.defuses')), 0) AS defuses,
+			COALESCE(SUM(json_extract(s.counts_json, '$.flash_assists')), 0) AS flash_assists
+		FROM career_match_stat s JOIN career_match_rating r ON r.fixture_id = s.fixture_id AND r.player_id = s.player_id WHERE s.player_id = ?;""", [player_id])
+
+
+## Maps for clubs, played or simulated.
+func club_maps(player_id: String) -> int:
+	return int(db.scalar("SELECT COUNT(*) FROM club_map_line WHERE player_id = ?;", [player_id], 0))
+
+
+## (every title, those of tier 1) a player has won.
+func titles_of(player_id: String) -> Vector2i:
+	var row := db.row("""SELECT COUNT(*) AS every, COALESCE(SUM(c.tier = 1), 0) AS big FROM player_honour h JOIN competition c ON c.id = h.competition_id
+		WHERE h.player_id = ? AND h.position = 1;""", [player_id])
+	return Vector2i(int(row["every"]), int(row["big"]))
+
+
+## How many people a player gets on with at least this well.
+func close_to(player_id: String, strength: int) -> int:
+	return int(db.scalar("SELECT COUNT(*) FROM relationship WHERE (a_id = ? OR b_id = ?) AND strength >= ?;", [player_id, player_id, strength], 0))
+
+
+## Tier 1 titles a manager's clubs won while they were in charge.
+func big_titles_led(staff_id: String) -> int:
+	return int(db.scalar("""SELECT COUNT(*) FROM league_record r JOIN competition k ON k.id = r.competition_id AND k.tier = 1
+		JOIN staff_contract c ON c.organisation_id = r.organisation_id AND c.job = 'manager' AND r.completed_day >= c.start_day
+			AND (c.status = 'active' OR r.completed_day <= c.end_day) WHERE c.staff_id = ? AND r.position = 1;""", [staff_id], 0))
+
+
+## Series a manager's clubs won while they were in charge.
+func wins_led(staff_id: String) -> int:
+	return int(db.scalar("""SELECT COUNT(*) FROM staff_contract c JOIN league_fixture f ON c.organisation_id = CASE WHEN f.home_maps > f.away_maps
+		THEN f.home_id ELSE f.away_id END WHERE c.staff_id = ? AND c.job = 'manager' AND f.home_maps IS NOT NULL
+		AND f.scheduled_day >= c.start_day AND (c.status = 'active' OR f.scheduled_day < c.end_day);""", [staff_id], 0))
+
+
+## Days of a manager's longest time at one club, over all its contracts.
+func longest_job(staff_id: String, day: int) -> int:
+	return int(db.scalar("SELECT COALESCE(MAX(days), 0) FROM (SELECT SUM(CASE WHEN status = 'active' THEN ? ELSE end_day END - start_day) AS days FROM staff_contract WHERE staff_id = ? AND job = 'manager' GROUP BY organisation_id);", [day, staff_id], 0))

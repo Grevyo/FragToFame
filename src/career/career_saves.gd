@@ -18,6 +18,8 @@ const MAX_BACKUPS: int = 8
 ## Overridable root (tests use their own folder).
 var root: String = ROOT
 var databases: WorldDatabases
+## Puts a folder in the recycle bin (tests use their own, to leave the computer's alone).
+var to_bin: Callable = OS.move_to_trash
 
 
 func _init(root_path: String = ROOT, library: WorldDatabases = null) -> void:
@@ -206,6 +208,33 @@ func backup(session: CareerSession, reason: String = "manual") -> String:
 	if session == null or session.repo == null:
 		return ""
 	return _snapshot(session.repo.db, session.save_id, reason)
+
+
+## Gives a save another name. Returns "" or why not. An open career is renamed through its own session.
+func rename(save_id: String, save_name: String) -> String:
+	var wanted := save_name.strip_edges()
+	if wanted.is_empty():
+		return "A career needs a name."
+	if not Ids.is_file_id(save_id) or not FileAccess.file_exists(db_path(save_id)):
+		return "This career is not there any more."
+	if CareerDatabase.has_open_writer(db_path(save_id)):
+		return "Close the career first."
+	var db := CareerDatabase.new()
+	if not db.open(db_path(save_id)):
+		return "The career could not be opened."
+	var ok := db.user_version() >= 1 and db.execute("UPDATE meta SET value = ? WHERE key = 'save_name';", [wanted])
+	db.close()
+	return "" if ok else "The name could not be saved."
+
+
+## Moves a save with all its backups to the computer's recycle bin. Returns "" or why not; nothing is ever erased for good here.
+func delete(save_id: String) -> String:
+	if not Ids.is_file_id(save_id) or not DirAccess.dir_exists_absolute(save_dir(save_id)):
+		return "This career is not there any more."
+	if CareerDatabase.has_open_writer(db_path(save_id)):
+		return "Close the career first."
+	var problem: Error = to_bin.call(ProjectSettings.globalize_path(save_dir(save_id)))
+	return "" if problem == OK else "The career could not be moved to the recycle bin (%s)." % error_string(problem)
 
 
 ## Backups of a save, newest first (resource paths).

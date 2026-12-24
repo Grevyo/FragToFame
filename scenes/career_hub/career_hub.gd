@@ -18,6 +18,7 @@ const PAGES: Array[Dictionary] = [
 	{"id": &"home", "label": "Home", "group": "CAREER", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/manager_home_page.gd")},
 	{"id": &"inbox", "label": "Inbox", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/inbox_page.gd")},
 	{"id": &"calendar", "label": "Calendar", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/calendar_page.gd")},
+	{"id": &"guide", "label": "Guide", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/guide_page.gd")},
 	{"id": &"coop", "label": "Friends", "group": "CAREER", "script": preload("res://scenes/career_hub/pages/coop_page.gd")},
 	# The player: play, find a team, look the part.
 	{"id": &"matchmaking", "label": "Matchmaking", "group": "PLAY", "career": PLAYER, "script": preload("res://scenes/career_hub/pages/matchmaking_page.gd")},
@@ -42,6 +43,7 @@ const PAGES: Array[Dictionary] = [
 	{"id": &"transfers", "label": "Transfers & Contracts", "group": "MY CLUB", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/transfers_page.gd")},
 	{"id": &"staff", "label": "Staff", "group": "MY CLUB", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/staff_page.gd")},
 	{"id": &"manager_career", "label": "My Career", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/manager_page.gd")},
+	{"id": &"achievements", "label": "Achievements", "group": "ME", "script": preload("res://scenes/career_hub/pages/achievements_page.gd")},
 	{"id": &"competitions", "label": "Competitions", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/competitions_page.gd")},
 	{"id": &"rankings", "label": "World Ranking", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/rankings_page.gd")},
 	{"id": &"hall", "label": "Hall of Fame", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/hall_page.gd")},
@@ -72,6 +74,8 @@ var continue_button: Button
 var holiday_button: Button
 var back_button: Button
 var forward_button: Button
+## Opens the guide at the topic of this page.
+var guide_button: Button
 ## Why the last Continue / Holiday stopped (shown under the top bar).
 var status_label: Label
 var _match_notice: String = ""
@@ -182,6 +186,11 @@ func navigate(page_id: StringName, route_args: Dictionary = {}) -> bool:
 		_history.pop_front()
 	_history_index = _history.size() - 1
 	return _open(_history[_history_index])
+
+
+## The guide's topic about the open page, or "".
+func _guide_topic() -> String:
+	return CareerGuide.for_page(current_page_id, App.has_career() and App.career.is_manager())
 
 
 func can_go_back() -> bool:
@@ -383,6 +392,7 @@ func _open(route: Dictionary) -> bool:
 	var parents := {&"team": &"teams", &"player": &"players", &"compare": &"players",
 		&"series": &"competitions", &"match_view": &"competitions", &"match_day": &"home", &"staff": &"teams" if not _nav_buttons.has(&"staff") else &"staff"}
 	var active: StringName = parents.get(page_id, page_id)
+	guide_button.visible = not _guide_topic().is_empty()
 	_refresh_actions()
 	if page is CareerHomePage:
 		(page as CareerHomePage).actions_changed.connect(_refresh_actions)
@@ -401,6 +411,12 @@ func _find_page(page_id: StringName) -> Dictionary:
 		if entry["id"] == page_id and _in_this_career(entry):
 			return entry
 	return {}
+
+
+## What a page is called in the sidebar of this career, or "" when it is not there.
+func menu_label(page_id: StringName) -> String:
+	var entry := _find_page(page_id)
+	return "" if entry.is_empty() or str(entry["group"]).is_empty() else str(entry["label"])
 
 
 static func _in_this_career(entry: Dictionary) -> bool:
@@ -564,6 +580,10 @@ func _build_top_bar() -> Control:
 	_page_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_page_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(_page_title)
+	guide_button = UIFactory.button("?")
+	guide_button.tooltip_text = "How this works"
+	guide_button.pressed.connect(func() -> void: navigate(&"guide", {"topic": _guide_topic()}))
+	row.add_child(guide_button)
 
 	if App.has_career():
 		_date_label = UIFactory.label("", &"AccentLabel")

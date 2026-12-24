@@ -155,6 +155,13 @@ func run() -> void:
 	await wait_frames(3)
 	var reselect := tree.current_scene
 	check((reselect.get("saves_box") as VBoxContainer).get_child_count() == 1, "the save appears in the list")
+	check(not str(reselect.call("manage", save_id, 0, "  ")).is_empty(), "a career cannot be left without a name")
+	check(str(reselect.call("manage", save_id, 0, "Second name")).is_empty()
+		and str((app.get("career_saves") as CareerSaves).list_saves()[0]["name"]) == "Second name", "it can be renamed")
+	reselect.call("ask", save_id, "Second name", 2)
+	check((reselect.get("manage_dialog") as ConfirmationDialog).dialog_text.contains("Second name") and FileAccess.file_exists((app.get("career_saves") as CareerSaves).db_path(save_id)),
+		"deleting asks first")
+	(reselect.get("manage_dialog") as ConfirmationDialog).hide()
 	var continued: String = reselect.call("continue_career", save_id)
 	await wait_frames(3)
 	check(continued.is_empty() and (app.get("career") as CareerSession).human_player_id == human_id,

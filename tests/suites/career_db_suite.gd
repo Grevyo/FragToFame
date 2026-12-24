@@ -262,6 +262,15 @@ func _test_saves() -> void:
 	restored.close()
 	var kept := DirAccess.get_files_at(ProjectSettings.globalize_path(saves.save_dir(save_id)))
 	check(Array(kept).any(func(f: String) -> bool: return f.contains(".damaged-")), "the damaged file is kept aside, not deleted")
+	var binned: Array[String] = []
+	saves.to_bin = func(path: String) -> Error:
+		binned.append(path)
+		return OK
+	var open := saves.open_career(save_id)
+	check(not saves.delete(save_id).is_empty() and not saves.rename(save_id, "Other").is_empty() and binned.is_empty(), "an open career is neither deleted nor renamed")
+	open.close()
+	check(not saves.delete("../other").is_empty() and not saves.delete("sav_nobody").is_empty() and binned.is_empty(), "only a career can be deleted")
+	check(saves.delete(save_id).is_empty() and binned == [ProjectSettings.globalize_path(saves.save_dir(save_id))], "a deleted career goes to the recycle bin")
 
 
 func _test_template() -> void:

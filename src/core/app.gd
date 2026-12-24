@@ -15,6 +15,7 @@ const SCENE_CREATION_STUDIO: StringName = &"creation_studio"
 const SCENE_CAREER_SELECT: StringName = &"career_select"
 const SCENE_MAP_SELECT: StringName = &"map_select"
 const SCENE_SETTINGS: StringName = &"settings"
+const SCENE_CREDITS: StringName = &"credits"
 const SCENE_ARMOURY: StringName = &"armoury"
 const SCENE_CHARACTER_CREATOR: StringName = &"character_creator"
 const SCENE_DATABASE_EDITOR: StringName = &"database_editor"
@@ -28,6 +29,7 @@ const SCENE_PATHS: Dictionary[StringName, String] = {
 	SCENE_CAREER_SELECT: "res://scenes/career_select/career_select.tscn",
 	SCENE_MAP_SELECT: "res://scenes/map_select/map_select.tscn",
 	SCENE_SETTINGS: "res://scenes/settings/settings_screen.tscn",
+	SCENE_CREDITS: "res://scenes/credits/credits_screen.tscn",
 	SCENE_ARMOURY: "res://scenes/armoury/armoury.tscn",
 	SCENE_CHARACTER_CREATOR: "res://scenes/character_creator/character_creator.tscn",
 	SCENE_DATABASE_EDITOR: "res://scenes/database_editor/database_editor.tscn",

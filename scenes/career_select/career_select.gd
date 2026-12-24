@@ -47,6 +47,10 @@ var _import_dialog: FileDialog
 var _replace_dialog: ConfirmationDialog
 var _replacement_source: String
 var _restore_button: Button
+## Save id → its Manage menu, and the question being asked about one.
+var manage_buttons: Dictionary[String, MenuButton] = {}
+var manage_dialog: ConfirmationDialog
+var name_edit: LineEdit
 
 
 func _ready() -> void:
@@ -78,7 +82,67 @@ func refresh_saves() -> void:
 		var open := UIFactory.button("Continue", &"AccentButton")
 		open.pressed.connect(continue_career.bind(str(summary["save_id"])))
 		row.add_child(open)
+		row.add_child(_manage(summary))
 		saves_box.add_child(row)
+
+
+## What else can be done with a save: another name, its latest backup, or the recycle bin.
+func _manage(summary: Dictionary) -> MenuButton:
+	var id := str(summary["save_id"])
+	var menu := MenuButton.new()
+	menu.text = "Manage"
+	menu.flat = false
+	var popup := menu.get_popup()
+	for title: String in ["Rename", "Go back to the latest backup", "Delete"]:
+		popup.add_item(title)
+	popup.set_item_disabled(0, not str(summary["error"]).is_empty())
+	popup.set_item_disabled(1, App.career_saves.backups(id).is_empty())
+	popup.index_pressed.connect(func(index: int) -> void: ask(id, str(summary["name"]), index))
+	manage_buttons[id] = menu
+	return menu
+
+
+## Asks before anything happens to a save ([param what]: 0 rename, 1 backup, 2 delete).
+func ask(save_id: String, save_name: String, what: int) -> void:
+	if is_instance_valid(manage_dialog):
+		manage_dialog.queue_free()
+	manage_dialog = ConfirmationDialog.new()
+	manage_dialog.title = ["Rename the career", "Go back to the latest backup?", "Delete this career?"][what]
+	manage_dialog.ok_button_text = ["Rename", "Go back", "Delete"][what]
+	if what == 0:
+		name_edit = LineEdit.new()
+		name_edit.text = save_name
+		name_edit.max_length = 60
+		name_edit.custom_minimum_size.x = 360
+		manage_dialog.add_child(name_edit)
+		manage_dialog.register_text_enter(name_edit)
+	else:
+		manage_dialog.dialog_text = ("\"%s\" goes back to its latest backup. What happened since then is set aside in the save's folder." if what == 1
+			else "\"%s\" and its backups go to the recycle bin of this computer.") % save_name
+	manage_dialog.confirmed.connect(func() -> void: manage(save_id, what, name_edit.text if what == 0 else ""))
+	add_child(manage_dialog)
+	manage_dialog.popup_centered(Vector2i(460, 0))
+	if what == 0:
+		name_edit.grab_focus()
+	else:
+		manage_dialog.get_cancel_button().grab_focus()
+
+
+## Carries it out. Returns "" or the problem shown.
+func manage(save_id: String, what: int, save_name: String = "") -> String:
+	var problem := ""
+	if App.has_career() and App.career.save_id == save_id:
+		App.close_career()
+	match what:
+		0:
+			problem = App.career_saves.rename(save_id, save_name)
+		1:
+			problem = App.career_saves.restore_latest_backup(save_id)
+		2:
+			problem = App.career_saves.delete(save_id)
+	_show_error(problem if not problem.is_empty() else ["", "The backup is in place: press Continue.", "The career is in the recycle bin."][what])
+	refresh_saves()
+	return problem
 
 
 ## Opens a saved career and goes to the Career Hub. Returns "" or the error shown.

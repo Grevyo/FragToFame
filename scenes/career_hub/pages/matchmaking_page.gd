@@ -29,6 +29,7 @@ func build_page() -> void:
 	_fixture_card = UIFactory.card(self, "Your next match", true)
 	_refresh_fixture_card()
 	_status = UIFactory.label("", &"WarningLabel", true)
+	add_child(_status)
 	if not repo.pending_fixtures(me).any(func(fixture: CareerFixture) -> bool: return fixture.setup.competition == CareerFixtures.COMPETITION):
 		_lobby()
 	_met(repo, me)
@@ -50,12 +51,12 @@ func build_page() -> void:
 	if played.is_empty():
 		card.add_child(UIFactory.label("No matches yet.", &"MutedLabel"))
 		return
-	var rows: Array[PackedStringArray] = []
+	var rows: Array[Array] = []
 	for fixture: CareerFixture in played.slice(0, SHOWN):
 		var result := fixture.result
-		rows.append(PackedStringArray([GameDate.format_at(fixture.scheduled_day, fixture.kick_off), fixture.setup.away_team_name, map_name(fixture.setup.map_id),
-			"%s %d–%d" % ["Won" if result.winner_side() == "home" else "Lost", result.home_score, result.away_score]]))
-	UIFactory.table(card, PackedStringArray(["Date", "Against", "Map", "Result"]), rows)
+		rows.append([GameDate.format_at(fixture.scheduled_day, fixture.kick_off), fixture.setup.away_team_name, map_name(fixture.setup.map_id),
+			cell_link("%s %d–%d" % ["Won" if result.winner_side() == "home" else "Lost", result.home_score, result.away_score], &"match_view", {"fixture_id": fixture.setup.fixture_id})])
+	link_table(card, PackedStringArray(["Date", "Against", "Map", "Result"]), rows)
 
 
 func _party() -> Array[String]:
@@ -130,7 +131,6 @@ func _met(repo: CareerRepository, me: String) -> void:
 		return
 	var card := UIFactory.card(self, "People you met")
 	card.add_child(UIFactory.label("Who you win with, and who sees you play well, is more likely to accept.", &"MutedLabel", true))
-	card.add_child(_status)
 	for person: Dictionary in met:
 		var id := str(person["person_id"])
 		var row := _row(person, "%d with you (%d won), %d against" % [int(person["together"]), int(person["won"]), int(person["against"])])

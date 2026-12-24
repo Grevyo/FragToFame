@@ -1027,7 +1027,7 @@ club reports, loans, agents and promises.
   `settle` runs before contracts each day and brings players home at the end or when the host lets go.
 - **`Agents`**: move salaries by negotiation, take a cut from the club, and give clubs a flattering first
   impression of clients who want to leave.
-- **Human professionals (save schema v38 to v42, `StandingStore`, `repo.standing`):**
+- **Human professionals (save schema v38 to v43, `StandingStore`, `repo.standing`):**
   - **Prizes and records (save schema v41, `AwardStore`).** `SeasonAwards` runs on the last evening of the year (`WorldSimulation.GALA`):
     player, newcomer, team, club and manager of the year, and the best of tiers 2 to 4. A year is worth the rating in
     matches for a club, the level those were played at, titles, and being there; humans are judged by the same lines
@@ -1046,6 +1046,12 @@ club reports, loans, agents and promises.
   - **The record (`OwnStatistics`).** Reads every map of a player, played (`career_match_stat`) or simulated (`sim_player_map`), and slices it by
     kind, period, map and month. `MatchStatistics` also counts situations for played maps (attack, defence, pistol, save, post-plant,
     retake) into `counts.situations`; simulated maps name no attacking team id, so they skip that work.
+  - **Achievements (save schema v43, `Achievements`, `own_achievement`).** A list each for players and managers; `facts` counts what the
+    database already records, `daily` notes what was reached. They give nothing: the few notable ones become news.
+  - **The guide (`CareerGuide`, `guide_page.gd`).** Topics in plain words, each naming the pages it is about; the "?" in the hub's top bar opens
+    the topic of the page in front. A new page needs a topic.
+  - **Reports of played matches (`PlayedTimeline`).** Turns the recorded events of a match played in the FPS into the form
+    `MatchTimeline` gives simulated maps, when somebody asks for it; nothing extra is stored. `match_view` takes `{fixture_id}` or `{key}`.
   - `OwnManager` (`src/career/people/`): `picture` is what the leader of the club makes of the human, built from
     the same `ManagerDecisions.view` as for everybody else, plus the team sessions they played and the bond between
     the two (`player_standing`, halves every 150 days, starts again with a new leader). Every evening `daily` greets, settles
@@ -1069,6 +1075,8 @@ manager; `club_id()` is their organisation either way. The manager is a row in `
 like any other, marked by `human_manager` (save schema v26), so sessions, negotiation, `JobSecurity`,
 contracts and approaches by other clubs need no second set of rules.
 
+- **Looking after saves:** `career_select` renames a save, goes back to its latest backup or moves it to the recycle bin
+  (`CareerSaves.rename`, `restore_latest_backup`, `delete`), always after asking. `Credits` (`src/core/credits.gd`) feeds the credits screen; a test holds it to `CREDITS.md`.
 - **Two careers, one hub:** `App.career_kind` picks what `career_select` shows; `CareerHub.PAGES` entries marked with a
   career belong to that one only. `CareerRoad` (pure reads) is each career's list of goals, shown on Home.
 - **Own club** (`OwnClub`, `human_manager.owns`, save schema v35): `ClubLife.open` writes the club, `take_charge` puts the

@@ -76,7 +76,7 @@ func _tiles(maps: Array[Dictionary], all: Dictionary, own: Dictionary, played: i
 	UIFactory.stat_tile(tiles, "First-shot accuracy", _share(own, "first_hits", "first_shots"))
 	UIFactory.stat_tile(tiles, "Headshot kills", _share(own, "headshot_kills", "kills"))
 	add_child(UIFactory.label("%d map%s, %s rounds. %s" % [maps.size(), "" if maps.size() == 1 else "s", OwnFame.grouped(int(all["rounds"])),
-		"You played all of them yourself." if played == maps.size() else "You played %d yourself; accuracy, headshots and everything about rounds come from those." % played], &"MutedLabel", true))
+		"You played all of them yourself." if played == maps.size() else "All of them were simulated. Accuracy, headshots and situations appear once you play one yourself." if played == 0 else "You played %d yourself; accuracy, headshots and everything about rounds come from those." % played], &"MutedLabel", true))
 
 
 func _impact(card: VBoxContainer, counts: Dictionary) -> void:
@@ -166,13 +166,16 @@ func _weapons(weapons: Dictionary) -> void:
 
 
 func _history(maps: Array[Dictionary]) -> void:
-	var rows: Array[PackedStringArray] = []
+	var rows: Array[Array] = []
 	for line: Dictionary in maps.slice(0, RECENT):
 		var counts := line["counts"] as Dictionary
-		rows.append(PackedStringArray([GameDate.format(int(line["day"])), "Matchmaking" if bool(line["amateur"]) else str(line["competition"]), str(line["opponent"]), map_name(str(line["map_id"])),
-			"%s %s" % ["W" if bool(line["won"]) else "L", line["score"]], "%d-%d-%d" % [counts["kills"], counts["deaths"], counts["assists"]],
-			"%.1f" % _ratio(counts, "damage", "rounds"), "%.2f%s" % [float(line["rating"]), " · sim" if bool(line["simulated"]) else ""]]))
-	UIFactory.table(UIFactory.card(self, "Recent matches"), PackedStringArray(["Date", "Match", "Opponent", "Map", "Score", "K-D-A", "ADR", "Rating"]), rows)
+		var score := "%s %s" % ["W" if bool(line["won"]) else "L", line["score"]]
+		var report: Variant = cell_link(score, &"match_view", {"fixture_id": line["fixture_id"]}) if not str(line["fixture_id"]).is_empty() \
+			else (cell_link(score, &"series", {"series_id": line["series_id"]}) if int(line["series_id"]) >= 0 else score)
+		rows.append([GameDate.format(int(line["day"])), "Matchmaking" if bool(line["amateur"]) else str(line["competition"]), str(line["opponent"]), map_name(str(line["map_id"])),
+			report, "%d-%d-%d" % [counts["kills"], counts["deaths"], counts["assists"]],
+			"%.1f" % _ratio(counts, "damage", "rounds"), "%.2f%s" % [float(line["rating"]), " · sim" if bool(line["simulated"]) else ""]])
+	link_table(UIFactory.card(self, "Recent matches"), PackedStringArray(["Date", "Match", "Opponent", "Map", "Score", "K-D-A", "ADR", "Rating"]), rows)
 
 
 static func _of(won: int, tried: int) -> String:

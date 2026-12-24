@@ -433,6 +433,15 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] **My Agent**: sign with one who would take you. On the 1st their share leaves your balance. Have them look for another
       club: bids come more often, and sooner or later your manager may hear of it.
 
+### Manual test checklist (Achievements, guide, reports and saves)
+
+- [ ] **Me → Achievements**: what you have reached with its date, and how far along the rest is. A manager career has its own list.
+- [ ] The **?** at the top of any career page opens the Guide at that page's topic; the search finds words in every topic.
+- [ ] Play a match yourself, then press its score under **Play → Statistics → Recent matches**: the scoreboard and every round's kills.
+- [ ] Main menu → **Credits**: weapon models, characters, engine and licences.
+- [ ] **Player Career** → **Manage** next to a save: rename it, go back to its latest backup, or delete it. Each asks first; a deleted
+      career is in the Windows recycle bin.
+
 ### Manual test checklist (Teammates, fans and statistics)
 
 - [ ] **Team → Teammates**: everybody in the squad with their character and mood. Choose one and spend the evening with them; what came

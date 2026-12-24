@@ -21,6 +21,7 @@ func run() -> void:
 	await _test_fps_sandbox()
 	await _test_creation_studio()
 	await _test_scene_routing()
+	_test_credits()
 
 
 
@@ -32,7 +33,7 @@ func _test_app_autoload() -> void:
 	if app == null:
 		return
 	var paths: Dictionary = app.get("SCENE_PATHS")
-	check(paths.size() == 11, "App registers 11 top-level scenes")
+	check(paths.size() == 12, "App registers 12 top-level scenes")
 	for scene_id: StringName in paths:
 		check(ResourceLoader.exists(paths[scene_id] as String), "scene path exists for '%s'" % scene_id)
 	check(tree.root.theme != null, "root window theme is assigned")
@@ -43,6 +44,15 @@ func _test_app_autoload() -> void:
 	tree.root.add_child(layer)
 	check(probe.get_theme_color(&"font_color") == F2FTheme.ACCENT, "controls under a CanvasLayer get the F2F theme")
 	layer.free()
+
+
+func _test_credits() -> void:
+	section("Credits")
+	var record := FileAccess.get_file_as_string("res://CREDITS.md")
+	for entry: Array in Credits.WEAPONS:
+		check(record.contains("| %s | %s | %s | %s |" % [entry[0], entry[1], entry[2], Credits.CC_BY]), "%s is credited as recorded" % entry[0])
+	check(record.count("| https://sketchfab.com/3d-models/") == Credits.WEAPONS.size(), "no recorded weapon model is left out")
+	check(record.contains(Credits.KNIVES[0]) and record.contains(Credits.KNIVES[1]), "and so are the knives")
 
 
 func _test_input_actions() -> void:
@@ -226,7 +236,7 @@ func _test_scene_routing() -> void:
 		check(false, "App autoload required for routing test")
 		return
 	var paths: Dictionary = app.get("SCENE_PATHS")
-	for scene_id: StringName in [&"career_select", &"career_hub", &"fps_sandbox", &"creation_studio", &"map_select", &"settings", &"armoury", &"community_content", &"main_menu"]:
+	for scene_id: StringName in [&"career_select", &"career_hub", &"fps_sandbox", &"creation_studio", &"map_select", &"settings", &"credits", &"armoury", &"community_content", &"main_menu"]:
 		var err: Error = app.call("go_to", scene_id)
 		await wait_frames(3)
 		check(err == OK and tree.current_scene != null and tree.current_scene.scene_file_path == paths[scene_id],

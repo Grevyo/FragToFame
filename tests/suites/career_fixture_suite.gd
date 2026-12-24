@@ -187,6 +187,16 @@ func _run_fixture_flow() -> void:
 	check(int(counts["matches"]) == 1 and int(counts["rounds"]) == 6 and int(counts["kills"]) == 30
 		and recorded_players == professionals and raw_events.contains("round_ended"),
 		"raw events persist, and calculated counts for every professional who played (%d)" % recorded_players)
+	var story := PlayedTimeline.of(session.repo, id)
+	var told := 0
+	for round_data: Dictionary in story["rounds"]:
+		told += (round_data["kills"] as Array).size()
+	check(story["score"] == [6, 0] and (story["rounds"] as Array).size() == 6 and told >= 30
+		and (story["scoreboard"] as Array).size() == completed.setup.home_lineup.size() + completed.setup.away_lineup.size(),
+		"a played match can be read round by round (%d kills)" % told)
+	tree.current_scene.call("navigate", &"match_view", {"fixture_id": id})
+	await wait_frames(2)
+	check(_has_label(tree.current_scene, "6 – 0"), "and its report opens")
 	var months := WorldDevelopment.gather_months(session.repo, session.repo.current_day() + 1, session.repo.all_abilities(), session.repo.all_perceived())
 	var others := session.repo.db.rows("SELECT player_id FROM career_match_stat WHERE fixture_id = ? AND player_id <> ?;", [id, player_id])
 	var simulated := session.repo.maps_since(0)

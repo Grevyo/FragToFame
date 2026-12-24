@@ -236,6 +236,25 @@ static func _build_misc(theme: Theme) -> void:
 	theme.set_stylebox(&"separator", &"HSeparator", sep)
 	theme.set_constant(&"separation", &"HSeparator", 12)
 
+	# Fields to type in.
+	for type: StringName in [&"LineEdit", &"TextEdit"]:
+		theme.set_stylebox(&"normal", type, box(BG, BORDER, 1, 4, 10, 6))
+		theme.set_stylebox(&"focus", type, box(Color.TRANSPARENT, ACCENT_ALT, 1, 4, 10, 6))
+		theme.set_stylebox(&"read_only", type, box(PANEL, BORDER, 1, 4, 10, 6))
+		theme.set_color(&"font_color", type, TEXT)
+		theme.set_color(&"font_placeholder_color", type, Color(TEXT_MUTED, 0.7))
+
+	# Questions the game asks. The frame reaches out of the content to carry the title.
+	for state: StringName in [&"embedded_border", &"embedded_unfocused_border"]:
+		var frame := box(PANEL, ACCENT if state == &"embedded_border" else BORDER, 1, 8, 10, 8)
+		frame.set_expand_margin_all(8)
+		frame.expand_margin_top = 40
+		theme.set_stylebox(state, &"Window", frame)
+	theme.set_constant(&"title_height", &"Window", 36)
+	theme.set_color(&"title_color", &"Window", TEXT)
+	theme.set_font_size(&"title_font_size", &"Window", 18)
+	theme.set_stylebox(&"panel", &"AcceptDialog", box(PANEL, Color.TRANSPARENT, 0, 0, 12, 12))
+
 	theme.set_stylebox(&"panel", &"PopupMenu", box(PANEL_ALT, BORDER, 1, 4, 6, 6))
 	theme.set_stylebox(&"hover", &"PopupMenu", box(PANEL_HOVER, Color.TRANSPARENT, 0, 2, 6, 4))
 	theme.set_color(&"font_color", &"PopupMenu", TEXT)

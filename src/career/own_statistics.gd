@@ -14,7 +14,7 @@ const PERIODS: Dictionary[String, String] = {EVER: "Whole career", YEAR: "This y
 const MONTH_DAYS: int = 30
 
 
-## Maps newest first: {day, map_id, competition, amateur, opponent, score, won, simulated, rating, counts}.
+## Maps newest first: {day, map_id, competition, amateur, opponent, score, won, simulated, rating, counts, fixture_id, series_id}.
 static func matches(repo: CareerRepository, player_id: String, kind: String = ALL, period: String = EVER) -> Array[Dictionary]:
 	var day := repo.current_day()
 	var since := 0
@@ -53,7 +53,8 @@ static func _line(row: Dictionary, player_id: String) -> Dictionary:
 	else:
 		counts.merge(JSON.parse_string(str(row["counts_json"])) as Dictionary, true)
 	return {"day": int(row["day"]), "map_id": str(row["map_id"]), "competition": str(row["competition"]), "amateur": str(row["competition"]) == CareerFixtures.COMPETITION,
-		"opponent": names[1] if home else names[0], "score": score, "won": won, "simulated": simulated, "rating": float(row["rating"]), "counts": counts}
+		"opponent": names[1] if home else names[0], "score": score, "won": won, "simulated": simulated, "rating": float(row["rating"]), "counts": counts,
+		"fixture_id": str(row["fixture_id"]), "series_id": -1 if row["series_id"] == null else int(row["series_id"])}
 
 
 ## The counters of many maps added up, with weapons, clutches and situations.

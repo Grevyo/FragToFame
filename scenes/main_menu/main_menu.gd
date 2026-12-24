@@ -10,6 +10,7 @@ var studio_button: Button
 var database_button: Button
 var community_button: Button
 var settings_button: Button
+var credits_button: Button
 var armoury_button: Button
 ## Developer tools (marked as such): the Character Creator.
 var character_creator_button: Button
@@ -78,6 +79,9 @@ func _build() -> void:
 	column.add_child(footer)
 	footer.add_child(UIFactory.label("v%s  ·  Alpha development build" % App.VERSION, &"MutedLabel"))
 	footer.add_child(UIFactory.expand_spacer())
+	credits_button = UIFactory.button("Credits")
+	credits_button.pressed.connect(func() -> void: App.go_to(App.SCENE_CREDITS))
+	footer.add_child(credits_button)
 	settings_button = UIFactory.button("Settings")
 	settings_button.pressed.connect(_on_settings_pressed)
 	footer.add_child(settings_button)

@@ -95,14 +95,14 @@ func _map_card(map: Dictionary, lines: Array[Dictionary]) -> void:
 			card.add_child(UIFactory.label("· " + moment, &"", true))
 
 
-## The human's series: a link to the round-by-round story of each map that was simulated.
-## Returns false when none was.
+## The human's series: a link to the round-by-round story of each map, simulated or played.
+## Returns false when there is none.
 func _own_maps(repo: CareerRepository, parent: Control) -> bool:
 	var found := false
 	for booked: Dictionary in repo.series_maps(int(series["id"])):
-		var key := CareerRepository.career_timeline_key(str(booked["career_fixture_id"]))
-		if repo.has_sim_timeline(key):
-			parent.add_child(link("Map %d · round by round" % int(booked["map_number"]), &"match_view", {"key": key}))
+		var fixture_id := str(booked["career_fixture_id"])
+		if repo.has_sim_timeline(CareerRepository.career_timeline_key(fixture_id)) or repo.has_fixture_events(fixture_id):
+			parent.add_child(link("Map %d · round by round" % int(booked["map_number"]), &"match_view", {"fixture_id": fixture_id}))
 			found = true
 	return found
 

@@ -92,4 +92,4 @@ static func weapon_name(id: String) -> String:
 
 ## How a round ended, for people.
 static func how_text(how: String) -> String:
-	return {"eliminated": "eliminated", "defused": "bomb defused", "detonated": "bomb exploded", "time": "time ran out"}.get(how, how)
+	return {"eliminated": "eliminated", "elimination": "eliminated", "defused": "bomb defused", "detonated": "bomb exploded", "time": "time ran out"}.get(how, how)

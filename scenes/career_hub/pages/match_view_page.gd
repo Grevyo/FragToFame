@@ -1,6 +1,6 @@
 class_name CareerMatchViewPage
 extends CareerPage
-## Round by round ({key}): a simulated map's scoreboard, then every round with both leaders'
+## Round by round ({key}, or {fixture_id} for one of the human's own matches): a map's scoreboard, then every round with both leaders'
 ## plans, the buys, the kill feed (weapon, headshot, flash) and each player's kit and money.
 
 var timeline: Dictionary = {}
@@ -16,7 +16,10 @@ func get_page_title() -> String:
 func build_page() -> void:
 	if add_no_career_notice():
 		return
-	timeline = career().repo.sim_timeline(str(args.get("key", "")))
+	var fixture_id := str(args.get("fixture_id", ""))
+	timeline = PlayedTimeline.of(career().repo, fixture_id) if not fixture_id.is_empty() else {}
+	if timeline.is_empty():
+		timeline = career().repo.sim_timeline(CareerRepository.career_timeline_key(fixture_id) if not fixture_id.is_empty() else str(args.get("key", "")))
 	if timeline.is_empty():
 		var missing := UIFactory.card(self, "Round by round")
 		missing.add_child(UIFactory.label("No round-by-round story is kept for this map. World series keep theirs for "

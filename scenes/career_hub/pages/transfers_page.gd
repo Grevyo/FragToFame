@@ -6,6 +6,11 @@ extends CareerPage
 const SHOWN_FINISHED: int = 8
 
 var status_label: Label
+var brief_role: OptionButton
+var brief_region: OptionButton
+var brief_age: OptionButton
+var brief_easy: CheckBox
+var brief_button: Button
 
 var _club: String = ""
 
@@ -34,6 +39,7 @@ func build_page() -> void:
 	_budget(repo)
 	_contracts(repo)
 	_academy(repo)
+	_brief(repo)
 	_watched(repo)
 	_finished(repo)
 
@@ -51,6 +57,8 @@ func _budget(repo: CareerRepository) -> void:
 	var row := UIFactory.hbox(8)
 	card.add_child(row)
 	row.add_child(link("Find players", &"players", {}))
+	row.add_child(UIFactory.label("·", &"MutedLabel"))
+	row.add_child(link("Budgets and the owner", &"boardroom", {}))
 	row.add_child(UIFactory.label("·", &"MutedLabel"))
 	row.add_child(link("What your staff know", &"team", {"org_id": _club, "tab": "scouting"}))
 
@@ -121,6 +129,54 @@ func _academy(repo: CareerRepository) -> void:
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
 		_action(row, "Sign as a substitute", &"promote_youth", str(member["id"]))
+
+
+## What the scouts look for. They name whoever they find in the Inbox on Mondays.
+func _brief(repo: CareerRepository) -> void:
+	var card := UIFactory.card(self, "What your scouts look for")
+	var brief := repo.board.brief(_club)
+	card.add_child(UIFactory.label("Scouts, analysts and you yourself watch a few players every week. Say whom to look for, and on Mondays they name the best they have found, once they are sure enough.", &"MutedLabel", true))
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override(&"h_separation", 10)
+	row.add_theme_constant_override(&"v_separation", 10)
+	card.add_child(row)
+	var roles: Array[String] = [""]
+	for role: StringName in CareerCatalog.ROLES:
+		roles.append(String(role))
+	var regions: Array[String] = [""]
+	regions.append_array(CareerCatalog.REGIONS.keys())
+	var role_names: Array[String] = ["Any role"]
+	for role: String in roles.slice(1):
+		role_names.append(CareerCatalog.role_name(StringName(role)))
+	var region_names: Array[String] = ["Any region"]
+	for region_id: String in regions.slice(1):
+		region_names.append(CareerCatalog.region_name(region_id))
+	var age_names: Array[String] = ["Any age"]
+	for age: int in ScoutBrief.AGES.slice(1):
+		age_names.append("%d or younger" % age)
+	brief_role = _choice(row, role_names, roles.find(str(brief.get("role", ""))))
+	brief_region = _choice(row, region_names, regions.find(str(brief.get("region_id", ""))))
+	brief_age = _choice(row, age_names, ScoutBrief.AGES.find(int(brief.get("max_age", 0))))
+	brief_easy = CheckBox.new()
+	brief_easy.text = "Free agents and ending contracts only"
+	brief_easy.button_pressed = int(brief.get("easy", 0)) == 1
+	row.add_child(brief_easy)
+	brief_button = UIFactory.button("Send them out" if brief.is_empty() else "Change it")
+	brief_button.pressed.connect(func() -> void: decide(self, status_label, &"scout_brief", [roles[brief_role.selected], regions[brief_region.selected], ScoutBrief.AGES[brief_age.selected], brief_easy.button_pressed]))
+	row.add_child(brief_button)
+	if not brief.is_empty():
+		var stop := UIFactory.button("Let them choose")
+		stop.pressed.connect(func() -> void: decide(self, status_label, &"no_brief"))
+		row.add_child(stop)
+
+
+func _choice(parent: Control, names: Array[String], selected: int) -> OptionButton:
+	var option := OptionButton.new()
+	for name: String in names:
+		option.add_item(name)
+	option.select(maxi(selected, 0))
+	parent.add_child(option)
+	return option
 
 
 func _watched(repo: CareerRepository) -> void:

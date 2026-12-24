@@ -63,6 +63,7 @@ static func plan(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -
 	var date := GameDate.month_and_day(day)
 	var due := date.y == 2 and PLAN_MONTHS.has(date.x)
 	var plans := repo.board.plans()
+	var owned := repo.manager.owned_clubs()
 	if not due and plans.size() >= int(repo.db.scalar("SELECT COUNT(*) FROM organisation;", [], 0)):
 		return true
 	var works := repo.board.works()
@@ -80,8 +81,14 @@ static func plan(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -
 		var ambition := int(club["ambition"])
 		var new_year: bool = date.x == 0 or not plans.has(org.id)
 		var target := target_for(place, ambition) if new_year else int(plans[org.id]["target"])
-		if not repo.board.set_plan(org.id, target, wage_budget(money, funds, ambition), transfer_budget(money, funds, ambition), day):
+		# A human who owns the club sets the budgets and decides what is built ([Boardroom]); they only start with a plan.
+		var theirs := owned.has(org.id) and plans.has(org.id)
+		var wages := int(plans[org.id]["wage_budget"]) if theirs else wage_budget(money, funds, ambition)
+		var fees := int(plans[org.id]["transfer_budget"]) if theirs else transfer_budget(money, funds, ambition)
+		if not repo.board.set_plan(org.id, target, wages, fees, day):
 			return false
+		if theirs:
+			continue
 		if due and not works.has(org.id) and not _build(repo, org, club, money, funds, day, rng):
 			return false
 		if due and date.x == 0 and not _dividend(repo, club, money, day):

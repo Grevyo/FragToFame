@@ -163,6 +163,14 @@ func owner_of(org_id: String) -> String:
 	return str(db.scalar("SELECT staff_id FROM human_manager WHERE owns = ?;", [org_id], ""))
 
 
+## Open clubs that belong to a human: {org_id: staff_id}.
+func owned_clubs() -> Dictionary[String, String]:
+	var found: Dictionary[String, String] = {}
+	for row: Dictionary in db.rows("SELECT h.owns, h.staff_id FROM human_manager h JOIN organisation o ON o.id = h.owns AND o.active = 1;"):
+		found[str(row["owns"])] = str(row["staff_id"])
+	return found
+
+
 ## The open club [param staff_id] owns, or "".
 func owned_by(staff_id: String) -> String:
 	return str(db.scalar("SELECT o.id FROM human_manager h JOIN organisation o ON o.id = h.owns AND o.active = 1 WHERE h.staff_id = ?;", [staff_id], ""))

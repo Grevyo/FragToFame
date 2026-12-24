@@ -90,6 +90,18 @@ static func _for_club(repo: CareerRepository, club: String, action: StringName, 
 			return ManagerDeals.release(repo, club, first)
 		&"promote_youth":
 			return Academies.promote(repo, club, first)
+		&"ask_owner":
+			return Boardroom.ask(repo, club, first, text(args, 1))
+		&"shift_budget":
+			return Boardroom.shift(repo, club, whole(args, 0))
+		&"own_budgets":
+			return Boardroom.set_own(repo, club, whole(args, 0), whole(args, 1))
+		&"build":
+			return Boardroom.build_own(repo, club, first)
+		&"scout_brief":
+			return ScoutBrief.save(repo, club, first, text(args, 1), whole(args, 2), yes(args, 3))
+		&"no_brief":
+			return "" if repo.board.clear_brief(club) else "That could not be saved."
 		&"watch":
 			var ok := repo.deals.watch(club, first, repo.current_day()) if yes(args, 1) else repo.deals.unwatch(club, first)
 			return "" if ok else "That could not be saved."

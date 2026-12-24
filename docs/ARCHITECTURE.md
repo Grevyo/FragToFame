@@ -1048,6 +1048,12 @@ club reports, loans, agents and promises.
     retake) into `counts.situations`; simulated maps name no attacking team id, so they skip that work.
   - **Achievements (save schema v43, `Achievements`, `own_achievement`).** A list each for players and managers; `facts` counts what the
     database already records, `daily` notes what was reached. They give nothing: the few notable ones become news.
+  - **The boardroom and the scouts (save schema v46, `BoardroomStore`).** `Boardroom` is a human manager's monthly meeting with the owner:
+    transfer money, wages, a facility or another goal. The answer comes from the club's money (`ClubBoard.outlook`), the owner's ambition
+    and patience and their trust in the manager (`team_approach.trust`). Budgets can be shifted at a year of wages for the same transfer
+    money. A human who owns the club sets the budgets and builds; `ClubBoard.plan` leaves both alone for them. `ScoutBrief` narrows whom
+    `ClubKnowledge` watches for a human's club, and names the best find on Mondays: three names in ninety days, then only better ones.
+    `StoryStore.club_records` is a club's book of records.
   - **Voices and legends (save schema v45).** `WorldFeed` writes the Feed from the results, moves and the human's own maps of the last
     week; it is computed on opening, seeded by the event, and never stored. `OwnVoice` is the human professional's post of the day
     (`own_post`): its effect on fans (`own_fans`) and on teammates' relationships comes from the last three days' maps, who follows and

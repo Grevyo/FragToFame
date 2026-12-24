@@ -155,6 +155,34 @@ func moves(from_day: int, count: int) -> Array[Dictionary]:
 		WHERE n.day >= ? AND n.kind IN ('signing', 'transfer', 'loan') GROUP BY n.player_id ORDER BY reputation DESC, n.player_id LIMIT ?;""", [from_day, count])
 
 
+## What stands in a club's book of records: [{what, who (player_id or ""), name, how}]. Only what there is.
+func club_records(org_id: String) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var add := func(what: String, row: Dictionary, how: String) -> void:
+		if not row.is_empty() and row["name"] != null:
+			found.append({"what": what, "who": str(row.get("player_id", "")), "name": str(row["name"]), "how": how % row["value"]})
+	add.call("Most maps", db.row("SELECT s.player_id, p.nickname AS name, COUNT(*) AS value FROM club_map_line s JOIN player p ON p.id = s.player_id WHERE s.organisation_id = ? GROUP BY s.player_id ORDER BY value DESC, s.player_id LIMIT 1;", [org_id]), "%d maps")
+	add.call("Most kills", db.row("SELECT s.player_id, p.nickname AS name, SUM(s.kills) AS value FROM club_map_line s JOIN player p ON p.id = s.player_id WHERE s.organisation_id = ? GROUP BY s.player_id ORDER BY value DESC, s.player_id LIMIT 1;", [org_id]), "%d kills")
+	add.call("Best rating", db.row("SELECT s.player_id, p.nickname AS name, AVG(s.rating) AS value FROM club_map_line s JOIN player p ON p.id = s.player_id WHERE s.organisation_id = ? GROUP BY s.player_id HAVING COUNT(*) >= 50 ORDER BY value DESC, s.player_id LIMIT 1;", [org_id]), "%.2f over 50 maps or more")
+	add.call("Most kills in a map", db.row("SELECT s.player_id, p.nickname AS name, s.kills AS value FROM club_map_line s JOIN player p ON p.id = s.player_id WHERE s.organisation_id = ? ORDER BY s.kills DESC, s.day LIMIT 1;", [org_id]), "%d kills")
+	add.call("Most titles", db.row("SELECT h.player_id, p.nickname AS name, COUNT(*) AS value FROM player_honour h JOIN player p ON p.id = h.player_id WHERE h.organisation_id = ? AND h.position = 1 GROUP BY h.player_id ORDER BY value DESC, h.player_id LIMIT 1;", [org_id]), "%d with the club")
+	for fee: Array in [["Dearest signing", "fee_paid", "Signed "], ["Biggest sale", "fee_received", "Sold "]]:
+		var row := db.row("SELECT SUBSTR(note, ?) AS name, ABS(amount) AS value FROM finance_ledger WHERE organisation_id = ? AND kind = ? AND note LIKE ? ORDER BY ABS(amount) DESC, day LIMIT 1;", [str(fee[2]).length() + 1, org_id, fee[1], str(fee[2]) + "%"])
+		if not row.is_empty():
+			found.append({"what": str(fee[0]), "who": "", "name": str(row["name"]), "how": CareerCatalog.format_money(int(row["value"]))})
+	var best := 0
+	var ended := 0
+	var running := 0
+	for series: Dictionary in db.rows("SELECT scheduled_day, (home_maps > away_maps) = (home_id = ?) AS won FROM league_fixture WHERE home_maps IS NOT NULL AND (home_id = ? OR away_id = ?) ORDER BY scheduled_day, kick_off, id;", [org_id, org_id, org_id]):
+		running = running + 1 if int(series["won"]) == 1 else 0
+		if running > best:
+			best = running
+			ended = int(series["scheduled_day"])
+	if best >= 3:
+		found.append({"what": "Longest winning run", "who": "", "name": "%d series" % best, "how": "up to %s" % GameDate.format(ended)})
+	return found
+
+
 ## How often two clubs have met after [param after_day].
 func meetings_after(org_id: String, other_id: String, after_day: int) -> int:
 	return int(db.scalar("""SELECT COUNT(*) FROM league_fixture WHERE home_maps IS NOT NULL AND scheduled_day > ?

@@ -230,7 +230,7 @@ The manager controls:
 - **Staff:** coaches, analysts and scouts with their own traits; they shape training, scouting
   accuracy and preparation. (Staff also exist in the Player Career world.)
 - **Training and development:** the team's schedule; AI players develop from it.
-- **Finances and the board:** budget, sponsors and prize money, with board expectations by tier
+- **Finances and the board:** budget, sponsors and prize money, a monthly meeting with the owner, with board expectations by tier
   and reputation; failing them can cost the job, and managers can be offered other jobs.
 
 Rules:

@@ -353,9 +353,14 @@ func _history(repo: CareerRepository) -> void:
 		moves.add_child(UIFactory.label("Always in this tier.", &"MutedLabel"))
 	else:
 		UIFactory.table(moves, PackedStringArray(["Date", "Move", "Why"]), move_rows)
+	var book: Array[Array] = []
+	for entry: Dictionary in repo.stories.club_records(org.id):
+		book.append([str(entry["what"]), str(entry["name"]) if str(entry["who"]).is_empty() else cell_player(str(entry["who"]), str(entry["name"])), str(entry["how"])])
+	if not book.is_empty():
+		link_table(UIFactory.card(self, "Club records"), PackedStringArray(["Record", "Held by", ""]), book)
 	var info := UIFactory.card(self, "Club")
 	UIFactory.key_value_grid(info, [PackedStringArray(["Short name", org.short_name]),
-		PackedStringArray(["Founded", GameDate.format_year(org.founded_day)]), PackedStringArray(["ID", org.id])] as Array[PackedStringArray])
+		PackedStringArray(["Founded", GameDate.format_year(org.founded_day)])] as Array[PackedStringArray])
 
 
 ## A table of series with the opponent and the report linked.

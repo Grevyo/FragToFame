@@ -41,6 +41,33 @@ const TABLES: PackedStringArray = [
 	) WITHOUT ROWID;""",
 	"CREATE INDEX academy_by_organisation ON academy_place(organisation_id);",
 ]
+## Meetings of a human manager with the owner ([Boardroom]), what their scouts look for and whom they have named ([ScoutBrief]).
+const MEETINGS: PackedStringArray = [
+	"""CREATE TABLE board_meeting (
+		id INTEGER PRIMARY KEY,
+		organisation_id TEXT NOT NULL REFERENCES organisation(id) ON DELETE CASCADE,
+		staff_id TEXT NOT NULL REFERENCES staff(id) ON DELETE CASCADE,
+		day INTEGER NOT NULL,
+		about TEXT NOT NULL CHECK (about IN ('transfers', 'wages', 'build', 'goal')),
+		granted INTEGER NOT NULL CHECK (granted IN (0, 1)),
+		text TEXT NOT NULL
+	);""",
+	"CREATE INDEX board_meeting_by_club ON board_meeting(organisation_id, staff_id, day);",
+	"""CREATE TABLE scout_brief (
+		organisation_id TEXT PRIMARY KEY REFERENCES organisation(id) ON DELETE CASCADE,
+		role TEXT NOT NULL DEFAULT '',
+		region_id TEXT NOT NULL DEFAULT '',
+		max_age INTEGER NOT NULL DEFAULT 0,
+		easy INTEGER NOT NULL DEFAULT 0 CHECK (easy IN (0, 1)),
+		day INTEGER NOT NULL
+	) WITHOUT ROWID;""",
+	"""CREATE TABLE scout_tip (
+		organisation_id TEXT NOT NULL REFERENCES organisation(id) ON DELETE CASCADE,
+		player_id TEXT NOT NULL REFERENCES player(id) ON DELETE CASCADE,
+		day INTEGER NOT NULL,
+		PRIMARY KEY (organisation_id, player_id)
+	) WITHOUT ROWID;""",
+]
 const FACILITIES: Array[String] = ["training_level", "analysis_level", "wellbeing_level", "youth_level"]
 
 var db: CareerDatabase
@@ -98,6 +125,69 @@ func set_trouble(org_id: String, debt_months: int, rescued_day: int) -> bool:
 ## Moves the transfer budget by [param amount]; organisations without a plan have none to move.
 func add_transfer_budget(org_id: String, amount: int) -> bool:
 	return db.execute("UPDATE club_plan SET transfer_budget = MAX(transfer_budget + ?, 0) WHERE organisation_id = ?;", [amount, org_id])
+
+
+## Moves both budgets; neither goes below nothing.
+func change_budgets(org_id: String, transfers: int, wages: int) -> bool:
+	return db.execute("UPDATE club_plan SET transfer_budget = MAX(transfer_budget + ?, 0), wage_budget = MAX(wage_budget + ?, 0) WHERE organisation_id = ?;", [transfers, wages, org_id])
+
+
+func add_meeting(org_id: String, staff_id: String, day: int, about: String, granted: bool, text: String) -> bool:
+	return db.execute("INSERT INTO board_meeting (organisation_id, staff_id, day, about, granted, text) VALUES (?, ?, ?, ?, ?, ?);", [org_id, staff_id, day, about, 1 if granted else 0, text])
+
+
+## What a manager asked the owner for, the latest first: day, about, granted, text.
+func meetings(org_id: String, staff_id: String, count: int) -> Array[Dictionary]:
+	return db.rows("SELECT * FROM board_meeting WHERE organisation_id = ? AND staff_id = ? ORDER BY id DESC LIMIT ?;", [org_id, staff_id, count])
+
+
+func last_meeting(org_id: String, staff_id: String) -> Dictionary:
+	var found := meetings(org_id, staff_id, 1)
+	return {} if found.is_empty() else found[0]
+
+
+## Money in and out of the last [param count] months up to [param day], the oldest first: {label, came, went}.
+func months(org_id: String, day: int, count: int) -> Array[Dictionary]:
+	var last := GameDate.month_and_day(day)
+	var found: Array[Dictionary] = []
+	var month := (GameDate.year_of(day) - 1) * 12 + last.x
+	var from := maxi(month - count + 1, 0)
+	for index: int in range(from, month + 1):
+		found.append({"label": GameDate.MONTH_NAMES[index % 12], "came": 0, "went": 0})
+	@warning_ignore("integer_division")
+	var first_day := GameDate.make(from / 12 + 1, from % 12 + 1, 1)
+	for row: Dictionary in db.rows("""SELECT day, SUM(MAX(amount, 0)) AS came, -SUM(MIN(amount, 0)) AS went FROM finance_ledger
+			WHERE organisation_id = ? AND kind <> 'opening' AND day BETWEEN ? AND ? GROUP BY day;""", [org_id, first_day, day]):
+		var at := (GameDate.year_of(int(row["day"])) - 1) * 12 + GameDate.month_and_day(int(row["day"])).x - from
+		found[at]["came"] = int(found[at]["came"]) + int(row["came"])
+		found[at]["went"] = int(found[at]["went"]) + int(row["went"])
+	return found
+
+
+# --- What scouts look for --------------------------------------------------------------------
+
+func brief(org_id: String) -> Dictionary:
+	return db.row("SELECT * FROM scout_brief WHERE organisation_id = ?;", [org_id])
+
+
+func set_brief(org_id: String, role: String, region_id: String, max_age: int, easy: bool, day: int) -> bool:
+	return db.execute("INSERT OR REPLACE INTO scout_brief VALUES (?, ?, ?, ?, ?, ?);", [org_id, role, region_id, max_age, 1 if easy else 0, day])
+
+
+func clear_brief(org_id: String) -> bool:
+	return db.execute("DELETE FROM scout_brief WHERE organisation_id = ?;", [org_id])
+
+
+## Players the staff have already named: {player_id: day}.
+func tips(org_id: String) -> Dictionary[String, int]:
+	var found: Dictionary[String, int] = {}
+	for row: Dictionary in db.rows("SELECT player_id, day FROM scout_tip WHERE organisation_id = ?;", [org_id]):
+		found[str(row["player_id"])] = int(row["day"])
+	return found
+
+
+func add_tip(org_id: String, player_id: String, day: int) -> bool:
+	return db.execute("INSERT OR IGNORE INTO scout_tip VALUES (?, ?, ?);", [org_id, player_id, day])
 
 
 func set_owner(org_id: String, name: String, kind: String, ambition: int, patience: int) -> bool:

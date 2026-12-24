@@ -69,9 +69,14 @@ const TOPICS: Array[Dictionary] = [
 		"Players who are unhappy come to you. What helps depends on them and on what is between you.",
 		"Every Monday the owner compares results with what they expected. Beating better teams earns trust, losing to weaker ones costs it, and too little of it costs the job.",
 		"A club of your own has no owner to please, but it can run out of money."]},
+	{"id": "boardroom", "title": "The owner and the money", "for": MANAGER, "pages": [&"boardroom"], "text": [
+		"Once a month you can ask the owner for one thing: transfer money, room for wages, better facilities, or a goal the team can reach. What they say depends on the money, on who they are and on how far they trust you.",
+		"You can move money between transfers and wages whenever you like.",
+		"In a club of your own you decide all of it, and nobody stops you from spending too much."]},
 	{"id": "staff", "title": "Staff and facilities", "for": MANAGER, "pages": [&"staff"], "text": [
 		"Coaches make training better, analysts prepare the team for opponents, scouts tell you more about players at other clubs.",
-		"What you see of a player is a judgement. Better judges are closer to the truth."]},
+		"What you see of a player is a judgement. Better judges are closer to the truth.",
+		"Tell your scouts whom to look for on Transfers & Contracts: a role, a region, an age. On Mondays they name the best they have found."]},
 	{"id": "competitions", "title": "Leagues, cups and the ranking", "for": "", "pages": [&"competitions", &"rankings", &"teams", &"team"], "text": [
 		"Leagues run through a season, with promotion and relegation. Cups and majors are open, by invitation or by qualifying, and the Universal Ladder is for every club in the world.",
 		"The world ranking goes by results, and by whom they were against. It decides many invitations."]},

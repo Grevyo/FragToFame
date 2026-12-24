@@ -64,6 +64,12 @@ static func weekly(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 					looks.append(float(watcher["judgement"]))
 			var chosen := _worth_watching(players, squads.get(org.id, []), own, org, int(entry["reputation"]), looks.size(), day, rng)
 			if human.has(org.id):
+				var brief := repo.board.brief(org.id)
+				if not brief.is_empty():
+					var fitting: Array[Dictionary] = players.filter(func(player: Dictionary) -> bool: return ScoutBrief.fits(brief, player, day))
+					var own_choice := chosen
+					chosen = _worth_watching(fitting, squads.get(org.id, []), own, org, int(entry["reputation"]), looks.size(), day, rng)
+					chosen.append_array(own_choice.filter(func(player: Dictionary) -> bool: return not fitting.has(player)))
 				chosen = _asked_for(repo, org.id, players, chosen, looks.size())
 			for i: int in chosen.size():
 				var id := str(chosen[i]["player_id"])
@@ -71,6 +77,8 @@ static func weekly(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 				own[id] = after_look(own.get(id, {}), levels.get(id, 40), looks[i], 1.0 + near, rng)
 				if not repo.market.set_report(org.id, id, float(own[id]["estimate"]), float(own[id]["confidence"]), day):
 					return false
+		if human.has(org.id) and not ScoutBrief.report(repo, org, own, players, squads.get(org.id, []), day):
+			return false
 	return _faced(repo, known, levels, squads, watchers, day, rng)
 
 

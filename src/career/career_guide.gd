@@ -92,7 +92,8 @@ const TOPICS: Array[Dictionary] = [
 		"Tell your scouts whom to look for on Transfers & Contracts: a role, a region, an age. On Mondays they name the best they have found."]},
 	{"id": "competitions", "title": "Leagues, cups and the ranking", "for": "", "pages": [&"competitions", &"rankings", &"teams", &"team"], "text": [
 		"Leagues run through a season, with promotion and relegation. Cups and majors are open, by invitation or by qualifying, and the Universal Ladder is for every club in the world.",
-		"The world ranking goes by results, and by whom they were against. It decides many invitations."]},
+		"The world ranking goes by results, and by whom they were against. It decides many invitations.",
+		"Seven maps are in play and one rests. At New Year and on 1 July the resting map comes back and the one teams banned most goes out."]},
 	{"id": "nations", "title": "Playing for your country", "for": "", "pages": [&"nations"], "text": [
 		"Every nation with five professionals has a team. The Nations Cup is played each year in the two fortnights without club matches: qualifying in late June, the finals before New Year.",
 		"The coach takes the seven who are thought best, look good lately and are known. A professional with a club can be called up: answer on Home. Whoever says no is asked less readily for a year.",

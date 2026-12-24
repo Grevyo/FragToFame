@@ -19,6 +19,7 @@ func run() -> void:
 	_test_ladder()
 	_test_ranking()
 	_test_veto()
+	_test_rotation()
 	_test_travel()
 	var app := tree.root.get_node("App")
 	var original := app.get("career_saves") as CareerSaves
@@ -280,6 +281,14 @@ func _test_veto() -> void:
 		and MapVeto.played_maps(MapVeto.run(["a"], 5, home, away), 5).size() == 5, "a small pool comes round again")
 
 
+func _test_rotation() -> void:
+	section("Maps in play")
+	check(MapRotation.is_change_day(GameDate.make(2, 1, 1)) and MapRotation.is_change_day(GameDate.make(1, 7, 1)), "New Year and 1 July are change days")
+	check(not MapRotation.is_change_day(0) and not MapRotation.is_change_day(GameDate.make(1, 3, 1)), "the first day of a world and other months are not")
+	check(MapRotation.next_change(0) == GameDate.make(1, 7, 1) and MapRotation.next_change(GameDate.make(1, 7, 1)) == GameDate.make(2, 1, 1), "each change knows the next")
+	check(CareerMaps.OFFICIAL.size() > MapRotation.IN_PLAY, "there are more official maps than are in play")
+
+
 func _test_travel() -> void:
 	section("Journeys")
 	check(absf(TeamTravel.distance("gb", "us") - 6360.0) < 200.0 and TeamTravel.distance("gb", "gb") == 0.0, "distances are right (%d km from London to Chicago)" % roundi(TeamTravel.distance("gb", "us")))
@@ -323,7 +332,10 @@ func _test_year(app: Node) -> void:
 	check(int(repo.db.scalar("""SELECT COUNT(*) FROM league_fixture a JOIN league_fixture b ON a.id < b.id AND a.scheduled_day = b.scheduled_day
 		AND (a.home_id IN (b.home_id, b.away_id) OR a.away_id IN (b.home_id, b.away_id));""", [], 0)) == 0, "nobody had to play two series on one day")
 	var used := repo.db.rows("SELECT map_id, COUNT(*) AS maps FROM sim_map GROUP BY map_id;")
-	check(used.size() == CareerMaps.OFFICIAL.size(), "every map of the pool is played")
+	check(used.size() == CareerMaps.OFFICIAL.size(), "every map is played in a year, the one that rested first too")
+	check(int(repo.db.scalar("SELECT COUNT(*) FROM world_news WHERE headline LIKE '%comes back into play%';", [], 0)) == 2, "the maps in play changed in July and at New Year")
+	check(int(repo.db.scalar("SELECT COUNT(*) FROM world_news WHERE headline LIKE '%comes back into play%banned it in%';", [], 0)) == 2, "both times for the bans of real series")
+	check(repo.map_pool().size() == MapRotation.IN_PLAY, "and seven are in play again")
 	check(int(repo.db.scalar("SELECT COUNT(*) FROM league_fixture f LEFT JOIN series_veto v ON v.league_fixture_id = f.id WHERE f.home_maps IS NOT NULL AND v.steps_json IS NULL;", [], 0)) == 0,
 		"every series had its veto")
 	var quiet := 0

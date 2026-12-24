@@ -712,6 +712,16 @@ func _test_collision_matches_visuals() -> void:
 			ok = shape != null and shape.get_faces() == mesh.get_faces()
 		if not ok:
 			mismatched.append(type)
+	var soft := 0
+	for type: String in PieceCatalog.TYPES:
+		if not PieceCatalog.is_soft(type):
+			continue
+		var node := MapBuilder.build_piece(_piece(type, Vector3.ZERO), MapBuilder.Mode.RUNTIME)
+		soft += 1
+		check(not node.find_children("*", "MeshInstance3D", true, false).is_empty() \
+			and node.find_children("*", "CollisionObject3D", true, false).is_empty(), "%s is drawn, and nothing collides with it" % type)
+		node.free()
+	check(soft >= 3, "ferns, grass and vines are soft")
 	check(mismatched.is_empty(), "each visible part has a collider of the same shape and size (%s)" % ", ".join(mismatched))
 	await wait_physics_frames(2)
 	var space := world.get_world_3d().direct_space_state

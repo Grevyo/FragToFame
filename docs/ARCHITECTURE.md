@@ -463,7 +463,7 @@ fixtures, the career host choosing a match host, spectating, NAT traversal / Ste
   that are not roads are cut by the roads before they are drawn, houses keep clear of the fence
   line (a house facing the network leaves its front open, with side fences), and street furniture is placed by walking the road lines and kept only where its footprint
   lies wholly on a road.
-  The shipped map files are the source of truth: all seven were edited after their sessions, so
+  The shipped map files are the source of truth: the first seven were edited after their sessions, so
   publishing refuses to replace a newer shipped version.
 - **Floor support.** When the analysis asks what a navmesh region stands on, a drawn surface counts
   only inside its drawn outline (`PolygonSurface.footprint_has_point`), not its bounding box, so the
@@ -473,10 +473,19 @@ fixtures, the career host choosing a match host, spectating, NAT traversal / Ste
   the brush's faces an odd number of times).
   `tools/capture_map.gd` saves screenshots of any map (it needs a window).
 - **Official maps.** `OfficialMaps` lists files in `res://data/maps/official` (Kilnmarket,
-  Switchyard, Cluts, Kestrel Keep, Barnwell, Saffra, Rooftops). They load through
+  Switchyard, Cluts, Kestrel Keep, Barnwell, Saffra, Rooftops, Jadewell). They load through
   `MapDocument.from_dict` like any saved map. Opening one in the studio allows playtest and
   tactics as shipped; saving creates the player's copy under a new ID. `App.map_by_id` resolves
   official maps, the dev arena and saved maps for practice and career fixtures.
+- **Undergrowth.** Catalogue pieces marked `soft` (fern, tuft of grass, hanging vines) are drawn without
+  colliders in play: they never snag a player, stop a bullet or shape the navmesh, and do not count as
+  solid for validation. They stay low or flat against a wall, where nobody can hide in them. Every other
+  visible part keeps a collider of its own shape. The editor keeps their colliders so they can be picked.
+- **Maps in play.** A career's maps (`CareerMaps`, fixed when it starts) are not all played at once:
+  `MapRotation` keeps seven in play (`CareerRepository.map_pool()`) and the rest rest (`career_maps()` is
+  all of them). On New Year's Day and 1 July the one that rested longest comes back and the one banned in
+  the largest share of series vetoes since the last change goes out, with a headline; a map that just came
+  back is safe for one change. Who rests is kept in the career's `meta` (`maps_resting`).
 - **Map select.** The main menu's FPS Sandbox entry opens `scenes/map_select` (official maps, the
   dev arena, saved maps). `App.start_sandbox(doc)` hands the choice to the runtime once.
 
@@ -710,7 +719,7 @@ seen, what the match report says and what counts are the same thing.
 - **`RoundChoreographer`** (`src/spectate`, no nodes) makes movement of it, ten samples a second: walks on the
   navmesh at a human pace, a spot of their own for everyone in a place, and before a fight the one on the move
   stops where they first see the other. The map answers through three callables, so tests use a made-up one.
-  On the seven official maps 90–99% of gun kills happen in sight of each other.
+  On the first seven official maps 90–99% of gun kills happen in sight of each other.
 - **`MatchViewer`** (`scenes/match_viewer`) is a layer with a world of its own (`SandboxLevel`, `CharacterAvatar`,
   `UtilityField.show_effect`, the bomb and the sounds of a played match). Cameras: action (it knows what comes and is
   there in time), one player, from above, free. It knows nothing of the career: `CareerMatchDayPage` hands it one
@@ -1980,6 +1989,8 @@ keycodes so WASD works on non-QWERTY layouts.
 | 2026-11-15 | Kilnmarket authored by a session script that drives the Creation Studio scene (`tools/author_kilnmarket.gd`) | A headless agent cannot click; this uses only editor operations and leaves a rebuildable record. To be replaced by hand edits in the editor as the map is iterated |
 | 2026-11-19 | Bot slope limit derived from the navmesh settings, not the agent's max slope | The 46° agent slope never applies to stairs: a 0.1 m climb over a 0.2 m cell splits any slope above about 26°, so validation warns at 24° |
 | 2026-11-19 | Official maps share `tools/map_author_base.gd` | Each map script holds only its own layout; validate, save and publish behave the same for every map |
+| 2026-12-24 | Maps in play change for what teams did (bans), not on a fixed list | A pool that turns over keeps team preparation alive; bans already record what teams dislike |
+| 2026-12-24 | Undergrowth has no colliders | Ferns and vines at every wall would snag movement and stop bullets nobody saw |
 | 2026-11-22 | Skies are painted panoramas generated offline by a script, drawn by a small sky shader | Original, reviewable content with no asset pipeline; one image per map instead of a procedural sky that cannot show a skyline. The script needs numpy and Pillow on a developer machine only |
 | 2026-11-15 | User bindings stored as strings per action and applied to `InputMap`; conflicts scoped by context | Gameplay code keeps using action names; game and editor can reuse keys |
 | 2026-11-15 | Esc is locked to the pause menu | A player can never bind themselves out of the menus |

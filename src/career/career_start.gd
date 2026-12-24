@@ -61,7 +61,8 @@ static func populate(repo: CareerRepository, world: WorldDatabase) -> String:
 		# Before anything else: teams start out knowing something of the maps.
 		var pool := world.meta_value(CareerMaps.META_KEY)
 		if not repo.seed_reference_data() \
-				or not repo.set_meta_value(CareerMaps.META_KEY, pool if not pool.is_empty() else CareerMaps.to_text(CareerMaps.OFFICIAL)):
+				or not repo.set_meta_value(CareerMaps.META_KEY, pool if not pool.is_empty() else CareerMaps.to_text(CareerMaps.OFFICIAL)) \
+				or not MapRotation.begin(repo, rng.seed):
 			return false
 		for found: Dictionary in organisations:
 			var org := CareerRecords.OrganisationRecord.from_row(found.merged({"active": 1}))

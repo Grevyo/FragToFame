@@ -93,6 +93,8 @@ static func day_phases(day: int) -> Array[Dictionary]:
 	if GameDate.day_of_year(day) == 0:
 		phases.append(_phase(6 * 60 + 30, "New year: new seasons", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 			return _new_year(repo, today, rng)))
+	if MapRotation.is_change_day(day):
+		phases.append(_phase(6 * 60 + 45, "Maps in play", MapRotation.change))
 	phases.append(_phase(7 * 60, "Competitions", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return CareerCompetitions.daily(repo, today) and _season_openings(repo, today)))
 	phases.append(_phase(7 * 60 + 30, "National teams", NationsCup.daily))

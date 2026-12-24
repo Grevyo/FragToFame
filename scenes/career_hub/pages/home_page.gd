@@ -153,7 +153,7 @@ func _queue_card(session: CareerSession) -> void:
 	var map_option := OptionButton.new()
 	map_option.add_item("Any map")
 	map_ids.append("")
-	map_option.tooltip_text = "Map for this fixture"
+	map_option.tooltip_text = ("Map for this fixture. " + MapRotation.describe(career().repo)).strip_edges()
 	for map_id: String in career().repo.map_pool():
 		map_option.add_item("%s%s" % [map_name(map_id), " (official)" if OfficialMaps.is_official(map_id) else ""])
 		map_ids.append(map_id)

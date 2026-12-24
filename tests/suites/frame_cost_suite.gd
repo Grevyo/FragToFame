@@ -109,6 +109,7 @@ func _triangles(nodes: Array[Node]) -> int:
 	return total
 
 
+## Measured from the corners themselves: the box of a turned mesh is wider than the mesh.
 func _bounds(root: Node3D) -> AABB:
 	var bounds := AABB()
 	var first := true
@@ -118,9 +119,10 @@ func _bounds(root: Node3D) -> AABB:
 		while parent != null and parent != root:
 			at = parent.transform * at
 			parent = parent.get_parent_node_3d()
-		var box := at * (node as MeshInstance3D).mesh.get_aabb()
-		bounds = box if first else bounds.merge(box)
-		first = false
+		for corner: Vector3 in (node as MeshInstance3D).mesh.get_faces():
+			var spot := at * corner
+			bounds = AABB(spot, Vector3.ZERO) if first else bounds.expand(spot)
+			first = false
 	return bounds
 
 

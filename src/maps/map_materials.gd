@@ -98,6 +98,23 @@ const PALETTE: Dictionary[String, Dictionary] = {
 	"roof_tile": {"label": "Clay roof tiles", "color": Color("6b3a2c"), "pattern": "tile", "repeat": 0.5},
 	"tarmac": {"label": "Tarmac", "color": Color("45464a"), "pattern": "noise", "repeat": 0.6},
 	"hedge": {"label": "Privet hedge", "color": Color("3c5a2b"), "pattern": "noise", "repeat": 0.8},
+	"jungle_grass": {"label": "Lush jungle grass", "color": Color("6fb03e"), "pattern": "lush", "repeat": 2.6},
+	"jungle_leaves": {"label": "Jungle leaves", "color": Color("62b548"), "pattern": "leaves", "repeat": 1.7},
+	"jungle_leaves_deep": {"label": "Shaded jungle leaves", "color": Color("3a9464"), "pattern": "leaves", "repeat": 2.1},
+	"jungle_cliff": {"label": "Mossy limestone cliff", "color": Color("cfc8a2"), "pattern": "strata", "repeat": 4.4},
+	"temple_blocks": {"label": "Overgrown temple blocks", "color": Color("d2caa4"), "pattern": "overgrown", "repeat": 3.0},
+	"temple_paving": {"label": "Overgrown temple paving", "color": Color("bdb795"), "pattern": "overgrown", "repeat": 4.2},
+	"temple_glyphs": {"label": "Carved temple frieze", "color": Color("d8cda0"), "pattern": "glyphs", "repeat": 1.6},
+	"temple_red": {"label": "Red stucco frieze", "color": Color("d2543a"), "pattern": "glyphs", "repeat": 1.6},
+	"temple_turquoise": {"label": "Turquoise mosaic frieze", "color": Color("1f9c93"), "pattern": "glyphs", "repeat": 1.6, "roughness": 0.4},
+	"jade_polished": {"label": "Polished jade", "color": Color("2f9e6c"), "pattern": "wash", "repeat": 3.0, "roughness": 0.24},
+	"jade_water": {"label": "Jade pool water", "color": Color("22a08c"), "pattern": "ripples", "repeat": 4.0, "roughness": 0.12},
+	"falling_water": {"label": "Falling water", "color": Color("a9e4dc"), "pattern": "falls", "repeat": 2.4, "roughness": 0.2},
+	"kapok_bark": {"label": "Kapok bark", "color": Color("8d8466"), "pattern": "bark", "repeat": 2.2},
+	"petal_magenta": {"label": "Magenta orchids", "color": Color("d23d8c"), "pattern": "leaves", "repeat": 0.6},
+	"petal_gold": {"label": "Golden blossom", "color": Color("f0b52c"), "pattern": "leaves", "repeat": 0.6},
+	"glow_jade": {"label": "Glowing jade", "color": Color("4fe0b0"), "pattern": "plain", "repeat": 1.0,
+		"roughness": 0.2, "emission": Color("37e6a8"), "emission_energy": 1.8},
 }
 
 static var _weather: ImageTexture
@@ -304,6 +321,26 @@ static func _textures(id: String, base: Color, pattern: String) -> Array[Image]:
 			elif pattern == "grass":
 				# Bare, trodden earth shows through in patches.
 				tint = base.lerp(Color("6a5640"), smoothstep(0.05, 0.3, low))
+			elif pattern == "lush":
+				# Sunny and shaded tufts, with small flowers here and there.
+				tint = base.lerp(Color("9cc040"), smoothstep(0.0, 0.32, low)).lerp(Color("3f8a3a"), smoothstep(0.04, 0.34, -low) * 0.8)
+				var flower := _cells(uv, 18.0)
+				if flower.x < 0.13 and flower.z > 0.9:
+					tint = Color("f6f0c8") if flower.z > 0.95 else Color("f0a6cc")
+			elif pattern == "leaves":
+				var leaf := _cells(uv, 11.0)
+				tint = base.lightened(0.24 * leaf.z).lerp(base.darkened(0.3), 1.0 - smoothstep(0.02, 0.3, leaf.y - leaf.x))
+			elif pattern == "strata" or pattern == "overgrown":
+				var damp := smoothstep(-0.02, 0.2, low + grain * 0.3)
+				tint = base.lerp(Color("82ad4c"), damp * (0.85 if pattern == "strata" else 0.75))
+			elif pattern == "glyphs":
+				tint = base.lerp(Color("d9cda0"), 0.55 * smoothstep(0.1, 0.2, low + grain * 0.4)) if relief.x > 0.1 else base.darkened(0.2)
+			elif pattern == "ripples":
+				tint = base.lerp(Color("8fe6c8"), smoothstep(0.05, 0.12, relief.x) * 0.55).lerp(Color("0f6f70"), smoothstep(0.0, 0.3, -low) * 0.6)
+			elif pattern == "falls":
+				tint = base.lerp(Color("ffffff"), smoothstep(-0.03, 0.1, relief.x))
+			elif pattern == "bark":
+				tint = base.lerp(Color("5f8a3c"), 0.6 * smoothstep(0.08, 0.26, low))
 			elif pattern == "dirt" or pattern == "gravel":
 				# Stones in the dirt and individual pebbles vary in colour.
 				tint = base.lerp(Color("8f8a80"), _cells(uv, 14.0 if pattern == "dirt" else 16.0).z * (0.4 if pattern == "dirt" else 0.3) * clampf(relief.x * 4.0, 0.0, 1.0))
@@ -426,6 +463,48 @@ static func _surface(uv: Vector2, low: float, grain: float, pattern: String) -> 
 			var rut := sin(TAU * (uv.x * 2.0 + low * 0.9)) * 0.5
 			return Vector2(low * 0.2 + grain * 0.12 + rut * 0.04 + stone * 0.14,
 				low * 0.32 + grain * 0.2 - smoothstep(0.1, 0.3, -low) * 0.18 + stone * 0.08)
+		"lush":
+			var tuft := _cells(uv, 13.0)
+			var blade := sin(TAU * (uv.x * 58.0 + grain * 3.0)) * sin(TAU * (uv.y * 37.0 + low * 4.0))
+			return Vector2(0.12 * (1.0 - tuft.x) + blade * 0.05 + low * 0.1, blade * 0.1 + (0.45 - tuft.x) * 0.22 + grain * 0.18)
+		"leaves":
+			var leaf := _cells(uv, 11.0)
+			var body := smoothstep(0.02, 0.4, leaf.y - leaf.x)
+			return Vector2(body * 0.26 + leaf.z * 0.1, (body - 1.0) * 0.18 + (leaf.z - 0.5) * 0.24)
+		"strata":
+			# Weathered beds of stone with upright cracks.
+			var bed := fposmod(uv.y * 5.0 + low * 0.5, 1.0)
+			var ledge := smoothstep(0.0, 0.16, bed) * (1.0 - 0.45 * smoothstep(0.7, 1.0, bed))
+			var joints := _cells(uv, 5.0)
+			var crack := smoothstep(0.02, 0.07, joints.y - joints.x)
+			return Vector2(ledge * 0.2 + crack * 0.06 + grain * 0.1, (ledge - 1.0) * 0.17 + (crack - 1.0) * 0.07 + grain * 0.14)
+		"overgrown":
+			var stones := _masonry(uv, low, grain, "ashlar")
+			var moss := smoothstep(0.02, 0.24, low + grain * 0.3)
+			stones.y *= 0.55
+			return stones.lerp(Vector2(0.22 + grain * 0.12, grain * 0.2), moss * 0.7)
+		"glyphs":
+			# Square spirals and dots in raised frames, two by two to a tile.
+			var cell := Vector2(fposmod(uv.x * 2.0, 1.0), fposmod(uv.y * 2.0, 1.0)) - Vector2(0.5, 0.5)
+			if (int(uv.x * 2.0) + int(uv.y * 2.0)) % 2 == 1:
+				cell.x = -cell.x
+			var ring := maxf(absf(cell.x), absf(cell.y))
+			var turn := fposmod(ring * 8.0 + (0.5 if cell.x > 0.0 and absf(cell.y) < cell.x else 0.0), 1.0)
+			var line := smoothstep(0.32, 0.44, absf(turn - 0.5) * 2.0)
+			if ring < 0.07:
+				line = 1.0
+			if ring > 0.46:
+				line = 0.0
+			return Vector2(line * 0.24 + grain * 0.04, (line - 1.0) * 0.06 + low * 0.14 + grain * 0.1)
+		"ripples":
+			var wave := sin(TAU * (uv.y * 5.0 + low * 1.8 + 0.3 * sin(TAU * uv.x * 2.0))) * sin(TAU * (uv.x * 4.0 + low * 1.6))
+			return Vector2(wave * 0.13, wave * 0.05)
+		"falls":
+			var streak := sin(TAU * (uv.x * 9.0 + low * 0.7)) * 0.5 + sin(TAU * (uv.x * 23.0 + low * 1.1)) * 0.3
+			return Vector2(streak * 0.12 + grain * 0.1, streak * 0.08)
+		"bark":
+			var ridge := absf(sin(TAU * (uv.x * 5.0 + low * 0.5 + 0.04 * sin(TAU * uv.y * 3.0))))
+			return Vector2(ridge * 0.22 + grain * 0.07, (ridge - 0.8) * 0.3 + grain * 0.12)
 		"grass":
 			var blades := sin(TAU * (uv.x * 46.0 + grain * 2.6)) * sin(TAU * (uv.y * 31.0 + low * 3.0))
 			return Vector2(blades * 0.05 + grain * 0.08 + low * 0.1, blades * 0.12 + grain * 0.22 + low * 0.16)

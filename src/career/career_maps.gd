@@ -2,14 +2,14 @@ class_name CareerMaps
 extends RefCounted
 ## The maps a world plays its matches on. A world database may name its own, official ones and
 ## community ones alike; a world that names none plays the official maps. The choice is copied into
-## the career when it starts and stays for good.
+## the career when it starts and stays for good; which of them are in play changes ([MapRotation]).
 ##
 ## A map can be played when the game has it and its simulation graph ([SimMap]): saving a map in the
 ## Creation Studio and installing a content pack both make that.
 
 const META_KEY: String = "map_pool"
 const OFFICIAL: Array[String] = [OfficialMaps.DEFAULT_ID, "map_f2f_switchyard", "map_f2f_cluts", "map_f2f_rooftops",
-	"map_f2f_kestrel_keep", "map_f2f_barnwell", "map_f2f_saffra"]
+	"map_f2f_kestrel_keep", "map_f2f_barnwell", "map_f2f_saffra", "map_f2f_jadewell"]
 ## A best of three needs three maps; a season gives teams time to learn about a dozen.
 const LEAST: int = 3
 const MOST: int = 12

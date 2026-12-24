@@ -5,7 +5,7 @@ extends SceneTree
 ## fails when a baked graph is out of date). The Creation Studio bakes through the same
 ## [method SimGraphBuilder.bake_to] (on save, and with its "Bake sim graph" button).
 ##
-## Pass --only=<map id> to bake one official map: seven runs side by side are much quicker than one.
+## Pass --only=<map id> to bake one official map: eight runs side by side are much quicker than one.
 ##
 ## A local map can be baked too; its graph goes to user://maps/sim/ (never into the project):
 ##   <godot> --headless --path <project> --script res://tools/bake_sim_maps.gd -- --map=user://maps/<id>.f2fmap.json

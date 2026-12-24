@@ -882,6 +882,15 @@ Kilnmarket (official map):
       match. Bots should reach both sites, plant, hold and retake.
 - [ ] **Career Hub → Home**: schedule an amateur match with Kilnmarket selected and play it.
 
+Jadewell (official map) and the maps in play:
+
+- [ ] **FPS Sandbox → Jadewell.** Cross the Well by both trunks, walk round the pool below, and take the Bat
+      Stair and the Sluice up to the sites. Look for the volcano (north-west) and the rainbow (north-east).
+- [ ] Brush past ferns, grass and vines: they never stop you or a bullet.
+- [ ] Practise a match with bots on it from both sides. Is anything hard to see against the green?
+- [ ] In a **new** career, **Team Week → Maps** names the map that is resting and the day it changes. On 1 July
+      and at New Year the news says which map came back, which one rests and why.
+
 Switchyard and Kestrel Keep (official maps):
 
 - [ ] **FPS Sandbox → map select** lists Kilnmarket, Switchyard and Kestrel Keep.

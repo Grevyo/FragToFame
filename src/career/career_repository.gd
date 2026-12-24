@@ -12,7 +12,7 @@ const ContractRecord := CareerRecords.ContractRecord
 const CompetitionRecord := CareerRecords.CompetitionRecord
 
 var db := CareerDatabase.new()
-var _map_pool: Array[String] = []
+var _career_maps: Array[String] = []
 ## The human manager who reads the news here: stories meant for someone else are left out ("" = all).
 var reader: String = ""
 ## Clubs, staff, places, earlier careers and the amateur scene.
@@ -98,12 +98,20 @@ func set_meta_value(key: String, value: Variant) -> bool:
 		[key, str(value)])
 
 
-## The maps this world's matches are played on ([CareerMaps]).
+## Every map of this world, in play or resting ([CareerMaps]).
+func career_maps() -> Array[String]:
+	if _career_maps.is_empty():
+		_career_maps = CareerMaps.pool_from(meta_value(CareerMaps.META_KEY))
+		_career_maps.make_read_only()
+	return _career_maps.duplicate()
+
+
+## The maps matches are played on now: the world's maps less the resting ones ([MapRotation]).
 func map_pool() -> Array[String]:
-	if _map_pool.is_empty():
-		_map_pool = CareerMaps.pool_from(meta_value(CareerMaps.META_KEY))
-		_map_pool.make_read_only()
-	return _map_pool
+	var pool := career_maps()
+	for map_id: String in MapRotation.resting(self):
+		pool.erase(map_id)
+	return pool if not pool.is_empty() else career_maps()
 
 
 ## Names of the world's maps this computer does not have.

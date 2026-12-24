@@ -7,7 +7,7 @@ extends SceneTree
 ## editor's Save. The last step copies the saved file into res://data/maps/official under the
 ## official map ID. A subclass implements [method _build] with explicit coordinates.
 ##
-## The shipped files are the source of truth. All seven official maps have been edited since their
+## The shipped files are the source of truth. The first seven official maps have been edited since their
 ## sessions, so publishing refuses to replace a shipped map with a higher content version.
 
 const STUDIO: String = "res://scenes/creation_studio/creation_studio.tscn"

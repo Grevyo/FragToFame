@@ -71,7 +71,7 @@ static func build_piece(piece: Dictionary, mode: Mode) -> Node3D:
 			holder = Node3D.new()
 			var parts := PieceShapes.parts(type, size, props)
 			for i: int in parts.size():
-				_add_part(holder, parts[i], surface, "Part%d" % i, relief, mode)
+				_add_part(holder, parts[i], surface, "Part%d" % i, relief, mode, PieceCatalog.is_soft(type) and mode == Mode.RUNTIME)
 			if PieceCatalog.is_fixture(type):
 				holder.add_child(_fixture_light(type, size, props))
 		"surface":
@@ -141,9 +141,10 @@ static func build_preview(pieces: Array[Dictionary], override: Material = null) 
 	return root
 
 
-## One solid part: a StaticBody3D holding a mesh and a collider of exactly the same shape.
-static func _add_part(parent: Node3D, part: Dictionary, surface: Material, part_name: String, relief: float, mode: Mode) -> void:
-	var body := StaticBody3D.new()
+## One solid part: a StaticBody3D holding a mesh and a collider of exactly the same shape. A
+## [param soft] part is only the mesh.
+static func _add_part(parent: Node3D, part: Dictionary, surface: Material, part_name: String, relief: float, mode: Mode, soft: bool = false) -> void:
+	var body: Node3D = Node3D.new() if soft else StaticBody3D.new()
 	body.name = part_name
 	body.position = part["pos"]
 	body.rotation_degrees = part["rot"]
@@ -183,11 +184,13 @@ static func _add_part(parent: Node3D, part: Dictionary, surface: Material, part_
 	var fixed := MapMaterials.material(str(part.get("mat", "")), relief)
 	instance.material_override = fixed if fixed != null else surface
 	body.add_child(instance)
+	parent.add_child(body)
+	if soft:
+		return
 	var collision := CollisionShape3D.new()
 	collision.name = "Collision"
 	collision.shape = shape
 	body.add_child(collision)
-	parent.add_child(body)
 
 
 ## Uses the same triangulated solid in the editor and runtime.

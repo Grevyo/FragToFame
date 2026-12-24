@@ -229,6 +229,9 @@ func _maps(repo: CareerRepository, org_id: String) -> void:
 		ids.append(str(member["player_id"]))
 	for map_id: String in repo.map_pool():
 		UIFactory.rating_bar(card, "%s: how well the line-up knows it" % map_name(map_id), roundi(repo.team.readiness(ids, map_id).x * 100.0))
+	var resting := MapRotation.describe(repo)
+	if not resting.is_empty():
+		card.add_child(UIFactory.label(resting, &"MutedLabel", true))
 
 
 func _history(repo: CareerRepository, org_id: String, start: int, today: int) -> void:

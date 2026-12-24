@@ -471,6 +471,81 @@ def fen_summer() -> np.ndarray:
     return img
 
 
+def jungle_rainbow() -> np.ndarray:
+    """Jadewell: the hour after a jungle storm. Jade-green light, one great thunderhead moving off,
+    a double rainbow, a smoking volcano, limestone peaks with waterfalls, canopy to the horizon."""
+    img = gradient("12616e", "4fb0a4", "f4e9b4", "2c4a2c", 30)
+    img = cloud_layer(img, 111, 0.5, 0.6, 0.3, "eaf6e4", "8fc0b4", stretch=3.0, opacity=0.5, octaves=7, horizon_fade=9)
+    # The storm moving away in the north-east: a dark wall with a boiling, sunlit crown.
+    az = np.angle(np.exp(1j * (AZ - 0.75)))
+    boil = fbm(AZ * 9, EL_DEG * 0.16, 112, 6)
+    fine = fbm(AZ * 34, EL_DEG * 0.6, 113, 5)
+    top = 54 * np.exp(-(az / 0.8) ** 2) + 17 * (boil - 0.5) + 7 * (fine - 0.5) - 5
+    edge = smooth(0.0, 1.2, top - EL_DEG)
+    depth = np.clip((top - EL_DEG) / 26 + (0.5 - fine) * 0.9 + (0.5 - boil) * 0.6, 0, 1)
+    storm = mix(col("fff6d8"), col("35606a"), smooth(0.0, 0.75, depth))
+    img = mix(img, storm, edge * smooth(-1, 3, EL_DEG))
+    veil = np.exp(-(az / 0.55) ** 2) * (1 - smooth(4, 15, EL_DEG)) * (0.4 + 0.6 * fbm(AZ * 60 + EL_DEG * 0.5, EL_DEG * 0.05, 114, 3))
+    img = mix(img, col("4b7c80"), np.clip(veil * 0.8, 0, 1) * (EL_DEG > 0))
+    # Rainbows stand opposite the sun (its yaw puts it in the south-west).
+    ca, ce = 0.75, math.radians(-3.0)
+    dot = DX * math.cos(ce) * math.sin(ca) + DY * math.sin(ce) - DZ * math.cos(ce) * math.cos(ca)
+    ring = np.degrees(np.arccos(np.clip(dot, -1, 1)))
+    bands = np.stack([srgb_to_linear(np.array(c) / 255.0) for c in
+                      [(150, 90, 220), (70, 120, 240), (60, 205, 190), (90, 215, 90), (250, 225, 80), (255, 150, 60), (240, 70, 70)]])
+    for centre, width, strength, flip in [(42.0, 2.6, 0.62, False), (52.0, 3.6, 0.24, True)]:
+        x = (ring - centre) / (width * 1.25) + 0.5
+        x = 1 - x if flip else x
+        pos = np.clip(x, 0, 1) * 6
+        lo = np.minimum(np.floor(pos).astype(int), 5)
+        colour = mix(bands[lo], bands[lo + 1], pos - lo)
+        a = smooth(-0.12, 0.2, x) * (1 - smooth(0.8, 1.12, x)) * strength
+        img = mix(img, colour, a * smooth(0, 6, EL_DEG))
+    img = mix(img, col("fbf6d2"), smooth(41, 30, ring) * 0.10 * (EL_DEG > 0))
+    img = haze_band(img, "f2efc4", 5.0, 0.55)
+    img = silhouette(img, horizon_profile(115, 3.0, 3.0, 1.1), "86b8a4", "b4d6b8")
+    # The volcano in the north-west, its plume leaning with the storm wind.
+    da = np.angle(np.exp(1j * (AZ + 0.62)))
+    slope = 34.0 - 62.0 * np.abs(da) ** 0.72 + 0.8 * (fbm(AZ * 40, np.zeros_like(AZ), 116, 4) - 0.5)
+    slope = np.where(np.abs(da) < 0.045, np.minimum(slope, 27.0 + 9 * np.abs(da)), slope)
+    img = np.where((EL_DEG < slope)[..., None], mix(col("3f7a70"), col("6aa890"), smooth(-18, 0, EL_DEG - slope)), img)
+    gully = smooth(0.55, 0.75, fbm(da * 30 / (0.35 + np.maximum(29 - EL_DEG, 0) * 0.07), EL_DEG * 0.12, 117, 4))
+    img = mix(img, col("356a62"), gully * 0.55 * (EL_DEG < slope))
+    up = np.clip(EL_DEG - 26.6, 0, None)
+    puff = fbm((da - up * 0.012) * 26, EL_DEG * 0.35, 118, 6)
+    plume = np.exp(-((da - up * 0.012) / (0.03 + up * 0.0062)) ** 2) * smooth(26.4, 27.6, EL_DEG) * (1 - smooth(46, 64, EL_DEG))
+    img = mix(img, mix(col("fbeecb"), col("7d9a94"), smooth(0.35, 0.62, puff)), np.clip(plume * 1.5 * smooth(0.2, 0.55, puff), 0, 1))
+    glow = np.exp(-(da / 0.04) ** 2) * np.exp(-np.abs(EL_DEG - 27.3) / 0.8)
+    img = img + col("ff8a3c") * (glow * 0.6)[..., None]
+    # Steep limestone peaks, some with a thread of falling water.
+    crest = fbm(AZ * 90, np.zeros_like(AZ), 120, 4)
+    stone = smooth(0.35, 0.65, fbm(AZ * 120, EL_DEG * 0.5, 121, 5))
+    trees = 1.1 + 1.6 * fbm(AZ * 70, np.zeros_like(AZ), 126, 3)
+    treeline = 5 * (fbm(AZ * 50, EL_DEG * 0.2, 127, 3) - 0.5)
+    rng = np.random.default_rng(119)
+    for _ in range(34):
+        a = rng.uniform(-math.pi, math.pi)
+        if abs(math.remainder(a + 0.62, 2 * math.pi)) < 0.42:
+            continue
+        hgt, wide, light = rng.uniform(7.0, 22.0), rng.uniform(0.05, 0.12), rng.uniform(0, 1)
+        d = np.angle(np.exp(1j * (AZ - a)))
+        peak = hgt * np.clip(1 - np.abs((d + 0.18 * wide * math.sin(a * 7)) / wide) ** 1.35, 0, 1) ** 0.8 + 3.2 * (crest - 0.5)
+        inside = (EL_DEG < peak) & (np.abs(d) < wide)
+        rock = mix(col("b9c9a4"), col("5d9476"), np.clip(stone + (d > 0) * 0.35, 0, 1))
+        rock = mix(rock, col("a9d0b4"), np.full(EL_DEG.shape, 0.25 + 0.35 * light))
+        rock = np.where(((peak - EL_DEG < trees) & (EL_DEG > hgt * 0.45 + treeline))[..., None], col("93c29b"), rock)
+        img = np.where(inside[..., None], rock, img)
+        if rng.uniform() < 0.4:
+            fall = (np.abs(d + wide * 0.3) < 0.0016 + 0.0012 * (hgt - EL_DEG) / hgt) & (EL_DEG < hgt * 0.72)
+            img = np.where(fall[..., None], col("f2fbf4"), img)
+    img = haze_band(img, "e4ecc0", 2.4, 0.55)
+    for seed, base, hexes in [(122, 1.5, ("4d8a58", "77ac68")), (123, 0.7, ("2c6640", "4c8a4c"))]:
+        crowns = np.abs(np.sin(AZ * (70 if seed == 122 else 46) + 6 * fbm(AZ * 12, np.zeros_like(AZ), seed + 5, 3)))
+        crowns = base + 0.9 * crowns * fbm(AZ * 30, np.zeros_like(AZ), seed, 4) + 0.35 * fbm(AZ * 260, np.zeros_like(AZ), seed + 9, 3)
+        img = silhouette(img, crowns, *hexes)
+    return img
+
+
 SKIES = {
     "hazy_noon": (hazy_noon, 1),
     "overcast_works": (overcast_works, 2),
@@ -480,6 +555,7 @@ SKIES = {
     "english_grey": (english_grey, 6),
     "desert_night": (desert_night, 7),
     "fen_summer": (fen_summer, 8),
+    "jungle_rainbow": (jungle_rainbow, 9),
 }
 
 

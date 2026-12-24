@@ -5,7 +5,8 @@ extends RefCounted
 ## kind:
 ##   "block"     solid box              "ramp"   solid wedge rising toward local -Z
 ##   "stairs"    visual steps rising toward local -Z, walked on via a matching wedge collider
-##   "compound"  several solid parts (see PieceShapes); every visible part has an equal collider
+##   "compound"  several solid parts (see PieceShapes); every visible part has an equal collider,
+##               except in "soft" pieces (ferns, grass, vines), which players and bullets pass through
 ##   "marker"    gameplay point (spawns, training targets) — invisible as geometry in matches;
 ##               the FPS runtime spawns its own entities (e.g. target dummies) from them
 ##   "zone"      gameplay volume (bombsite, buy zone, callout area) — non-solid
@@ -119,6 +120,16 @@ const TYPES: Dictionary[String, Dictionary] = {
 	"pipe_run": {"label": "Pipe run", "kind": "compound", "size": Vector3(6, 0.7, 0.7), "color": Color("6f7a52"), "resizable": true, "group": "Props", "material": "metal_painted"},
 	"storage_tank": {"label": "Storage tank", "kind": "compound", "size": Vector3(4, 6, 4), "color": Color("8f8d86"), "resizable": true, "group": "Props", "material": "metal_painted"},
 	"tree": {"label": "Tree", "kind": "compound", "size": Vector3(4, 7, 4), "color": Color("4f6b3a"), "resizable": true, "group": "Props", "material": "foliage"},
+	"kapok_tree": {"label": "Kapok tree with root fins", "kind": "compound", "size": Vector3(9, 14, 9), "color": Color("3f8f3c"), "resizable": true, "group": "Props", "material": "jungle_leaves"},
+	"jungle_palm": {"label": "Jungle palm", "kind": "compound", "size": Vector3(4, 6, 4), "color": Color("3f8f3c"), "resizable": true, "group": "Props", "material": "jungle_leaves"},
+	"fern": {"label": "Fern", "kind": "compound", "size": Vector3(1.4, 0.8, 1.4), "color": Color("3f8f3c"), "resizable": true, "group": "Props", "material": "jungle_leaves", "soft": true},
+	"grass_tuft": {"label": "Tuft of tall grass", "kind": "compound", "size": Vector3(1.0, 0.6, 1.0), "color": Color("6fb03e"), "resizable": true, "group": "Props", "material": "jungle_grass", "soft": true},
+	"vine_curtain": {"label": "Hanging vines", "kind": "compound", "size": Vector3(2.4, 3.2, 0.16), "color": Color("236a49"), "resizable": true, "group": "Props", "material": "jungle_leaves_deep", "soft": true},
+	"stone_head": {"label": "Colossal stone head", "kind": "compound", "size": Vector3(2.4, 2.8, 2.2), "color": Color("b3ad8c"), "resizable": true, "group": "Props", "material": "temple_blocks"},
+	"serpent_head": {"label": "Feathered serpent head", "kind": "compound", "size": Vector3(1.6, 1.5, 2.6), "color": Color("b3ad8c"), "resizable": true, "group": "Props", "material": "temple_blocks"},
+	"stela": {"label": "Carved stela", "kind": "compound", "size": Vector3(1.4, 3.0, 0.6), "color": Color("c2b88e"), "resizable": true, "group": "Props", "material": "temple_glyphs"},
+	"court_ring": {"label": "Ball court ring", "kind": "compound", "size": Vector3(1.6, 1.6, 0.5), "color": Color("1f9c93"), "resizable": true, "group": "Props", "material": "temple_turquoise"},
+	"sun_stone": {"label": "Sun stone", "kind": "compound", "size": Vector3(4, 4, 0.5), "color": Color("c2b88e"), "resizable": true, "group": "Props", "material": "temple_glyphs"},
 	"banner": {"label": "Hanging banner", "kind": "compound", "size": Vector3(1.4, 3.2, 0.12), "color": Color("b84a3a"), "resizable": true, "group": "Props", "material": "cloth_red"},
 	"pallet": {"label": "Wooden pallet", "kind": "compound", "size": Vector3(1.2, 0.15, 1.0), "color": Color("836549"), "resizable": true, "group": "Props", "material": "weathered_wood"},
 	"sack_pile": {"label": "Pile of sacks", "kind": "compound", "size": Vector3(1.6, 0.8, 1.1), "color": Color("a8946a"), "resizable": true, "group": "Props", "material": "burlap"},
@@ -230,8 +241,14 @@ static func is_resizable(type: String) -> bool:
 	return bool(info(type).get("resizable", false))
 
 
+## Undergrowth: drawn, but nothing collides with it, so it can never snag a player or stop a bullet.
+## Keep it low or flat against a wall, where nobody can hide in it.
+static func is_soft(type: String) -> bool:
+	return bool(info(type).get("soft", false))
+
+
 static func is_solid(type: String) -> bool:
-	return kind(type) in SOLID_KINDS
+	return kind(type) in SOLID_KINDS and not is_soft(type)
 
 
 ## Floor-like pieces: navigation that rests on them counts as playable floor.

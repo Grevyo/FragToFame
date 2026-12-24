@@ -220,8 +220,8 @@ func _build_overview() -> void:
 ## Ticks for every map there is, and for those the world names but this computer does not have.
 func _build_maps(card: VBoxContainer) -> void:
 	map_boxes.clear()
-	card.add_child(UIFactory.label("%d to %d maps, official ones or your own. A map of yours is on the list once it is saved in the Creation Studio with both spawns and a bombsite." % [
-		CareerMaps.LEAST, CareerMaps.MOST], &"MutedLabel", true))
+	card.add_child(UIFactory.label("%d to %d maps, official ones or your own. With more than %d, that many are in play and the rest take turns resting, changing twice a year. A map of yours is on the list once it is saved in the Creation Studio with both spawns and a bombsite." % [
+		CareerMaps.LEAST, CareerMaps.MOST, MapRotation.IN_PLAY], &"MutedLabel", true))
 	var flow := HFlowContainer.new()
 	card.add_child(flow)
 	var pool := draft.map_pool()

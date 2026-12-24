@@ -44,7 +44,7 @@ func _measure_map(app: Node, map_id: String) -> void:
 		printerr("the match did not start on ", map_id)
 		return
 	var graphics: Variant = sandbox.get("graphics")
-	graphics.options.merge(graphics.DEFAULTS, true)
+	graphics.options.merge(VideoSettings.DEFAULTS, true)
 	graphics.options["display"] = 0
 	graphics.options["limit"] = 1  # No VSync.
 	for entry: String in str(_args.get("set", "")).split(",", false):

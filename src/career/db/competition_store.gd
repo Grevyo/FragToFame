@@ -219,5 +219,13 @@ func veto(league_fixture_id: int) -> Array[Dictionary]:
 	return steps
 
 
+## The vetoes of series played from [param since] until before [param day], each as its steps.
+func vetoes_between(since: int, day: int) -> Array[Array]:
+	var found: Array[Array] = []
+	for row: Dictionary in db.rows("SELECT v.steps_json FROM league_fixture f JOIN series_veto v ON v.league_fixture_id = f.id WHERE f.scheduled_day >= ? AND f.scheduled_day < ?;", [since, day]):
+		found.append(JSON.parse_string(str(row["steps_json"])) as Array)
+	return found
+
+
 func store_veto(league_fixture_id: int, steps: Array[Dictionary]) -> bool:
 	return db.execute("INSERT OR REPLACE INTO series_veto VALUES (?, ?);", [league_fixture_id, JSON.stringify(steps)])

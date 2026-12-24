@@ -220,7 +220,177 @@ static func parts(type: String, size: Vector3, props: Dictionary) -> Array[Dicti
 			return _bollard(size)
 		"washing_line":
 			return _washing_line(size)
+		"kapok_tree":
+			return _kapok(size)
+		"jungle_palm":
+			return _jungle_palm(size)
+		"fern":
+			return _fern(size)
+		"grass_tuft":
+			return _grass_tuft(size)
+		"vine_curtain":
+			return _vine_curtain(size)
+		"stone_head":
+			return _stone_head(size)
+		"serpent_head":
+			return _serpent_head(size)
+		"stela":
+			return _stela(size)
+		"court_ring":
+			return _court_ring(size)
+		"sun_stone":
+			return _sun_stone(size)
 	return [_box(size, Vector3(0, size.y / 2.0, 0))]
+
+
+# --- Jungle and temple ----------------------------------------------------------------------------
+
+## A tall pale trunk on root fins, under flat clouds of leaves.
+static func _kapok(size: Vector3) -> Array[Dictionary]:
+	var wide := minf(size.x, size.z)
+	var h := size.y
+	var trunk := _cyl(wide * 0.15, h * 0.74, Vector3(0, h * 0.37, 0), "kapok_bark")
+	trunk["top_radius_scale"] = 0.55
+	var list: Array[Dictionary] = [trunk]
+	for i: int in 5:
+		var angle := TAU * float(i) / 5.0 + 0.3
+		var out := Vector3(cos(angle), 0, sin(angle))
+		list.append(_box(Vector3(wide * 0.17, h * 0.13, wide * 0.025), out * wide * 0.085 + Vector3.UP * h * 0.065, "kapok_bark", Vector3(0, -rad_to_deg(angle), 0)))
+		list.append(_box(Vector3(wide * 0.1, h * 0.1, wide * 0.022), out * wide * 0.05 + Vector3.UP * h * 0.17, "kapok_bark", Vector3(0, -rad_to_deg(angle), 0)))
+	for cloud: Array in [[0.0, 0.86, 0.0, 0.62, 0.26], [0.24, 0.74, 0.1, 0.5, 0.2], [-0.2, 0.7, 0.2, 0.46, 0.18], [-0.06, 0.68, -0.25, 0.48, 0.19]]:
+		for part: Dictionary in _turned_body(Vector3(wide * float(cloud[3]), h * float(cloud[4]), wide * float(cloud[3])),
+				[Vector2(0, 0.35), Vector2(0.25, 0.9), Vector2(0.55, 1.0), Vector2(0.85, 0.66), Vector2(1.0, 0.2)] as Array[Vector2]):
+			part["pos"] = (part["pos"] as Vector3) + Vector3(float(cloud[0]) * wide, h * (float(cloud[1]) - float(cloud[4]) * 0.45), float(cloud[2]) * wide)
+			list.append(part)
+	return list
+
+
+static func _jungle_palm(size: Vector3) -> Array[Dictionary]:
+	var wide := minf(size.x, size.z)
+	var h := size.y
+	var trunk := _cyl(wide * 0.09, h * 0.86, Vector3(0, h * 0.43, 0), "kapok_bark")
+	trunk["top_radius_scale"] = 0.6
+	var list: Array[Dictionary] = [trunk]
+	for i: int in 8:
+		var angle := 45.0 * float(i)
+		var out := Vector3(cos(deg_to_rad(angle)), 0, -sin(deg_to_rad(angle)))
+		list.append(_box(Vector3(wide * 0.3, h * 0.018, wide * 0.11), out * wide * 0.14 + Vector3.UP * h * 0.9, "", Vector3(0, angle, 18)))
+		list.append(_box(Vector3(wide * 0.26, h * 0.016, wide * 0.08), out * wide * 0.37 + Vector3.UP * h * 0.875, "", Vector3(0, angle, -32)))
+	return list
+
+
+static func _fern(size: Vector3) -> Array[Dictionary]:
+	var wide := minf(size.x, size.z)
+	var list: Array[Dictionary] = []
+	for i: int in 9:
+		# Fronds rise, arch over and droop at the tip; every other one stands taller.
+		var angle := 40.0 * float(i)
+		var tall := 1.0 if i % 2 == 0 else 0.72
+		var points: Array[Vector2] = [Vector2(0.02, 0.0), Vector2(0.16, 0.62 * tall), Vector2(0.34, 0.95 * tall), Vector2(0.5, 0.7 * tall)]
+		for k: int in 3:
+			var from := Vector2(points[k].x * wide, points[k].y * size.y)
+			var to := Vector2(points[k + 1].x * wide, points[k + 1].y * size.y)
+			var mid := (from + to) * 0.5
+			var out := Vector3(cos(deg_to_rad(angle)), 0, -sin(deg_to_rad(angle)))
+			list.append(_box(Vector3(from.distance_to(to) * 1.06, 0.02, wide * [0.09, 0.15, 0.08][k]),
+				out * mid.x + Vector3.UP * mid.y, "", Vector3(0, angle, rad_to_deg((to - from).angle()))))
+	return list
+
+
+## Blades leaning every way out of one spot.
+static func _grass_tuft(size: Vector3) -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for i: int in 14:
+		var angle := 137.5 * float(i)
+		var away := sqrt((float(i) + 0.5) / 14.0)
+		var tall := size.y * (1.0 - 0.45 * away)
+		var spot := Vector3(cos(deg_to_rad(angle)) * size.x, 0, -sin(deg_to_rad(angle)) * size.z) * away * 0.34
+		list.append(_box(Vector3(0.05, tall, 0.02), spot + Vector3.UP * tall * 0.48, "", Vector3(0, angle, -30.0 * away)))
+	return list
+
+
+## Strands of different lengths from a leafy lip; the back is the piece's -Z face.
+static func _vine_curtain(size: Vector3) -> Array[Dictionary]:
+	var list: Array[Dictionary] = [_box(Vector3(size.x, size.y * 0.07, size.z), Vector3(0, size.y * 0.955, 0))]
+	var strands := maxi(3, int(size.x / 0.2))
+	for i: int in strands:
+		var drop := size.y * (0.4 + 0.5 * fposmod(float(i) * 0.618 + size.x * 0.37, 1.0))
+		var x := (float(i) + 0.5) / float(strands) * size.x - size.x / 2.0
+		list.append(_box(Vector3(size.x / float(strands) * (0.5 if i % 2 == 0 else 0.3), drop, size.z * (0.7 if i % 2 == 0 else 0.45)),
+			Vector3(x, size.y * 0.9 - drop / 2.0, -size.z * 0.12)))
+	return list
+
+
+## A broad face under a helmet, looking along +Z.
+static func _stone_head(size: Vector3) -> Array[Dictionary]:
+	var at := func(x: float, y: float, z: float) -> Vector3: return Vector3(x * size.x, y * size.y, z * size.z)
+	var list: Array[Dictionary] = [
+		_box(at.call(0.86, 0.62, 0.8) as Vector3, at.call(0, 0.31, -0.06) as Vector3),
+		_box(at.call(1.0, 0.24, 0.94) as Vector3, at.call(0, 0.72, -0.03) as Vector3, "temple_glyphs"),
+		_box(at.call(0.86, 0.16, 0.8) as Vector3, at.call(0, 0.92, -0.05) as Vector3),
+		_box(at.call(0.24, 0.28, 0.16) as Vector3, at.call(0, 0.38, 0.4) as Vector3),
+		_box(at.call(0.5, 0.055, 0.1) as Vector3, at.call(0, 0.185, 0.37) as Vector3),
+		_box(at.call(0.44, 0.05, 0.08) as Vector3, at.call(0, 0.115, 0.36) as Vector3)]
+	for side: float in [-1.0, 1.0]:
+		list.append(_box(at.call(0.28, 0.06, 0.1) as Vector3, at.call(side * 0.25, 0.56, 0.36) as Vector3))
+		list.append(_box(at.call(0.18, 0.055, 0.05) as Vector3, at.call(side * 0.25, 0.475, 0.35) as Vector3, "jade_polished"))
+		list.append(_box(at.call(0.08, 0.34, 0.3) as Vector3, at.call(side * 0.46, 0.4, 0.0) as Vector3))
+	return list
+
+
+## Open jaws and a collar of feathers, looking along +Z.
+static func _serpent_head(size: Vector3) -> Array[Dictionary]:
+	var at := func(x: float, y: float, z: float) -> Vector3: return Vector3(x * size.x, y * size.y, z * size.z)
+	var list: Array[Dictionary] = [
+		_box(at.call(0.66, 0.26, 0.9) as Vector3, at.call(0, 0.13, 0.05) as Vector3),
+		_box(at.call(0.5, 0.1, 0.5) as Vector3, at.call(0, 0.29, 0.1) as Vector3, "temple_red"),
+		_box(at.call(0.7, 0.3, 0.8) as Vector3, at.call(0, 0.62, 0.02) as Vector3, "", Vector3(-9, 0, 0)),
+		_box(at.call(0.6, 0.5, 0.3) as Vector3, at.call(0, 0.4, -0.3) as Vector3)]
+	for side: float in [-1.0, 1.0]:
+		list.append(_box(at.call(0.12, 0.14, 0.12) as Vector3, at.call(side * 0.33, 0.8, 0.12) as Vector3, "jade_polished"))
+		list.append(_box(at.call(0.07, 0.2, 0.05) as Vector3, at.call(side * 0.24, 0.42, 0.4) as Vector3, "limestone"))
+	for i: int in 5:
+		var angle := -60.0 + 30.0 * float(i)
+		list.append(_box(at.call(0.16, 0.42, 0.06) as Vector3, Vector3(-sin(deg_to_rad(angle)) * size.x * 0.4, size.y * (0.5 + 0.28 * cos(deg_to_rad(angle))), -size.z * 0.38),
+			"temple_turquoise" if i % 2 == 0 else "temple_red", Vector3(0, 0, angle)))
+	return list
+
+
+static func _stela(size: Vector3) -> Array[Dictionary]:
+	return [
+		_box(Vector3(size.x, size.y * 0.1, size.z), Vector3(0, size.y * 0.05, 0), "temple_blocks"),
+		_box(Vector3(size.x * 0.82, size.y * 0.76, size.z * 0.66), Vector3(0, size.y * 0.48, 0)),
+		_box(Vector3(size.x * 0.94, size.y * 0.08, size.z * 0.8), Vector3(0, size.y * 0.9, 0), "temple_blocks"),
+		_box(Vector3(size.x * 0.5, size.y * 0.06, size.z * 0.6), Vector3(0, size.y * 0.97, 0), "temple_blocks"),
+		_box(Vector3(size.x * 0.26, size.x * 0.26, size.z * 0.76), Vector3(0, size.y * 0.7, 0), "jade_polished", Vector3(0, 0, 45))]
+
+
+## An upright ring of twelve stones with its bracket behind (-Z).
+static func _court_ring(size: Vector3) -> Array[Dictionary]:
+	var radius := minf(size.x, size.y) * 0.38
+	var list: Array[Dictionary] = []
+	for i: int in 12:
+		var angle := 30.0 * float(i)
+		var out := Vector3(-sin(deg_to_rad(angle)), cos(deg_to_rad(angle)), 0)
+		list.append(_box(Vector3(radius * 0.6, radius * 0.56, size.z * 0.7), Vector3(0, size.y / 2.0, size.z * 0.12) + out * radius,
+			"" if i % 2 == 0 else "temple_glyphs", Vector3(0, 0, angle)))
+	list.append(_box(Vector3(size.x * 0.24, size.y * 0.24, size.z * 0.3), Vector3(0, size.y * 0.12, -size.z * 0.35), "temple_blocks"))
+	return list
+
+
+## A round calendar stone, face along +Z: rings, rays and a jade eye.
+static func _sun_stone(size: Vector3) -> Array[Dictionary]:
+	var wide := minf(size.x, size.y)
+	var centre := size.y / 2.0
+	var disc := func(share: float, depth: float, from: float, mat: String) -> Dictionary:
+		return _cyl(wide * share, size.z * depth, Vector3(0, centre, size.z * (from + depth / 2.0 - 0.5)), mat, Vector3(90, 0, 0))
+	var list: Array[Dictionary] = [disc.call(1.0, 0.6, 0.0, "temple_blocks"), disc.call(0.88, 0.12, 0.6, ""),
+		disc.call(0.58, 0.1, 0.72, "temple_red"), disc.call(0.36, 0.1, 0.8, ""), disc.call(0.16, 0.1, 0.9, "jade_polished")]
+	for i: int in 8:
+		var angle := 45.0 * float(i)
+		var out := Vector3(-sin(deg_to_rad(angle)), cos(deg_to_rad(angle)), 0)
+		list.append(_box(Vector3(wide * 0.07, wide * 0.17, size.z * 0.1), Vector3(0, centre, size.z * 0.27) + out * wide * 0.35, "brass", Vector3(0, 0, angle)))
+	return list
 
 
 # --- Lamp fixtures (their light comes from PieceCatalog "light_at") ------------------------------

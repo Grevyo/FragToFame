@@ -54,6 +54,11 @@ func open_boasts(org_id: String, since_day: int) -> Array[Dictionary]:
 		[org_id, since_day])
 
 
+## How often a human spoke loudly to the press since a day.
+func loud(human_id: String, since_day: int) -> int:
+	return int(db.scalar("SELECT COUNT(*) FROM press_question WHERE human_id = ? AND tone IN ('brash', 'fiery') AND answered_day >= ?;", [human_id, since_day], 0))
+
+
 func settle(id: int) -> bool:
 	return db.execute("UPDATE press_question SET settled = 1 WHERE id = ?;", [id])
 

@@ -126,7 +126,8 @@ static func later_phases(day: int) -> Array[Dictionary]:
 	var phases: Array[Dictionary] = [_phase(_some_time(day, "offers", 3), "Offers and invitations", CareerOffers.daily),
 		_phase(_some_time(day, "answers", 7), "Clubs answer bids", ManagerDeals.daily),
 		_phase(_some_time(day, "manager", 9), "Managers, agents and their players", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-			return OwnManager.daily(repo, today, rng) and OwnAgent.daily(repo, today, rng))]
+			return OwnManager.daily(repo, today, rng) and OwnAgent.daily(repo, today, rng) \
+				and DressingRoom.daily(repo, today, rng) and OwnFame.daily(repo, today, rng))]
 	if GameDate.day_of_year(day) == GameDate.DAYS_PER_YEAR - 1:
 		phases.append(_phase(GALA, "The prizes of the year", SeasonAwards.yearly))
 	return phases

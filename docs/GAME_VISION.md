@@ -186,6 +186,7 @@ Career progression includes:
 - International events and major finals.
 - Personal and team achievements.
 - Relationships, rivalries and reputation.
+- A life around the team: evenings with teammates, what they bring to you, fans and personal sponsors.
 - Retirement and permanent career history.
 
 Career difficulty can affect starting reputation, estimated player ability, initial matchmaking

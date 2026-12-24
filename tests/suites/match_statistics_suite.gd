@@ -63,3 +63,38 @@ func run() -> void:
 	result.home_score = 1
 	result.away_score = 1
 	check(MatchStatistics.calculate(result).is_empty(), "rejects events that disagree with the final score")
+	_test_situations()
+
+
+## Two rounds a half: a pistol won with a plant, a saved round after a loss, then the other side.
+func _test_situations() -> void:
+	section("Situations")
+	var result := MatchResult.create("situations", 2, 1, MatchResult.SOURCE_FPS_RUNTIME)
+	result.events = [
+		{"type": "match_started", "fixture_id": result.fixture_id, "lineup": {"a": 0, "c": 1}, "rules": {"max_rounds": 2}},
+		{"type": "round_started", "round": 1, "attack": "home"},
+		{"type": "purchase", "player": "a", "cost": 700, "round": 1},
+		{"type": "damage", "player": "a", "victim": "c", "hp": 60, "utility": true, "round": 1},
+		{"type": "bomb_planted", "player": "a", "round": 1},
+		{"type": "damage", "player": "a", "victim": "c", "hp": 40, "utility": true, "round": 1},
+		{"type": "kill", "killer": "a", "victim": "c", "weapon": "rifle", "round": 1, "t": 1.0},
+		{"type": "round_ended", "round": 1, "winner_team": 0, "winner": "home"},
+		{"type": "round_started", "round": 2, "attack": "home"},
+		{"type": "purchase", "player": "a", "cost": 4000, "round": 2},
+		{"type": "purchase", "player": "c", "cost": 300, "round": 2},
+		{"type": "kill", "killer": "c", "victim": "a", "weapon": "pistol", "round": 2, "t": 2.0},
+		{"type": "round_ended", "round": 2, "winner_team": 1, "winner": "away"},
+		{"type": "round_started", "round": 3, "attack": "away"},
+		{"type": "round_ended", "round": 3, "winner_team": 0, "winner": "home"},
+		{"type": "match_ended", "round": 3},
+	]
+	var lines := MatchStatistics.calculate(result)
+	check(lines.size() == 2, "the match counts")
+	if lines.is_empty():
+		return
+	var a := lines["a"]["situations"] as Dictionary
+	var c := lines["c"]["situations"] as Dictionary
+	check(a["attack"] == {"rounds": 2, "won": 1, "kills": 1, "deaths": 1, "damage": 100} and a["defence"]["rounds"] == 1 and a["defence"]["won"] == 1, "both sides are counted apart")
+	check(a["pistol"]["rounds"] == 2 and c["pistol"]["won"] == 0, "the first round of each half is a pistol round")
+	check(c["save"] == {"rounds": 1, "won": 1, "kills": 1, "deaths": 0, "damage": 0} and not a.has("save"), "a cheap round after a loss is a save, a full buy is not")
+	check(a["post_plant"]["damage"] == 40 and a["post_plant"]["kills"] == 1 and c["retake"]["deaths"] == 1, "after a plant only what follows it counts")

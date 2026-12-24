@@ -6,7 +6,7 @@ extends RefCounted
 ## "type", serialised with var_to_bytes (objects are never allowed). Completely separate from in-match
 ## netcode (see MatchSession).
 
-const PROTOCOL_VERSION: int = 10
+const PROTOCOL_VERSION: int = 11
 const DEFAULT_PORT: int = 24560
 const MAX_CLIENTS: int = 16
 ## The world travels in parts of this size.

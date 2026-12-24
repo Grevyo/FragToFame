@@ -433,6 +433,17 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] **My Agent**: sign with one who would take you. On the 1st their share leaves your balance. Have them look for another
       club: bids come more often, and sooner or later your manager may hear of it.
 
+### Manual test checklist (Teammates, fans and statistics)
+
+- [ ] **Team → Teammates**: everybody in the squad with their character and mood. Choose one and spend the evening with them; what came
+      of it is told, and there is one evening a day. Buttons that make no sense with that person say why in their tooltip.
+- [ ] Press Continue for a week or two: sooner or later a teammate **wants a word**. The clock stops, Home and Inbox show it, and
+      what your answer does depends on them. Leave one unanswered and they notice.
+- [ ] **Me → Fans & Sponsors**: stream for an evening. On Mondays the count moves, with the main reason. From 1,000 fans companies
+      turn up on the first of a month: sign one, and keep or break the bargain.
+- [ ] **Play → Statistics**: switch between club and matchmaking matches and between periods. After a match you played
+      yourself, **Situations** shows both sides, pistol rounds, saves and what happened after a plant.
+
 ### Manual test checklist (Prizes and history)
 
 - [ ] **World → Hall of Fame**: the race for player of the year fills after 25 maps, with you in it once you have played as many.

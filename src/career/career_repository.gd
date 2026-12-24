@@ -45,6 +45,8 @@ var lobby := LobbyStore.new(db)
 var stories := StoryStore.new(db)
 ## The prizes of each year and the best there have ever been.
 var awards := AwardStore.new(db)
+## Evenings, teammates' troubles, fans and personal sponsors of the human professionals.
+var social := SocialStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current

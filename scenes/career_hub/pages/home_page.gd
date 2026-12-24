@@ -44,6 +44,7 @@ func build_page() -> void:
 		press_card(me.id)
 	if me != null:
 		CareerMyManagerPage.goal_card(self, repo, me.id)
+		CareerTeammatesPage.moment_card(self, repo, me.id)
 	offers_card = UIFactory.card(self, "Offers")
 	refresh_offers()
 
@@ -58,6 +59,7 @@ func build_page() -> void:
 		team = "%s (%s)" % [repo.get_organisation(contract.organisation_id).name, CareerCatalog.role_name(contract.role)]
 		status_card.add_child(link("My team", &"my_team", {}))
 		status_card.add_child(link("My manager", &"my_manager", {}))
+		status_card.add_child(link("My teammates", &"teammates", {}))
 		status_card.add_child(link("This week with the team", &"team_week", {}))
 	var reputation := repo.reputation(me.id) if me != null else 0
 	var profile := repo.human_profile(me.id) if me != null else {}

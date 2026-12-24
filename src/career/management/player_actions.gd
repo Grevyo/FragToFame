@@ -41,6 +41,14 @@ static func run(repo: CareerRepository, player_id: String, action: StringName, a
 			return CareerDevelopment.scout(repo, player_id, first)
 		&"ask_manager":
 			return OwnManager.ask(repo, player_id, first, HumanActions.text(args, 1), args.size() > 2 and args[2] is bool and bool(args[2]))
+		&"evening":
+			return OwnEvenings.spend(repo, player_id, first, HumanActions.text(args, 1))
+		&"answer_teammate":
+			return DressingRoom.answer(repo, player_id, HumanActions.whole(args, 0), HumanActions.text(args, 1))
+		&"sign_sponsor":
+			return OwnFame.sign_deal(repo, player_id, first)
+		&"refuse_sponsor":
+			return OwnFame.refuse_deal(repo, player_id, first)
 		&"interview":
 			return PressRoom.answer(repo, player_id, HumanActions.whole(args, 0), HumanActions.text(args, 1))
 		&"training":

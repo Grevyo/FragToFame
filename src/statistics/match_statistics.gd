@@ -19,6 +19,18 @@ const COUNTERS: Array[String] = [
 	"utility_thrown", "utility_damage", "enemies_flashed", "flash_assists",
 ]
 
+## Kinds of round a player's part is counted in separately (a round can be several): [rounds, won, kills, deaths, damage].
+const ATTACK: String = "attack"
+const DEFENCE: String = "defence"
+const PISTOL: String = "pistol"
+const SAVE: String = "save"
+const POST_PLANT: String = "post_plant"
+const RETAKE: String = "retake"
+const SITUATIONS: Array[String] = [ATTACK, DEFENCE, PISTOL, SAVE, POST_PLANT, RETAKE]
+const SITUATION_COUNTERS: Array[String] = ["rounds", "won", "kills", "deaths", "damage"]
+## A team saves when it lost the round before and spends less than this per player.
+const SAVE_SPENDING: int = 1500
+
 var _totals: Dictionary[String, Dictionary] = {}
 var _teams: Dictionary[String, int] = {}
 var _alive: Dictionary[String, bool] = {}
@@ -34,6 +46,14 @@ var _round: int
 var _live: bool
 var _opening_recorded: bool
 var _score: Array[int] = [0, 0]
+## Rounds in a half (0 = not known), who attacks this round ("" in simulated maps: nobody asks for their situations), what each team spent, who won the round before.
+var _half: int
+var _attack: String = ""
+var _spent: Array[int] = [0, 0]
+var _last_winner: int = -1
+## Counters of every player when the round began and when the bomb was planted (empty = it was not).
+var _at_start: Dictionary[String, Dictionary] = {}
+var _at_plant: Dictionary[String, Dictionary] = {}
 
 
 static func calculate(result: MatchResult) -> Dictionary[String, Dictionary]:
@@ -81,9 +101,11 @@ func _reduce(result: MatchResult) -> Dictionary[String, Dictionary]:
 		var counts := empty_counts()
 		counts["weapons"] = {}
 		counts["clutches"] = {}
+		counts["situations"] = {}
 		_totals[str(player)] = counts
 	if _teams.is_empty():
 		return {}
+	_half = int((start.get("rules", {}) as Dictionary).get("max_rounds", 0))
 
 	for event: Dictionary in result.events:
 		var type := str(event.get("type", ""))
@@ -92,12 +114,14 @@ func _reduce(result: MatchResult) -> Dictionary[String, Dictionary]:
 			"round_started":
 				if _live or round_number != _round + 1:
 					return {}
+				_attack = str(event.get("attack", ""))
 				_start_round(round_number)
 			"round_ended":
 				var winner := int(event.get("winner_team", -1))
 				if not _live or round_number != _round or winner not in [0, 1]:
 					return {}
 				_end_round(winner)
+				_count_situations(winner, str(event.get("winner", "")))
 			_:
 				if _live and round_number == _round:
 					_apply_event(type, event)
@@ -118,6 +142,9 @@ func _start_round(number: int) -> void:
 	_flashed.clear()
 	_clutch_players.clear()
 	_clutch_sizes.clear()
+	_spent = [0, 0]
+	_at_start = _tally()
+	_at_plant = {}
 	for player: String in _teams:
 		_alive[player] = true
 
@@ -154,9 +181,56 @@ func _apply_event(type: String, event: Dictionary) -> void:
 			_record_flash(actor, event)
 		"kill":
 			_record_kill(event)
+		"purchase":
+			if _teams.has(actor):
+				_spent[_teams[actor]] += int(event.get("cost", 0))
 		"bomb_planted", "bomb_defused":
+			if type == "bomb_planted":
+				_at_plant = _tally()
 			if _teams.has(actor):
 				_add(actor, "plants" if type == "bomb_planted" else "defuses")
+
+
+func _tally() -> Dictionary[String, Dictionary]:
+	var now: Dictionary[String, Dictionary] = {}
+	if _attack.is_empty():
+		return now
+	for player: String in _teams:
+		var counts := _counts(player)
+		now[player] = {"kills": counts["kills"], "deaths": counts["deaths"], "damage": counts["damage"]}
+	return now
+
+
+## Which kinds of round this was for each player. After a plant only what happened since counts.
+func _count_situations(winner: int, winner_id: String) -> void:
+	var lost_before := -1 if _last_winner < 0 else 1 - _last_winner
+	_last_winner = winner
+	if _attack.is_empty() or winner_id.is_empty():
+		return
+	var attackers := winner if winner_id == _attack else 1 - winner
+	var pistol := _round == 1 or (_half > 0 and _round == _half + 1)
+	for player: String in _teams:
+		var team := _teams[player]
+		var won := team == winner
+		_situation(player, ATTACK if team == attackers else DEFENCE, won, _at_start)
+		if pistol:
+			_situation(player, PISTOL, won, _at_start)
+		elif team == lost_before and _spent[team] < SAVE_SPENDING * _teams.values().count(team):
+			_situation(player, SAVE, won, _at_start)
+		if not _at_plant.is_empty():
+			_situation(player, POST_PLANT if team == attackers else RETAKE, won, _at_plant)
+
+
+func _situation(player: String, kind: String, won: bool, since: Dictionary[String, Dictionary]) -> void:
+	var counts := _counts(player)
+	var kinds: Dictionary = counts["situations"]
+	if not kinds.has(kind):
+		kinds[kind] = {"rounds": 0, "won": 0, "kills": 0, "deaths": 0, "damage": 0}
+	var line: Dictionary = kinds[kind]
+	line["rounds"] += 1
+	line["won"] += 1 if won else 0
+	for counter: String in ["kills", "deaths", "damage"]:
+		line[counter] += int(counts[counter]) - int(since[player][counter])
 
 
 func _record_damage(actor: String, event: Dictionary) -> void:

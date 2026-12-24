@@ -80,7 +80,7 @@ static func _fill(repo: CareerRepository, running: Dictionary[String, Array], da
 				continue
 			if not first and rng.randf() >= FIND_CHANCE:
 				continue
-			var deal := _deal(repo, org.id, kind, _company(rng, names), day, rng)
+			var deal := _deal(repo, org.id, kind, company(rng, names), day, rng)
 			if first:
 				var gone := rng.randi_range(0, int(deal["end_day"]) - day - 40)
 				deal["start_day"] = day - gone
@@ -105,7 +105,7 @@ static func _deal(repo: CareerRepository, org_id: String, kind: String, name: St
 		"bonus": monthly * BONUS_MONTHS if kind == MAIN else 0}
 
 
-static func _company(rng: RandomNumberGenerator, taken: Array) -> String:
+static func company(rng: RandomNumberGenerator, taken: Array) -> String:
 	var name := ""
 	for attempt: int in 12:
 		name = "%s %s" % [PersonDrafts.pick(rng, PlacePools.COMPANY_WORDS), PersonDrafts.pick(rng, PlacePools.SPONSOR_KINDS)]

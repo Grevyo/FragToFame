@@ -116,6 +116,8 @@ static func engine_map(repo: CareerRepository, setup: MatchSetup, dice: RandomNu
 			CareerSeriesEngine.apply_history(repo, team, setup.map_id, day)
 		for player: MatchEngine.SimPlayer in team.players:
 			player.series_rounds = int(legs.get(player.id, 0))
+	home.chemistry = CareerSeriesEngine.chemistry(repo, home.players)
+	away.chemistry = CareerSeriesEngine.chemistry(repo, away.players)
 	var played := engine.play_map(home, away)
 	for team: MatchEngine.SimTeam in [home, away]:
 		for player: MatchEngine.SimPlayer in team.players:

@@ -1027,13 +1027,25 @@ club reports, loans, agents and promises.
   `settle` runs before contracts each day and brings players home at the end or when the host lets go.
 - **`Agents`**: move salaries by negotiation, take a cut from the club, and give clubs a flattering first
   impression of clients who want to leave.
-- **Human professionals (save schema v38 to v40, `StandingStore`, `repo.standing`):**
+- **Human professionals (save schema v38 to v42, `StandingStore`, `repo.standing`):**
   - **Prizes and records (save schema v41, `AwardStore`).** `SeasonAwards` runs on the last evening of the year (`WorldSimulation.GALA`):
     player, newcomer, team, club and manager of the year, and the best of tiers 2 to 4. A year is worth the rating in
     matches for a club, the level those were played at, titles, and being there; humans are judged by the same lines
     (`club_map_line`). `WorldSeasons.close` names every event's most valuable player from its two best teams. Prizes
     bring reputation and a memory. The Hall of Fame page shows them, the race for this year's, and all-time
     records; a player's Career tab tells their years, computed from the maps rather than stored.
+  - **Away from the server (save schema v42, `SocialStore`, `repo.social`).** One evening a day (`OwnEvenings`, `own_evening`): out with a
+    teammate, practice, a listening ear, advice, clearing the air, or a stream. `felt` is pure: how a teammate takes it follows from
+    their personality, the bond, their mood, a match tomorrow and how often it was lately. `DressingRoom` looks every evening for
+    what is really going on in the squad (a feud, someone who wants out, a newcomer, a youngster, somebody dropped, a night out
+    before a match) and brings one to the human at most every nine days (`own_moment`), with answers whose outcome depends on who hears
+    them. Bonds count in `CareerSeriesEngine.chemistry` whenever a match is simulated, the human's own included, and in `MatchLobby`.
+    `OwnFame` counts fans on Mondays (`own_fans`: reputation, the club's following, maps, prizes, loud interviews, streams) and runs
+    personal sponsors on the first of a month (`own_deal`: up to two, each with a demand; missed twice, it ends).
+    Nothing here touches the FPS.
+  - **The record (`OwnStatistics`).** Reads every map of a player, played (`career_match_stat`) or simulated (`sim_player_map`), and slices it by
+    kind, period, map and month. `MatchStatistics` also counts situations for played maps (attack, defence, pistol, save, post-plant,
+    retake) into `counts.situations`; simulated maps name no attacking team id, so they skip that work.
   - `OwnManager` (`src/career/people/`): `picture` is what the leader of the club makes of the human, built from
     the same `ManagerDecisions.view` as for everybody else, plus the team sessions they played and the bond between
     the two (`player_standing`, halves every 150 days, starts again with a new leader). Every evening `daily` greets, settles

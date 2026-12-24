@@ -76,7 +76,7 @@ func _build() -> void:
 	column.add_child(HSeparator.new())
 	var footer := UIFactory.hbox(14)
 	column.add_child(footer)
-	footer.add_child(UIFactory.label("v%s  ·  %s  ·  Pre-alpha development build" % [App.VERSION, App.MILESTONE], &"MutedLabel"))
+	footer.add_child(UIFactory.label("v%s  ·  Alpha development build" % App.VERSION, &"MutedLabel"))
 	footer.add_child(UIFactory.expand_spacer())
 	settings_button = UIFactory.button("Settings")
 	settings_button.pressed.connect(_on_settings_pressed)

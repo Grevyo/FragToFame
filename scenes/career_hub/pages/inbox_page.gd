@@ -60,6 +60,13 @@ static func actions(session: CareerSession) -> Array[Dictionary]:
 				items.append({"title": "%s: %s" % [deal["nickname"], stages[str(deal["stage"])]], "route": &"transfers"})
 		for offer: Dictionary in repo.manager.offers(session.human_manager_id):
 			items.append({"title": "%s: %s" % [offer["org_name"], "a new contract" if str(offer["kind"]) == "renewal" else "the manager's job"], "route": &"manager_career"})
+	if not session.human_player_id.is_empty():
+		var moment := DressingRoom.waiting(repo, session.human_player_id)
+		if not moment.is_empty():
+			items.append({"title": "%s wants a word with you" % moment["mate_name"], "route": &"teammates"})
+		for deal: Dictionary in repo.social.deals(session.human_player_id, "offered"):
+			if repo.current_day() <= int(deal["made_day"]) + OwnFame.OPEN_DAYS:
+				items.append({"title": "%s want to sponsor you" % deal["name"], "route": &"fame"})
 	for offer: Dictionary in repo.offers(session.human_player_id, true):
 		items.append({"club": str(offer["organisation_id"]), "name": str(offer["org_name"]),
 			"detail": "· %s · open until %s" % [str(offer["kind"]).capitalize(), GameDate.format(int(offer["expires_day"]))],

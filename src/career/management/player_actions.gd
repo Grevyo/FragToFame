@@ -45,6 +45,10 @@ static func run(repo: CareerRepository, player_id: String, action: StringName, a
 			return OwnEvenings.spend(repo, player_id, first, HumanActions.text(args, 1))
 		&"answer_teammate":
 			return DressingRoom.answer(repo, player_id, HumanActions.whole(args, 0), HumanActions.text(args, 1))
+		&"goal":
+			return YearGoals.choose(repo, player_id, false, first)
+		&"drop_goal":
+			return YearGoals.drop(repo, player_id, first)
 		&"post":
 			return OwnVoice.post(repo, player_id, first)
 		&"answer_country":

@@ -448,6 +448,7 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] **World → Hall of Fame → Legends**, and who is on the way there.
 - [ ] Menu and career music: does it suit the game, and is it too loud? **Settings → Sound → Music**; it stops in matches.
 - [ ] **Settings → Graphics → Size of the interface**; Space continues, Alt+Left or the mouse's side button goes back.
+- [ ] **Me → Year in Review**: choose up to three goals for the year and watch the bars move; reaching one is in the news.
 - [ ] After 1 January: **Me → Year in Review**, for you, your club and the world. Older years stay there.
 
 ### Manual test checklist (National teams)

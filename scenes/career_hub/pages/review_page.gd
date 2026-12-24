@@ -3,6 +3,10 @@ extends CareerPage
 ## A year looked back on ([YearReview]): your own next to the year before, the stories about you, and what the world will remember.
 
 
+## Goals on offer (tests use them).
+var goal_buttons: Dictionary[String, Button] = {}
+
+
 func get_page_title() -> String:
 	return "Year in Review"
 
@@ -25,6 +29,7 @@ func build_page() -> void:
 			row.add_child(button)
 	if year == now:
 		add_child(UIFactory.label("This year is still going on.", &"MutedLabel", true))
+	_goals(repo, year, year == now)
 	if not session.human_player_id.is_empty() and not session.is_manager():
 		_player(repo, session.human_player_id, year)
 	if not session.club_id().is_empty():
@@ -33,6 +38,50 @@ func build_page() -> void:
 	var about := UIFactory.card(self, "What was written about you")
 	story_table(about, stories, "Nothing with your name in it.")
 	_world(repo, year)
+
+
+## Your own goals for the year ([YearGoals]).
+func _goals(repo: CareerRepository, year: int, current: bool) -> void:
+	var human := career().human_id()
+	var manager := career().is_manager()
+	var chosen := repo.social.goals(human, year)
+	if human.is_empty() or (chosen.is_empty() and not current):
+		return
+	var card := UIFactory.card(self, "Your goals for Year %d" % year)
+	var status := UIFactory.label("", &"MutedLabel", true)
+	for goal: Dictionary in chosen:
+		var row := UIFactory.hbox(16)
+		card.add_child(row)
+		var text := UIFactory.label(str(goal["text"]))
+		text.custom_minimum_size.x = 420
+		row.add_child(text)
+		var reached := int(goal["reached_day"])
+		if reached >= 0:
+			row.add_child(UIFactory.label("★ Reached on %s" % GameDate.format(reached), &"AccentLabel"))
+			continue
+		if not current:
+			row.add_child(UIFactory.label("Not reached", &"MutedLabel"))
+			continue
+		var bar := ProgressBar.new()
+		bar.max_value = 100
+		bar.value = roundi(100.0 * YearGoals.share(goal, YearGoals.value(repo, human, manager, goal)))
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(260, 9)
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(bar)
+		var drop := UIFactory.button("Drop")
+		drop.pressed.connect(func() -> void: decide(self, status, &"drop_goal", [str(goal["id"])]))
+		row.add_child(drop)
+	if current and chosen.size() < YearGoals.MOST:
+		card.add_child(UIFactory.label("What do you want from this year? Choose up to %d. Nobody judges you by them but yourself." % YearGoals.MOST, &"MutedLabel", true))
+		var offers := HFlowContainer.new()
+		card.add_child(offers)
+		for offer: Dictionary in YearGoals.offers(repo, human, manager):
+			var button := UIFactory.button(str(offer["text"]))
+			button.pressed.connect(func() -> void: decide(self, status, &"goal", [str(offer["id"])]))
+			offers.add_child(button)
+			goal_buttons[str(offer["id"])] = button
+	card.add_child(status)
 
 
 func _player(repo: CareerRepository, player_id: String, year: int) -> void:

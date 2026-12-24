@@ -101,6 +101,7 @@ func link(text: String, page_id: StringName, route_args: Dictionary) -> LinkButt
 	button.text = text
 	button.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
 	button.theme_type_variation = &"NavLink"
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(func() -> void: go(page_id, route_args))
 	return button
 
@@ -117,8 +118,8 @@ func team_link(org_id: String, text: String) -> LinkButton:
 
 
 ## A table whose cells are Strings, or link cells from [method cell_link] / [method cell_player] /
-## [method cell_team].
-func link_table(parent: Control, headers: PackedStringArray, rows: Array[Array]) -> GridContainer:
+## [method cell_team]. The column [param long] holds sentences: it wraps and takes the room the others leave.
+func link_table(parent: Control, headers: PackedStringArray, rows: Array[Array], long: int = -1) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = headers.size()
 	grid.add_theme_constant_override(&"h_separation", 0)
@@ -132,7 +133,15 @@ func link_table(parent: Control, headers: PackedStringArray, rows: Array[Array])
 				var cell: Dictionary = value
 				grid.add_child(_panel(link(str(cell["text"]), cell["page"] as StringName, cell["args"]), UIFactory.row_style(i)))
 			else:
-				grid.add_child(_panel(UIFactory.label(str(value), &""), UIFactory.row_style(i)))
+				var text := UIFactory.label(str(value))
+				if long >= 0 and grid.get_child_count() % headers.size() == long:
+					text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					text.custom_minimum_size.x = 320
+				grid.add_child(_panel(text, UIFactory.row_style(i)))
+	if long >= 0:
+		for index: int in grid.get_child_count():
+			if index % headers.size() != long:
+				(grid.get_child(index) as Control).size_flags_horizontal = Control.SIZE_FILL
 	parent.add_child(grid)
 	return grid
 
@@ -183,7 +192,7 @@ func story_table(parent: Control, stories: Array[Dictionary], empty_text: String
 			if org != null:
 				team = cell_team(org.id, org.short_name)
 		rows.append([GameDate.format_at(int(story["day"]), int(story["minute"])) if int(story.get("minute", 0)) > 0 else GameDate.format(int(story["day"])), marker + str(story["headline"]), who, team])
-	link_table(parent, PackedStringArray(["Date", "Story", "Player", "Team"]), rows)
+	link_table(parent, PackedStringArray(["Date", "Story", "Player", "Team"]), rows, 1)
 
 
 ## Stories that are still going on ([Storylines]), up to [param most].

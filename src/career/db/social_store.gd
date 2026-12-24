@@ -59,6 +59,19 @@ const ACHIEVEMENTS: PackedStringArray = [
 	) WITHOUT ROWID;""",
 ]
 
+## What each human wants from a year ([YearGoals]).
+const GOALS: PackedStringArray = [
+	"""CREATE TABLE year_goal (
+		human_id TEXT NOT NULL,
+		year INTEGER NOT NULL,
+		id TEXT NOT NULL,
+		text TEXT NOT NULL,
+		target REAL NOT NULL,
+		reached_day INTEGER NOT NULL DEFAULT -1,
+		PRIMARY KEY (human_id, year, id)
+	) WITHOUT ROWID;""",
+]
+
 const POSTS: PackedStringArray = [
 	"""CREATE TABLE own_post (
 		player_id TEXT NOT NULL REFERENCES player(id) ON DELETE CASCADE,
@@ -220,6 +233,29 @@ func achieved(human_id: String) -> Dictionary[String, int]:
 
 func achieve(human_id: String, id: String, day: int) -> bool:
 	return db.execute("INSERT OR IGNORE INTO achievement VALUES (?, ?, ?);", [human_id, id, day])
+
+
+# --- Goals for a year --------------------------------------------------------------------------
+
+func goals(human_id: String, year: int) -> Array[Dictionary]:
+	return db.rows("SELECT * FROM year_goal WHERE human_id = ? AND year = ? ORDER BY id;", [human_id, year])
+
+
+## Goals of a year nobody has reached yet, of every human.
+func open_goals(year: int) -> Array[Dictionary]:
+	return db.rows("SELECT * FROM year_goal WHERE year = ? AND reached_day < 0 ORDER BY human_id, id;", [year])
+
+
+func add_goal(human_id: String, year: int, id: String, text: String, target: float) -> bool:
+	return db.execute("INSERT INTO year_goal (human_id, year, id, text, target) VALUES (?, ?, ?, ?, ?);", [human_id, year, id, text, target])
+
+
+func reach_goal(human_id: String, year: int, id: String, day: int) -> bool:
+	return db.execute("UPDATE year_goal SET reached_day = ? WHERE human_id = ? AND year = ? AND id = ?;", [day, human_id, year, id])
+
+
+func drop_goal(human_id: String, year: int, id: String) -> bool:
+	return db.execute("DELETE FROM year_goal WHERE human_id = ? AND year = ? AND id = ?;", [human_id, year, id])
 
 
 ## What a player did in the matches they played themself, added up in the database.

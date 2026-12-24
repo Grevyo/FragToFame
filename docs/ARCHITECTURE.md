@@ -1048,6 +1048,9 @@ club reports, loans, agents and promises.
     retake) into `counts.situations`; simulated maps name no attacking team id, so they skip that work.
   - **Achievements (save schema v43, `Achievements`, `own_achievement`).** A list each for players and managers; `facts` counts what the
     database already records, `daily` notes what was reached. They give nothing: the few notable ones become news.
+  - **Goals for a year (save schema v48, `year_goal`).** `YearGoals` offers each human goals a step beyond their last year or where they
+    stand; they choose up to three on Year in Review. Checked on Mondays, and on 31 December for averages and places. Nothing in the
+    world depends on them.
   - **Plans for single players (save schema v47, `development_plan`).** `DevelopmentPlans` lets a human manager give a player something to
     work on, a new role to learn or a mentor. A focus only moves the weights in `PlayerGrowth.develop` (their sum stays the same), so
     it is no advantage over clubs of the world. A role is learnt over months of playing it (`role_step`) and then becomes the player's

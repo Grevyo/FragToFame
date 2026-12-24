@@ -93,6 +93,13 @@ func year_lines(from_day: int, to_day: int, maps: int) -> Array[Dictionary]:
 		LEFT JOIN organisation o ON o.id = k.organisation_id;""", [from_day, to_day, maps])
 
 
+## The most maps one player who was [param age] or younger that day has played for a club in the year from [param from_day].
+func young_maps(org_id: String, from_day: int, age: int) -> int:
+	return int(db.scalar("""SELECT COUNT(*) AS maps FROM club_map_line s JOIN player p ON p.id = s.player_id
+		WHERE s.organisation_id = ? AND s.day >= ? AND s.day < ? AND s.day - p.birth_day < ? GROUP BY s.player_id ORDER BY maps DESC LIMIT 1;""",
+		[org_id, from_day, from_day + GameDate.DAYS_PER_YEAR, (age + 1) * GameDate.DAYS_PER_YEAR], 0))
+
+
 ## What each player's titles of a season are worth together: {player_id: sum}, a tier 1 title being 1.
 func titles_in(year: int) -> Dictionary[String, float]:
 	var found: Dictionary[String, float] = {}

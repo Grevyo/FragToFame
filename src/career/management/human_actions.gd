@@ -32,6 +32,10 @@ static func run(repo: CareerRepository, staff_id: String, action: StringName, ar
 			return HumanManager.answer(repo, text(args, 0), yes(args, 1))
 		&"interview":
 			return PressRoom.answer(repo, staff_id, whole(args, 0), text(args, 1))
+		&"goal":
+			return YearGoals.choose(repo, staff_id, true, text(args, 0))
+		&"drop_goal":
+			return YearGoals.drop(repo, staff_id, text(args, 0))
 		&"answer_nation":
 			return NationTeams.answer_job(repo, staff_id, yes(args, 0))
 		&"leave_nation":

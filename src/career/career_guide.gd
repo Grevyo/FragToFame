@@ -91,7 +91,7 @@ const TOPICS: Array[Dictionary] = [
 		"On 31 December the prizes of the year are given. Hall of Fame keeps them, with the records of all time and the team of the week.",
 		"Retired players with one of the best careers there have been are taken into the Hall of Fame on the same evening. That can be you.",
 		"The Feed is what fans, players and the press say. A professional can say something once a day: how it goes down depends on what they have just done, and teammates read it too.",
-		"Year in Review looks back on any year: yours next to the one before, and who won what.",
+		"Year in Review looks back on any year: yours next to the one before, and who won what. Set yourself up to three goals for the year there.",
 		"Search at the top of the window (Ctrl+F) finds any player, club, competition, member of staff, nation or page by name."]},
 	{"id": "coop", "title": "Playing with friends", "for": "", "pages": [&"coop"], "text": [
 		"Open your career on Friends and give the code to people you want in. They join as professionals with matches of their own, or as managers.",

@@ -311,14 +311,22 @@ static func _terms(page: CareerPage, card: VBoxContainer, repo: CareerRepository
 	var kinds: Array[String] = ManagerDeals.PROMISE_WORTH.keys()
 	for kind: String in kinds:
 		promise.add_item("No promise" if kind.is_empty() else "Promise %s" % SquadPromises.NAMES[kind])
+	var worth := Buyouts.value(repo, player_id, repo.current_day(), WorldMarket.MAX_YEARS)
+	var clause := OptionButton.new()
+	var sums: Array[int] = []
+	for times: float in Buyouts.CHOICES:
+		sums.append(Buyouts.written(worth, times) if times > 0.0 else 0)
+		clause.add_item("Buy-out %s" % CareerCatalog.format_money(sums[-1]) if times > 0.0 else "No buy-out")
 	if not human:
 		row.add_child(promise)
+		row.add_child(clause)
 	_button(row, "Offer", &"AccentButton", func() -> void:
-		_talk(page, status, &"offer_terms", [str(deal["id"]), roundi(salary.value), WorldMarket.MIN_YEARS + years.selected, "" if human else kinds[promise.selected]], human))
+		_talk(page, status, &"offer_terms", [str(deal["id"]), roundi(salary.value), WorldMarket.MIN_YEARS + years.selected, "" if human else kinds[promise.selected], 0 if human else sums[clause.selected]], human))
 	if human:
 		promise.free()
+		clause.free()
 		return
-	card.add_child(UIFactory.label("A promise counts: a player who does not play as promised is let down and may want to leave.", &"MutedLabel", true))
+	card.add_child(UIFactory.label("A promise counts: a player who does not play as promised is let down and may want to leave. A buy-out makes the ambitious ask for less, and lets any club that pays it take them.", &"MutedLabel", true))
 
 
 ## What a manager can do about a player who is not theirs.
@@ -341,7 +349,10 @@ static func approach_card(page: CareerPage, repo: CareerRepository, org_id: Stri
 		else:
 			var worth := WorldFinance.transfer_fee(repo.perceived_rating(player.id), player.age(repo.current_day()), contract.end_day - repo.current_day())
 			card.add_child(UIFactory.label("Players like this usually go for about %s." % CareerCatalog.format_money(worth), &"MutedLabel", true))
-			var fee := _amount(row, worth, 1000)
+			var buyout := repo.market.buyout_of(player.id)
+			if buyout > 0:
+				card.add_child(UIFactory.label("There is a buy-out of %s in their contract. Whoever bids that talks to the player at once." % CareerCatalog.format_money(buyout), &"AccentLabel", true))
+			var fee := _amount(row, mini(worth, buyout) if buyout > 0 else worth, 1000)
 			_button(row, "Bid", &"AccentButton", func() -> void: decide(page, status, &"bid", [player.id, roundi(fee.value)]))
 	var watched := repo.deals.watched(org_id).has(player.id)
 	_button(row, "Stop watching" if watched else "Have them watched", &"", func() -> void: decide(page, status, &"watch", [player.id, not watched]))

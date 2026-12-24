@@ -38,6 +38,10 @@ static func daily(repo: CareerRepository, human: CareerRecords.PlayerRecord, con
 			return false
 	var listed := OwnManager.is_listed(repo.standing.of(human.id), day, contract.organisation_id)
 	var interest := lerpf(LISTED_INTEREST.x, LISTED_INTEREST.y, repo.reputation(human.id) / 100.0) if listed else TRANSFER_INTEREST
+	var clause := repo.market.buyout_of(human.id)
+	if clause > 0:
+		# A clause below what they would cost brings more clubs to the table.
+		interest *= clampf(float(WorldFinance.transfer_fee(repo.perceived_rating(human.id), GameDate.age(human.birth_day, day), contract.end_day - day)) / clause, 1.0, 2.0)
 	var looking := OwnAgent.is_looking(repo, human.id)
 	if looking:
 		interest += int(repo.market.agent_of(human.id)["contacts"]) * OwnAgent.BID_PER_CONTACT
@@ -83,7 +87,7 @@ static func accept(repo: CareerRepository, player_id: String, found: Dictionary)
 		var renewed := repo.transaction(func() -> bool:
 			var contract := _contract(player_id, buyer_id, current.role, current.is_substitute, int(found["monthly_salary"]),
 				day, current.end_day + int(found["years"]) * GameDate.DAYS_PER_YEAR)
-			return repo.end_contract(current.id, "expired", day) and repo.sign_contract(contract) and CareerOffers.keep_promise(repo, player_id, found, day) \
+			return repo.end_contract(current.id, "expired", day) and repo.sign_contract(contract) and CareerOffers.keep_promise(repo, player_id, found, day) and Buyouts.put(repo, player_id, int(found["buyout"])) \
 				and repo.set_offer_status(str(found["id"]), "accepted", day) and FriendDeals.close(repo, found) \
 				and repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE, "You extend with %s until %s." % [
 					found["org_name"], GameDate.format(contract.end_day)], player_id, buyer_id, player_id))
@@ -136,6 +140,10 @@ static func _transfer_offer(repo: CareerRepository, human: CareerRecords.PlayerR
 	var fee := WorldFinance.transfer_fee(perceived, GameDate.age(human.birth_day, day), contract.end_day - day)
 	if listed:
 		fee = maxi(roundi(fee * LISTED_FEE / 1000.0) * 1000, 1000)
+	var clause := repo.market.buyout_of(human.id)
+	var bought_out := Buyouts.tempting(clause, fee)
+	if bought_out:
+		fee = clause
 	var candidates: Array[Dictionary] = []
 	for entry: Dictionary in repo.organisations():
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
@@ -151,7 +159,7 @@ static func _transfer_offer(repo: CareerRepository, human: CareerRecords.PlayerR
 	var pick: Dictionary = candidates[rng.randi() % candidates.size()]
 	var buyer := pick["org"] as CareerRecords.OrganisationRecord
 	# Where a human sells, the club is asked before the player is.
-	if repo.manager.runs(current.id, HumanManager.TRANSFERS):
+	if not bought_out and repo.manager.runs(current.id, HumanManager.TRANSFERS):
 		return ManagerDeals.receive_bid(repo, current.id, buyer, {"player_id": human.id, "nickname": human.nickname}, fee, day, rng)
 	var salary := WorldFinance.affordable_salary(repo.organisation_balance(buyer.id), OwnAgent.salary(repo, human.id, buyer.id, int(pick["salary"])), buyer.tier)
 	var years := rng.randi_range(CareerOffers.CONTRACT_YEARS.x, CareerOffers.CONTRACT_YEARS.y)

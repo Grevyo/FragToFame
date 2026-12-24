@@ -1048,6 +1048,12 @@ club reports, loans, agents and promises.
     retake) into `counts.situations`; simulated maps name no attacking team id, so they skip that work.
   - **Achievements (save schema v43, `Achievements`, `own_achievement`).** A list each for players and managers; `facts` counts what the
     database already records, `daily` notes what was reached. They give nothing: the few notable ones become news.
+  - **Buy-out clauses (save schema v50, `contract_buyout`).** `Buyouts`: a sum in a contract for which any club may talk to the player. In
+    the world it depends on their ambition and loyalty, how well known they are next to the club, and both bargainers; clubs pay it when
+    it is close to what they would bid. A manager can offer one for less salary; a professional can ask for one instead of money or a
+    promise. It belongs to one contract: a renewal ends it.
+  - **Following (save schema v49, `follow`).** `Following` keeps the players and clubs a human has an eye on, with a note and their level
+    when it began. Private: the world does not know, and it is not the club's scouting list (`watchlist`).
   - **Goals for a year (save schema v48, `year_goal`).** `YearGoals` offers each human goals a step beyond their last year or where they
     stand; they choose up to three on Year in Review. Checked on Mondays, and on 31 December for averages and places. Nothing in the
     world depends on them.

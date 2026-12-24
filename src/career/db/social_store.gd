@@ -72,6 +72,19 @@ const GOALS: PackedStringArray = [
 	) WITHOUT ROWID;""",
 ]
 
+## Whom each human keeps an eye on ([Following]). [code]level[/code]: their rating or place in the ranking when it began.
+const FOLLOWS: PackedStringArray = [
+	"""CREATE TABLE follow (
+		human_id TEXT NOT NULL,
+		target_id TEXT NOT NULL,
+		kind TEXT NOT NULL CHECK (kind IN ('player', 'club')),
+		since_day INTEGER NOT NULL,
+		level INTEGER NOT NULL,
+		note TEXT NOT NULL DEFAULT '',
+		PRIMARY KEY (human_id, target_id)
+	) WITHOUT ROWID;""",
+]
+
 const POSTS: PackedStringArray = [
 	"""CREATE TABLE own_post (
 		player_id TEXT NOT NULL REFERENCES player(id) ON DELETE CASCADE,
@@ -233,6 +246,36 @@ func achieved(human_id: String) -> Dictionary[String, int]:
 
 func achieve(human_id: String, id: String, day: int) -> bool:
 	return db.execute("INSERT OR IGNORE INTO achievement VALUES (?, ?, ?);", [human_id, id, day])
+
+
+# --- Following ---------------------------------------------------------------------------------
+
+## The latest first.
+func follows(human_id: String) -> Array[Dictionary]:
+	return db.rows("SELECT * FROM follow WHERE human_id = ? ORDER BY since_day DESC, target_id;", [human_id])
+
+
+func followed(human_id: String, target_id: String) -> Dictionary:
+	return db.row("SELECT * FROM follow WHERE human_id = ? AND target_id = ?;", [human_id, target_id])
+
+
+func follow(human_id: String, kind: String, target_id: String, day: int, level: int) -> bool:
+	return db.execute("INSERT OR IGNORE INTO follow (human_id, target_id, kind, since_day, level) VALUES (?, ?, ?, ?, ?);", [human_id, target_id, kind, day, level])
+
+
+func unfollow(human_id: String, target_id: String) -> bool:
+	return db.execute("DELETE FROM follow WHERE human_id = ? AND target_id = ?;", [human_id, target_id])
+
+
+func note(human_id: String, target_id: String, text: String) -> bool:
+	return db.execute("UPDATE follow SET note = ? WHERE human_id = ? AND target_id = ?;", [text, human_id, target_id])
+
+
+## Stories about whom [param human_id] follows, the latest first; never what only another human may read.
+func news_of_followed(human_id: String, limit: int, from_day: int = -1000000) -> Array[Dictionary]:
+	return db.rows("""SELECT * FROM world_news n WHERE n.day >= ?2 AND (n.human_id IS NULL OR n.human_id = ?1)
+		AND (n.player_id IN (SELECT target_id FROM follow WHERE human_id = ?1) OR n.organisation_id IN (SELECT target_id FROM follow WHERE human_id = ?1 AND kind = 'club'))
+		ORDER BY n.day DESC, n.id DESC LIMIT ?3;""", [human_id, from_day, limit])
 
 
 # --- Goals for a year --------------------------------------------------------------------------

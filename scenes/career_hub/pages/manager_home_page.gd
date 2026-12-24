@@ -38,6 +38,7 @@ func build_page() -> void:
 		_standing(UIFactory.card(row, str(me["org_name"])), repo, club)
 		_results(UIFactory.card(row, "Latest results"), repo, club)
 	storylines_card(3)
+	CareerFollowingPage.home_card(self, 4)
 	var news := UIFactory.card(self, "Latest news")
 	story_table(news, repo.news(5, WorldSimulation.NOTABLE), "No notable news yet. Press Continue (top right).")
 	news.add_child(link("All news", &"news", {}))

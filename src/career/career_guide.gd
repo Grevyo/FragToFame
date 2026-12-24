@@ -65,6 +65,7 @@ const TOPICS: Array[Dictionary] = [
 	{"id": "transfers", "title": "Buying, selling and contracts", "for": MANAGER, "pages": [&"transfers"], "text": [
 		"First the club: they answer a bid within days, with a yes, a no or a price. Then the player, with pay, years and perhaps a promise.",
 		"Promises count. Somebody who was promised a place and does not get it is let down and may want to leave.",
+		"A buy-out is a sum in a contract for which any club may take the player, and theirs cannot refuse. The ambitious ask for less if you offer one. It ends with the contract, so renew in time.",
 		"Watch how long contracts run: whoever is not renewed can go for nothing."]},
 	{"id": "unhappy", "title": "Unhappy players and the owner", "for": MANAGER, "pages": [&"manager_career"], "text": [
 		"Players who are unhappy come to you. What helps depends on them and on what is between you.",
@@ -86,12 +87,13 @@ const TOPICS: Array[Dictionary] = [
 		"The coach takes the seven who are thought best, look good lately and are known. A professional with a club can be called up: answer on Home. Whoever says no is asked less readily for a year.",
 		"National coaches are the best-known managers and coaches of their nation, next to their job at a club. A manager can be asked too, in April.",
 		"Matches for your country do not count for a club. They make players better known, and people who win together get closer."]},
-	{"id": "world", "title": "The world around you", "for": "", "pages": [&"news", &"feed", &"review", &"hall", &"amateurs", &"achievements"], "text": [
+	{"id": "world", "title": "The world around you", "for": "", "pages": [&"news", &"feed", &"review", &"hall", &"amateurs", &"achievements", &"following"], "text": [
 		"Everybody else has a career too. They train, change clubs, fall out, get better, get old and retire, and newcomers from the amateur scene take their places.",
 		"On 31 December the prizes of the year are given. Hall of Fame keeps them, with the records of all time and the team of the week.",
 		"Retired players with one of the best careers there have been are taken into the Hall of Fame on the same evening. That can be you.",
 		"The Feed is what fans, players and the press say. A professional can say something once a day: how it goes down depends on what they have just done, and teammates read it too.",
 		"Year in Review looks back on any year: yours next to the one before, and who won what. Set yourself up to three goals for the year there.",
+		"Press Follow on the page of a player or a club to keep an eye on them. Following lists them with your notes and what is written about them.",
 		"Search at the top of the window (Ctrl+F) finds any player, club, competition, member of staff, nation or page by name."]},
 	{"id": "coop", "title": "Playing with friends", "for": "", "pages": [&"coop"], "text": [
 		"Open your career on Friends and give the code to people you want in. They join as professionals with matches of their own, or as managers.",

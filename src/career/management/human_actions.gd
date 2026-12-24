@@ -8,11 +8,26 @@ extends RefCounted
 const NO_CLUB: String = "You are not in charge of a club."
 const NOT_YOURS: String = "This is not yours to decide."
 ## Actions answered with {ok, signed, message} instead of a text.
-const TALKS: Array[StringName] = [&"answer_bid", &"ask_more", &"offer_terms", &"negotiate", &"ask_promise"]
+const TALKS: Array[StringName] = [&"answer_bid", &"ask_more", &"offer_terms", &"negotiate", &"ask_promise", &"ask_buyout"]
+
+
+## What a professional and a manager do alike.
+const FOLLOWING: Array[StringName] = [&"follow", &"unfollow", &"follow_note"]
+
+
+static func _follow(repo: CareerRepository, human_id: String, action: StringName, args: Array) -> String:
+	match action:
+		&"follow":
+			return Following.follow(repo, human_id, text(args, 0), text(args, 1))
+		&"unfollow":
+			return Following.unfollow(repo, human_id, text(args, 0))
+	return Following.note(repo, human_id, text(args, 0), text(args, 1))
 
 
 ## Carries out [param action]. Returns "" or why not; for [constant TALKS] {ok, signed, message}.
 static func run(repo: CareerRepository, staff_id: String, action: StringName, args: Array) -> Variant:
+	if FOLLOWING.has(action) and (not repo.human_profile(staff_id).is_empty() or repo.manager.humans().has(staff_id)):
+		return _follow(repo, staff_id, action, args)
 	if not repo.human_profile(staff_id).is_empty():
 		return PlayerActions.run(repo, staff_id, action, args)
 	if not repo.manager.humans().has(staff_id):
@@ -132,7 +147,7 @@ static func _for_club(repo: CareerRepository, club: String, action: StringName, 
 		&"ask_more":
 			return ManagerDeals.ask_more(repo, first, whole(args, 1))
 		&"offer_terms":
-			return ManagerDeals.offer_terms(repo, first, whole(args, 1), whole(args, 2), text(args, 3))
+			return ManagerDeals.offer_terms(repo, first, whole(args, 1), whole(args, 2), text(args, 3), whole(args, 4) if args.size() > 4 else 0)
 	return refused(action, NOT_YOURS)
 
 

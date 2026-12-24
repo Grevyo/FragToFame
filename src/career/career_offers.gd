@@ -363,7 +363,7 @@ static func sign_human(repo: CareerRepository, player_id: String, found: Diction
 		contract.end_day = day + int(found["years"]) * GameDate.DAYS_PER_YEAR
 		if not repo.sign_contract(contract) or not repo.set_offer_status(str(found["id"]), "accepted", day):
 			return false
-		if not keep_promise(repo, player_id, found, day):
+		if not keep_promise(repo, player_id, found, day) or not Buyouts.put(repo, player_id, int(found["buyout"])):
 			return false
 		for other: Dictionary in repo.offers(player_id, true):
 			if str(other["id"]) != str(found["id"]) and str(other["status"]) == "pending" \

@@ -71,6 +71,10 @@ func _header(repo: CareerRepository) -> void:
 	for tile: Array in [["Tier", CareerCatalog.tier_name(org.tier)], ["Region", CareerCatalog.region_name(org.region_id)],
 			["World ranking", WorldSeasons.ordinal(position) if position > 0 else "Unranked"], ["Reputation", str(repo.organisation_reputation(org.id))], ["Form", CareerNewsPage.form_label(repo.organisation_form(org.id))]]:
 		UIFactory.stat_tile(row, str(tile[0]), str(tile[1]))
+	if career().club_id() != org.id:
+		var follow := CareerFollowingPage.button_for(self, Following.CLUB, org.id)
+		follow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(follow)
 
 
 func _overview(repo: CareerRepository) -> void:

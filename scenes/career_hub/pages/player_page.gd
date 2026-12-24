@@ -90,6 +90,9 @@ func _header(repo: CareerRepository) -> void:
 	var player_id := player.id
 	compare.pressed.connect(func() -> void: go(&"compare", {"a": player_id}))
 	row.add_child(compare)
+	var follow := CareerFollowingPage.button_for(self, Following.PLAYER, player.id)
+	if follow != null:
+		row.add_child(follow)
 
 
 func _overview() -> void:
@@ -135,6 +138,9 @@ func _business(repo: CareerRepository, card: VBoxContainer) -> void:
 	var promise: Dictionary = repo.market.promises().get(player.id, {})
 	if not promise.is_empty():
 		lines.append(PackedStringArray(["Was promised", "%s, by %s" % [SquadPromises.NAMES[str(promise["kind"])].capitalize(), GameDate.format(int(promise["due_day"]))]]))
+	var buyout := repo.market.buyout_of(player.id)
+	if buyout > 0:
+		lines.append(PackedStringArray(["Buy-out", CareerCatalog.format_money(buyout)]))
 	UIFactory.key_value_grid(card, lines)
 
 

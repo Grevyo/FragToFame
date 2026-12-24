@@ -46,7 +46,9 @@ static func asking_price(repo: CareerRepository, player_id: String, org_id: Stri
 		best = best and int(member["rating"]) <= repo.perceived_rating(player_id)
 	var willing := WorldMarket.sell_chance(left, best) + CareerPeople.sell_modifier(repo.person(player_id)) \
 		+ (WorldMarket.DEBT_SELL_BONUS if repo.organisation_balance(contract.organisation_id) < 0 else 0.0) + (0.2 if contract.is_substitute else 0.0)
-	return maxi(roundi(fee * clampf(1.9 - willing, 0.85, 1.8) / 1000.0) * 1000, 1000)
+	var price := maxi(roundi(fee * clampf(1.9 - willing, 0.85, 1.8) / 1000.0) * 1000, 1000)
+	var clause := repo.market.buyout_of(player_id)
+	return mini(price, clause) if clause > 0 else price
 
 
 ## How much a player would like to join (or stay at) [param org_id]: about -100 to 100.
@@ -75,8 +77,8 @@ static func interest_word(value: float) -> String:
 	return "Would take convincing" if value >= NOT_INTERESTED else "Not interested"
 
 
-## The monthly salary a player's side asks for at [param org_id], with [param promise] on the table.
-static func demand(repo: CareerRepository, player_id: String, org_id: String, promise: String = "") -> int:
+## The monthly salary a player's side asks for at [param org_id], with [param promise] and a buy-out clause of [param buyout] on the table.
+static func demand(repo: CareerRepository, player_id: String, org_id: String, promise: String = "", buyout: int = 0) -> int:
 	var org := repo.get_organisation(org_id)
 	var contract := repo.active_contract(player_id)
 	var wanted := WorldMarket.usual_offer(repo, org_id, WorldMarket.salary_for(org.tier, repo.perceived_rating(player_id)))
@@ -86,7 +88,8 @@ static func demand(repo: CareerRepository, player_id: String, org_id: String, pr
 	var leader: Dictionary = ManagerDecisions.leaders(repo).get(org_id, {})
 	var asked := Agents.salary(wanted, repo.market.agent_of(player_id), float(leader.get(&"negotiation", 40)))
 	var keen := interest(repo, player_id, org_id)
-	return maxi(roundi(asked * clampf(1.1 - keen / 250.0, 0.9, 1.5) * (1.0 - PROMISE_WORTH.get(promise, 0.0)) / 50.0) * 50, 50)
+	var clause := Buyouts.worth_to(int(repo.person(player_id).get("ambition", 10)), buyout, Buyouts.value(repo, player_id, repo.current_day(), 2)) if buyout > 0 else 0.0
+	return maxi(roundi(asked * clampf(1.1 - keen / 250.0, 0.9, 1.5) * (1.0 - PROMISE_WORTH.get(promise, 0.0) - clause) / 50.0) * 50, 50)
 
 
 # --- Buying ----------------------------------------------------------------------------------
@@ -118,6 +121,13 @@ static func bid(repo: CareerRepository, org_id: String, player_id: String, fee: 
 	var problem := fee_problem(repo, org_id, fee)
 	if fee <= 0 or not problem.is_empty():
 		return problem if fee > 0 else "Name a fee."
+	var clause := repo.market.buyout_of(player_id)
+	if clause > 0 and fee >= clause:
+		var seller := contract.organisation_id
+		return saved(repo.transaction(func() -> bool:
+			return repo.deals.insert(Ids.seeded("dea", rng), org_id, player_id, "buy", seller, "terms", clause, day, day, day + TALKS_DAYS) \
+				and (not repo.manager.runs(seller, HumanManager.TRANSFERS) or repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE,
+					"%s will pay the buy-out of %s for %s and are talking to them." % [repo.get_organisation(org_id).name, CareerCatalog.format_money(clause), player.nickname], player_id, seller))))
 	return saved(repo.transaction(func() -> bool:
 		return repo.deals.insert(Ids.seeded("dea", rng), org_id, player_id, "buy", contract.organisation_id, "bid", fee, day,
 			day + rng.randi_range(THINKING.x, THINKING.y), day + TALKS_DAYS) and FriendDeals.announce_bid(repo, org_id, player_id, fee)))
@@ -153,7 +163,7 @@ static func fee_problem(repo: CareerRepository, org_id: String, fee: int) -> Str
 
 
 ## Puts an offer to the player (new signing or renewal). Returns {ok, signed, message}.
-static func offer_terms(repo: CareerRepository, deal_id: String, salary: int, years: int, promise: String) -> Dictionary:
+static func offer_terms(repo: CareerRepository, deal_id: String, salary: int, years: int, promise: String, buyout: int = 0) -> Dictionary:
 	var deal := repo.deals.deal(deal_id)
 	if deal.is_empty() or str(deal["stage"]) != "terms":
 		return said(false, false, "These talks are over.")
@@ -171,9 +181,11 @@ static func offer_terms(repo: CareerRepository, deal_id: String, salary: int, ye
 		return said(false, false, problem)
 	if repo.get_player(player_id).is_human:
 		return FriendDeals.offer_contract(repo, deal, salary, years)
-	var wanted := demand(repo, player_id, org_id, promise)
+	if buyout > 0 and buyout < Buyouts.value(repo, player_id, repo.current_day(), years) * Buyouts.LEAST:
+		return said(false, false, "The owner will not let anybody go for that little.")
+	var wanted := demand(repo, player_id, org_id, promise, buyout)
 	if salary >= wanted:
-		var done := repo.transaction(func() -> bool: return _agree(repo, deal, salary, years, promise))
+		var done := repo.transaction(func() -> bool: return _agree(repo, deal, salary, years, promise) and Buyouts.put(repo, player_id, buyout))
 		return said(done, done, "%s signs." % deal["nickname"] if done else "The contract could not be saved: %s" % repo.db.last_error)
 	var last := int(deal["tries"]) + 1 >= PATIENCE
 	var kept := repo.deals.count_try(deal_id) and (not last or repo.deals.move_on(deal_id, "failed", int(deal["fee"]), repo.current_day(), "No agreement on terms"))
@@ -267,7 +279,7 @@ static func release(repo: CareerRepository, org_id: String, player_id: String) -
 		return "The club cannot pay the contract off (%s)." % CareerCatalog.format_money(cost)
 	var nickname := repo.get_player(player_id).nickname
 	return saved(repo.transaction(func() -> bool:
-		return Memories.remember(repo, player_id, "released", org_id, day) and repo.end_contract(contract.id, "terminated", day) and _drop_talks(repo, org_id, player_id, day) \
+		return Memories.remember(repo, player_id, "released", org_id, day) and repo.end_contract(contract.id, "terminated", day) and drop_talks(repo, org_id, player_id, day) \
 			and (cost <= 0 or repo.add_organisation_money(org_id, -cost, day, "expense", "Paid off %s" % nickname)) \
 			and repo.add_news(day, WorldSimulation.NEWS_RELEASE, WorldSimulation.NOTABLE, "%s release %s." % [repo.get_organisation(org_id).name, nickname], player_id, org_id)))
 
@@ -294,11 +306,11 @@ static func lend(repo: CareerRepository, org_id: String, player_id: String) -> S
 		var host := Loans.host_for(repo, repo.organisations(), repo.market.reports(), ManagerDecisions.leaders(repo), member, org, day, rng)
 		if host.is_empty():
 			return "No club would start them at the moment."
-		return saved(repo.transaction(func() -> bool: return _drop_talks(repo, org_id, player_id, day) and Loans.lend(repo, member, org, host, day, rng)))
+		return saved(repo.transaction(func() -> bool: return drop_talks(repo, org_id, player_id, day) and Loans.lend(repo, member, org, host, day, rng)))
 	return "Choose a player of your team."
 
 
-static func _drop_talks(repo: CareerRepository, org_id: String, player_id: String, day: int) -> bool:
+static func drop_talks(repo: CareerRepository, org_id: String, player_id: String, day: int) -> bool:
 	var deal := repo.deals.open_for(org_id, player_id)
 	return deal.is_empty() or _fail(repo, deal, day, "The player left")
 

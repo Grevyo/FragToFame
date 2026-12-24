@@ -81,6 +81,7 @@ func build_page() -> void:
 	UIFactory.key_value_grid(status_card, status_rows)
 
 	storylines_card(3)
+	CareerFollowingPage.home_card(self, 4)
 	var news := UIFactory.card(self, "Latest news")
 	story_table(news, repo.news(5, WorldSimulation.NOTABLE), "No notable news yet. Press Continue (top right).")
 	news.add_child(link("All news", &"news", {}))
@@ -234,6 +235,8 @@ func refresh_offers() -> void:
 				CareerCatalog.format_money(int(offer["monthly_salary"])), "" if int(offer["negotiated"]) == 0 else (" (final)" if FriendDeals.behind(repo, offer).is_empty() else " (you asked for more)")]
 		if not str(offer["promise"]).is_empty():
 			text += " · promised %s" % SquadPromises.NAMES[str(offer["promise"])]
+		if int(offer["buyout"]) > 0:
+			text += " · buy-out %s" % CareerCatalog.format_money(int(offer["buyout"]))
 		text += " · open until %s" % GameDate.format(int(offer["expires_day"]))
 		var caption := UIFactory.label(text, &"", true)
 		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -251,9 +254,13 @@ func refresh_offers() -> void:
 				row.add_child(ask)
 				if FriendDeals.behind(repo, offer).is_empty():
 					var promise := UIFactory.button("Ask for a starting place")
-					promise.tooltip_text = "Ask for a promise instead of more money. You can ask for one of the two."
+					promise.tooltip_text = "Ask for a promise instead of more money. You can ask for one of the three."
 					promise.pressed.connect(func() -> void: negotiate_offer(offer_id, &"ask_promise"))
 					row.add_child(promise)
+					var clause := UIFactory.button("Ask for a buy-out")
+					clause.tooltip_text = "A sum for which any club may sign you, whatever yours says. You can ask for one of the three."
+					clause.pressed.connect(func() -> void: negotiate_offer(offer_id, &"ask_buyout"))
+					row.add_child(clause)
 			var decline := UIFactory.button("Decline")
 			decline.pressed.connect(func() -> void: _answer_offer(offer_id, false))
 			row.add_child(decline)

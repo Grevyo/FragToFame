@@ -17,6 +17,8 @@ static func run(repo: CareerRepository, player_id: String, action: StringName, a
 			return CareerOffers.negotiate(repo, player_id, first)
 		&"ask_promise":
 			return CareerOffers.ask_promise(repo, player_id, first)
+		&"ask_buyout":
+			return Buyouts.ask(repo, player_id, first)
 		&"hire_agent":
 			return OwnAgent.hire(repo, player_id, first)
 		&"dismiss_agent":

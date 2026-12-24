@@ -52,6 +52,15 @@ const TABLES: PackedStringArray = [
 	) WITHOUT ROWID;""",
 ]
 
+## Buy-out clauses ([Buyouts]).
+const BUYOUTS: PackedStringArray = [
+	"""CREATE TABLE contract_buyout (
+		contract_id TEXT PRIMARY KEY REFERENCES contract(id) ON DELETE CASCADE,
+		amount INTEGER NOT NULL CHECK (amount > 0)
+	) WITHOUT ROWID;""",
+	"ALTER TABLE career_offer ADD COLUMN buyout INTEGER NOT NULL DEFAULT 0;",
+]
+
 var db: CareerDatabase
 
 
@@ -190,3 +199,27 @@ func share_played(player_id: String, org_id: String, day: int) -> float:
 	if team == 0:
 		return -1.0
 	return float(db.scalar("SELECT COUNT(*) FROM club_map_line WHERE organisation_id = ? AND player_id = ? AND day >= ?;", [org_id, player_id, day], 0)) / team
+
+
+# --- Buy-out clauses ---------------------------------------------------------------------------
+
+## {player_id: amount} of contracts that run now.
+func buyouts() -> Dictionary[String, int]:
+	var found: Dictionary[String, int] = {}
+	for row: Dictionary in db.rows("SELECT c.player_id, b.amount FROM contract_buyout b JOIN contract c ON c.id = b.contract_id AND c.status = 'active' ORDER BY c.player_id;"):
+		found[str(row["player_id"])] = int(row["amount"])
+	return found
+
+
+## 0 without a clause.
+func buyout_of(player_id: String) -> int:
+	return int(db.scalar("SELECT b.amount FROM contract_buyout b JOIN contract c ON c.id = b.contract_id WHERE c.player_id = ? AND c.status = 'active';", [player_id], 0))
+
+
+func set_buyout(contract_id: String, amount: int) -> bool:
+	return db.execute("INSERT INTO contract_buyout (contract_id, amount) VALUES (?1, ?2) ON CONFLICT(contract_id) DO UPDATE SET amount = excluded.amount;", [contract_id, amount])
+
+
+## The talks about an offer end with this (0: they said no).
+func set_offer_buyout(offer_id: String, amount: int) -> bool:
+	return db.execute("UPDATE career_offer SET buyout = ?, negotiated = 1 WHERE id = ? AND status = 'pending';", [amount, offer_id])

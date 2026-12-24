@@ -59,6 +59,18 @@ const ACHIEVEMENTS: PackedStringArray = [
 	) WITHOUT ROWID;""",
 ]
 
+const POSTS: PackedStringArray = [
+	"""CREATE TABLE own_post (
+		player_id TEXT NOT NULL REFERENCES player(id) ON DELETE CASCADE,
+		day INTEGER NOT NULL,
+		minute INTEGER NOT NULL,
+		tone TEXT NOT NULL,
+		text TEXT NOT NULL,
+		fans INTEGER NOT NULL,
+		PRIMARY KEY (player_id, day)
+	) WITHOUT ROWID;""",
+]
+
 var db: CareerDatabase
 
 
@@ -86,6 +98,25 @@ func times(player_id: String, since_day: int, kind: String, mate_id: String = ""
 	if not mate_id.is_empty():
 		return int(db.scalar("SELECT COUNT(*) FROM own_evening WHERE player_id = ? AND day >= ? AND mate_id = ?;", [player_id, since_day, mate_id], 0))
 	return int(db.scalar("SELECT COUNT(*) FROM own_evening WHERE player_id = ? AND day >= ? AND kind = ?;", [player_id, since_day, kind], 0))
+
+
+# --- What they say to everybody ([OwnVoice]) --------------------------------------------------------
+
+func add_post(player_id: String, day: int, minute: int, tone: String, text: String, fans_changed: int) -> bool:
+	return db.execute("INSERT INTO own_post VALUES (?, ?, ?, ?, ?, ?);", [player_id, day, minute, tone, text, fans_changed])
+
+
+func post_of(player_id: String, day: int) -> Dictionary:
+	return db.row("SELECT * FROM own_post WHERE player_id = ? AND day = ?;", [player_id, day])
+
+
+## Since a day, newest first: day, minute, tone, text, fans.
+func posts(player_id: String, since_day: int) -> Array[Dictionary]:
+	return db.rows("SELECT * FROM own_post WHERE player_id = ? AND day >= ? ORDER BY day DESC;", [player_id, since_day])
+
+
+func posts_since(player_id: String, since_day: int) -> int:
+	return int(db.scalar("SELECT COUNT(*) FROM own_post WHERE player_id = ? AND day >= ?;", [player_id, since_day], 0))
 
 
 # --- What teammates bring ---------------------------------------------------------------------------

@@ -1048,6 +1048,13 @@ club reports, loans, agents and promises.
     retake) into `counts.situations`; simulated maps name no attacking team id, so they skip that work.
   - **Achievements (save schema v43, `Achievements`, `own_achievement`).** A list each for players and managers; `facts` counts what the
     database already records, `daily` notes what was reached. They give nothing: the few notable ones become news.
+  - **Voices and legends (save schema v45).** `WorldFeed` writes the Feed from the results, moves and the human's own maps of the last
+    week; it is computed on opening, seeded by the event, and never stored. `OwnVoice` is the human professional's post of the day
+    (`own_post`): its effect on fans (`own_fans`) and on teammates' relationships comes from the last three days' maps, who follows and
+    each teammate's character. `Legends` takes retired players into the Hall of Fame (`legend`) at the 31 December gala, after
+    `SeasonAwards`: one of the 20 best careers ever (`AwardStore.best_careers`), a title, and 300 maps for clubs.
+  - **Interface size and keys.** `PlaySettings.SIZE` sets `Window.content_scale_factor` (80 to 120%); the hub's page scrolls sideways
+    when it is wider than the window. Space continues, Alt+arrows and the mouse's side buttons go back and forward.
   - **National teams (save schema v44, `NationStore` as `repo.nations`, `src/career/nations/`).** `NationTeams` picks squads and coaches,
     `NationsCup` runs the year by day of year inside the fortnights `CareerCalendar` leaves without club matches. A side in a `MatchSetup`
     is `nat_<nation>`; it is not an organisation. Simulated maps go through `CareerMatchSimulator.engine_map`, a human's through a normal
@@ -1473,7 +1480,11 @@ the competition.
   2. the generated file;
   3. the recipe rendered on the spot.
   A slot is never silent.
-- **Buses and settings.** `AudioSettings` creates Master, Effects, UI and Voice and applies the
+- **Music.** `MusicScore` (pure, deterministic) composes and renders two quiet loops, one for the menus and one for the
+  career; `tools/generate_music.gd` writes them to `assets/audio/music_menu.wav` and `music_career.wav`. `MusicPlayer` (a child
+  of `App`, never made when headless) fades between them on `scene_changed` and is silent in matches and in the map editor. A
+  supplied `assets/audio/supplied/music_menu.ogg` (or `music_career`) plays instead.
+- **Buses and settings.** `AudioSettings` creates Master, Music, Effects, UI and Voice and applies the
   saved volumes (`user://profile/audio_settings.json`, `f2f.audio_settings` v1). `App` applies
   them at start-up, and the Settings screen has the sliders.
 - **Playing.** `SoundPlayer.play_at` makes a self-freeing `AudioStreamPlayer3D` whose range comes

@@ -3,7 +3,7 @@ extends CareerPage
 ## The Hall of Fame: the prizes of each year, who leads the race for this year's, and the best there have ever been
 ## in this world ([SeasonAwards], [AwardStore]).
 
-const TABS: Array[Array] = [["awards", "Prizes"], ["week", "Team of the week"], ["records", "All-time records"]]
+const TABS: Array[Array] = [["awards", "Prizes"], ["legends", "Legends"], ["week", "Team of the week"], ["records", "All-time records"]]
 const SHOWN: int = 10
 const EVENTS_SHOWN: int = 40
 ## A career has to be this long to count among the best by rating.
@@ -24,6 +24,8 @@ func build_page() -> void:
 		_records(repo)
 	elif tab == "week":
 		_week(repo)
+	elif tab == "legends":
+		_legends(repo)
 	else:
 		_awards(repo)
 
@@ -66,6 +68,29 @@ func _awards(repo: CareerRepository) -> void:
 		card.add_child(UIFactory.label("No event has been decided yet.", &"MutedLabel", true))
 	else:
 		link_table(card, PackedStringArray(["Event", "Player", "Club", "Rating", "Maps"]), events.slice(0, EVENTS_SHOWN))
+
+
+## Who has been taken in, and whose career would be good enough so far.
+func _legends(repo: CareerRepository) -> void:
+	var card := UIFactory.card(self, "Legends", true)
+	card.add_child(UIFactory.label("On the last evening of a year, retired players whose careers are among the %d best there have been are taken in, if they played at least %d maps for clubs. Titles count most, then prizes and the Nations Cup." % [Legends.BEST_EVER, Legends.LEAST_MAPS],
+		&"MutedLabel", true))
+	var rows: Array[Array] = []
+	for legend: Dictionary in repo.awards.legends():
+		rows.append([cell_player(str(legend["player_id"]), str(legend["nickname"])), "%s %s" % [legend["first_name"], legend["last_name"]], CareerCatalog.nation_name(str(legend["nation_id"])),
+			"Year %d" % int(legend["year"]), str(legend["text"])])
+	if rows.is_empty():
+		card.add_child(UIFactory.label("Nobody has been taken in yet.", &"", true))
+	else:
+		link_table(card, PackedStringArray(["Player", "Name", "Nation", "Since", "Career"]), rows)
+	var best := repo.awards.best_careers(Legends.BEST_EVER)
+	var on_the_way: Array[Array] = []
+	for index: int in best.size():
+		var line := best[index]
+		if str(line["status"]) == "active" and Legends.belongs(line, index + 1) and on_the_way.size() < Legends.WAITING_SHOWN:
+			on_the_way.append([WorldSeasons.ordinal(index + 1), cell_player(str(line["player_id"]), str(line["nickname"])), Legends.words(line)])
+	if not on_the_way.is_empty():
+		link_table(UIFactory.card(self, "Would be, if they stopped today"), PackedStringArray(["Of all careers", "Player", "So far"]), on_the_way)
 
 
 ## The best of the last week that is over.

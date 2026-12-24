@@ -90,6 +90,12 @@ func _ready() -> void:
 	InputBindings.load_file()  # The player's saved key bindings replace the defaults.
 	AudioSettings.apply()  # The audio buses and the player's saved volumes.
 	PlaySettings.apply_window(get_window(), true)
+	PlaySettings.apply_size(get_window())
+	if DisplayServer.get_name() != "headless":
+		var music := MusicPlayer.new()
+		add_child(music)
+		scene_changed.connect(func(scene_id: StringName) -> void: music.play(MusicPlayer.track_for(scene_id)))
+		music.play(MusicPlayer.MENU)
 	if DisplayServer.get_name() != "headless":
 		WeaponVisual.preload_models()  # In the background, ready for the first match.
 	var theme := F2FTheme.build()

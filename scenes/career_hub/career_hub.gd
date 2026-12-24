@@ -45,6 +45,7 @@ const PAGES: Array[Dictionary] = [
 	{"id": &"manager_career", "label": "My Career", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/manager_page.gd")},
 	{"id": &"achievements", "label": "Achievements", "group": "ME", "script": preload("res://scenes/career_hub/pages/achievements_page.gd")},
 	{"id": &"review", "label": "Year in Review", "group": "ME", "script": preload("res://scenes/career_hub/pages/review_page.gd")},
+	{"id": &"feed", "label": "The Feed", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/feed_page.gd")},
 	{"id": &"competitions", "label": "Competitions", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/competitions_page.gd")},
 	{"id": &"rankings", "label": "World Ranking", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/rankings_page.gd")},
 	{"id": &"nations", "label": "National Teams", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/nations_page.gd")},
@@ -259,7 +260,7 @@ func _on_people_changed() -> void:
 	holiday_button.visible = not company
 	if not company:
 		continue_button.text = "Continue  ▸"
-		continue_button.tooltip_text = "Let time pass until something needs you."
+		continue_button.tooltip_text = "Let time pass until something needs you (Space)."
 		return
 	var here := CareerSync.people().filter(func(person: Dictionary) -> bool: return bool(person["here"]))
 	_show_who_waits(here)
@@ -452,7 +453,8 @@ func _build_layout() -> void:
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Sideways only when a page is wider than the window (a large interface): the top bar always stays in reach.
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	main.add_child(_scroll)
 
 	_page_holder = MarginContainer.new()
@@ -576,11 +578,11 @@ func _build_top_bar() -> Control:
 	bar.add_child(row)
 
 	back_button = UIFactory.button("◂")
-	back_button.tooltip_text = "Back"
+	back_button.tooltip_text = "Back (Alt+Left, or the side button of the mouse)"
 	back_button.pressed.connect(func() -> void: go_back())
 	row.add_child(back_button)
 	forward_button = UIFactory.button("▸")
-	forward_button.tooltip_text = "Forward"
+	forward_button.tooltip_text = "Forward (Alt+Right)"
 	forward_button.pressed.connect(func() -> void: go_forward())
 	row.add_child(forward_button)
 	_page_title = UIFactory.label("", &"HeaderLabel")
@@ -649,6 +651,43 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key.keycode == KEY_ESCAPE and _search_panel.visible:
 		close_search()
 		get_viewport().set_input_as_handled()
+	elif key.keycode == KEY_SPACE and not key.echo and _calm():
+		_on_continue_pressed()
+		get_viewport().set_input_as_handled()
+	elif key.alt_pressed and key.keycode in [KEY_LEFT, KEY_RIGHT]:
+		if key.keycode == KEY_LEFT:
+			go_back()
+		else:
+			go_forward()
+		get_viewport().set_input_as_handled()
+
+
+## A button that was clicked with the mouse keeps the focus, and would take the Space bar for itself. Only one that was reached with
+## the keyboard (its outline shows) should get it.
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or key.keycode != KEY_SPACE or not key.pressed or key.echo:
+		return
+	var focused := get_viewport().gui_get_focus_owner() as BaseButton
+	if focused != null and not focused.has_focus(true) and _calm():
+		get_viewport().set_input_as_handled()
+		_on_continue_pressed()
+
+
+## The side buttons of a mouse go back and forward.
+func _unhandled_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed:
+		return
+	if click.button_index == MOUSE_BUTTON_XBUTTON1:
+		go_back()
+	elif click.button_index == MOUSE_BUTTON_XBUTTON2:
+		go_forward()
+
+
+## No dialog is open and no time is passing, so that a key may start it.
+func _calm() -> bool:
+	return is_visible_in_tree() and not holiday_panel.visible and match_call_dialog == null and _days_pass == null and get_tree().get_nodes_in_group(CareerCalendarOverlay.GROUP).is_empty()
 
 
 ## Shows what fits [param text] under the search field.

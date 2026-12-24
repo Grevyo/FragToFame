@@ -2,13 +2,13 @@ class_name AudioSettings
 extends RefCounted
 ## The player's volume settings and the game's audio buses (Milestone 22), saved to
 ## user://profile/audio_settings.json ([constant FORMAT] v1). A missing or unreadable file gives
-## the defaults. Buses: Master, and under it Effects (the world), UI and Voice.
+## the defaults. Buses: Master, and under it Music, Effects (the world), UI and Voice.
 
 const DEFAULT_PATH: String = "user://profile/audio_settings.json"
 const FORMAT: String = "f2f.audio_settings"
 const FORMAT_VERSION: int = 1
-const BUSES: Array[StringName] = [&"Master", &"Effects", &"UI", &"Voice"]
-const DEFAULT_VOLUME: Dictionary[StringName, float] = {&"Master": 0.8, &"Effects": 1.0, &"UI": 0.7, &"Voice": 1.0}
+const BUSES: Array[StringName] = [&"Master", &"Music", &"Effects", &"UI", &"Voice"]
+const DEFAULT_VOLUME: Dictionary[StringName, float] = {&"Master": 0.8, &"Music": 0.4, &"Effects": 1.0, &"UI": 0.7, &"Voice": 1.0}
 
 static var file_path: String = DEFAULT_PATH
 static var _loaded: bool = false

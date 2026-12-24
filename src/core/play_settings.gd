@@ -20,12 +20,14 @@ const MOVES: StringName = &"crosshair_moves"
 const DOT: StringName = &"crosshair_dot"
 const OUTLINE: StringName = &"crosshair_outline"
 const WINDOW: StringName = &"window"
+## How large everything on the screen is drawn, in percent.
+const SIZE: StringName = &"interface_size"
 
 ## Setting → [default, lowest, highest].
 const RANGES: Dictionary[StringName, Array] = {
 	SENSITIVITY: [5.73, 0.1, 20.0], INVERT: [0, 0, 1], VIEW: [90, 70, 100],
 	COLOUR: [0, 0, 6], LENGTH: [8, 0, 30], THICKNESS: [2, 1, 8], GAP: [4, 0, 20], OPACITY: [95, 20, 100], MOVES: [1, 0, 1], DOT: [0, 0, 1], OUTLINE: [0, 0, 1],
-	WINDOW: [0, 0, 2],
+	WINDOW: [0, 0, 2], SIZE: [100, 80, 120],
 }
 const AIMING: Array[StringName] = [SENSITIVITY, INVERT, VIEW]
 const CROSSHAIR: Array[StringName] = [COLOUR, LENGTH, THICKNESS, GAP, OPACITY, MOVES, DOT, OUTLINE]
@@ -82,6 +84,10 @@ static func crosshair_colour() -> Color:
 
 
 ## Puts the game's window the way the player wants it. At start-up ([param starting]) a plain window is left as it is.
+static func apply_size(window: Window) -> void:
+	window.content_scale_factor = value(SIZE) / 100.0
+
+
 static func apply_window(window: Window, starting: bool = false) -> void:
 	var mode := WINDOWS[int(value(WINDOW))]
 	if DisplayServer.get_name() == "headless" or (starting and mode == Window.MODE_WINDOWED) or window.mode == mode:

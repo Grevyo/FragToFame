@@ -30,6 +30,39 @@ func _init(database: CareerDatabase) -> void:
 	db = database
 
 
+## The Hall of Fame ([Legends]), the latest first: player_id, nickname, nation_id, year, score, text.
+const LEGENDS: PackedStringArray = [
+	"""CREATE TABLE legend (
+		player_id TEXT PRIMARY KEY REFERENCES player(id) ON DELETE CASCADE,
+		year INTEGER NOT NULL,
+		score REAL NOT NULL,
+		text TEXT NOT NULL,
+		day INTEGER NOT NULL
+	) WITHOUT ROWID;""",
+]
+## What each thing in a career is worth next to a title in the top tier (3 points): places, prizes, the Nations Cup, and every map.
+const _CAREER: String = """SELECT player_id, SUM(points) AS score, SUM(title) AS titles, SUM(best) AS best_player, SUM(mvp) AS mvps, SUM(played) AS maps FROM (
+	SELECT h.player_id, CASE h.position WHEN 1 THEN 3.0 WHEN 2 THEN 1.0 ELSE 0.0 END / c.tier AS points, h.position = 1 AS title, 0 AS best, 0 AS mvp, 0 AS played
+		FROM player_honour h JOIN competition c ON c.id = h.competition_id
+	UNION ALL SELECT player_id, CASE kind WHEN 'player' THEN 8.0 WHEN 'team' THEN 3.0 WHEN 'event' THEN 2.0 WHEN 'newcomer' THEN 2.0 ELSE 1.0 END, 0, kind = 'player', kind = 'event', 0
+		FROM award WHERE player_id IS NOT NULL
+	UNION ALL SELECT k.player_id, 5.0, 1, 0, 0, 0 FROM nations_cup n JOIN nation_squad k ON k.year = n.year AND k.event = 'finals' AND k.nation_id = n.winner_id AND k.starter = 1 AND k.status = 'in'
+	UNION ALL SELECT player_id, COUNT(*) / 100.0, 0, 0, 0, COUNT(*) FROM club_map_line GROUP BY player_id) GROUP BY player_id"""
+
+
+func legends() -> Array[Dictionary]:
+	return db.rows("SELECT l.*, p.nickname, p.first_name, p.last_name, p.nation_id FROM legend l JOIN player p ON p.id = l.player_id ORDER BY l.day DESC, l.score DESC;")
+
+
+func add_legend(player_id: String, year: int, score: float, text: String, day: int) -> bool:
+	return db.execute("INSERT INTO legend VALUES (?, ?, ?, ?, ?);", [player_id, year, score, text, day])
+
+
+## The best careers there have been, going on or over: player_id, nickname, status, is_human, score, titles, best_player, mvps, maps.
+func best_careers(count: int) -> Array[Dictionary]:
+	return db.rows("SELECT c.*, p.nickname, p.status, p.is_human FROM (%s) c JOIN player p ON p.id = c.player_id ORDER BY c.score DESC, c.player_id LIMIT ?;" % _CAREER, [count])
+
+
 ## [param who]: player_id or staff_id, organisation_id, value (what decided it) and maps.
 func add(year: int, kind: String, detail: String, who: Dictionary, day: int) -> bool:
 	var ids: Array = []

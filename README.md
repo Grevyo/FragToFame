@@ -440,6 +440,10 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] **World → Players**: filter by role, region, nation, age, contract and rating, sort, and page on. Open a player and come back: the filters are still set.
 - [ ] **World → News**: choose a topic, and go back page by page with **Older**.
 - [ ] **World → Hall of Fame → Team of the week**; on Mondays it is in the news too.
+- [ ] **World → The Feed**: people talk about real results and signings. As a professional, say something after a good and after a bad match.
+- [ ] **World → Hall of Fame → Legends**, and who is on the way there.
+- [ ] Menu and career music: does it suit the game, and is it too loud? **Settings → Sound → Music**; it stops in matches.
+- [ ] **Settings → Graphics → Size of the interface**; Space continues, Alt+Left or the mouse's side button goes back.
 - [ ] After 1 January: **Me → Year in Review**, for you, your club and the world. Older years stay there.
 
 ### Manual test checklist (National teams)

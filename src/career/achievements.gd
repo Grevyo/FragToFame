@@ -34,6 +34,7 @@ const PLAYER: Array[Array] = [
 	["world_first", "Career", "Best in the world", "Be in the team at the top of the world ranking", "ranked_first", 1],
 	["capped", "Career", "For your country", "Play a match for your national team", "caps", 1],
 	["nations_cup", "Career", "Champion of the world", "Win the Nations Cup with your country", "nations_cups", 1],
+	["legend", "Career", "Hall of Fame", "Be taken into the Hall of Fame after your playing days", "legend", 1],
 	["friend", "People", "Best friends", "Become best friends with a teammate or rival", "best_friends", 1],
 	["fans_10k", "People", "A name", "10,000 fans", "fans", 10000],
 	["fans_100k", "People", "A star", "100,000 fans", "fans", 100000],
@@ -121,6 +122,7 @@ static func _player_facts(repo: CareerRepository, id: String) -> Dictionary:
 		"best_player": prizes.filter(func(award: Dictionary) -> bool: return str(award["kind"]) == SeasonAwards.PLAYER).size(),
 		"ranked_first": 1 if contract != null and repo.circuit.position_of(contract.organisation_id) == 1 else 0,
 		"caps": int(repo.nations.record_of(id).get("caps", 0)), "nations_cups": repo.nations.cups_won(id),
+		"legend": 1 if repo.awards.legends().any(func(legend: Dictionary) -> bool: return str(legend["player_id"]) == id) else 0,
 		"best_friends": repo.social.close_to(id, 70), "fans": OwnFame.count(repo, id), "earned": earned}, true)
 	return now
 

@@ -21,6 +21,8 @@ const HOUR_SECONDS: float = 0.06
 ## Longest the clock itself may take in a whole run.
 const CLOCK_SECONDS: float = 10.0
 const LAYER: int = 50
+## Overlays that are open: one at a time.
+const GROUP: StringName = &"calendar_overlay"
 
 var run: CalendarRun
 var _page: PanelContainer
@@ -56,6 +58,7 @@ static func play(host: Node, calendar_run: CalendarRun) -> Dictionary:
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	layer = LAYER
 	_build()
 

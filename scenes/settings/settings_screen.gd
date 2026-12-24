@@ -30,6 +30,9 @@ const GRAPHICS: StringName = &"graphics"
 const TAB_NAMES: Dictionary[StringName, String] = {GAME: "Mouse, view & crosshair", CONTROLS: "Controls", SOUND: "Sound", GRAPHICS: "Graphics"}
 ## The mouse the turning distance is told for.
 const COMMON_DPI: int = 800
+## Sizes of the interface to choose from, in percent.
+const SIZES: Array[int] = [80, 90, 100, 110, 120]
+var size_option: OptionButton
 const LABEL_WIDTH: float = 250.0
 var tab: StringName = GAME
 var tab_buttons: Dictionary[StringName, Button] = {}
@@ -39,7 +42,7 @@ var graphics_options: GraphicsOptions
 var _tabs: Dictionary[StringName, Control] = {}
 var _preview: Crosshair
 var _turning: Label
-const VOLUME_LABELS: Dictionary[StringName, String] = {&"Master": "Master volume", &"Effects": "Game sounds",
+const VOLUME_LABELS: Dictionary[StringName, String] = {&"Master": "Master volume", &"Music": "Music", &"Effects": "Game sounds",
 	&"UI": "Interface", &"Voice": "Voice"}
 
 
@@ -231,6 +234,8 @@ func reset_tab() -> void:
 			graphics_options.reset()
 			_put(PlaySettings.WINDOW, float(PlaySettings.RANGES[PlaySettings.WINDOW][0]))
 			(fields[PlaySettings.WINDOW] as OptionButton).select(0)
+			size_option.select(SIZES.find(100))
+			_resize(SIZES.find(100))
 		GAME:
 			PlaySettings.restore(PlaySettings.AIMING)
 			PlaySettings.restore(PlaySettings.CROSSHAIR)
@@ -282,9 +287,25 @@ func _build_sound(list: VBoxContainer) -> void:
 func _build_graphics(list: VBoxContainer) -> void:
 	_choice(list, PlaySettings.WINDOW, "Window", PlaySettings.WINDOW_NAMES)
 	(fields[PlaySettings.WINDOW] as OptionButton).item_selected.connect(func(_index: int) -> void: PlaySettings.apply_window(get_window()))
+	var names: Array[String] = []
+	for size: int in SIZES:
+		names.append("%d%%" % size)
+	size_option = OptionButton.new()
+	for size_name: String in names:
+		size_option.add_item(size_name)
+	size_option.select(maxi(SIZES.find(int(PlaySettings.value(PlaySettings.SIZE))), 0))
+	size_option.item_selected.connect(_resize)
+	_field_row(list, "Size of the interface").add_child(size_option)
 	list.add_child(UIFactory.label("IN MATCHES", &"SectionLabel"))
 	graphics_options = GraphicsOptions.new()
 	list.add_child(graphics_options)
+
+
+## Menus, tables and texts larger or smaller, at once.
+func _resize(index: int) -> void:
+	if PlaySettings.put(PlaySettings.SIZE, SIZES[index]) != OK:
+		_status.text = "Could not save this setting."
+	PlaySettings.apply_size(get_window())
 
 
 func _put(id: StringName, to: float) -> void:

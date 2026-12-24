@@ -132,6 +132,29 @@ func named_like(text: String, most: int = 60) -> Array[Dictionary]:
 		ORDER BY weight DESC, id LIMIT ?2;""", [wanted, most])
 
 
+## Series between two days that people talk about, the biggest and latest first, those of [param club] always: the fixture with competition_name, tier,
+## home_name, away_name, home_reputation, away_reputation and who played best in it (best_id, best_name, best_org, best_rating, best_human, best_reputation; null when nobody is known).
+func talked_about(from_day: int, to_day: int, club: String, count: int) -> Array[Dictionary]:
+	var found := db.rows("""SELECT f.id, f.scheduled_day, f.kick_off, f.home_id, f.away_id, f.home_maps, f.away_maps, c.name AS competition_name, c.tier, h.name AS home_name, a.name AS away_name,
+			COALESCE(x.value, 0) AS home_reputation, COALESCE(y.value, 0) AS away_reputation, NULL AS best_id, NULL AS best_name, NULL AS best_org, NULL AS best_rating, 0 AS best_human, 0 AS best_reputation
+		FROM league_fixture f JOIN competition c ON c.id = f.competition_id JOIN organisation h ON h.id = f.home_id JOIN organisation a ON a.id = f.away_id
+			LEFT JOIN organisation_reputation x ON x.organisation_id = h.id LEFT JOIN organisation_reputation y ON y.organisation_id = a.id
+		WHERE f.home_maps IS NOT NULL AND f.scheduled_day BETWEEN ? AND ? ORDER BY (f.home_id = ? OR f.away_id = ?) DESC, c.tier, f.scheduled_day DESC, f.id DESC LIMIT ?;""", [from_day, to_day, club, club, count])
+	for series: Dictionary in found:
+		series.merge(db.row("""SELECT s.player_id AS best_id, p.nickname AS best_name, s.organisation_id AS best_org, AVG(s.rating) AS best_rating, p.is_human AS best_human, COALESCE(r.value, 0) AS best_reputation
+			FROM club_map_line s JOIN player p ON p.id = s.player_id LEFT JOIN player_reputation r ON r.player_id = p.id WHERE s.league_fixture_id = ? GROUP BY s.player_id
+			ORDER BY best_rating DESC, p.id LIMIT 1;""", [series["id"]]), true)
+	return found
+
+
+## Players who signed somewhere since a day, the best known first: id (of the story), day, minute, player_id, nickname, is_human, reputation, organisation_id, org_name.
+func moves(from_day: int, count: int) -> Array[Dictionary]:
+	return db.rows("""SELECT MAX(n.id) AS id, n.day, n.minute, n.player_id, p.nickname, p.is_human, COALESCE(r.value, 0) AS reputation, o.id AS organisation_id, o.name AS org_name FROM world_news n
+		JOIN player p ON p.id = n.player_id JOIN contract c ON c.player_id = p.id AND c.status = 'active' AND c.organisation_id = n.organisation_id AND c.start_day >= n.day - 1
+		JOIN organisation o ON o.id = c.organisation_id LEFT JOIN player_reputation r ON r.player_id = p.id
+		WHERE n.day >= ? AND n.kind IN ('signing', 'transfer', 'loan') GROUP BY n.player_id ORDER BY reputation DESC, n.player_id LIMIT ?;""", [from_day, count])
+
+
 ## How often two clubs have met after [param after_day].
 func meetings_after(org_id: String, other_id: String, after_day: int) -> int:
 	return int(db.scalar("""SELECT COUNT(*) FROM league_fixture WHERE home_maps IS NOT NULL AND scheduled_day > ?

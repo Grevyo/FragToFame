@@ -133,7 +133,8 @@ static func later_phases(day: int) -> Array[Dictionary]:
 			return OwnManager.daily(repo, today, rng) and OwnAgent.daily(repo, today, rng) \
 				and DressingRoom.daily(repo, today, rng) and OwnFame.daily(repo, today, rng) and Achievements.daily(repo, today, rng))]
 	if GameDate.day_of_year(day) == GameDate.DAYS_PER_YEAR - 1:
-		phases.append(_phase(GALA, "The prizes of the year", SeasonAwards.yearly))
+		phases.append(_phase(GALA, "The prizes of the year", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
+			return SeasonAwards.yearly(repo, today, rng) and Legends.yearly(repo, today, rng)))
 	return phases
 
 

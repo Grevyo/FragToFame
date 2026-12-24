@@ -261,6 +261,13 @@ func humans_at(org_id: String) -> Array[String]:
 ##   limit (default 50), offset.
 ## Each row: id, nickname, first_name, last_name, nation_id, preferred_role, birth_day, is_human,
 ## organisation_id, organisation_name, contract_role, rating (perceived), reputation.
+## Orders for [method search_players]. How somebody played lately needs "day" in the filter.
+const PLAYER_SORTS: Dictionary[String, String] = {"rating": "rating DESC", "reputation": "reputation DESC", "age": "p.birth_day DESC", "contract": "c.end_day IS NULL, c.end_day",
+	"salary": "COALESCE(c.monthly_salary, 0) DESC", "form": "form IS NULL, form DESC"}
+const FORM_DAYS: int = 60
+const _FORM_SQL: String = "(SELECT CASE WHEN COUNT(*) >= 5 THEN AVG(s.rating) END FROM club_map_line s WHERE s.player_id = p.id AND s.day >= %d)"
+
+
 func search_players(filter: Dictionary = {}) -> Array[Dictionary]:
 	var where: PackedStringArray = ["p.status = 'active'"]
 	var bindings: Array = []
@@ -280,6 +287,16 @@ func search_players(filter: Dictionary = {}) -> Array[Dictionary]:
 		bindings.append(str(filter["organisation_id"]))
 	if bool(filter.get("free_agents", false)):
 		where.append("c.id IS NULL")
+	var today := int(filter.get("day", 0))
+	for condition: Array in [["nation", "p.nation_id = ?", 0], ["youngest", "p.birth_day <= ?", -1], ["oldest", "p.birth_day > ?", 1], ["ends_by", "c.end_day <= ?", 0],
+			["least_rating", "(SELECT AVG(value) FROM player_perceived l WHERE l.player_id = p.id) >= ?", 0], ["watched_by", "p.id IN (SELECT player_id FROM watchlist WHERE organisation_id = ?)", 0]]:
+		if filter.has(condition[0]):
+			where.append(str(condition[1]))
+			var value: Variant = filter[condition[0]]
+			if int(condition[2]) != 0:
+				# Ages become birthdays: at least this old, and not yet a year older than that.
+				value = today - (int(value) + (1 if int(condition[2]) > 0 else 0)) * GameDate.DAYS_PER_YEAR
+			bindings.append(value)
 	if bool(filter.get("humans", false)):
 		where.append("p.is_human = 1")
 	elif bool(filter.get("ai_only", false)):
@@ -291,10 +308,14 @@ func search_players(filter: Dictionary = {}) -> Array[Dictionary]:
 			return []
 		rating_sql = "(SELECT value FROM player_perceived pp WHERE pp.player_id = p.id AND pp.ability = ?)"
 		bindings.push_front(sort_ability)
+	var sort := str(filter.get("sort", "rating"))
+	if not PLAYER_SORTS.has(sort):
+		return []
 	bindings.append(int(filter.get("limit", 50)))
 	bindings.append(int(filter.get("offset", 0)))
 	var sql := """SELECT p.id, p.nickname, p.first_name, p.last_name, p.nation_id, p.preferred_role, p.birth_day,
-			p.is_human, c.organisation_id, o.name AS organisation_name, c.role AS contract_role,
+			p.is_human, c.organisation_id, o.name AS organisation_name, c.role AS contract_role, c.monthly_salary AS salary, c.end_day,
+			%s AS form,
 			ROUND(COALESCE(%s, 0)) AS rating, COALESCE(r.value, 0) AS reputation
 		FROM player p
 		JOIN nation n ON n.id = p.nation_id
@@ -302,8 +323,8 @@ func search_players(filter: Dictionary = {}) -> Array[Dictionary]:
 		LEFT JOIN organisation o ON o.id = c.organisation_id
 		LEFT JOIN player_reputation r ON r.player_id = p.id
 		WHERE %s
-		ORDER BY rating DESC, p.nickname ASC, p.id ASC
-		LIMIT ? OFFSET ?;""" % [rating_sql, " AND ".join(where)]
+		ORDER BY %s, rating DESC, p.nickname ASC, p.id ASC
+		LIMIT ? OFFSET ?;""" % [_FORM_SQL % (today - FORM_DAYS) if filter.has("day") else "NULL", rating_sql, " AND ".join(where), PLAYER_SORTS[sort]]
 	return db.rows(sql, bindings)
 
 
@@ -795,9 +816,10 @@ func add_news(day: int, kind: String, importance: int, headline: String, player_
 
 
 ## Latest stories first. Each row: id, day, kind, importance, headline, player_id, organisation_id.
-func news(limit: int = 30, min_importance: int = 1, offset: int = 0) -> Array[Dictionary]:
-	return db.rows("""SELECT * FROM world_news WHERE importance >= ? AND (? = '' OR human_id IS NULL OR human_id = ?)
-		ORDER BY day DESC, id DESC LIMIT ? OFFSET ?;""", [min_importance, reader, reader, limit, offset])
+func news(limit: int = 30, min_importance: int = 1, offset: int = 0, kinds: Array[String] = []) -> Array[Dictionary]:
+	var only := "" if kinds.is_empty() else "AND kind IN (%s)" % ", ".join(kinds.map(func(_kind: String) -> String: return "?"))
+	return db.rows("""SELECT * FROM world_news WHERE importance >= ? AND (? = '' OR human_id IS NULL OR human_id = ?) %s
+		ORDER BY day DESC, id DESC LIMIT ? OFFSET ?;""" % only, [min_importance, reader, reader] + kinds + [limit, offset])
 
 
 ## Stories dated [param day] at or above [param min_importance], oldest first; [param everyone]: also

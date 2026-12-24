@@ -44,6 +44,7 @@ const PAGES: Array[Dictionary] = [
 	{"id": &"staff", "label": "Staff", "group": "MY CLUB", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/staff_page.gd")},
 	{"id": &"manager_career", "label": "My Career", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/manager_page.gd")},
 	{"id": &"achievements", "label": "Achievements", "group": "ME", "script": preload("res://scenes/career_hub/pages/achievements_page.gd")},
+	{"id": &"review", "label": "Year in Review", "group": "ME", "script": preload("res://scenes/career_hub/pages/review_page.gd")},
 	{"id": &"competitions", "label": "Competitions", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/competitions_page.gd")},
 	{"id": &"rankings", "label": "World Ranking", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/rankings_page.gd")},
 	{"id": &"nations", "label": "National Teams", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/nations_page.gd")},
@@ -77,6 +78,10 @@ var back_button: Button
 var forward_button: Button
 ## Opens the guide at the topic of this page.
 var guide_button: Button
+## Finds anybody and anything by name ([CareerSearch]).
+var search_edit: LineEdit
+var search_results: VBoxContainer
+var _search_panel: PanelContainer
 ## Why the last Continue / Holiday stopped (shown under the top bar).
 var status_label: Label
 var _match_notice: String = ""
@@ -456,6 +461,7 @@ func _build_layout() -> void:
 		_page_holder.add_theme_constant_override(side, 28)
 	_scroll.add_child(_page_holder)
 	_build_holiday_panel()
+	_build_search_panel()
 
 
 func _refresh_actions() -> void:
@@ -581,6 +587,15 @@ func _build_top_bar() -> Control:
 	_page_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_page_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(_page_title)
+	if App.has_career():
+		search_edit = LineEdit.new()
+		search_edit.placeholder_text = "Search  (Ctrl+F)"
+		search_edit.custom_minimum_size.x = 210
+		search_edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		search_edit.text_changed.connect(_search)
+		search_edit.text_submitted.connect(func(_text: String) -> void: _open_first_result())
+		search_edit.focus_exited.connect(func() -> void: _leave_search.call_deferred())
+		row.add_child(search_edit)
 	guide_button = UIFactory.button("?")
 	guide_button.tooltip_text = "How this works"
 	guide_button.pressed.connect(func() -> void: navigate(&"guide", {"topic": _guide_topic()}))
@@ -611,6 +626,77 @@ func _build_top_bar() -> Control:
 		badge.add_child(UIFactory.label("NO CAREER OPEN", &"WarningLabel"))
 		row.add_child(badge)
 	return bar
+
+
+func _build_search_panel() -> void:
+	_search_panel = PanelContainer.new()
+	_search_panel.theme_type_variation = &"CardPanel"
+	_search_panel.visible = false
+	_search_panel.custom_minimum_size.x = 460
+	search_results = UIFactory.vbox(2)
+	_search_panel.add_child(search_results)
+	add_child(_search_panel)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or search_edit == null:
+		return
+	if key.keycode == KEY_F and key.is_command_or_control_pressed():
+		search_edit.grab_focus()
+		search_edit.select_all()
+		get_viewport().set_input_as_handled()
+	elif key.keycode == KEY_ESCAPE and _search_panel.visible:
+		close_search()
+		get_viewport().set_input_as_handled()
+
+
+## Shows what fits [param text] under the search field.
+func _search(text: String) -> void:
+	for child: Node in search_results.get_children():
+		search_results.remove_child(child)
+		child.queue_free()
+	var pages: Array[Dictionary] = []
+	for entry: Dictionary in PAGES:
+		if not str(entry["group"]).is_empty() and _in_this_career(entry):
+			pages.append(entry)
+	for found: Dictionary in CareerSearch.find(App.career.repo, text, pages):
+		var button := UIFactory.button("%s  ·  %s" % [found["label"], found["detail"] if not str(found["detail"]).is_empty() else CareerSearch.KIND_NAMES[str(found["kind"])]], &"SidebarButton")
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		button.tooltip_text = CareerSearch.KIND_NAMES[str(found["kind"])]
+		button.pressed.connect(func() -> void:
+			close_search()
+			navigate(found["route"] as StringName, found["args"] as Dictionary))
+		button.focus_exited.connect(func() -> void: _leave_search.call_deferred())
+		search_results.add_child(button)
+	if search_results.get_child_count() == 0 and text.strip_edges().length() >= CareerSearch.LEAST_LETTERS:
+		search_results.add_child(UIFactory.label("Nothing by that name.", &"MutedLabel"))
+	_search_panel.visible = search_results.get_child_count() > 0
+	_search_panel.reset_size()
+	_search_panel.global_position = search_edit.global_position + Vector2(0, search_edit.size.y + 4)
+
+
+func _open_first_result() -> void:
+	for child: Node in search_results.get_children():
+		if child is Button:
+			(child as Button).pressed.emit()
+			return
+
+
+func close_search() -> void:
+	_search_panel.visible = false
+	search_edit.text = ""
+	search_edit.release_focus()
+
+
+## Clicking or tabbing away closes the results; moving into them does not.
+func _leave_search() -> void:
+	if not is_inside_tree() or not _search_panel.visible:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus != search_edit and (focus == null or not _search_panel.is_ancestor_of(focus)):
+		_search_panel.visible = false
 
 
 func _build_holiday_panel() -> void:

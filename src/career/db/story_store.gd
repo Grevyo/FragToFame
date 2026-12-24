@@ -118,6 +118,20 @@ func on_the_way_out(since_day: int) -> Array[Dictionary]:
 		WHERE t.answer = 'let_go' AND t.day >= ? GROUP BY t.player_id ORDER BY o.tier, day;""", [since_day])
 
 
+## Everybody and everything with [param text] in its name, whatever its case, the best known first: kind, id, name, full_name, detail, weight.
+func named_like(text: String, most: int = 60) -> Array[Dictionary]:
+	var wanted := text.to_lower()
+	return db.rows("""SELECT * FROM (
+			SELECT 'player' AS kind, p.id, p.nickname AS name, p.first_name || ' ' || p.last_name AS full_name, COALESCE(o.name, CASE WHEN p.status = 'active' THEN 'Free agent' ELSE 'Retired' END) AS detail,
+				COALESCE(r.value, 0) AS weight FROM player p LEFT JOIN player_reputation r ON r.player_id = p.id LEFT JOIN contract c ON c.player_id = p.id AND c.status = 'active'
+				LEFT JOIN organisation o ON o.id = c.organisation_id WHERE instr(lower(p.nickname || ' ' || p.first_name || ' ' || p.last_name), ?1) > 0
+			UNION ALL SELECT 'club', o.id, o.name, o.short_name, o.tier, COALESCE(r.value, 0) FROM organisation o LEFT JOIN organisation_reputation r ON r.organisation_id = o.id
+				WHERE o.active = 1 AND instr(lower(o.name || ' ' || o.short_name), ?1) > 0
+			UNION ALL SELECT 'staff', s.id, s.first_name || ' ' || s.last_name, '', s.job, s.reputation FROM staff s WHERE s.status = 'active' AND instr(lower(s.first_name || ' ' || s.last_name), ?1) > 0
+			UNION ALL SELECT 'competition', c.id, c.name, c.short_name, c.tier, 60 - c.tier * 10 FROM competition c WHERE c.active = 1 AND instr(lower(c.name), ?1) > 0)
+		ORDER BY weight DESC, id LIMIT ?2;""", [wanted, most])
+
+
 ## How often two clubs have met after [param after_day].
 func meetings_after(org_id: String, other_id: String, after_day: int) -> int:
 	return int(db.scalar("""SELECT COUNT(*) FROM league_fixture WHERE home_maps IS NOT NULL AND scheduled_day > ?

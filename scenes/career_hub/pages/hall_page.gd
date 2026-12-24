@@ -3,7 +3,7 @@ extends CareerPage
 ## The Hall of Fame: the prizes of each year, who leads the race for this year's, and the best there have ever been
 ## in this world ([SeasonAwards], [AwardStore]).
 
-const TABS: Array[Array] = [["awards", "Prizes"], ["records", "All-time records"]]
+const TABS: Array[Array] = [["awards", "Prizes"], ["week", "Team of the week"], ["records", "All-time records"]]
 const SHOWN: int = 10
 const EVENTS_SHOWN: int = 40
 ## A career has to be this long to count among the best by rating.
@@ -22,6 +22,8 @@ func build_page() -> void:
 	add_tabs(TABS, tab)
 	if tab == "records":
 		_records(repo)
+	elif tab == "week":
+		_week(repo)
 	else:
 		_awards(repo)
 
@@ -64,6 +66,28 @@ func _awards(repo: CareerRepository) -> void:
 		card.add_child(UIFactory.label("No event has been decided yet.", &"MutedLabel", true))
 	else:
 		link_table(card, PackedStringArray(["Event", "Player", "Club", "Rating", "Maps"]), events.slice(0, EVENTS_SHOWN))
+
+
+## The best of the last week that is over.
+func _week(repo: CareerRepository) -> void:
+	var monday := WeekBest.latest(repo)
+	var card := UIFactory.card(self, "Team of the week", true)
+	if monday < 0:
+		card.add_child(UIFactory.label("Hardly anybody has played lately.", &"MutedLabel", true))
+		return
+	card.add_child(UIFactory.label("From %s to %s. %d maps for a club are needed; ratings count more against better opposition." % [GameDate.format(monday), GameDate.format(monday + WeekBest.DAYS - 1),
+		WeekBest.LEAST_MAPS], &"MutedLabel", true))
+	var all := WeekBest.lines(repo, monday)
+	link_table(card, PackedStringArray(["Role", "Player", "Club", "Rating", "Maps"]), _week_rows(SeasonAwards.best_five(all)))
+	link_table(UIFactory.card(self, "Best of the week"), PackedStringArray(["Role", "Player", "Club", "Rating", "Maps"]), _week_rows(all.slice(0, SHOWN * 2)))
+
+
+func _week_rows(lines: Array[Dictionary]) -> Array[Array]:
+	var rows: Array[Array] = []
+	for line: Dictionary in lines:
+		rows.append([CareerCatalog.role_name(StringName(str(line["role"]))), cell_player(str(line["player_id"]), str(line["nickname"])),
+			cell_team(str(line["organisation_id"]), str(line["org_name"])) if line["organisation_id"] != null else "—", "%.2f" % float(line["rating"]), str(int(line["maps"]))])
+	return rows
 
 
 ## Before the last evening of the year: who would win today.

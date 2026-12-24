@@ -97,10 +97,47 @@ func best_maps(count: int) -> Array[Dictionary]:
 		LEFT JOIN organisation o ON o.id = s.organisation_id ORDER BY s.kills DESC, s.rating DESC LIMIT ?;""", [count])
 
 
-## The highest fees clubs paid: note, amount, day, name (the buyer), organisation_id.
-func highest_fees(count: int) -> Array[Dictionary]:
+## The highest fees clubs paid between two days: note, amount, day, name (the buyer), organisation_id.
+func highest_fees(count: int, from_day: int = 0, to_day: int = 1 << 30) -> Array[Dictionary]:
 	return db.rows("""SELECT l.note, -l.amount AS amount, l.day, o.name, l.organisation_id FROM finance_ledger l JOIN organisation o ON o.id = l.organisation_id
-		WHERE l.kind = 'fee_paid' ORDER BY l.amount LIMIT ?;""", [count])
+		WHERE l.kind = 'fee_paid' AND l.day BETWEEN ? AND ? ORDER BY l.amount LIMIT ?;""", [from_day, to_day, count])
+
+
+# --- One year --------------------------------------------------------------------------------------
+
+## Who won each competition of a year, the biggest first: competition_id, competition_name, tier, organisation_id, name, completed_day.
+func champions(year: int) -> Array[Dictionary]:
+	return db.rows("""SELECT r.competition_id, c.name AS competition_name, c.tier, r.organisation_id, o.name, r.completed_day FROM league_record r
+		JOIN competition c ON c.id = r.competition_id JOIN organisation o ON o.id = r.organisation_id WHERE r.season_year = ? AND r.position = 1
+		ORDER BY c.tier, r.completed_day, c.name;""", [year])
+
+
+## The names of the competitions a player won in a year.
+func titles_of(player_id: String, year: int) -> Array[String]:
+	return _names("SELECT c.name FROM player_honour h JOIN competition c ON c.id = h.competition_id WHERE h.position = 1 AND h.player_id = ? AND h.season_year = ? ORDER BY c.tier, c.name;", player_id, year)
+
+
+func club_titles_of(org_id: String, year: int) -> Array[String]:
+	return _names("SELECT c.name FROM league_record r JOIN competition c ON c.id = r.competition_id WHERE r.position = 1 AND r.organisation_id = ? AND r.season_year = ? ORDER BY c.tier, c.name;", org_id, year)
+
+
+func _names(sql: String, id: String, year: int) -> Array[String]:
+	var found: Array[String] = []
+	for row: Dictionary in db.rows(sql, [id, year]):
+		found.append(str(row["name"]))
+	return found
+
+
+## Series a club won and lost between two days: {won, lost}.
+func club_record(org_id: String, from_day: int, to_day: int) -> Dictionary:
+	return db.row("""SELECT COALESCE(SUM((home_maps > away_maps) = (home_id = ?1)), 0) AS won, COALESCE(SUM((home_maps > away_maps) <> (home_id = ?1)), 0) AS lost
+		FROM league_fixture WHERE home_maps IS NOT NULL AND (home_id = ?1 OR away_id = ?1) AND scheduled_day BETWEEN ?2 AND ?3;""", [org_id, from_day, to_day])
+
+
+## The headlines about a human in the year from [param from_day], newest first.
+func year_stories(human_id: String, from_day: int, count: int) -> Array[Dictionary]:
+	return db.rows("SELECT * FROM world_news WHERE human_id = ? AND importance = 3 AND day BETWEEN ? AND ? ORDER BY day DESC, id DESC LIMIT ?;",
+		[human_id, from_day, from_day + GameDate.DAYS_PER_YEAR - 1, count])
 
 
 # --- One career ------------------------------------------------------------------------------------

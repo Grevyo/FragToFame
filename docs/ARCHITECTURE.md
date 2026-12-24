@@ -1053,6 +1053,9 @@ club reports, loans, agents and promises.
     is `nat_<nation>`; it is not an organisation. Simulated maps go through `CareerMatchSimulator.engine_map`, a human's through a normal
     `CareerFixture` (`NationsCup.book`, `record_map`), and `nation_map.match_key` is what the players' lines are kept under in both cases.
     The view `club_map_line` holds maps for a club only, so neither matches for a country nor simulated matchmaking count there.
+  - **Finding and looking back (nothing stored).** `CareerSearch` ranks names for the hub's top-bar search (`StoryStore.named_like`, about
+    1 ms a keystroke); `search_players` takes the Players page's filters and a sort from `PLAYER_SORTS`; `WeekBest` names the five of the week every
+    Monday with the measure of `SeasonAwards`; `YearReview` puts a year together from the tables that already hold it.
   - **The guide (`CareerGuide`, `guide_page.gd`).** Topics in plain words, each naming the pages it is about; the "?" in the hub's top bar opens
     the topic of the page in front. A new page needs a topic.
   - **Reports of played matches (`PlayedTimeline`).** Turns the recorded events of a match played in the FPS into the form

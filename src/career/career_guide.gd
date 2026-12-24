@@ -80,9 +80,11 @@ const TOPICS: Array[Dictionary] = [
 		"The coach takes the seven who are thought best, look good lately and are known. A professional with a club can be called up: answer on Home. Whoever says no is asked less readily for a year.",
 		"National coaches are the best-known managers and coaches of their nation, next to their job at a club. A manager can be asked too, in April.",
 		"Matches for your country do not count for a club. They make players better known, and people who win together get closer."]},
-	{"id": "world", "title": "The world around you", "for": "", "pages": [&"news", &"hall", &"amateurs", &"achievements"], "text": [
+	{"id": "world", "title": "The world around you", "for": "", "pages": [&"news", &"review", &"hall", &"amateurs", &"achievements"], "text": [
 		"Everybody else has a career too. They train, change clubs, fall out, get better, get old and retire, and newcomers from the amateur scene take their places.",
-		"On 31 December the prizes of the year are given. Hall of Fame keeps them, with the records of all time."]},
+		"On 31 December the prizes of the year are given. Hall of Fame keeps them, with the records of all time and the team of the week.",
+		"Year in Review looks back on any year: yours next to the one before, and who won what.",
+		"Search at the top of the window (Ctrl+F) finds any player, club, competition, member of staff, nation or page by name."]},
 	{"id": "coop", "title": "Playing with friends", "for": "", "pages": [&"coop"], "text": [
 		"Open your career on Friends and give the code to people you want in. They join as professionals with matches of their own, or as managers.",
 		"The career is saved on the computer of whoever opened it. Time passes when everybody is ready."]},

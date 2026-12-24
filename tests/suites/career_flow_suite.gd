@@ -122,7 +122,8 @@ func run() -> void:
 	players.refresh()
 	check(players.result_count >= 1, "search finds the human by nickname")
 	players.search_edit.text = ""
-	players.free_agents_check.button_pressed = true
+	players.contract_option.select(1)
+	players.contract_option.item_selected.emit(1)
 	await wait_frames(1)
 	check(players.result_count > 0, "free agent filter")
 

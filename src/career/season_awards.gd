@@ -35,8 +35,12 @@ static func worth(line: Dictionary) -> float:
 ## Everybody's year, the best first: {player_id, nickname, is_human, birth_day, role, organisation_id, org_name, maps, rating, level, titles, tier, worth}.
 static func lines(repo: CareerRepository, year: int) -> Array[Dictionary]:
 	var from := GameDate.make(year, 1, 1)
-	var found := repo.stories.year_lines(from, from + GameDate.DAYS_PER_YEAR - 1, YEAR_MAPS)
-	var titles := repo.stories.titles_in(year)
+	return lines_between(repo, from, from + GameDate.DAYS_PER_YEAR - 1, YEAR_MAPS, repo.stories.titles_in(year))
+
+
+## The same for any stretch of days ([param titles]: what each player's titles in it are worth).
+static func lines_between(repo: CareerRepository, from: int, to: int, least_maps: int, titles: Dictionary) -> Array[Dictionary]:
+	var found := repo.stories.year_lines(from, to, least_maps)
 	for line: Dictionary in found:
 		var played_at := clampf(float(line["tier"]), 1.0, 4.0)
 		line["level"] = lerpf(LEVEL[floori(played_at)], LEVEL[ceili(played_at)], played_at - floorf(played_at))

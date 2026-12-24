@@ -433,6 +433,15 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] **My Agent**: sign with one who would take you. On the 1st their share leaves your balance. Have them look for another
       club: bids come more often, and sooner or later your manager may hear of it.
 
+### Manual test checklist (Finding and looking back)
+
+- [ ] Press **Ctrl+F** on any career page and type part of a name: players, clubs, staff, competitions, nations and pages. Enter opens the first;
+      Escape or a click elsewhere closes the list.
+- [ ] **World → Players**: filter by role, region, nation, age, contract and rating, sort, and page on. Open a player and come back: the filters are still set.
+- [ ] **World → News**: choose a topic, and go back page by page with **Older**.
+- [ ] **World → Hall of Fame → Team of the week**; on Mondays it is in the news too.
+- [ ] After 1 January: **Me → Year in Review**, for you, your club and the world. Older years stay there.
+
 ### Manual test checklist (National teams)
 
 - [ ] **World → National Teams** after mid-April: all nations with points and coach; press one for its players, squad and history.

@@ -96,6 +96,8 @@ static func day_phases(day: int) -> Array[Dictionary]:
 	phases.append(_phase(7 * 60, "Competitions", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return CareerCompetitions.daily(repo, today) and _season_openings(repo, today)))
 	phases.append(_phase(7 * 60 + 30, "National teams", NationsCup.daily))
+	phases.append(_phase(8 * 60, "Looking back", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
+		return YearReview.daily(repo, today, rng) and WeekBest.daily(repo, today, rng)))
 	if GameDate.month_and_day(day).y == 1 and day > 0:
 		phases.append(_phase(8 * 60, "Monthly review", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 			return WorldDevelopment.monthly(repo, today, rng) and ManagerDecisions.review_lineups(repo, today) and _reputation_drift(repo, today, rng) \

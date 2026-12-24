@@ -1015,6 +1015,12 @@ Path, the West Path, the Avenue Path or the Back Gate from the ginnels (attacker
 earliest). Defenders reach A in 8.7 s and B in 7.4 s, 2.9 s and 6.6 s ahead of the first attacker;
 rotating takes 10.8 s. B is far from the attackers' house, as in the drawing.
 
+**Afterhours** (`map_f2f_afterhours`, `tools/author_afterhours.gd`). Start at Taxi Rank and compare turning left
+through the arcade for Helix A with following the lanterns south for Night Market B. West Platform and East
+Platform face away from each other. Take the last train across the map and drop through a carriage door,
+then try the crossing beneath it. Check readability of silhouettes against the club stage and hanging lanterns.
+Midnight lighting, wet tiles, window towers and neon surfaces are available in the Creation Studio.
+
 **Whiteout** (`map_f2f_whiteout`, `tools/author_whiteout.gd`). To playtest, open Whiteout in FPS Sandbox.
 Approach the hotel from Rentals, climb Music Stair onto the Gallery and check the sightline into Grand Lobby A.
 On the other side, compare the outdoor Switchback through Garage to the stairs from Baggage under the plaza
@@ -1449,6 +1455,7 @@ Planned scope:
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
 | 2026-12-23 | Single player ready for a month of play (owner request): amateur matches are against amateurs of your level, clubs invite you to a trial only after seeing you play, trials vary in opponent and map, a free agent's Continue stops weekly; in matches a scoreboard on Tab and at the end, teammates to watch after dying, and no development readouts. The local build can simulate your own matches for testing. |
 | 2026-12-24 | Map editor: everything Jadewell needed can now be done by hand (owner request). New Shape, Path, Round and Cut tools, steps and lips on top of shapes, rock that fills in round floors, plants along walls and trees on top, a fallen trunk piece, textures on plants, sun and ambient colours, and rotation to a tenth of a degree. A saved map now always reopens as the same content version. |
+| 2026-12-24 | Afterhours. A Japanese nightlife map with a train above a street crossing. The newest default map starts in play, with three maps waiting in the rotation queue. |
 | 2026-12-24 | Whiteout (owner request). A snowy Alpine resort with an elevated hotel gallery, frozen fountain, gondola boarding hall and lower baggage route. Nine maps in new default careers, seven active and two in the rotation queue. Existing careers retain their pools. |
 | 2026-12-24 | Jadewell revision 2 (owner feedback: too much a three-lane map, two long tunnels round it): a new layout round one great sinkhole, with B on its floor and A above it, joined by trunks, gardens, a palace of rooms, an aqueduct and a tunnel. |
 | 2026-12-24 | Jadewell (owner request), an official map in a flooded jungle temple: a two-level sinkhole for a middle, a pyramid site and a sunken ball court, under a rainbow and a volcano. Careers now keep seven maps in play and rest the one teams ban most, changing at New Year and in July. |

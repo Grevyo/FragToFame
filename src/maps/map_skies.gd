@@ -25,6 +25,8 @@ const SKIES: Dictionary[String, Dictionary] = {
 		"energy": 1.0, "disc_energy": 9.0, "disc_size": 1.0, "glow": 0.9, "horizon_glow": 0.25},
 	"city_dusk": {"label": "Dusk over a city, from a tower", "file": "city_dusk.webp",
 		"energy": 1.0, "disc_energy": 7.0, "disc_size": 1.1, "glow": 1.0, "horizon_glow": 0.6},
+	"neon_night": {"label": "Midnight, reflected neon", "file": "desert_night.webp",
+		"energy": 0.6, "disc_energy": 3.5, "disc_size": 1.2, "glow": 0.6, "horizon_glow": 0.0},
 	"desert_night": {"label": "Starry desert night", "file": "desert_night.webp",
 		"energy": 1.0, "disc_energy": 3.5, "disc_size": 1.0, "glow": 0.5, "horizon_glow": 0.0},
 }

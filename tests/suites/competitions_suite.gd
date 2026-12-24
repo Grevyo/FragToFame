@@ -305,7 +305,7 @@ func _test_year(app: Node) -> void:
 	var repo := (app.get("career") as CareerSession).repo
 	var initial_maps := repo.map_pool()
 	var reserves := MapRotation.resting(repo)
-	check(initial_maps.has("map_f2f_whiteout") and reserves.size() == CareerMaps.OFFICIAL.size() - MapRotation.IN_PLAY, "Whiteout starts in play with the extra maps resting")
+	check(initial_maps.has(CareerMaps.OFFICIAL.back()) and reserves.size() == CareerMaps.OFFICIAL.size() - MapRotation.IN_PLAY, "The latest map starts in play with the extra maps resting")
 	var ranking := repo.circuit.ranking()
 	check(ranking.size() == repo.organisations().size(), "everyone is ranked from day one")
 	var definitions := repo.competitions()

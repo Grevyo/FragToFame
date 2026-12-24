@@ -9,6 +9,25 @@ const SWATCH_SIZE: int = 32
 
 ## "repeat" is metres per tile. Each pattern describes a surface and its relief.
 const PALETTE: Dictionary[String, Dictionary] = {
+	"neon_rose": {"label": "Electric pink", "color": Color("ff1058"), "pattern": "plain", "repeat": 1.0,
+		"emission": Color("ff1058"), "emission_energy": 3.5},
+	"neon_aqua": {"label": "Laser blue", "color": Color("08dafa"), "pattern": "plain", "repeat": 1.0,
+		"emission": Color("08dafa"), "emission_energy": 3.1},
+	"neon_amber": {"label": "Paper lantern", "color": Color("ff6315"), "pattern": "plain", "repeat": 1.0,
+		"emission": Color("ff6315"), "emission_energy": 3.0},
+	"neon_iris": {"label": "Ultraviolet", "color": Color("8834ff"), "pattern": "plain", "repeat": 1.0,
+		"emission": Color("8834ff"), "emission_energy": 3.8},
+	"neon_lemon": {"label": "Golden neon", "color": Color("ffbc22"), "pattern": "plain", "repeat": 1.0,
+		"emission": Color("ffbc22"), "emission_energy": 2.8},
+	"neon_jade": {"label": "Mint neon", "color": Color("12ff9b"), "pattern": "plain", "repeat": 1.0,
+		"emission": Color("12ff9b"), "emission_energy": 2.9},
+	"neon_pearl": {"label": "Pearl light box", "color": Color("b4c1d8"), "pattern": "plain", "repeat": 1.0,
+		"emission": Color("ffecce"), "emission_energy": 0.58},
+	"night_road": {"label": "Rain slick asphalt", "color": Color("414459"), "pattern": "plaster", "repeat": 4.0, "roughness": 0.15, "metallic": 0.25},
+	"night_tile": {"label": "Wet ceramic", "color": Color("485074"), "pattern": "tile", "repeat": 2.4, "roughness": 0.18, "metallic": 0.32},
+	"night_ink": {"label": "Black lacquer", "color": Color("292744"), "pattern": "plain", "repeat": 2.0, "roughness": 0.26},
+	"night_tower": {"label": "High rise windows", "color": Color("1f2544"), "pattern": "plain", "repeat": 24.0,
+		"emission": Color.WHITE, "emission_energy": 1.25},
 	"alpine_snow": {"label": "Wind-packed snow", "color": Color("d6e7fb"), "pattern": "plaster", "repeat": 4.2, "roughness": 0.9},
 	"alpine_ice": {"label": "Glacier ice", "color": Color("74daff"), "pattern": "ripples", "repeat": 3.8, "roughness": 0.17, "emission": Color("43bcf7"), "emission_energy": 0.36},
 	"alpine_fir": {"label": "Silver fir", "color": Color("164450"), "pattern": "plain", "repeat": 2.2},
@@ -224,6 +243,21 @@ static func material(id: String, relief: float = 1.0) -> StandardMaterial3D:
 		made.emission_enabled = true
 		made.emission = entry["emission"] as Color
 		made.emission_energy_multiplier = float(entry.get("emission_energy", 1.0))
+	if id == "night_tower":
+		var windows := Image.create(512, 512, false, Image.FORMAT_RGB8)
+		windows.fill(Color("070923"))
+		for row: int in 8:
+			for col: int in 14:
+				var n := posmod(col * 137 + row * 71 + row * col * 41, 31)
+				var light := Color("171e3c")
+				if n < 11:
+					light = Color("ffb571") if n < 4 else Color("5a91ca")
+				elif n == 15:
+					light = Color("cb589a")
+				windows.fill_rect(Rect2i(4 + col*36, row*64 + 12, 28, 32), light)
+		windows.generate_mipmaps()
+		made.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		made.emission_texture = ImageTexture.create_from_image(windows)
 	_cache[id] = made
 	return made
 

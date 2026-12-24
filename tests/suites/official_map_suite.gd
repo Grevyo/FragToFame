@@ -100,6 +100,18 @@ func _test_document(doc: MapDocument) -> MapAnalysis:
 	check(site_a > 0.0 and site_b > 0.0 and site_a + 2.0 < first_a and site_b + 2.0 < first_b,
 		"defenders reach both sites at least 2 s before attackers reach any entrance (A %.1f vs %.1f, B %.1f vs %.1f)" % [site_a, first_a, site_b, first_b])
 	check(absf(site_a - site_b) < 1.5, "defenders reach the two sites evenly (%.1f s vs %.1f s)" % [site_a, site_b])
+	if doc.map_id == "map_f2f_afterhours":
+		var west := Vector3(-20, 4, 0)
+		var east := Vector3(15, 4, 0)
+		var train := analysis.path_length(west, east)
+		var below := analysis.path_length(Vector3(-14, 0, 0), Vector3(10, 0, 0))
+		check(train >= 35 and train < 39 and below >= 24 and below < 29, "both levels cross the tracks directly (%.1f / %.1f m)" % [train, below])
+		for endpoints: Array in [[west, Vector3(-20, 0, 15)], [east, Vector3(15, 0, -15)]]:
+			var climb := analysis.path_length(endpoints[1], endpoints[0])
+			check(climb > 15 and climb < 18, "the platform at %s is open from street level" % endpoints[0])
+		var to_a := float(analysis.timing("Site A", ATTACK)["seconds"])
+		var to_b := float(analysis.timing("Site B", ATTACK)["seconds"])
+		check(to_a > 0 and to_b > 0 and absf(to_a - to_b) < 1.2, "both sites have viable opening rushes (%.1f / %.1f s)" % [to_a, to_b])
 	if doc.map_id == "map_f2f_whiteout":
 		var tunnel := analysis.path_length(Vector3(5.5, 0, 26), Vector3(17.5, 0, -1))
 		var gallery := analysis.path_length(Vector3(-32, 0, 12), Vector3(-28, 3.2, -2))

@@ -110,7 +110,11 @@ static func apply_atmosphere(lighting: Dictionary, sun: DirectionalLight3D, envi
 	environment.sdfgi_energy = 1.0
 	environment.ssil_enabled = false
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.35
+	var nightlife := str(settings["sky"]) == "neon_night"
+	environment.glow_intensity = 0.82 if nightlife else 0.35
+	environment.ssr_enabled = nightlife
+	if nightlife:
+		environment.ssr_max_steps = 48
 	# No bloom: it spreads a blurred copy of the whole frame over everything. Only lamps and
 	# other bright highlights glow.
 	environment.glow_bloom = 0.0

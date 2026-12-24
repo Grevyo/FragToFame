@@ -100,6 +100,8 @@ static func build_piece(piece: Dictionary, mode: Mode) -> Node3D:
 				var lettering := Label3D.new()
 				lettering.text = str(props.get("text", "Sign"))
 				lettering.font_size = 64
+				if str(piece.get("material", "")).begins_with("neon_"):
+					lettering.modulate = Color("0a0619")
 				lettering.outline_size = 0
 				var bounds := ThemeDB.fallback_font.get_multiline_string_size(lettering.text, HORIZONTAL_ALIGNMENT_CENTER, -1, 64)
 				lettering.pixel_size = minf(size.x * 0.9 / maxf(bounds.x, 1), size.y * 0.78 / maxf(bounds.y, 1))

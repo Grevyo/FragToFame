@@ -33,7 +33,7 @@ static func piece(vertices: Array, faces: Array, two_sided: bool = false) -> Dic
 	var local: Array = []
 	for point: Vector3 in points:
 		var normalised := (point - origin) / size
-		local.append([normalised.x, normalised.y, normalised.z])
+		local.append(MapDocument.stored(normalised))
 	# Map JSON loads numbers as floats. Store indices the same way so a save and reopen
 	# keeps the gameplay fingerprint, including for brushes created by editor scripts.
 	var stored_faces: Array = []

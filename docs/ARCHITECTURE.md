@@ -340,6 +340,14 @@ fixtures, the career host choosing a match host, spectating, NAT traversal / Ste
   when the procedural pieces cannot express the shape. Brush coordinates are stored relative to
   the bounds and use the same editor transforms, history, materials and navigation bake as other
   solid pieces.
+- **Shapes.** `ShapeTools` (pure data) builds with outlines: upright solids of any footprint, lanes
+  along a line, steps and lips on top of a shape, one shape cut out of others, uneven rock round
+  floors, and plants along walls. The Studio's Shape, Path, Round and Cut tools and the inspector's
+  shape buttons call it, and `tools/map_author_base.gd` uses the same functions, so an authoring
+  session has no geometry a person lacks. A cut replaces pieces in one undo step
+  (`MapEditController.replace_pieces`); cut floors stay walkable surfaces, other solids become mesh
+  brushes. Only structural blocks, flat surfaces and upright solids can be cut. Results are ordinary
+  pieces: the file format is unchanged.
 - **Placement previews.** The palette groups collapse independently and render thumbnails from the
   same mesh geometry as the 3D placement highlight. Preview nodes contain meshes only and never
   enter the document or physics queries.
@@ -1990,6 +1998,7 @@ keycodes so WASD works on non-QWERTY layouts.
 | 2026-11-19 | Bot slope limit derived from the navmesh settings, not the agent's max slope | The 46° agent slope never applies to stairs: a 0.1 m climb over a 0.2 m cell splits any slope above about 26°, so validation warns at 24° |
 | 2026-11-19 | Official maps share `tools/map_author_base.gd` | Each map script holds only its own layout; validate, save and publish behave the same for every map |
 | 2026-12-24 | Maps in play change for what teams did (bans), not on a fixed list | A pool that turns over keeps team preparation alive; bans already record what teams dislike |
+| 2026-12-24 | Shape operations live in `ShapeTools`, shared by the Studio and the authoring sessions | Jadewell's rock was cut by its script, which no button could do; `map_shapes_suite` now audits official maps for pieces the Studio cannot make |
 | 2026-12-24 | Undergrowth has no colliders | Ferns and vines at every wall would snag movement and stop bullets nobody saw |
 | 2026-11-22 | Skies are painted panoramas generated offline by a script, drawn by a small sky shader | Original, reviewable content with no asset pipeline; one image per map instead of a procedural sky that cannot show a skyline. The script needs numpy and Pillow on a developer machine only |
 | 2026-11-15 | User bindings stored as strings per action and applied to `InputMap`; conflicts scoped by context | Gameplay code keeps using action names; game and editor can reuse keys |

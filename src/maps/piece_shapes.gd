@@ -222,6 +222,8 @@ static func parts(type: String, size: Vector3, props: Dictionary) -> Array[Dicti
 			return _washing_line(size)
 		"kapok_tree":
 			return _kapok(size)
+		"fallen_trunk":
+			return _fallen_trunk(size)
 		"jungle_palm":
 			return _jungle_palm(size)
 		"fern":
@@ -263,6 +265,16 @@ static func _kapok(size: Vector3) -> Array[Dictionary]:
 			part["pos"] = (part["pos"] as Vector3) + Vector3(float(cloud[0]) * wide, h * (float(cloud[1]) - float(cloud[4]) * 0.45), float(cloud[2]) * wide)
 			list.append(part)
 	return list
+
+
+## A log lying along Z, its top hewn into a level path from end to end. Placed by that path.
+static func _fallen_trunk(size: Vector3) -> Array[Dictionary]:
+	var thick := minf(size.x, size.y) - 0.04
+	var path := minf(0.24, size.y * 0.2)
+	return [
+		_cyl(thick, size.z, Vector3(0, size.y - 0.02 - thick * 0.5, 0), "", Vector3(90, 0, 0)),
+		_box(Vector3(size.x * 0.84, path, size.z), Vector3(0, size.y - path * 0.5, 0)),
+	]
 
 
 static func _jungle_palm(size: Vector3) -> Array[Dictionary]:

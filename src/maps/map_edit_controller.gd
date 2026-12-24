@@ -289,6 +289,35 @@ func delete_pieces(ids: Array[String]) -> bool:
 	return true
 
 
+## Swaps the pieces [param remove] for [param new_pieces] as one step, and selects the new ones.
+func replace_pieces(remove: Array[String], new_pieces: Array[Dictionary], action_name: String) -> Array[String]:
+	var entries: Array[Array] = []
+	for id: String in remove:
+		var index := document.index_of(id)
+		if index >= 0:
+			entries.append([index, document.get_piece(id)])
+	entries.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) > int(b[0]))
+	var do_steps: Array = []
+	var undo_steps: Array = []
+	for entry: Array in entries:
+		do_steps.append([(entry[1] as Dictionary)["id"], {}, -1])
+		undo_steps.push_front([(entry[1] as Dictionary)["id"], entry[1], int(entry[0])])
+	var ids: Array[String] = []
+	for piece: Dictionary in new_pieces:
+		var state := piece.duplicate(true)
+		state["id"] = document.allocate_piece_id()
+		if document.layer(str(state.get("layer", ""))).is_empty():
+			state["layer"] = MapDocument.DEFAULT_LAYER
+		ids.append(str(state["id"]))
+		do_steps.append([state["id"], state, -1])
+		undo_steps.push_front([state["id"], {}, -1])
+	if do_steps.is_empty():
+		return ids
+	_commit(action_name, do_steps, undo_steps)
+	select_many(ids)
+	return ids
+
+
 func delete_selection() -> bool:
 	return delete_pieces(selection.duplicate())
 
@@ -351,13 +380,13 @@ func set_selection_layer(layer_id: String) -> bool:
 	return _set_on_selection("layer", layer_id, "Move to layer")
 
 
-## Applies a palette material ("" = each type's default) to every solid piece selected.
+## Applies a palette material ("" = each type's default) to every solid piece and plant selected.
 func set_selection_material(material_id: String) -> bool:
 	if not material_id.is_empty() and not MapMaterials.has_material(material_id):
 		return false
 	var afters: Array[Dictionary] = []
 	for piece: Dictionary in selected_pieces():
-		if PieceCatalog.is_solid(str(piece["type"])):
+		if PieceCatalog.has_finish(str(piece["type"])):
 			piece["material"] = material_id
 			afters.append(piece)
 	return update_pieces(afters, "Set material")

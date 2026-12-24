@@ -121,6 +121,7 @@ const TYPES: Dictionary[String, Dictionary] = {
 	"storage_tank": {"label": "Storage tank", "kind": "compound", "size": Vector3(4, 6, 4), "color": Color("8f8d86"), "resizable": true, "group": "Props", "material": "metal_painted"},
 	"tree": {"label": "Tree", "kind": "compound", "size": Vector3(4, 7, 4), "color": Color("4f6b3a"), "resizable": true, "group": "Props", "material": "foliage"},
 	"kapok_tree": {"label": "Kapok tree with root fins", "kind": "compound", "size": Vector3(9, 14, 9), "color": Color("3f8f3c"), "resizable": true, "group": "Props", "material": "jungle_leaves"},
+	"fallen_trunk": {"label": "Fallen trunk (bridge)", "kind": "compound", "size": Vector3(2.4, 2.2, 10), "color": Color("7d6a50"), "resizable": true, "group": "Props", "walkable": true, "material": "kapok_bark"},
 	"jungle_palm": {"label": "Jungle palm", "kind": "compound", "size": Vector3(4, 6, 4), "color": Color("3f8f3c"), "resizable": true, "group": "Props", "material": "jungle_leaves"},
 	"fern": {"label": "Fern", "kind": "compound", "size": Vector3(1.4, 0.8, 1.4), "color": Color("3f8f3c"), "resizable": true, "group": "Props", "material": "jungle_leaves", "soft": true},
 	"grass_tuft": {"label": "Tuft of tall grass", "kind": "compound", "size": Vector3(1.0, 0.6, 1.0), "color": Color("6fb03e"), "resizable": true, "group": "Props", "material": "jungle_grass", "soft": true},
@@ -186,7 +187,7 @@ const GROUP_ORDER: Array[String] = ["Structure", "Openings", "Slopes", "Props", 
 	"Gameplay", "Tactics", "Training"]
 const SOLID_KINDS: Array[String] = ["block", "ramp", "stairs", "compound", "surface"]
 ## Level slabs are placed by their walking surface. Raised platforms and ramps use their base.
-const FLOOR_SLAB_TYPES: Array[String] = ["floor", "floor_sand", "floor_paved", "floor_tile", "floor_planks"]
+const FLOOR_SLAB_TYPES: Array[String] = ["floor", "floor_sand", "floor_paved", "floor_tile", "floor_planks", "fallen_trunk"]
 ## Kept for saved maps and prefabs. New pieces choose their finish in the inspector.
 const MATERIAL_VARIANTS: Array[String] = [
 	"floor_sand", "floor_paved", "floor_tile", "floor_planks",
@@ -249,6 +250,11 @@ static func is_soft(type: String) -> bool:
 
 static func is_solid(type: String) -> bool:
 	return kind(type) in SOLID_KINDS and not is_soft(type)
+
+
+## Pieces drawn with a palette material, which the inspector can change: solids and undergrowth.
+static func has_finish(type: String) -> bool:
+	return kind(type) in SOLID_KINDS
 
 
 ## Floor-like pieces: navigation that rests on them counts as playable floor.

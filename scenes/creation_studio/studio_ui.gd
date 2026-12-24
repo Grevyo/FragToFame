@@ -28,7 +28,7 @@ signal template_chosen(template_id: String)
 ## The scene controller documents the full list in its _on_action.
 signal action_requested(action: StringName, value: Variant)
 
-enum Tool { SELECT, PLACE, MEASURE, DRAW_FLOOR, DRAW_WALL, DRAW_BLOCK, DRAW_SURFACE }
+enum Tool { SELECT, PLACE, MEASURE, DRAW_FLOOR, DRAW_WALL, DRAW_BLOCK, DRAW_SURFACE, DRAW_SHAPE, DRAW_PATH, DRAW_ROUND, CUT }
 
 const SNAP_SIZES: Array[float] = [0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0]
 const DEFAULT_SNAP_INDEX: int = 3
@@ -75,7 +75,12 @@ var _palette_buttons: Dictionary[String, Button] = {}
 var _draw_buttons: Dictionary[int, Button] = {}
 var _draw_settings: Dictionary[int, Control] = {}
 var _draw_heights: Dictionary[int, SpinBox] = {}
+## Each tool's second measurement: a wall's depth, a path's width, a round's sides, how far up a cut goes.
+var _draw_extras: Dictionary[int, SpinBox] = {}
 var _wall_thickness: SpinBox
+## What the inspector's shape fields were last set to, kept between selections.
+var _shape_values: Dictionary[String, float] = {"inset": 0.75, "step": 0.6, "stone": 8.0, "height": 4.0, "variation": 2.5, "plants": 0.6}
+var _rock_style: int = 0
 var _tool_group := ButtonGroup.new()
 var _open_list: VBoxContainer
 var _editing_piece: Dictionary = {}
@@ -146,9 +151,11 @@ func set_active_tool(tool: Tool, piece_type: String) -> void:
 			button.set_pressed_no_signal(false)
 
 
-## Height or floor thickness, and the depth of a wall, in metres.
+## The tool's two measurements: its height or thickness, and its second one (see _draw_extras) or 0.
 func draw_dimensions(tool: Tool) -> Vector2:
-	return Vector2(_draw_heights[tool].value, _wall_thickness.value) if _draw_heights.has(tool) else Vector2.ZERO
+	if not _draw_heights.has(tool):
+		return Vector2.ZERO
+	return Vector2(_draw_heights[tool].value, _draw_extras[tool].value if _draw_extras.has(tool) else 0.0)
 
 
 func current_snap() -> float:
@@ -461,6 +468,7 @@ func _build_tools_panel() -> Control:
 	var shortcuts: PackedStringArray = [
 		"LMB  select / place / drag",
 		"6  draw surface · Enter finish · Backspace remove corner",
+		"7  shape of any outline · 8  path · 9  round · 0  cut",
 		"Shift+LMB  add or remove",
 		"Drag on empty space  box select",
 		"Alt+LMB  one piece of a group",
@@ -500,7 +508,9 @@ func _build_tools_panel() -> Control:
 	_add_draw_tool(buttons, tools, Tool.DRAW_FLOOR, "Floor", "Thickness (m)", PieceCatalog.default_size("floor").y,
 		"Drag a rectangle. The floor surface sits flush with the starting plane (3).")
 	_add_draw_tool(buttons, tools, Tool.DRAW_WALL, "Wall", "Height (m)", PieceCatalog.default_size("wall").y,
-		"Drag from one end of the wall to the other, including diagonally (4).")
+		"Drag from one end of the wall to the other, including diagonally (4).",
+		["Depth (m)", PieceCatalog.default_size("wall").z, MapValidator.MIN_SIZE, 10.0, 0.05])
+	_wall_thickness = _draw_extras[Tool.DRAW_WALL]
 	_add_draw_tool(buttons, tools, Tool.DRAW_BLOCK, "Block", "Height (m)", PieceCatalog.default_size("block").y,
 		"Drag a rectangular footprint for a solid block (5).")
 
@@ -508,6 +518,17 @@ func _build_tools_panel() -> Control:
 	surface.tooltip_text = "Click corners at their elevations. Enter finishes, Backspace removes a corner (6)."
 	surface.pressed.connect(func() -> void: tool_selected.emit(Tool.DRAW_SURFACE))
 	_draw_buttons[Tool.DRAW_SURFACE] = surface
+	_add_draw_tool(buttons, tools, Tool.DRAW_SHAPE, "Shape", "Height (m)", 3.0,
+		"Click the corners of any outline and press Enter: it becomes a solid of that shape (7).")
+	_add_draw_tool(buttons, tools, Tool.DRAW_PATH, "Path", "Thickness (m)", 0.3,
+		"Click along a line and press Enter: a lane follows it, corners and slopes included. PgUp / PgDn sets the height of the next point (8).",
+		["Width (m)", 4.0, 0.2, 40.0, 0.1])
+	_add_draw_tool(buttons, tools, Tool.DRAW_ROUND, "Round", "Height (m)", 2.0,
+		"Drag from the middle outwards for a round or many-sided solid (9).", ["Sides", 12.0, 3.0, 48.0, 1.0])
+	_add_draw_tool(buttons, tools, Tool.CUT, "Cut", "Down (m)", 1.0,
+		"Click an outline and press Enter: it is cut out of the selected pieces, or of everything it touches when nothing is selected (0).",
+		["Up (m)", 3.0, 0.0, 100.0, 0.1])
+	_draw_heights[Tool.CUT].min_value = 0.0
 
 	return panel
 
@@ -631,7 +652,7 @@ func _show_palette_icon(button: Button, pieces: Array[Dictionary]) -> void:
 
 
 func _add_draw_tool(buttons: GridContainer, column: VBoxContainer, tool: Tool, title: String, dimension: String,
-		value: float, tooltip: String) -> void:
+		value: float, tooltip: String, extra: Array = []) -> void:
 	var button := _palette_button(buttons, title)
 	button.tooltip_text = tooltip
 	button.pressed.connect(func() -> void: tool_selected.emit(tool))
@@ -645,14 +666,15 @@ func _add_draw_tool(buttons: GridContainer, column: VBoxContainer, tool: Tool, t
 	height.allow_greater = false
 	height_column.add_child(height)
 	_draw_heights[tool] = height
-	if tool == Tool.DRAW_WALL:
-		var depth_column := UIFactory.vbox(3)
-		depth_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		depth_column.add_child(UIFactory.label("Depth (m)", &"MutedLabel"))
-		settings.add_child(depth_column)
-		_wall_thickness = _spin(PieceCatalog.default_size("wall").z, MapValidator.MIN_SIZE, 10.0, 0.05)
-		_wall_thickness.allow_greater = false
-		depth_column.add_child(_wall_thickness)
+	if not extra.is_empty():
+		var extra_column := UIFactory.vbox(3)
+		extra_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		extra_column.add_child(UIFactory.label(str(extra[0]), &"MutedLabel"))
+		settings.add_child(extra_column)
+		var spin := _spin(float(extra[1]), float(extra[2]), float(extra[3]), float(extra[4]))
+		spin.allow_greater = false
+		extra_column.add_child(spin)
+		_draw_extras[tool] = spin
 	settings.hide()
 	_draw_settings[tool] = settings
 	column.add_child(settings)
@@ -857,6 +879,18 @@ func _build_map_properties(doc: MapDocument, file_path: String) -> void:
 		var spin := _number_row(str(row[0]), float(settings[key]), MapLighting.LIMITS[key].x, MapLighting.LIMITS[key].y, float(row[2]))
 		spin.value_changed.connect(emit_lighting.unbind(1))
 		spins[key] = spin
+	for row: Array in [["Sun colour", "sun_color"], ["Ambient colour", "ambient_color"]]:
+		var key := str(row[1])
+		_inspector.add_child(UIFactory.label(str(row[0]).to_upper(), &"SectionLabel"))
+		var picker := ColorPickerButton.new()
+		picker.name = key.to_pascal_case()
+		picker.color = Color.from_string(str(settings[key]), Color.WHITE)
+		picker.edit_alpha = false
+		picker.custom_minimum_size.y = 28
+		picker.popup_closed.connect(func() -> void:
+			settings[key] = picker.color.to_html(false)
+			emit_lighting.call())
+		_inspector.add_child(picker)
 	var reset := UIFactory.button("Use default lighting")
 	reset.disabled = doc.lighting.is_empty()
 	reset.pressed.connect(func() -> void: action_requested.emit(&"lighting", {}))
@@ -883,6 +917,7 @@ func _build_selection_properties(selection: Array[Dictionary], doc: MapDocument)
 	apply_turn.pressed.connect(func() -> void: action_requested.emit(&"group_rotate", turn.value))
 	_inspector.add_child(apply_turn)
 	_layer_field(doc, "")
+	_shape_fields(selection)
 	for entry: Array in [["Duplicate (Ctrl+D)", &"duplicate"], ["Delete (Del)", &"delete"],
 			["Group (Ctrl+G)", &"group"], ["Ungroup", &"ungroup"]]:
 		var b := UIFactory.button(str(entry[0]))
@@ -906,6 +941,9 @@ func _build_piece_properties(piece: Dictionary, doc: MapDocument) -> void:
 	_vector_row(["pos_x", "pos_y", "pos_z"], p, -256.0, 256.0)
 
 	var rotation := _number_row("Rotation (°)", float(piece["rotation_y"]), 0.0, 360.0, 5.0)
+	rotation.step = 0.1
+	rotation.custom_arrow_step = 5.0
+	rotation.set_value_no_signal(float(piece["rotation_y"]))
 	rotation.value_changed.connect(func(value: float) -> void: _edit("rotation_y", MapDocument.normalise_rotation(value)))
 	_fields["rotation"] = rotation
 
@@ -913,6 +951,7 @@ func _build_piece_properties(piece: Dictionary, doc: MapDocument) -> void:
 		_inspector.add_child(UIFactory.label("SIZE (width · height · depth)", &"SectionLabel"))
 		_vector_row(["size_x", "size_y", "size_z"], piece["size"] as Vector3, MapValidator.MIN_SIZE, 128.0)
 	_layer_field(doc, str(piece.get("layer", MapDocument.DEFAULT_LAYER)))
+	_shape_fields([piece])
 
 	var props: Dictionary = piece.get("props", {})
 	if PieceCatalog.is_fixture(type):
@@ -991,8 +1030,63 @@ func _build_piece_properties(piece: Dictionary, doc: MapDocument) -> void:
 				_number_prop("Right leaf swing (°)", "right_swing", float(props.get("right_swing", 90.0)), -180.0, 180.0, 1.0)
 
 
+## Building on what is selected: stepping shapes up, cutting with one, rock round floors, and plants.
+func _shape_fields(selection: Array[Dictionary]) -> void:
+	var shapes := selection.filter(func(piece: Dictionary) -> bool: return not ShapeTools.shape_of(piece).is_empty())
+	var floors := selection.filter(func(piece: Dictionary) -> bool: return PieceCatalog.is_walkable(str(piece["type"])))
+	if not shapes.is_empty():
+		_inspector.add_child(UIFactory.label("STEP UP (inset · height)", &"SectionLabel"))
+		_shape_row([["inset", -4.0, 20.0, 0.05], ["step", 0.05, 50.0, 0.05]])
+		_shape_button("Add a step on top", &"shape_step", "Adds the same outline on top, set in by the inset. Press again for the next step; a negative inset makes an overhanging lip.")
+		if selection.size() == 1:
+			_shape_button("Cut this out of what it touches", &"shape_cut", "Takes this piece's shape out of every flat-topped solid it overlaps. The piece itself stays.")
+	if not floors.is_empty():
+		_inspector.add_child(UIFactory.label("ROCK ROUND FLOORS (stone · height · unevenness)", &"SectionLabel", true))
+		var style := OptionButton.new()
+		style.name = "RockStyle"
+		for id: String in ShapeTools.ROCK_STYLES:
+			style.add_item(id)
+		style.select(_rock_style)
+		style.item_selected.connect(func(index: int) -> void: _rock_style = index)
+		_inspector.add_child(style)
+		_shape_row([["stone", 2.0, 40.0, 0.5], ["height", 0.5, 40.0, 0.1], ["variation", 0.0, 20.0, 0.1]])
+		_shape_button("Fill round these floors", &"shape_rock", "Fills the space round the selected floors with uneven rock. Other floors, ramps and stairs in the map stay open.")
+	if not shapes.is_empty():
+		_inspector.add_child(UIFactory.label("PLANTS (0 none · 1 thick)", &"SectionLabel"))
+		_shape_row([["plants", 0.0, 1.0, 0.05]])
+		_shape_button("Grow plants along the walls", &"shape_plants", "Vines from the top of the selected walls, ferns and grass at their foot. Players and bullets pass through them.")
+		_shape_button("Plant trees on top", &"shape_trees", "Trees, palms and ferns on the open tops of the selected pieces.")
+
+
+func _shape_row(fields: Array) -> void:
+	var row := UIFactory.hbox(6)
+	for field: Array in fields:
+		var key := str(field[0])
+		var spin := _spin(_shape_values[key], float(field[1]), float(field[2]), float(field[3]))
+		spin.allow_greater = false
+		spin.allow_lesser = false
+		spin.value_changed.connect(func(value: float) -> void: _shape_values[key] = value)
+		row.add_child(spin)
+	_inspector.add_child(row)
+
+
+func _shape_button(text: String, action: StringName, tooltip: String) -> void:
+	var button := UIFactory.button(text)
+	button.tooltip_text = tooltip
+	button.pressed.connect(func() -> void: action_requested.emit(action, shape_values()))
+	_inspector.add_child(button)
+
+
+## The inspector's shape settings, with the chosen rock as "style".
+func shape_values() -> Dictionary:
+	var values := {}
+	values.merge(_shape_values)
+	values["style"] = ShapeTools.ROCK_STYLES.keys()[_rock_style]
+	return values
+
+
 func _texture_field(selection: Array[Dictionary]) -> void:
-	var solids := selection.filter(func(piece: Dictionary) -> bool: return PieceCatalog.is_solid(str(piece["type"])))
+	var solids := selection.filter(func(piece: Dictionary) -> bool: return PieceCatalog.has_finish(str(piece["type"])))
 	if solids.is_empty():
 		return
 	_inspector.add_child(UIFactory.label("TEXTURE", &"SectionLabel"))
@@ -1026,7 +1120,7 @@ func update_texture_choice(selection: Array[Dictionary]) -> void:
 		return
 	var materials: Dictionary[String, bool] = {}
 	for piece: Dictionary in selection:
-		if PieceCatalog.is_solid(str(piece["type"])):
+		if PieceCatalog.has_finish(str(piece["type"])):
 			materials[str(piece.get("material", ""))] = true
 	if materials.size() > 1:
 		_texture_choice.select(_texture_choice.item_count - 1)

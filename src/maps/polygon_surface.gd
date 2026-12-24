@@ -22,7 +22,7 @@ static func piece(points: PackedVector3Array, thickness: float) -> Dictionary:
 	var outline: Array = []
 	for point: Vector3 in points:
 		var local := (point - origin) / bounds.size
-		outline.append([local.x, local.y, local.z])
+		outline.append(MapDocument.stored(local))
 	var props := {"outline": outline, "thickness": thickness / bounds.size.y}
 	if not is_valid(props):
 		return {}

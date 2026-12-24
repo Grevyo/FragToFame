@@ -272,6 +272,18 @@ func _on_action(action: StringName, value: Variant) -> void:
 		&"group_rotate":
 			controller.rotate_selection(float(value))
 			_refresh_inspector()
+		&"shape_step":
+			step_up_selection(float((value as Dictionary)["inset"]), float((value as Dictionary)["step"]))
+		&"shape_cut":
+			cut_with_selection()
+		&"shape_rock":
+			fill_rock_round_selection(value as Dictionary)
+		&"shape_plants":
+			_add_growth(ShapeTools.grow_plants(controller.selected_pieces(), controller.document.pieces, float((value as Dictionary)["plants"])),
+				"Grow plants", "No open wall here for plants to grow on: they need a floor in front and some height.")
+		&"shape_trees":
+			_add_growth(ShapeTools.plant_tops(controller.selected_pieces(), float((value as Dictionary)["plants"])),
+				"Plant trees", "No open top here with room for a tree.")
 
 
 # --- file operations ----------------------------------------------------------------------------
@@ -838,7 +850,18 @@ func _draw_piece_at(screen_position: Vector2) -> Dictionary:
 	if endpoint == null:
 		return {}
 	var dimensions := ui.draw_dimensions(tool)
+	if tool == StudioUI.Tool.DRAW_ROUND:
+		var solid := ShapeTools.solids(_round_outline(endpoint as Vector3), (_draw_start as Vector3).y, dimensions.x)
+		return solid[0] if not solid.is_empty() else {}
 	return MapSnapping.drawn_piece(_draw_piece_type(), _draw_start as Vector3, endpoint as Vector3, dimensions.x, dimensions.y)
+
+
+## The many-sided outline round the start of the stroke, with a corner under the cursor.
+func _round_outline(end: Vector3) -> PackedVector2Array:
+	var start := _draw_start as Vector3
+	var reach := Vector2(end.x - start.x, end.z - start.z)
+	var sides := int(ui.draw_dimensions(tool).y)
+	return ShapeTools.ring(Vector2(start.x, start.z), reach.length(), sides, reach.angle() / TAU * float(sides))
 
 
 func _finish_draw(screen_position: Vector2) -> void:
@@ -854,9 +877,21 @@ func _cancel_draw() -> void:
 	if _draw_start != null:
 		_draw_start = null
 		ghost.hide()
+		if tool == StudioUI.Tool.DRAW_ROUND:
+			_surface_outline.mesh = null
 
 
 func _preview_draw(screen_position: Vector2) -> void:
+	if tool == StudioUI.Tool.DRAW_ROUND:
+		var endpoint: Variant = _cursor_anchor(screen_position)
+		if endpoint != null and _draw_start != null:
+			var start := _draw_start as Vector3
+			var points := PackedVector3Array()
+			for corner: Vector2 in _round_outline(endpoint as Vector3):
+				points.append(Vector3(corner.x, start.y, corner.y))
+			_show_outline(points, true)
+			ui.set_cursor_text("Radius %s m" % StudioUI.format_number(snappedf(start.distance_to(endpoint as Vector3), 0.01)))
+		return
 	var piece := _draw_piece_at(screen_position)
 	ghost.visible = not piece.is_empty()
 	if piece.is_empty():
@@ -963,6 +998,128 @@ func draw_surface(points: PackedVector3Array, thickness: float = 0.2) -> String:
 	return controller.add_piece(piece)
 
 
+# --- shapes ---------------------------------------------------------------------------------------
+
+## The tools that take a row of clicked points and finish with Enter.
+func _is_outline_tool() -> bool:
+	return tool in [StudioUI.Tool.DRAW_SURFACE, StudioUI.Tool.DRAW_SHAPE, StudioUI.Tool.DRAW_PATH, StudioUI.Tool.CUT]
+
+
+## Enter: builds what the clicked points describe. The points stay for correcting when it cannot.
+func _finish_outline() -> void:
+	var size := ui.draw_dimensions(tool)
+	var done := false
+	match tool:
+		StudioUI.Tool.DRAW_SURFACE:
+			done = not draw_surface(_surface_points).is_empty()
+		StudioUI.Tool.DRAW_SHAPE:
+			done = not draw_shape(_surface_points, size.x).is_empty()
+		StudioUI.Tool.DRAW_PATH:
+			done = not draw_path(_surface_points, size.y, size.x).is_empty()
+		StudioUI.Tool.CUT:
+			done = cut_outline(_surface_points, size.x, size.y) > 0
+	if done:
+		_cancel_surface()
+
+
+static func _flat(points: PackedVector3Array) -> PackedVector2Array:
+	var outline := PackedVector2Array()
+	for point: Vector3 in points:
+		outline.append(Vector2(point.x, point.z))
+	return outline
+
+
+## A solid of any outline, standing at the first corner's height.
+func draw_shape(points: PackedVector3Array, height: float) -> Array[String]:
+	if not ShapeTools.is_outline(_flat(points)):
+		flash("A shape needs at least three corners with an outline that does not cross itself.")
+		return []
+	return _add_shapes(ShapeTools.solids(_flat(points), points[0].y, height), "Draw shape")
+
+
+## A lane along [param points], each at its own height.
+func draw_path(points: PackedVector3Array, width: float, thickness: float) -> Array[String]:
+	var legs := ShapeTools.path(points, width, thickness) if points.size() > 1 else ([] as Array[Dictionary])
+	if legs.is_empty():
+		flash("A path needs at least two points, without turning sharply back or bends closer together than its width.")
+	return _add_shapes(legs, "Draw path")
+
+
+func _add_shapes(pieces: Array[Dictionary], action_name: String) -> Array[String]:
+	if not _draw_layer_is_editable():
+		flash("Choose a visible, unlocked layer to draw on.")
+		return []
+	return controller.add_pieces(_on_active_layer(pieces), action_name)
+
+
+## Cuts an outline out of the selected pieces, or out of everything it touches when none are selected,
+## from [param down] below its first corner to [param up] above it. Returns how many pieces were cut.
+func cut_outline(points: PackedVector3Array, down: float, up: float) -> int:
+	if not ShapeTools.is_outline(_flat(points)):
+		flash("A cut needs at least three corners with an outline that does not cross itself.")
+		return 0
+	var chosen := not controller.selection.is_empty()
+	var targets := controller.selected_pieces() if chosen else controller.document.pieces
+	return _cut_pieces(targets, {"outline": ShapeTools.facing_up(_flat(points)), "base": points[0].y - down, "top": points[0].y + up}, chosen)
+
+
+## Cuts the one selected piece's shape out of everything else it overlaps.
+func cut_with_selection() -> int:
+	var cutter := controller.selected_piece()
+	var others := controller.document.pieces.filter(func(piece: Dictionary) -> bool: return piece["id"] != cutter.get("id"))
+	return _cut_pieces(others, ShapeTools.shape_of(cutter), false) if controller.selection.size() == 1 else 0
+
+
+func _cut_pieces(targets: Array[Dictionary], cutter: Dictionary, keep_selected: bool) -> int:
+	var before := controller.selection.duplicate()
+	var removed: Array[String] = []
+	var made: Array[Dictionary] = []
+	for piece: Dictionary in targets:
+		if not view.is_pickable(piece):
+			continue
+		var parts: Variant = ShapeTools.cut(piece, cutter)
+		if parts != null:
+			removed.append(str(piece["id"]))
+			made.append_array(parts as Array)
+	if removed.is_empty():
+		flash("Nothing here to cut. Blocks, walls, flat floors and shapes can be cut; slopes, stairs and props cannot.")
+		return 0
+	var uncut := before.filter(func(id: String) -> bool: return not removed.has(id))
+	var ids := controller.replace_pieces(removed, made, "Cut")
+	controller.select_many(uncut + ids if keep_selected else uncut)
+	flash("Cut %d piece%s." % [removed.size(), "" if removed.size() == 1 else "s"])
+	return removed.size()
+
+
+## Puts the next step (or lip) on every selected shape and selects the steps.
+func step_up_selection(inset: float, height: float) -> Array[String]:
+	var steps: Array[Dictionary] = []
+	for piece: Dictionary in controller.selected_pieces():
+		var finish := str(piece.get("material", ""))
+		if finish.is_empty():
+			finish = PieceCatalog.default_material(str(piece["type"]))
+		steps.append_array(ShapeTools.step_up(ShapeTools.shape_of(piece), inset, height, finish))
+	if steps.is_empty():
+		flash("The shape is too small for another step with this inset.")
+	return _add_shapes(steps, "Step up")
+
+
+func fill_rock_round_selection(values: Dictionary) -> Array[String]:
+	var chosen := controller.selected_pieces()
+	var others := controller.document.pieces.filter(func(piece: Dictionary) -> bool: return not controller.is_selected(str(piece["id"])))
+	var rocks := ShapeTools.fill_rock(chosen, others, float(values["stone"]), float(values["height"]), float(values["variation"]), str(values["style"]))
+	if rocks.is_empty():
+		flash("No rock added. Select floors with space round them, or use bigger stones for a large area.")
+	return _add_shapes(rocks, "Fill with rock")
+
+
+func _add_growth(plants: Array[Dictionary], action_name: String, nothing: String) -> void:
+	if plants.is_empty():
+		flash(nothing)
+	elif not _add_shapes(plants, action_name).is_empty():
+		flash("%d plants added. Ctrl+Z takes them away again." % plants.size())
+
+
 func _add_surface_corner(button: InputEventMouseButton) -> void:
 	if not _draw_layer_is_editable():
 		flash("Choose a visible, unlocked layer to draw on.")
@@ -971,13 +1128,16 @@ func _add_surface_corner(button: InputEventMouseButton) -> void:
 	if point == null or (not _surface_points.is_empty() and _surface_points[-1].is_equal_approx(point as Vector3)):
 		return
 	if _surface_points.size() >= PolygonSurface.MAX_POINTS:
-		flash("Finish this surface before adding more corners.")
+		flash("That is the most points one outline can have. Press Enter to finish it.")
 		return
 	_surface_points.append(point)
 	_refresh_surface_outline(null)
 
 
 func _surface_point_at(screen_position: Vector2, force_grid: bool) -> Variant:
+	# A shape or a cut has one level: that of its first corner.
+	if tool in [StudioUI.Tool.DRAW_SHAPE, StudioUI.Tool.CUT] and not _surface_points.is_empty():
+		return _snapped_point_on_plane(screen_position, _surface_points[0].y)
 	return _snapped_point_on_plane(screen_position, build_level) if force_grid else placement_point(screen_position)
 
 
@@ -992,6 +1152,10 @@ func _refresh_surface_outline(hover: Variant) -> void:
 	var points := _surface_points.duplicate()
 	if hover != null and points.size() < PolygonSurface.MAX_POINTS:
 		points.append(hover)
+	_show_outline(points, tool != StudioUI.Tool.DRAW_PATH)
+
+
+func _show_outline(points: PackedVector3Array, closed: bool) -> void:
 	if points.size() < 2:
 		_surface_outline.mesh = null
 		return
@@ -999,7 +1163,7 @@ func _refresh_surface_outline(hover: Variant) -> void:
 	outline.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
 	for point: Vector3 in points:
 		outline.surface_add_vertex(point + Vector3.UP * CURSOR_LIFT)
-	if points.size() > 2:
+	if closed and points.size() > 2:
 		outline.surface_add_vertex(points[0] + Vector3.UP * CURSOR_LIFT)
 	outline.surface_end()
 	_surface_outline.mesh = outline
@@ -1201,7 +1365,7 @@ func _process(delta: float) -> void:
 		ui.set_cursor_text("Cursor —")
 	if _draw_start != null and not camera.is_looking:
 		_preview_draw(mouse)
-	if tool == StudioUI.Tool.DRAW_SURFACE and not _surface_points.is_empty():
+	if _is_outline_tool() and not _surface_points.is_empty():
 		var hover: Variant = null if camera.is_looking or get_viewport().gui_get_hovered_control() != null \
 			else _surface_point_at(mouse, Input.is_key_pressed(KEY_ALT))
 		if hover != _surface_hover:
@@ -1272,10 +1436,10 @@ func _on_left_press(button: InputEventMouseButton) -> void:
 		return
 	var screen_position := button.position
 	match tool:
-		StudioUI.Tool.DRAW_SURFACE:
+		StudioUI.Tool.DRAW_SURFACE, StudioUI.Tool.DRAW_SHAPE, StudioUI.Tool.DRAW_PATH, StudioUI.Tool.CUT:
 			_add_surface_corner(button)
 			return
-		StudioUI.Tool.DRAW_FLOOR, StudioUI.Tool.DRAW_WALL, StudioUI.Tool.DRAW_BLOCK:
+		StudioUI.Tool.DRAW_FLOOR, StudioUI.Tool.DRAW_WALL, StudioUI.Tool.DRAW_BLOCK, StudioUI.Tool.DRAW_ROUND:
 			_begin_draw(screen_position)
 			return
 		StudioUI.Tool.PLACE:
@@ -1443,11 +1607,18 @@ func _handle_key(key: InputEventKey) -> bool:
 			_set_tool(StudioUI.Tool.DRAW_BLOCK)
 		KEY_6:
 			_set_tool(StudioUI.Tool.DRAW_SURFACE)
+		KEY_7:
+			_set_tool(StudioUI.Tool.DRAW_SHAPE)
+		KEY_8:
+			_set_tool(StudioUI.Tool.DRAW_PATH)
+		KEY_9:
+			_set_tool(StudioUI.Tool.DRAW_ROUND)
+		KEY_0:
+			_set_tool(StudioUI.Tool.CUT)
 		KEY_ENTER, KEY_KP_ENTER:
-			if tool != StudioUI.Tool.DRAW_SURFACE:
+			if not _is_outline_tool():
 				return false
-			if not draw_surface(_surface_points).is_empty():
-				_cancel_surface()
+			_finish_outline()
 		KEY_M:
 			_set_tool(StudioUI.Tool.MEASURE)
 		KEY_G:
@@ -1468,7 +1639,7 @@ func _handle_key(key: InputEventKey) -> bool:
 			else:
 				controller.select("")
 		KEY_BACKSPACE:
-			if tool != StudioUI.Tool.DRAW_SURFACE:
+			if not _is_outline_tool():
 				controller.delete_selection()
 			elif not _surface_points.is_empty():
 				_surface_points.remove_at(_surface_points.size() - 1)
@@ -1596,6 +1767,15 @@ func _refresh_status() -> void:
 		tool_text = "Place %s (R rotates, %s°)" % [what, StudioUI.format_number(place_rotation)]
 	elif tool == StudioUI.Tool.DRAW_SURFACE:
 		tool_text = "Surface (%d corners) · Enter finish · Alt use grid height" % _surface_points.size()
+	elif tool == StudioUI.Tool.DRAW_SHAPE:
+		tool_text = "Shape (%d corners) · Enter finish" % _surface_points.size()
+	elif tool == StudioUI.Tool.DRAW_PATH:
+		tool_text = "Path (%d points) · Enter finish · Alt use grid height" % _surface_points.size()
+	elif tool == StudioUI.Tool.DRAW_ROUND:
+		tool_text = "Round (drag from the middle)"
+	elif tool == StudioUI.Tool.CUT:
+		tool_text = "Cut %s (%d corners) · Enter finish" % ["everything it touches" if controller.selection.is_empty()
+			else "the %d selected" % controller.selection.size(), _surface_points.size()]
 	elif not _draw_piece_type().is_empty():
 		tool_text = "Draw %s (drag on the grid)" % _draw_piece_type()
 	var p := camera.position

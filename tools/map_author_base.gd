@@ -250,50 +250,18 @@ func _floor_piece(piece: PackedVector2Array, top: float, thickness: float, mater
 ## [param part] minus [param cutter] as simple polygons. Where the cutter would leave a hole (it
 ## sits wholly inside the part), the part is first split in two through the cutter.
 func _cut(part: PackedVector2Array, cutter: PackedVector2Array) -> Array[PackedVector2Array]:
-	var pieces := Geometry2D.clip_polygons(part, cutter)
-	var result: Array[PackedVector2Array] = []
-	if not pieces.any(func(p: PackedVector2Array) -> bool: return Geometry2D.is_polygon_clockwise(p)):
-		result.assign(pieces)
-		return result
-	var middle := 0.0
-	for corner: Vector2 in cutter:
-		middle += corner.x / cutter.size()
-	for half: PackedVector2Array in _halves(part, middle):
-		result.append_array(_cut(half, cutter))
-	return result
+	return ShapeTools.minus(part, cutter)
 
 
 ## [param polygon] without corners closer than 2 cm to the previous one or lying on a straight
 ## run (clipping leaves both).
 static func _clean(polygon: PackedVector2Array) -> PackedVector2Array:
-	var kept := PackedVector2Array()
-	for corner: Vector2 in polygon:
-		if kept.is_empty() or kept[-1].distance_to(corner) > 0.02:
-			kept.append(corner)
-	if kept.size() > 1 and kept[0].distance_to(kept[-1]) <= 0.02:
-		kept.remove_at(kept.size() - 1)
-	var result := PackedVector2Array()
-	for i: int in kept.size():
-		var before := kept[posmod(i - 1, kept.size())]
-		var after := kept[(i + 1) % kept.size()]
-		if absf((kept[i] - before).cross(after - kept[i])) > 0.0004:
-			result.append(kept[i])
-	return result
+	return ShapeTools.clean(polygon)
 
 
 ## [param polygon] cut by the vertical line x = [param at].
 func _halves(polygon: PackedVector2Array, at: float) -> Array[PackedVector2Array]:
-	var low := INF
-	var high := -INF
-	for corner: Vector2 in polygon:
-		low = minf(low, corner.y)
-		high = maxf(high, corner.y)
-	var left := PackedVector2Array([Vector2(-1e4, low - 1), Vector2(at, low - 1), Vector2(at, high + 1), Vector2(-1e4, high + 1)])
-	var right := PackedVector2Array([Vector2(at, low - 1), Vector2(1e4, low - 1), Vector2(1e4, high + 1), Vector2(at, high + 1)])
-	var result: Array[PackedVector2Array] = []
-	result.append_array(Geometry2D.intersect_polygons(polygon, left))
-	result.append_array(Geometry2D.intersect_polygons(polygon, right))
-	return result
+	return ShapeTools.halves(polygon, at)
 
 
 ## One floor surface; outlines over the Draw Surface point limit are halved until they fit.
@@ -329,20 +297,8 @@ func _floor_surface(polygon: PackedVector2Array, top: float, thickness: float, m
 
 ## Brush tool: an upright block whose footprint is [param outline] (Vector2 x/z corners).
 func prism(outline: Array, base: float, height: float, material: String = "") -> void:
-	var shape := PackedVector2Array(outline)
-	var count := shape.size()
-	var vertices: Array = []
-	for level: float in [base, base + height]:
-		for corner: Vector2 in shape:
-			vertices.append([corner.x, level, corner.y])
-	var faces: Array = []
-	for index: int in Geometry2D.triangulate_polygon(shape):
-		faces.append(index + count)
-	for i: int in count:
-		var next := (i + 1) % count
-		faces.append_array([i, next, next + count, i, next + count, i + count])
-	var rows: Array = [{"vertices": vertices, "faces": faces, "two_sided": true, "material": material}]
-	if (studio.call("draw_brushes", rows) as Array).is_empty():
+	var row := ShapeTools.prism_row(PackedVector2Array(outline), base, height, material)
+	if (studio.call("draw_brushes", [row]) as Array).is_empty():
 		printerr("Brush refused outline ", outline)
 
 
@@ -407,11 +363,7 @@ func walls_around(outline: Array, height: float, base: float, material: String, 
 
 
 static func _area(shape: PackedVector2Array) -> float:
-	var total := 0.0
-	for i: int in shape.size():
-		var next := shape[(i + 1) % shape.size()]
-		total += shape[i].x * next.y - next.x * shape[i].y
-	return total / 2.0
+	return ShapeTools.area(shape)
 
 
 func area(area_name: String, x1: float, x2: float, z1: float, z2: float, role: String = "", base: float = 0.0) -> String:

@@ -826,6 +826,15 @@ Editor (Creation Studio, start from **Open → Sandbox Arena** or a blank map):
       build grid with **PgUp / PgDn** and hold **Alt** when clicking to use that height. Press
       **Enter** to finish, **Backspace** to remove a corner, or **Esc** to cancel. Walk up the
       slope in playtest and verify that its cutouts stay open.
+- [ ] **Shape (7)**: click any outline, press **Enter**; it rises to the height set. In the
+      Inspector press **Add a step on top** twice for a stepped ruin; a negative inset makes a lip.
+- [ ] **Path (8)**: click along a line, using **PgUp / PgDn** and **Alt** for height, then **Enter**.
+      Walk its bends and slopes in playtest. **Round (9)**: drag from the middle outwards.
+- [ ] **Cut (0)** with nothing selected: outline a pit in a floor, press **Enter**. Select one wall
+      and cut a doorway: only that wall changes. One **Ctrl+Z** undoes each cut.
+- [ ] Select some floors, press **Fill round these floors**, then **Grow plants along the walls**
+      and **Plant trees on top**. The floors, ramps and stairs stay open.
+- [ ] Click empty space and set the **Sun colour** and **Ambient colour** in the Inspector.
 - [ ] Open **Tools → Brush** to enter a mesh in map coordinates. Select the brush and use
       **Edit brush geometry** in the Inspector to change it. Save, reopen, and check that its
       rendering and collision match in playtest.

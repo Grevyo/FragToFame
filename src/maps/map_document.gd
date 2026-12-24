@@ -290,6 +290,12 @@ func content_fingerprint() -> String:
 
 # --- serialisation ------------------------------------------------------------------------------
 
+## [param point] as a list for a piece's props, rounded so that it reads back from a file exactly as it
+## was written: the content fingerprint must survive a save and reopen.
+static func stored(point: Vector3) -> Array:
+	return [snappedf(point.x, 1.0e-9), snappedf(point.y, 1.0e-9), snappedf(point.z, 1.0e-9)]
+
+
 static func piece_to_raw(piece: Dictionary) -> Dictionary:
 	var p: Vector3 = piece["position"]
 	var s: Vector3 = piece["size"]

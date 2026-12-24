@@ -29,7 +29,7 @@ static func build(doc: MapDocument, mode: Mode) -> Node3D:
 		var node := build_piece(piece, mode)
 		if node != null:
 			root.add_child(node)
-			if flakes_left > 0 and piece["type"] == "floor" and piece.get("material", "") == "alpine_snow" and DisplayServer.get_name() != "headless":
+			if flakes_left > 0 and piece["type"] in ["floor", "drawn_surface"] and piece.get("material", "") == "alpine_snow" and DisplayServer.get_name() != "headless":
 				var size: Vector3 = piece["size"]
 				var count := mini(flakes_left, maxi(24, roundi(size.x * size.z * 0.56)))
 				_flurry(node, size, count)

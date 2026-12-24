@@ -80,6 +80,7 @@ static func build(doc: MapDocument, host: Node) -> Dictionary:
 	var distances: Dictionary = {}
 	var routes: Dictionary = {}
 	var edges: Dictionary[String, float] = {}
+	var zones := _zones_only(doc)
 	for i: int in nodes.size():
 		var row: Dictionary = {}
 		distances[ids[i]] = row
@@ -92,7 +93,7 @@ static func build(doc: MapDocument, host: Node) -> Dictionary:
 				row[ids[j]] = -1.0
 				continue
 			row[ids[j]] = snappedf(_length(path), 0.1)
-			var walked := _add_edges(doc, path, ids[i], ids[j], nodes, edges)
+			var walked := _add_edges(zones, path, ids[i], ids[j], nodes, edges)
 			if nodes[i]["kind"] != "area":
 				if not routes.has(ids[i]):
 					routes[ids[i]] = {}
@@ -114,6 +115,16 @@ static func build(doc: MapDocument, host: Node) -> Dictionary:
 	return {"format": FORMAT, "format_version": FORMAT_VERSION, "map_id": doc.map_id, "map_name": doc.name,
 		"content_hash": doc.content_hash, "nodes": out_nodes, "edges": edge_list, "distances": distances,
 		"routes": routes}
+
+
+## [param doc]'s sites and callouts alone: which place a step of a walk is in is asked tens of thousands
+## of times, and looking through every wall of a big map for it takes minutes.
+static func _zones_only(doc: MapDocument) -> MapDocument:
+	var zones := MapDocument.new()
+	for piece: Dictionary in doc.pieces:
+		if str(piece["type"]) in ["bombsite", "callout"]:
+			zones.pieces.append(piece)
+	return zones
 
 
 ## Spawns, sites and callout areas, each with a point on the navmesh to measure from.

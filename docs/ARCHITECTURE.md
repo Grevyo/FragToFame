@@ -460,6 +460,9 @@ fixtures, the career host choosing a match host, spectating, NAT traversal / Ste
   ramps and drops between levels) and `floor_shape` does the same for any outline with the Draw
   Surface tool; `wall_line`/`walls_around` place angled walls with gaps, and `prism` draws an
   upright brush of any footprint. `_revision()` sets the revision a republished map ships as.
+  `tools/map_plan_base.gd` builds on it for maps drawn as a plan (Afterhours, Whiteout): a script lists the
+  open ground with its levels and slopes, `fill` turns what is left between into blocks, and `faces` and
+  `ledges` give every wall and drop that players see, to dress. It uses `ShapeTools`, as the Studio's tools do.
   `dress_facades`/`dress_outline` do what a person does along every street: walk each wall face
   that looks onto walkable ground (skipping faces hidden by other solids or standing on lintels)
   and place a plinth, cornice, windows per storey, doors, lamps and a map-specific `extra` from a
@@ -481,7 +484,7 @@ fixtures, the career host choosing a match host, spectating, NAT traversal / Ste
   the brush's faces an odd number of times).
   `tools/capture_map.gd` saves screenshots of any map (it needs a window).
 - **Official maps.** `OfficialMaps` lists files in `res://data/maps/official` (Kilnmarket,
-  Switchyard, Cluts, Kestrel Keep, Barnwell, Saffra, Rooftops, Jadewell). They load through
+  Switchyard, Cluts, Kestrel Keep, Barnwell, Saffra, Rooftops, Jadewell, Whiteout, Afterhours). They load through
   `MapDocument.from_dict` like any saved map. Opening one in the studio allows playtest and
   tactics as shipped; saving creates the player's copy under a new ID. `App.map_by_id` resolves
   official maps, the dev arena and saved maps for practice and career fixtures.
@@ -1999,6 +2002,7 @@ keycodes so WASD works on non-QWERTY layouts.
 | 2026-11-19 | Official maps share `tools/map_author_base.gd` | Each map script holds only its own layout; validate, save and publish behave the same for every map |
 | 2026-12-24 | Maps in play change for what teams did (bans), not on a fixed list | A pool that turns over keeps team preparation alive; bans already record what teams dislike |
 | 2026-12-24 | Shape operations live in `ShapeTools`, shared by the Studio and the authoring sessions | Jadewell's rock was cut by its script, which no button could do; `map_shapes_suite` now audits official maps for pieces the Studio cannot make |
+| 2026-12-24 | The simulation graph is baked against a copy of the map with only its callouts and sites | Every step of every walk asked all 4,000 pieces of a big map which place it was in: saving took two minutes |
 | 2026-12-24 | Undergrowth has no colliders | Ferns and vines at every wall would snag movement and stop bullets nobody saw |
 | 2026-11-22 | Skies are painted panoramas generated offline by a script, drawn by a small sky shader | Original, reviewable content with no asset pipeline; one image per map instead of a procedural sky that cannot show a skyline. The script needs numpy and Pillow on a developer machine only |
 | 2026-11-15 | User bindings stored as strings per action and applied to `InputMap`; conflicts scoped by context | Gameplay code keeps using action names; game and editor can reuse keys |

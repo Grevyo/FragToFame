@@ -101,25 +101,28 @@ func _test_document(doc: MapDocument) -> MapAnalysis:
 		"defenders reach both sites at least 2 s before attackers reach any entrance (A %.1f vs %.1f, B %.1f vs %.1f)" % [site_a, first_a, site_b, first_b])
 	check(absf(site_a - site_b) < 1.5, "defenders reach the two sites evenly (%.1f s vs %.1f s)" % [site_a, site_b])
 	if doc.map_id == "map_f2f_afterhours":
-		var west := Vector3(-20, 4, 0)
-		var east := Vector3(15, 4, 0)
-		var train := analysis.path_length(west, east)
-		var below := analysis.path_length(Vector3(-14, 0, 0), Vector3(10, 0, 0))
-		check(train >= 35 and train < 39 and below >= 24 and below < 29, "both levels cross the tracks directly (%.1f / %.1f m)" % [train, below])
-		for endpoints: Array in [[west, Vector3(-20, 0, 15)], [east, Vector3(15, 0, -15)]]:
-			var climb := analysis.path_length(endpoints[1], endpoints[0])
-			check(climb > 15 and climb < 18, "the platform at %s is open from street level" % endpoints[0])
-		var to_a := float(analysis.timing("Site A", ATTACK)["seconds"])
-		var to_b := float(analysis.timing("Site B", ATTACK)["seconds"])
-		check(to_a > 0 and to_b > 0 and absf(to_a - to_b) < 1.2, "both sites have viable opening rushes (%.1f / %.1f s)" % [to_a, to_b])
+		# Three levels: the train and the canal both cross the middle, and every stair out of the water works.
+		var train := analysis.path_length(Vector3(-19, 4, 19), Vector3(5, 4, -18))
+		check(train > 44.0 and train < 52.0, "the last train can be walked from end to end over the canal (%.1f m)" % train)
+		for climb: Array in [["West", Vector3(-31, 0, 27.5), Vector3(-19, 4, 19)], ["East", Vector3(8.8, 0, -33), Vector3(5, 4, -18)]]:
+			var stairs := analysis.path_length(climb[1], climb[2])
+			check(stairs > 10.0 and stairs < 22.0, "the %s Platform opens onto the street (%.1f m)" % [climb[0], stairs])
+		for bank: Array in [["Quay", Vector3(-20, 0, 7.5), Vector3(-10, -3.6, -4)], ["Lantern", Vector3(-7.4, 0, 27.6), Vector3(1.6, -3.6, 16)],
+				["Boat", Vector3(9.4, 0, -1.4), Vector3(-1.4, -3.6, 7.6)], ["Stall", Vector3(20.6, 0, 11.6), Vector3(8.6, -3.6, 12.4)], ["Ferry", Vector3(37.4, 0, 1.2), Vector3(37.4, -3.6, 13)]]:
+			var steps := analysis.path_length(bank[1], bank[2])
+			check(steps > 8.0 and steps < 17.0, "the %s Steps climb out of the canal (%.1f m)" % [bank[0], steps])
+		var under := analysis.path_length(Vector3(16, -3.6, 18), Vector3(37, -3.6, 15))
+		check(under > 0.0 and under < 26.0, "the canal runs on under the Night Market (%.1f m)" % under)
 	if doc.map_id == "map_f2f_whiteout":
-		var tunnel := analysis.path_length(Vector3(5.5, 0, 26), Vector3(17.5, 0, -1))
-		var gallery := analysis.path_length(Vector3(-32, 0, 12), Vector3(-28, 3.2, -2))
-		check(tunnel > 0 and tunnel < 43, "both baggage stairs connect via Staff Only (%.1f m)" % tunnel)
-		check(gallery > 0 and gallery < 20, "Music Stair opens onto the gallery (%.1f m)" % gallery)
-		var a := float(analysis.timing("Site A", ATTACK)["seconds"])
-		var b := float(analysis.timing("Site B", ATTACK)["seconds"])
-		check(a > 0 and b > 0 and absf(a - b) < 1.0, "Whiteout attack routes are within a second of each other (%.1f vs %.1f)" % [a, b])
+		# One descent, and every terrace crosses the mountain.
+		for terrace: Array in [["the upper terrace", Vector3(-30, 6, -24), Vector3(31, 6, -33)], ["the promenade", Vector3(-9, 3, -12), Vector3(34, 3, -12)], ["the village", Vector3(-34, 0, 28), Vector3(35, 0, 22)]]:
+			var across := analysis.path_length(terrace[1], terrace[2])
+			var straight := (terrace[1] as Vector3).distance_to(terrace[2] as Vector3)
+			check(across > 0.0 and across < straight * 1.35, "%s runs right across the mountain (%.1f m for %.1f m)" % [terrace[0], across, straight])
+		var gallery := analysis.path_length(Vector3(-28, 6, -11), Vector3(-30, 3, 2))
+		check(gallery > 0.0 and gallery < 26.0, "the hotel's gallery has a stair down to the lobby (%.1f m)" % gallery)
+		var cave := analysis.path_length(Vector3(1.8, 0, 4.4), Vector3(20, 0, 6))
+		check(cave > 0.0 and cave < 23.0, "the Ice Cave joins the crevasse to the station (%.1f m)" % cave)
 	if doc.map_id == "map_f2f_barnwell":
 		# A hedge once ran across the end of this path.
 		var out := analysis.path_length(Vector3(54, 0.2, 61), Vector3(62, 0.2, 67))

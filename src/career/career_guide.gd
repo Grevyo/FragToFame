@@ -19,7 +19,8 @@ const TOPICS: Array[Dictionary] = [
 	{"id": "room", "title": "Your room and outside", "for": "", "pages": [], "text": [
 		"A career begins in your room. The computer on the desk is this menu; the wardrobe, the shelf, the calendar and the bed lead to pages of it. Get up again with Your room, at the bottom left.",
 		"The room shows how you are doing: your club's colours, the cups you have won, and a better place to live as you climb.",
-		"The door leads out to a street with shops, a café to play in, a news stand, the arena and, when you have a club, its club house. People there say what is on their mind; talk to them again to see more about them. Your squad comes together for practice, and at night nobody is about.",
+		"Doors lead from room to room. The front door opens a map of the town: the club house, a gaming centre, a gym, a shopping centre, an arena and the high street. Getting there takes no time, some places close at night, and the map says who you know is where.",
+		"People say what is on their mind; talk to them again to see more about them. Your squad comes together for practice, and at night nobody is about.",
 		"You never have to walk. Settings lets a career open straight in the menu."]},
 	{"id": "time", "title": "How time passes", "for": "", "pages": [&"calendar"], "text": [
 		"Continue lets time pass until something needs you: a match, an offer, a question, a headline or a new day. It is a clock, not a day counter, so a day has room for several matches.",

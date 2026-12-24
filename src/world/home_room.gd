@@ -44,7 +44,7 @@ func _shell(comfort: int) -> void:
 	for edge: float in [-0.52, 0.52]:
 		box(Vector3(0.07, 2.18, 0.08), Vector3(HALF.x - 0.02, 1.09, 1.75 + edge), _wood.darkened(0.2), false)
 	box(Vector3(0.09, 0.03, 0.14), Vector3(HALF.x - 0.07, 1.02, 1.4), Color("b8bcc4"), false)
-	spots.append({"id": &"street", "at": Vector3(HALF.x - 0.85, 0.0, 1.75), "look": Vector3(HALF.x, 1.3, 1.75), "label": "Go out"})
+	spots.append({"id": &"home_living", "at": Vector3(HALF.x - 0.85, 0.0, 1.75), "look": Vector3(HALF.x, 1.3, 1.75), "label": "Go into: Living room"})
 
 
 func _desk(comfort: int) -> void:

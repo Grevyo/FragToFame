@@ -1,6 +1,6 @@
 class_name TownStreet
 extends WorldPlace
-## The street outside: home, the clothes shops, the internet café, the club house and the arena along one side ([AroundTown.street]).
+## The street outside: home, the clothes shops, the internet café, the club house and the arena along one side ([AroundTown.room]).
 ## West to east is -X to +X; the buildings stand north, the road and the houses across it south.
 
 const HALF_LENGTH: float = 23.0
@@ -16,15 +16,16 @@ var _day: bool = true
 
 func _build() -> void:
 	_day = is_day(int(_facts["minute"]))
-	start = {"at": Vector3(-15.0, 0.0, -1.6), "look": Vector3(0.0, 1.4, 0.5)}
+	start = {"at": Vector3(-20.5, 0.0, -1.2), "look": Vector3(0.0, 1.4, -1.0)}
 	_ground()
 	var manager := bool(_facts["manager"])
-	_house(-19.4, 7.2, 7.4, BRICK, "", &"home", "Go home", -17.2)
-	_house(-10.6, 8.6, 5.2, Color("d8cbb2"), "THREADS & TRIMS", &"" if manager else &"shops", "Go shopping", -10.6, Color("b2517f"))
-	_house(-1.6, 7.6, 6.2, Color("55707e"), "PING CAFÉ", &"cafe", "See who plays here" if manager else "Find a match", -1.6, Color("57d9df"))
+	_house(-19.4, 7.2, 7.4, BRICK, "", &"home_living", "Go home", -17.2)
+	_house(-10.6, 8.6, 5.2, Color("d8cbb2"), "THREADS & TRIMS", &"" if manager else &"mall_clothes", "Go shopping", -10.6, Color("b2517f"))
+	_house(-1.6, 7.6, 6.2, Color("55707e"), "GAMING CENTRE", &"gaming", "Go into the gaming centre", -1.6, Color("57d9df"))
 	var club := str(_facts["club"])
 	_house(7.4, 8.8, 8.6, Color("dfe3e8"), club.to_upper() if not club.is_empty() else "TO LET", &"" if club.is_empty() else &"club", "Go into the club house", 7.4, _facts["colour"] as Color)
-	_house(17.6, 9.8, 10.5, Color("2c3340"), "CITY ARENA", &"arena", "See what is played", 17.6, Color("ff8046"))
+	_house(17.6, 9.8, 10.5, Color("2c3340"), "CITY ARENA", &"arena", "Go into the arena", 17.6, Color("ff8046"))
+	_bus_stop()
 	_kiosk()
 	_across()
 	_lamps()
@@ -73,7 +74,7 @@ func _house(x: float, wide: float, tall: float, colour: Color, sign_text: String
 	# The door
 	var open := id != &""
 	box(Vector3(1.35, 2.45, 0.08), Vector3(door, 1.22, FRONT + 0.02), colour.darkened(0.5), false)
-	box(Vector3(1.1, 2.25, 0.1), Vector3(door, 1.12, FRONT + 0.03), Color("7c5238") if id == &"home" else Color("38475a"), false, 0.0 if _day or not open else 0.35)
+	box(Vector3(1.1, 2.25, 0.1), Vector3(door, 1.12, FRONT + 0.03), Color("7c5238") if id == &"home_living" else Color("38475a"), false, 0.0 if _day or not open else 0.35)
 	box(Vector3(0.05, 0.3, 0.06), Vector3(door + 0.42, 1.05, FRONT + 0.1), Color("d5d8dc"), false)
 	if open:
 		spots.append({"id": id, "at": Vector3(door, 0.0, FRONT + 0.95), "look": Vector3(door, 1.4, FRONT), "label": label})
@@ -100,6 +101,14 @@ func _house(x: float, wide: float, tall: float, colour: Color, sign_text: String
 func _window(at: Vector3, size: Vector2, lit: bool) -> void:
 	box(Vector3(size.x + 0.16, size.y + 0.16, 0.05), at, Color("e4e7eb"), false)
 	box(Vector3(size.x, size.y, 0.07), at, Color("8fb6cc") if _day else (Color("ffd88a") if lit else Color("131b2a")), false, 0.0 if _day or not lit else 1.0)
+
+
+func _bus_stop() -> void:
+	var at := Vector3(-21.6, 0.0, -1.2)
+	_cylinder(0.04, 0.04, 2.6, at + Vector3.UP * 1.3, Color("2f353d"))
+	box(Vector3(0.06, 0.6, 0.6), at + Vector3(0.0, 2.4, 0.0), Color("2f7fd0"), false)
+	_text("BUS", at + Vector3(0.05, 2.4, 0.0), 90.0, 56, 0.6)
+	spots.append({"id": &"exit", "at": at + Vector3(1.1, 0.0, 0.0), "look": at + Vector3.UP * 1.4, "label": "Go somewhere"})
 
 
 func _kiosk() -> void:

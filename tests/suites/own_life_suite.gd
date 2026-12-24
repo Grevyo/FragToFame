@@ -56,6 +56,8 @@ func _test_rules() -> void:
 	var before := quiet.merged({"match_tomorrow": true}, true)
 	check(OwnEvenings.felt(OwnEvenings.OUT, _like({"sociability": 18}), quiet, 0.0) > OwnEvenings.felt(OwnEvenings.OUT, _like({"sociability": 4}), quiet, 0.0), "sociable people like going out")
 	check(OwnEvenings.felt(OwnEvenings.OUT, _like({"professionalism": 18}), before, 0.0) < 0, "a professional does not the night before a match")
+	check(OwnEvenings.felt(OwnEvenings.GYM, _like({"professionalism": 18}), quiet, 0.0) > OwnEvenings.felt(OwnEvenings.GYM, _like({"professionalism": 4}), quiet, 0.0)
+		and OwnEvenings.felt(OwnEvenings.GYM, _like({}), before, 0.0) < OwnEvenings.felt(OwnEvenings.GYM, _like({}), quiet, 0.0), "the gym is for those who look after themselves, and not for the night before a match")
 	check(OwnEvenings.felt(OwnEvenings.PRACTISE, _like({"professionalism": 18}), quiet, 0.0) > OwnEvenings.felt(OwnEvenings.PRACTISE, _like({"professionalism": 3}), quiet, 0.0), "but likes to practise")
 	check(OwnEvenings.felt(OwnEvenings.OUT, _like({"sociability": 18}), quiet.merged({"lately": 3}, true), 0.0) < OwnEvenings.felt(OwnEvenings.OUT, _like({"sociability": 18}), quiet, 0.0), "the same again is worth less")
 	check(OwnEvenings.felt(OwnEvenings.LISTEN, CALM, quiet.merged({"happiness": -40}, true), 0.0) > OwnEvenings.felt(OwnEvenings.LISTEN, CALM, quiet, 0.0), "someone unhappy is glad to be asked")

@@ -150,8 +150,9 @@ The Creation Studio runs on the local player's computer, not on the career datab
 A 3D world beside the menu and the matches. It starts with **your room**, where the career interface is the computer on
 your desk. People there wear the in-world character models; first-person matches keep their own arms and models. The
 places show what is true in the career (your trophies, your club, who is there) and never hold anything that can only
-be done on foot. The door leads to a **street** with clothes shops, an internet café, a news
-stand, an arena and the **club house**, where the squad comes together for practice. People say what is on their mind:
+be done on foot. Doors lead from room to room, and leaving a
+place opens a **map** to travel at once: home, club house, gaming centre, gym, shopping centre, arena, high street. How
+places work and how they look are separate, so each can be designed on its own (docs/WORLD_PLACES.md). People say what is on their mind:
 it follows from how they feel, how they get on with you and the club's matches.
 
 ### Aim trainer (owner, 2026-12-24)

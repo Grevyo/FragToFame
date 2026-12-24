@@ -100,7 +100,7 @@ func _test_place(place: WorldPlace, facts: Dictionary, index: int) -> void:
 	var pages := true
 	for spot: Dictionary in place.spots:
 		var id := spot["id"] as StringName
-		pages = pages and (WorldScene.PLACES.has(id) or WorldScene.PAGES.has(id))
+		pages = pages and (id == TownMap.EXIT or TownMap.ROOMS.has(String(id)) or TownMap.THINGS.has(String(id)))
 	check(pages, "place %d: everything in it leads somewhere" % index)
 	var ends := Vector2(TownStreet.HALF_LENGTH, TownStreet.FAR_SIDE) if place is TownStreet else (ClubHouse.HALF if place is ClubHouse else HomeRoom.HALF)
 	var inside := true
@@ -194,14 +194,29 @@ func _test_outside(app: Node, session: CareerSession) -> void:
 	await wait_frames(5)
 	var scene := tree.current_scene as WorldScene
 	scene.walker.input_enabled = false
-	scene.use(&"street")
-	check(await wait_until(func() -> bool: return scene.where == WorldScene.STREET and not scene.leaving, 5.0), "the door leads outside")
+	scene.use(&"home_living")
+	check(await wait_until(func() -> bool: return scene.where == &"home_living" and not scene.leaving, 5.0), "a door leads to the next room")
+	check(scene.walker.position.distance_to(scene.place.spot(&"home")["at"] as Vector3) < 0.3, "where one stands at the door one came through")
+	scene.use(&"exit")
+	check(scene.travel.visible and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and scene.travel.buttons.has("mall") == not session.is_manager(), "the front door opens the map")
+	check(scene.travel.buttons["home"].disabled and scene.travel.buttons["club"].disabled == session.club_id().is_empty(), "with what is open to them")
+	scene.close_travel()
+	check(not scene.travel.visible and scene.where == &"home_living", "one can stay")
+	session.repo.set_now(Vector2i(session.repo.current_day(), 3 * 60))
+	scene.travel_to("arena")
+	await wait_frames(3)
+	check(scene.where == &"home_living" and not scene.leaving, "nobody gets into a closed place")
+	session.repo.set_now(Vector2i(session.repo.current_day(), 13 * 60))
+	scene.open_travel()
+	scene.travel.buttons["street"].pressed.emit()
+	check(await wait_until(func() -> bool: return scene.where == WorldScene.STREET and not scene.leaving, 5.0), "a place on the map is one press away")
 	scene.walker.input_enabled = false
 	await wait_frames(2)
-	check(scene.walker.position.distance_to(scene.place.spot(&"home")["at"] as Vector3) < 0.2, "in front of one's own house")
-	check((-scene.walker.arm.global_basis.z).z > 0.5, "looking at the street, not at the door")
+	check(scene.walker.position.distance_to(scene.place.spot(&"exit")["at"] as Vector3) < 0.3, "one arrives at its way in")
 	check(scene.place.spot(&"club").is_empty() == session.club_id().is_empty(), "the club house is open to those who have a club")
 	scene.use(&"arena")
+	check(await wait_until(func() -> bool: return scene.where == &"arena" and not scene.leaving, 5.0), "a door in the street leads into the arena")
+	scene.use(&"competitions")
 	await wait_frames(5)
 	var hub: Variant = _hub()
 	check(hub != null and hub.current_page_id == &"competitions", "the arena shows what is played")
@@ -260,6 +275,20 @@ func _test_club_house(app: Node, session: CareerSession) -> void:
 		await wait_frames(5)
 		scene = tree.current_scene as WorldScene
 		check(scene != null and scene.where == WorldScene.CLUB, "and the way back leads to the club house")
+	var twice := 0
+	for hour: int in range(8, 24):
+		repo.set_now(Vector2i(day, hour * 60))
+		var seen: Dictionary[String, bool] = {}
+		for place_id: String in TownMap.PLACES:
+			for somebody: Dictionary in AroundTown.people(session, place_id):
+				twice += int(seen.has(str(somebody["id"])))
+				seen[str(somebody["id"])] = true
+			var shared := 0
+			for room_id: String in TownMap.PLACES[place_id]["rooms"]:
+				shared += (AroundTown.room(session, room_id)["people"] as Array).size()
+			if shared != AroundTown.people(session, place_id).size() and place_id != "home":
+				twice += 100
+	check(twice == 0, "everybody is in one room of one place at a time, all day (%d)" % twice)
 	repo.set_now(Vector2i(day, 23 * 60 + 30))
 	check((AroundTown.club_house(session)["people"] as Array).is_empty(), "at night nobody is there")
 

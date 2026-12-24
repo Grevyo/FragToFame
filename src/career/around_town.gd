@@ -1,15 +1,18 @@
 class_name AroundTown
 extends RefCounted
 ## Who is where in the world outside matches, and what they have to say: the club house with the squad and staff who are there at this
-## hour, and the people a player knows who are out in the street. Facts only, from what the career knows; the places are built from them
-## ([ClubHouse], [TownStreet]). Reading them changes nothing.
+## hour, and those who are elsewhere in town ([TownMap]). Everybody is in one place at a time. Facts only, from what the career knows; the places are built from them
+## ([WorldPlace]). Reading them changes nothing.
 
 const OPEN: int = 9 * 60
 const SECOND: int = 13 * 60
 const CLOSED: int = 19 * 60
 ## People change where they are this often (minutes).
 const SITTING: int = 120
-const MOST_FRIENDS: int = 4
+const MOST_KNOWN: int = 12
+## How likely somebody who is not at the club is out in town, and where they go: the professional ones to the gym more often.
+const OUT: float = 0.55
+const HAUNTS: Array[String] = ["gaming", "mall", "gaming", "street", "arena", "gym"]
 const SOON_DAYS: int = 2
 const RECENT_DAYS: int = 4
 
@@ -129,26 +132,117 @@ static func line(topic: String, tone: String, other: String) -> String:
 	return text % other if text.contains("%s") else text
 
 
-# --- The street ----------------------------------------------------------------------------------
+# --- The town ------------------------------------------------------------------------------------
 
-## {club, colour, minute, manager, people}: a player's friends and people they met in matchmaking who are out at this hour.
-static func street(session: CareerSession) -> Dictionary:
+## What a room shows: {name, size, club, colour, minute, manager, doors, things, room_for, people} and, at home and at the club, what
+## [method HomeLife.of] and [method club_house] say.
+static func room(session: CareerSession, id: String) -> Dictionary:
 	var repo := session.repo
-	var org := repo.get_organisation(session.club_id()) if not session.club_id().is_empty() else null
-	var facts := {"club": org.name if org != null else "", "colour": Color.from_string(org.colour, Color.GRAY) if org != null else Color.GRAY, "minute": repo.clock(), "manager": session.is_manager(), "people": []}
-	if session.is_manager():
-		return facts
-	var out: Array[Dictionary] = []
-	for known: Dictionary in repo.lobby.friends(session.human_player_id) + repo.lobby.met(session.human_player_id, 12):
-		if out.size() >= MOST_FRIENDS:
-			break
-		if repo.clock() < OPEN or repo.clock() >= 23 * 60 or _share(str(known["person_id"]), repo.current_day(), repo.clock()) > int(known["sociability"]) / 40.0:
-			continue
-		var liking := float(known["liking"])
-		out.append({"id": str(known["person_id"]), "kind": "amateur" if int(known["amateur"]) == 1 else "player", "name": str(known["nickname"]), "role": str(known["club"]) if not str(known["club"]).is_empty() else "Plays matchmaking",
-			"line": line("met_liked" if int(known["friend"]) == 1 or liking >= 15.0 else ("met_disliked" if liking <= MatchLobby.DISLIKE else "met"), "", "")})
-	facts["people"] = out
+	var place := TownMap.place_of(id)
+	var has_club := not session.club_id().is_empty()
+	var org := repo.get_organisation(session.club_id()) if has_club else null
+	var facts := {"club": org.name if org != null else "", "colour": Color.from_string(org.colour, Color.GRAY) if org != null else Color("57d9df"), "minute": repo.clock(), "manager": session.is_manager()}
+	if id == TownMap.HOME:
+		facts.merge(HomeLife.of(session), true)
+	elif place == TownMap.CLUB:
+		facts.merge(club_house(session), true)
+	facts.merge({"name": TownMap.ROOMS[id]["name"], "size": TownMap.ROOMS[id].get("plain", Vector2.ZERO), "room_for": TownMap.ROOMS[id]["people"], "doors": TownMap.doors(id, session.is_manager(), has_club),
+		"things": TownMap.things(id, session.is_manager(), has_club), "people": _in_room(people(session, place), id, not str(facts.get("practice", "")).is_empty())}, true)
 	return facts
+
+
+## Everybody the human knows who is at a place now: {id, kind, name, role, line, job}.
+static func people(session: CareerSession, place: String) -> Array[Dictionary]:
+	if place == TownMap.CLUB:
+		var house := club_house(session)
+		return house["people"] if not house.is_empty() else ([] as Array[Dictionary])
+	return _about(session).filter(func(known: Dictionary) -> bool: return str(known["place"]) == place)
+
+
+## Where one can travel from [param here]: {id, name, about, at, here, why (closed), who (is there)}.
+static func destinations(session: CareerSession, here: String) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var has_club := not session.club_id().is_empty()
+	var out := _about(session)
+	for place: String in TownMap.PLACES:
+		if session.is_manager() and str(TownMap.PLACES[place]["for"]) == TownMap.PLAYER:
+			continue
+		var there := people(session, place) if place == TownMap.CLUB else out.filter(func(known: Dictionary) -> bool: return str(known["place"]) == place)
+		found.append({"id": place, "name": TownMap.PLACES[place]["name"], "about": TownMap.PLACES[place]["about"], "at": TownMap.PLACES[place]["at"], "here": place == here,
+			"why": TownMap.closed(place, session.is_manager(), has_club, session.repo.clock()), "who": who_text(there)})
+	return found
+
+
+## "Waltz", "Waltz and Zebu", "Waltz and 3 others"; "" for nobody. Pure.
+static func who_text(there: Array[Dictionary]) -> String:
+	match there.size():
+		0:
+			return ""
+		1:
+			return str(there[0]["name"])
+		2:
+			return "%s and %s" % [there[0]["name"], there[1]["name"]]
+	return "%s and %d others" % [there[0]["name"], there.size() - 1]
+
+
+## Where in town somebody is who is not at the club, or "" (at home). Pure.
+static func haunt(id: String, professionalism: int, day: int, minute: int) -> String:
+	if minute < OPEN or minute >= 23 * 60 or _share(id + "/out", day, minute) > OUT:
+		return ""
+	var pick := _share(id + "/where", day, minute)
+	var place := "gym" if pick < (professionalism - 6) / 40.0 else HAUNTS[mini(floori(_share(id + "/else", day, minute) * HAUNTS.size()), HAUNTS.size() - 1)]
+	return place if TownMap.closed(place, false, true, minute).is_empty() else ""
+
+
+## The club's players who are not there now, and a player's friends and people from matchmaking, with where they are.
+static func _about(session: CareerSession) -> Array[Dictionary]:
+	var repo := session.repo
+	var day := repo.current_day()
+	var minute := repo.clock()
+	var found: Array[Dictionary] = []
+	var seen: Dictionary[String, bool] = {session.human_id(): true}
+	if not session.club_id().is_empty():
+		for here: Dictionary in _at_the_club(session, session.club_id(), not str(club_house(session)["practice"]).is_empty()):
+			seen[str(here["id"])] = true
+		var mind := _on_their_mind(repo, session.club_id(), day)
+		for entry: Dictionary in repo.roster(session.club_id()):
+			var player := entry["player"] as CareerRecords.PlayerRecord
+			if player.is_human or seen.has(player.id):
+				continue
+			seen[player.id] = true
+			var person := repo.person(player.id)
+			var where := haunt(player.id, int(person.get("professionalism", 10)), day, minute)
+			if not where.is_empty():
+				found.append({"id": player.id, "kind": "player", "place": where, "name": player.nickname, "role": CareerCatalog.role_name(StringName(player.preferred_role)),
+					"line": line(topic_of(person, repo.relationship(session.human_id(), player.id) if not session.is_manager() else 0, mind), PersonVoice.tone(person), str(mind.get("other", "")))})
+	if session.is_manager():
+		return found
+	for known: Dictionary in repo.lobby.friends(session.human_player_id) + repo.lobby.met(session.human_player_id, MOST_KNOWN):
+		var id := str(known["person_id"])
+		var where := haunt(id, int(known["dedication"]), day, minute)
+		if seen.has(id) or where.is_empty():
+			continue
+		seen[id] = true
+		var liking := float(known["liking"])
+		found.append({"id": id, "kind": "amateur" if int(known["amateur"]) == 1 else "player", "place": where, "name": str(known["nickname"]), "role": str(known["club"]) if not str(known["club"]).is_empty() else "Plays matchmaking",
+			"line": line("met_liked" if int(known["friend"]) == 1 or liking >= 15.0 else ("met_disliked" if liking <= MatchLobby.DISLIKE else "met"), "", "")})
+	return found
+
+
+## Shares the people of a place out over its rooms. During practice the whole club is in the practice room.
+static func _in_room(there: Array[Dictionary], id: String, practice: bool) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var rooms: Array[String] = []
+	rooms.assign((TownMap.PLACES[TownMap.place_of(id)]["rooms"] as Array).filter(func(room_id: String) -> bool: return int(TownMap.ROOMS[room_id]["people"]) > 0))
+	for person: Dictionary in there:
+		var room_id := rooms[absi(hash(str(person["id"]) + "/room")) % rooms.size()]
+		if practice:
+			room_id = rooms[0]
+		elif rooms.has("club_office"):
+			room_id = "club_office" if str(person.get("job", "")) == "manager" else (room_id if room_id != "club_office" else "club_lounge")
+		if room_id == id:
+			found.append(person)
+	return found
 
 
 ## A number from 0 to 1 that belongs to somebody for the hours around a moment.

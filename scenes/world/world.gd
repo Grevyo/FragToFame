@@ -1,8 +1,9 @@
 class_name WorldScene
 extends Node3D
-## The world outside the menu and the matches: the human's room ([HomeRoom]), the street outside ([TownStreet]) and their club's house
-## ([ClubHouse]). The career's interface is the computer on the desk at home; other things and doors lead to its pages or to the next
-## place, and people say what is on their mind ([AroundTown]). Nothing can only be done here.
+## The world outside the menu and the matches: the rooms and places of [TownMap], one at a time. Doors lead from room to room, and the
+## way out of a place opens the [TravelMap]. The career's interface is the computer at home; other things open its pages, and people say
+## what is on their mind ([AroundTown]). A room is a designed scene when there is one ([DesignedRoom]), a built one otherwise. Nothing
+## can only be done here.
 
 const HOME: StringName = &"home"
 const STREET: StringName = &"street"
@@ -15,25 +16,18 @@ const HEARD: float = 5.0
 const SIT_DOWN: float = 0.45
 const FADE: float = 0.18
 const OUTDOOR_PACE: float = 1.45
-const NAMES: Dictionary[StringName, String] = {HOME: "YOUR ROOM", STREET: "OUTSIDE", CLUB: "THE CLUB HOUSE"}
-## Thing → page of the hub ("" = where it opens anyway); the second one is a manager's.
-const PAGES: Dictionary[StringName, Array] = {
-	&"computer": [&"", &""], &"wardrobe": [&"wardrobe", &""], &"shelf": [&"achievements", &"achievements"], &"calendar": [&"calendar", &"calendar"], &"bed": [App.HUB_CONTINUE, App.HUB_CONTINUE],
-	&"shops": [&"shopping", &""], &"cafe": [&"matchmaking", &"amateurs"], &"arena": [&"competitions", &"competitions"], &"kiosk": [&"news", &"news"],
-	&"practice": [&"training", &""], &"tactics": [&"my_team", &"squad"], &"plan": [&"team_week", &"team_week"], &"cups": [&"my_team", &"my_team"], &"office": [&"my_manager", &"boardroom"],
-}
-const PLACES: Array[StringName] = [HOME, STREET, CLUB]
-
 var where: StringName = HOME
 var place: WorldPlace
 var people: Array[WorldPerson] = []
 var walker: WorldWalker
 var prompt: Label
 var menu: PanelContainer
+var travel: TravelMap
 var leaving: bool = false
 var _facts: Dictionary = {}
 var _screen_view: SubViewport
 var _air: Environment
+var _world: WorldEnvironment
 var _curtain: ColorRect
 var _menu_title: Label
 var _speaker: WorldPerson = null
@@ -48,14 +42,14 @@ func _ready() -> void:
 	_air.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_air.ssao_enabled = true
 	_air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	var world := WorldEnvironment.new()
-	world.environment = _air
-	add_child(world)
+	_world = WorldEnvironment.new()
+	_world.environment = _air
+	add_child(_world)
 	walker = WorldWalker.new()
 	add_child(walker)
 	walker.avatar.apply(HomeLife.look(App.career))
 	_build_overlay()
-	arrive(App.world_place if PLACES.has(App.world_place) else HOME, App.world_spot)
+	arrive(App.world_place if TownMap.ROOMS.has(String(App.world_place)) else HOME, App.world_spot)
 	walker.camera.make_current()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	App.match_call_changed.connect(_on_match_called)
@@ -71,25 +65,12 @@ func arrive(to: StringName, at: StringName, through: bool = false) -> void:
 		for person: WorldPerson in people:
 			person.queue_free()
 		people.clear()
-	where = to
-	var facts := AroundTown.club_house(App.career) if to == CLUB else {}
-	if to == CLUB and facts.is_empty():
-		# The club is no longer theirs.
-		where = STREET
-		at = &""
-	match where:
-		CLUB:
-			place = ClubHouse.new()
-		STREET:
-			place = TownStreet.new()
-			facts = AroundTown.street(App.career)
-		_:
-			place = HomeRoom.new()
-			_facts = HomeLife.of(App.career)
-			facts = _facts
+	where = to if _may_be_in(to) else HOME
+	_facts = AroundTown.room(App.career, String(where))
+	place = make_room(String(where))
 	add_child(place)
-	place.build(facts)
-	_people(facts.get("people", []) as Array, not str(facts.get("practice", "")).is_empty())
+	place.build(_facts)
+	_people(_facts["people"] as Array, not str(_facts.get("practice", "")).is_empty())
 	if where == HOME:
 		_build_screen()
 	_light(place.air())
@@ -103,7 +84,28 @@ func arrive(to: StringName, at: StringName, through: bool = false) -> void:
 		walker.place(at_door, at_door + (at_door - (from["look"] as Vector3)) * Vector3(4.0, 0.0, 4.0) + Vector3.UP * 1.4)
 	App.world_place = where
 	App.world_spot = at
-	_menu_title.text = NAMES[where]
+	_menu_title.text = str(_facts["name"]).to_upper()
+
+
+## The room as it was designed, or as it is until then.
+static func make_room(id: String) -> WorldPlace:
+	var designed := DesignedRoom.path_of(id)
+	if ResourceLoader.exists(designed):
+		return DesignedRoom.new(load(designed) as PackedScene)
+	match id:
+		"home":
+			return HomeRoom.new()
+		"club":
+			return ClubHouse.new()
+		"street":
+			return TownStreet.new()
+	return PlainRoom.new()
+
+
+## Whether the human has business in a room at all; closing time sends nobody home.
+func _may_be_in(room: StringName) -> bool:
+	var place_id := TownMap.place_of(String(room))
+	return TownMap.closed(place_id, App.career.is_manager(), not App.career.club_id().is_empty(), (TownMap.PLACES[place_id]["open"] as Vector2i).x).is_empty()
 
 
 ## Puts everybody where the place has room for them: at the computers during practice, around otherwise.
@@ -111,7 +113,7 @@ func _people(who: Array, practice: bool) -> void:
 	var free: Array[Dictionary] = place.stands.duplicate()
 	for facts: Dictionary in who:
 		var wanted: Array[String] = [""]
-		if where == CLUB:
+		if where == CLUB and not place is DesignedRoom:
 			if str(facts["kind"]) == "staff":
 				wanted.assign(["manager", "staff", "rest"] if str(facts["job"]) == "manager" else ["staff", "rest"])
 			else:
@@ -163,20 +165,55 @@ func in_reach() -> Dictionary:
 	return best
 
 
-## Uses [param id]: a door leads to the next place, the computer opens the career's interface, other things a page of it.
+## Uses [param id]: a door leads to the next room, the way out to the map, the computer opens the career's interface, other things a page of it.
 func use(id: StringName) -> void:
 	if leaving or place.spot(id).is_empty():
+		return
+	if id == TownMap.EXIT:
+		open_travel()
 		return
 	leaving = true
 	walker.input_enabled = false
 	(prompt.get_parent() as Control).visible = false
-	if PLACES.has(id):
-		await _go(id)
+	if TownMap.ROOMS.has(String(id)):
+		await go(id)
 		return
 	App.world_spot = id
 	if id == &"computer":
 		await _sit_down()
-	App.open_hub_at(PAGES[id][1 if App.career.is_manager() else 0] as StringName)
+	App.open_hub_at(page_of(id))
+
+
+func page_of(thing: StringName) -> StringName:
+	for entry: Dictionary in _facts["things"]:
+		if entry["id"] == thing:
+			return entry["page"] as StringName
+	return &""
+
+
+## The map with everywhere one can go.
+func open_travel() -> void:
+	if leaving or travel.visible:
+		return
+	menu.visible = false
+	walker.input_enabled = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	travel.open(AroundTown.destinations(App.career, TownMap.place_of(String(where))), App.career.repo.clock())
+
+
+func close_travel() -> void:
+	travel.visible = false
+	set_menu(false)
+
+
+## To another place of the town, wherever one is.
+func travel_to(place_id: String) -> void:
+	if leaving or not TownMap.closed(place_id, App.career.is_manager(), not App.career.club_id().is_empty(), App.career.repo.clock()).is_empty():
+		return
+	close_travel()
+	leaving = true
+	walker.input_enabled = false
+	await go(StringName(TownMap.entrance(place_id)), true)
 
 
 ## They turn and say what is on their mind; asked again, the interface shows who they are, or what they want.
@@ -199,13 +236,17 @@ func talk(person: WorldPerson) -> void:
 			App.open_hub_at(&"amateurs")
 
 
-func _go(to: StringName) -> void:
+## Into another room, through the door that leads back to where one comes from, or else (and always [param by_map]) by its way out.
+func go(to: StringName, by_map: bool = false) -> void:
 	var from := where
 	await _fade(1.0)
-	arrive(to, from if to == STREET else STREET, true)
+	var closed := TownMap.place_of(String(to)) != TownMap.place_of(String(from)) and not TownMap.closed(TownMap.place_of(String(to)), App.career.is_manager(), not App.career.club_id().is_empty(), App.career.repo.clock()).is_empty()
+	if not closed:
+		var back := not by_map and (TownMap.ROOMS[String(to)]["doors"] as Array).has(String(from))
+		arrive(to, from if back else TownMap.EXIT, true)
 	await _fade(0.0)
 	leaving = false
-	walker.input_enabled = not menu.visible
+	walker.input_enabled = not menu.visible and not travel.visible
 
 
 func _fade(to: float) -> void:
@@ -229,7 +270,7 @@ func _process(_delta: float) -> void:
 	(_subtitle.get_parent() as Control).visible = heard
 	if leaving:
 		return
-	var spot := in_reach() if not menu.visible else {}
+	var spot := in_reach() if not menu.visible and not travel.visible else {}
 	prompt.text = "" if spot.is_empty() else "%s   %s" % [_key(), spot["label"]]
 	(prompt.get_parent() as Control).visible = not spot.is_empty()
 
@@ -239,8 +280,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(InputActions.PAUSE_MENU):
 		get_viewport().set_input_as_handled()
-		set_menu(not menu.visible)
-	elif event.is_action_pressed(InputActions.INTERACT) and not menu.visible:
+		if travel.visible:
+			close_travel()
+		else:
+			set_menu(not menu.visible)
+	elif event.is_action_pressed(InputActions.INTERACT) and not menu.visible and not travel.visible:
 		var spot := in_reach()
 		if not spot.is_empty():
 			get_viewport().set_input_as_handled()
@@ -250,6 +294,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				use(spot["id"] as StringName)
 
 
+## The picture of the computer at home (null when a designed room has none).
+func _monitor() -> MeshInstance3D:
+	var built := place as HomeRoom
+	return built.screen if built != null else ((place as DesignedRoom).screen() if place is DesignedRoom else null)
+
+
 ## The view goes to the screen before the interface takes its place.
 func _sit_down() -> void:
 	var eye := walker.camera
@@ -257,7 +307,10 @@ func _sit_down() -> void:
 	eye.top_level = true
 	eye.global_transform = from
 	walker.avatar.visible = false
-	var target := (place as HomeRoom).screen.global_transform.translated_local(Vector3(0.0, 0.0, 0.3))
+	var shown := _monitor()
+	if shown == null:
+		return
+	var target := shown.global_transform.translated_local(Vector3(0.0, 0.0, 0.3))
 	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(eye, ^"global_transform", target, SIT_DOWN)
 	await tween.finished
@@ -276,6 +329,10 @@ func _key() -> String:
 
 
 func _light(air: Dictionary) -> void:
+	if air.has("environment"):
+		_world.environment = air["environment"] as Environment
+		return
+	_world.environment = _air
 	_air.ambient_light_color = air["colour"] as Color
 	_air.ambient_light_energy = float(air["energy"])
 	if air["sky"] == null:
@@ -294,20 +351,26 @@ func _light(air: Dictionary) -> void:
 
 ## What the monitor shows while nobody sits there.
 func _build_screen() -> void:
+	var shown := _monitor()
+	if shown == null:
+		return
 	if _screen_view != null:
 		_screen_view.queue_free()
 	_screen_view = SubViewport.new()
 	_screen_view.size = Vector2i(960, 540)
 	_screen_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(_screen_view)
-	((place as HomeRoom).screen.material_override as StandardMaterial3D).albedo_texture = _screen_view.get_texture()
+	var picture := StandardMaterial3D.new()
+	picture.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	picture.albedo_texture = _screen_view.get_texture()
+	shown.material_override = picture
 	_refresh_screen()
 
 
 func _refresh_screen() -> void:
-	if not App.has_career() or where != HOME or (leaving and not is_instance_valid(_screen_view)):
+	if not App.has_career() or where != HOME or not is_instance_valid(_screen_view):
 		return
-	_facts = HomeLife.of(App.career)
+	var facts := HomeLife.of(App.career)
 	for old: Node in _screen_view.get_children():
 		old.queue_free()
 	var back := PanelContainer.new()
@@ -321,12 +384,12 @@ func _refresh_screen() -> void:
 	var column := UIFactory.vbox(18)
 	margin.add_child(column)
 	column.add_child(UIFactory.label("FRAG TO FAME", &"MenuTitle"))
-	column.add_child(UIFactory.label("%s  ·  %s" % [_facts["day"], GameDate.clock(int(_facts["minute"]))], &"HeaderLabel"))
+	column.add_child(UIFactory.label("%s  ·  %s" % [facts["day"], GameDate.clock(int(facts["minute"]))], &"HeaderLabel"))
 	var waiting := CareerInboxPage.actions(App.career).size()
-	var card := UIFactory.card(column, str(_facts["club"]) if not str(_facts["club"]).is_empty() else "No club yet", true)
+	var card := UIFactory.card(column, str(facts["club"]) if not str(facts["club"]).is_empty() else "No club yet", true)
 	card.add_child(UIFactory.label("Nothing waits for you." if waiting == 0 else ("1 thing waits for you." if waiting == 1 else "%d things wait for you." % waiting), &"HeaderLabel"))
-	if not str(_facts["next"]).is_empty():
-		card.add_child(UIFactory.label("Next match: " + str(_facts["next"]), &"HeaderLabel", true))
+	if not str(facts["next"]).is_empty():
+		card.add_child(UIFactory.label("Next match: " + str(facts["next"]), &"HeaderLabel", true))
 	_screen_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -371,17 +434,12 @@ func _build_overlay() -> void:
 	_menu_title = UIFactory.label("", &"HeaderLabel")
 	column.add_child(_menu_title)
 	column.add_child(UIFactory.label("Walk with the movement keys, hurry with the walk key, use things and talk to people with %s. The mouse wheel brings the view closer, up to your own eyes." % _key(), &"MutedLabel", true))
-	for entry: Array in [["Go on", &"PrimaryAction", func() -> void: set_menu(false)], ["Open the career menu", &"", func() -> void: App.open_hub_at(&"")], ["Go home", &"", _go_home],
+	for entry: Array in [["Go on", &"PrimaryAction", func() -> void: set_menu(false)], ["Open the career menu", &"", func() -> void: App.open_hub_at(&"")], ["Travel", &"", open_travel],
 			["Main Menu", &"", func() -> void: App.go_to(App.SCENE_MAIN_MENU)]]:
 		var button := UIFactory.button(str(entry[0]), entry[1] as StringName)
 		button.pressed.connect(entry[2] as Callable)
 		column.add_child(button)
-
-
-func _go_home() -> void:
-	set_menu(false)
-	if where == HOME or leaving:
-		return
-	leaving = true
-	walker.input_enabled = false
-	await _go(HOME)
+	travel = TravelMap.new()
+	layer.add_child(travel)
+	travel.chosen.connect(travel_to)
+	travel.closed.connect(close_travel)

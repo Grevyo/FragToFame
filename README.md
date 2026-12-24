@@ -637,8 +637,11 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] Wardrobe, shelf, calendar and bed: each opens its page; the bed lets time pass.
 - [ ] Late in the day it is dark outside. After joining a club its colours are on the wall, and cups you win are on the shelf.
 - [ ] Settings → Graphics → **A career opens in your room** off: careers open straight in the menu.
-- [ ] The door: a street with shops, café, news stand and arena; each door opens its page, and **Walk on** in the menu
-      leads back there. Escape → **Go home** takes you to your room.
+- [ ] The door in your room leads to the living room, its front door to the map. Travel to each place and go through every
+      door in it; signs say what there is to do. **Walk on** in the menu leads back to where you were.
+- [ ] Escape → **Travel** opens the map anywhere. Late at night the gym, shopping centre and arena are closed.
+- [ ] The map names people you know; go there and they are in one of the rooms.
+- [ ] Gym, with a club: work out with a teammate (once an evening), also on the Teammates page.
 - [ ] With a club its house is open. Go in the morning or early afternoon of a day with practice: the squad is at the
       computers. Press E near somebody to hear them, and again to see their page. Late at night nobody is there.
 - [ ] Does walking feel right (speed, turning, camera near walls)?

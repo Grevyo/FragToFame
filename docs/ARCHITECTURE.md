@@ -103,6 +103,12 @@ tools/measure_performance.gd  Frame rate, slowest frames and weapon-swap cost on
   `WorldPerson` is somebody else in it, standing or walking by.
 - `WorldWalker` is the body for life outside matches: walking pace, camera on a spring arm (wheel: over the shoulder to own
   eyes), a `CharacterAvatar` with `at_ease`. No weapons, health or match movement.
+- `TownMap` (`src/career/`) is the town as data: places (map position, opening hours, for whom), rooms and their doors, and the
+  things in them with the page of the interface each opens. `AroundTown.room(session, id)` gives a room its facts,
+  `destinations` the travel map its entries; everybody is in one room at a time.
+- How a room looks is separate: `WorldScene.make_room` takes `scenes/world/places/<id>.tscn` when it exists (`DesignedRoom`,
+  markers say where things are), the built `HomeRoom`, `ClubHouse` or `TownStreet`, or else a `PlainRoom`. `RoomTemplate`
+  and `tools/make_room_template.gd` write a scene to start from. For designers: `docs/WORLD_PLACES.md`.
 - `scenes/world/` joins them and moves between places without a scene change: prompts, talking to people, subtitles, the monitor's picture (a `SubViewport`), and `App.open_hub_at(page)`; the hub opens at
   that page once, or lets time pass (`HUB_CONTINUE`). `App.enter_career()` begins at home or in the hub
   (`PlaySettings.ROOM`). `App.world_place` and `world_spot` remember the way back from the hub.

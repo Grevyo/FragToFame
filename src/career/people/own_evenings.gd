@@ -7,12 +7,13 @@ extends RefCounted
 
 const OUT: String = "out"
 const PRACTISE: String = "practise"
+const GYM: String = "gym"
 const LISTEN: String = "listen"
 const ADVICE: String = "advice"
 const MAKE_UP: String = "make_up"
 const STREAM: String = "stream"
-const WITH_MATE: Array[String] = [OUT, PRACTISE, LISTEN, ADVICE, MAKE_UP]
-const NAMES: Dictionary[String, String] = {OUT: "Go out together", PRACTISE: "Practise together", LISTEN: "Ask how they are", ADVICE: "Ask for advice", MAKE_UP: "Clear the air",
+const WITH_MATE: Array[String] = [OUT, PRACTISE, GYM, LISTEN, ADVICE, MAKE_UP]
+const NAMES: Dictionary[String, String] = {OUT: "Go out together", PRACTISE: "Practise together", GYM: "Work out together", LISTEN: "Ask how they are", ADVICE: "Ask for advice", MAKE_UP: "Clear the air",
 	STREAM: "Stream tonight"}
 ## An older hand: this many years more.
 const OLDER: int = 2
@@ -60,6 +61,9 @@ static func felt(kind: String, person: Dictionary, about: Dictionary, luck: floa
 			value = 3.0 + social * 0.45 - (3.0 + professional * 0.4 if tomorrow else 0.0)
 		PRACTISE:
 			value = 2.5 + professional * 0.4 + (1.0 if tomorrow else 0.0)
+		GYM:
+			# Good for body and head, for those who look after themselves; hard work the night before a match is not.
+			value = 2.0 + professional * 0.25 + social * 0.2 - (2.0 if tomorrow else 0.0)
 		LISTEN:
 			value = 2.0 + social * 0.15 + maxf(-float(about.get("happiness", 0)), 0.0) * 0.1 - (3.0 if bond <= STRAINED else 0.0)
 		ADVICE:
@@ -112,6 +116,9 @@ static func told(repo: CareerRepository, player_id: String, kind: String, name: 
 		PRACTISE:
 			return "You and %s stayed on the server together. %s" % [name, "By the end you knew what the other would do before they did it." if change >= 5 else ("Time well spent." if well
 				else ("It was all right." if change >= 0 else "%s wanted to be anywhere else." % name))]
+		GYM:
+			return "You went to the gym with %s. %s" % [name, "Neither of you wanted to be the first to stop." if change >= 5 else ("You both slept well after it." if well
+				else ("They did their exercises, you did yours." if change >= 0 else "%s had had enough after ten minutes." % name))]
 		LISTEN:
 			var reason := str(person.get("mood_reason", ""))
 			if change < 0:

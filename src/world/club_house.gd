@@ -40,7 +40,13 @@ func _shell(level: int) -> void:
 	for leaf: float in [-0.5, 0.5]:
 		box(Vector3(0.97, 2.25, 0.05), Vector3(leaf, 1.12, HALF.y - 0.02), Color("38475a"), false)
 		box(Vector3(0.04, 0.5, 0.05), Vector3(leaf * 0.2, 1.1, HALF.y - 0.07), Color("d5d8dc"), false)
-	spots.append({"id": &"street", "at": Vector3(0.0, 0.0, HALF.y - 1.0), "look": Vector3(0.0, 1.3, HALF.y), "label": "Go outside"})
+	spots.append({"id": &"exit", "at": Vector3(0.0, 0.0, HALF.y - 1.0), "look": Vector3(0.0, 1.3, HALF.y), "label": "Go somewhere"})
+	for door: Array in [[-1.0, 3.3, &"club_lounge", "Lounge"], [1.0, -2.7, &"club_office", "Office"]]:
+		var side := float(door[0])
+		var z := float(door[1])
+		box(Vector3(0.05, 2.25, 1.05), Vector3(side * (HALF.x - 0.02), 1.12, z), Color("38475a"), false)
+		_text(str(door[3]).to_upper(), Vector3(side * (HALF.x - 0.06), 1.75, z), -90.0 * side, 44, 1.0)
+		spots.append({"id": door[2], "at": Vector3(side * (HALF.x - 0.95), 0.0, z), "look": Vector3(side * HALF.x, 1.3, z), "label": "Go into: " + str(door[3])})
 
 
 func _computers(level: int) -> void:
@@ -108,7 +114,6 @@ func _desk() -> void:
 	_monitor(at + Vector3(0.1, 1.09, -0.4), 90.0, _colour.lerp(DARK, 0.6))
 	box(Vector3(0.22, 0.03, 0.3), at + Vector3(-0.12, 0.79, 0.4), Color("f1f2f4"), false)
 	_chair(at + Vector3(0.85, 0.0, 0.0), 90.0, _colour)
-	spots.append({"id": &"office", "at": at + Vector3(-0.95, 0.0, 0.0), "look": at + Vector3(0.1, 1.1, 0.0), "label": "See the owner" if bool(_facts["manager"]) else "Talk about your place"})
 
 
 func _sofa() -> void:

@@ -303,6 +303,9 @@ func _test_year(app: Node) -> void:
 	if not problem.is_empty():
 		return
 	var repo := (app.get("career") as CareerSession).repo
+	var initial_maps := repo.map_pool()
+	var reserves := MapRotation.resting(repo)
+	check(initial_maps.has("map_f2f_whiteout") and reserves.size() == CareerMaps.OFFICIAL.size() - MapRotation.IN_PLAY, "Whiteout starts in play with the extra maps resting")
 	var ranking := repo.circuit.ranking()
 	check(ranking.size() == repo.organisations().size(), "everyone is ranked from day one")
 	var definitions := repo.competitions()
@@ -332,7 +335,10 @@ func _test_year(app: Node) -> void:
 	check(int(repo.db.scalar("""SELECT COUNT(*) FROM league_fixture a JOIN league_fixture b ON a.id < b.id AND a.scheduled_day = b.scheduled_day
 		AND (a.home_id IN (b.home_id, b.away_id) OR a.away_id IN (b.home_id, b.away_id));""", [], 0)) == 0, "nobody had to play two series on one day")
 	var used := repo.db.rows("SELECT map_id, COUNT(*) AS maps FROM sim_map GROUP BY map_id;")
-	check(used.size() == CareerMaps.OFFICIAL.size(), "every map is played in a year, the one that rested first too")
+	# One reserve returns in July. The next returns on New Year's Day, before year two's fixtures.
+	var played := used.map(func(row: Dictionary) -> String: return str(row["map_id"]))
+	check(initial_maps.all(func(id: String) -> bool: return played.has(id)) and played.has(reserves[0]), "all seven opening maps and the July return were played")
+	check(repo.map_pool().has(reserves[1]) and not played.has(reserves[1]), "the second reserve returns for year two")
 	check(int(repo.db.scalar("SELECT COUNT(*) FROM world_news WHERE headline LIKE '%comes back into play%';", [], 0)) == 2, "the maps in play changed in July and at New Year")
 	check(int(repo.db.scalar("SELECT COUNT(*) FROM world_news WHERE headline LIKE '%comes back into play%banned it in%';", [], 0)) == 2, "both times for the bans of real series")
 	check(repo.map_pool().size() == MapRotation.IN_PLAY, "and seven are in play again")

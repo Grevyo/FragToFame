@@ -15,6 +15,7 @@ const MAPS: Dictionary[String, String] = {
 	"map_f2f_barnwell": "barnwell.f2fmap.json",
 	"map_f2f_saffra": "saffra.f2fmap.json",
 	"map_f2f_jadewell": "jadewell.f2fmap.json",
+	"map_f2f_whiteout": "whiteout.f2fmap.json",
 }
 const DEFAULT_ID: String = "map_f2f_kilnmarket"
 

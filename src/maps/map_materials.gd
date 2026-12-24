@@ -9,6 +9,12 @@ const SWATCH_SIZE: int = 32
 
 ## "repeat" is metres per tile. Each pattern describes a surface and its relief.
 const PALETTE: Dictionary[String, Dictionary] = {
+	"alpine_snow": {"label": "Wind-packed snow", "color": Color("d6e7fb"), "pattern": "plaster", "repeat": 4.2, "roughness": 0.9},
+	"alpine_ice": {"label": "Glacier ice", "color": Color("74daff"), "pattern": "ripples", "repeat": 3.8, "roughness": 0.17, "emission": Color("43bcf7"), "emission_energy": 0.36},
+	"alpine_fir": {"label": "Silver fir", "color": Color("164450"), "pattern": "plain", "repeat": 2.2},
+	"alpine_red": {"label": "Rescue vermilion", "color": Color("ed3825"), "pattern": "plain", "repeat": 1.8},
+	"alpine_cedar": {"label": "Honey cedar", "color": Color("b96b3b"), "pattern": "lap", "repeat": 1.8},
+	"alpine_blue": {"label": "Glacier blue steel", "color": Color("137091"), "pattern": "standing", "repeat": 2.4},
 	"quay_red": {"label": "Salt-stained dock brick", "color": Color("9c5039"), "pattern": "brick", "repeat": 1.65},
 	"quay_glaze": {"label": "Harbour green faience", "color": Color("29615d"), "pattern": "subway", "repeat": 1.14, "roughness": 0.34},
 	"quay_copper": {"label": "Verdigris roof seams", "color": Color("46746d"), "pattern": "standing", "repeat": 2.6, "metallic": 0.4},

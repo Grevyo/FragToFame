@@ -24,11 +24,50 @@ static func build(doc: MapDocument, mode: Mode) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Map"
 	MapMaterials.prepare(materials_of(doc))
+	var flakes_left := 1600
 	for piece: Dictionary in doc.pieces:
 		var node := build_piece(piece, mode)
 		if node != null:
 			root.add_child(node)
+			if flakes_left > 0 and piece["type"] == "floor" and piece.get("material", "") == "alpine_snow" and DisplayServer.get_name() != "headless":
+				var size: Vector3 = piece["size"]
+				var count := mini(flakes_left, maxi(24, roundi(size.x * size.z * 0.56)))
+				_flurry(node, size, count)
+				flakes_left -= count
 	return root
+
+
+## Snow stays over the painted outdoor floor. It cannot reach the staff tunnel,
+## participate in collision, change footsteps or obscure a player silhouette.
+static func _flurry(parent: Node3D, size: Vector3, count: int) -> void:
+	var flakes := GPUParticles3D.new()
+	flakes.amount = count
+	flakes.lifetime = 6.0
+	flakes.preprocess = 6.0
+	flakes.position.y = size.y + 9.0
+	flakes.visibility_aabb = AABB(Vector3(-size.x/2-1, -10, -size.z/2-1), Vector3(size.x+2, 11, size.z+2))
+	flakes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var motion := ParticleProcessMaterial.new()
+	motion.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	motion.emission_box_extents = Vector3(size.x/2, 0.05, size.z/2)
+	motion.direction = Vector3(0.08,-1,0)
+	motion.spread = 5
+	motion.initial_velocity_min = 1.32
+	motion.initial_velocity_max = 1.5
+	motion.gravity = Vector3.ZERO
+	motion.scale_min = 0.36
+	motion.scale_max = 1.0
+	flakes.process_material = motion
+	var flake := QuadMesh.new()
+	flake.size = Vector2(0.032,0.038)
+	var snow := StandardMaterial3D.new()
+	snow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	snow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	snow.albedo_color = Color(0.89,0.96,1,0.54)
+	snow.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	flake.material = snow
+	flakes.draw_pass_1 = flake
+	parent.add_child(flakes)
 
 
 ## Palette ids of every surface [param doc] is drawn with.

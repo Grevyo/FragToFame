@@ -100,6 +100,14 @@ func _test_document(doc: MapDocument) -> MapAnalysis:
 	check(site_a > 0.0 and site_b > 0.0 and site_a + 2.0 < first_a and site_b + 2.0 < first_b,
 		"defenders reach both sites at least 2 s before attackers reach any entrance (A %.1f vs %.1f, B %.1f vs %.1f)" % [site_a, first_a, site_b, first_b])
 	check(absf(site_a - site_b) < 1.5, "defenders reach the two sites evenly (%.1f s vs %.1f s)" % [site_a, site_b])
+	if doc.map_id == "map_f2f_whiteout":
+		var tunnel := analysis.path_length(Vector3(5.5, 0, 26), Vector3(17.5, 0, -1))
+		var gallery := analysis.path_length(Vector3(-32, 0, 12), Vector3(-28, 3.2, -2))
+		check(tunnel > 0 and tunnel < 43, "both baggage stairs connect via Staff Only (%.1f m)" % tunnel)
+		check(gallery > 0 and gallery < 20, "Music Stair opens onto the gallery (%.1f m)" % gallery)
+		var a := float(analysis.timing("Site A", ATTACK)["seconds"])
+		var b := float(analysis.timing("Site B", ATTACK)["seconds"])
+		check(a > 0 and b > 0 and absf(a - b) < 1.0, "Whiteout attack routes are within a second of each other (%.1f vs %.1f)" % [a, b])
 	if doc.map_id == "map_f2f_barnwell":
 		# A hedge once ran across the end of this path.
 		var out := analysis.path_length(Vector3(54, 0.2, 61), Vector3(62, 0.2, 67))

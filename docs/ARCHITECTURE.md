@@ -915,6 +915,16 @@ training is played, not simulated.
   metrics. `CareerPeople.scrim_reaction` moves each teammate's relationship with you by the
   result and margin, your rating against theirs, and their temperament, ego, sociability,
   professionalism, mood and current bond.
+- **Aim trainer (2026-12-24):** `AimSession` (extends `TrainingSession`, no nodes) keeps a list of targets with place, speed,
+  size, hits and life, and has the rules of seven drills (grid, small corrections, target switching, spray control, peekers,
+  stop and shoot, pressure). `AimDirector` shows the list as hittable balls in `MapTemplates.aim_room` and reports shots
+  before their hits, so that the session knows which bullet of a burst hit. `TrainingDrills` scores and grades them like
+  the other drills. `AimScores` keeps every finished run of the person at the computer in `user://training_scores.json`
+  (`format_version`), inside a career or not; `scenes/aim_trainer/` shows best, form, course, rating and advice.
+- **Measured level (`OwnSkill`, 2026-12-24):** per ability, drills, scrims (with the opponents' level in the metrics) and
+  matches the human played, weighed by age (half after 30 days, 120 days at most) against the world's opinion as a start.
+  Computed from the records on demand, never stored. `CareerSeriesEngine.sim_player`, `CareerMatchSimulator` and
+  `CareerMatches.play_for` take a human's skills from it. Perceived values still decide scouting, offers and reputation.
 - **Bootcamp:** booking it (`CareerSpending.buy_bootcamp`) only opens a programme
   (`BOOTCAMP_PROGRAMME`: every drill and a scrim, within `BOOTCAMP_DAYS`).
   `CareerSpending.bootcamp_state` derives progress from sessions marked `bootcamp = 1` (schema
@@ -1979,6 +1989,7 @@ keycodes so WASD works on non-QWERTY layouts.
 | 2026-12-23 | Friends in a co-op career read an exact copy of the host's save, sent as changed file pages | Every page and query works unchanged and cannot drift; sending rows or events would need a second description of ~60 tables. The cost is that friends hold the full save |
 | 2026-12-23 | In a shared match the host decides health and rules, each player their own movement and hits | Private co-op needs no anti-cheat (GAME_VISION), and shots feel local at any ping. A fully authoritative server with prediction and rewinding would cost far more for no gain here |
 | 2026-12-23 | A match led by a friend is replayed by the host from its seed and steps | The host never has to believe a result, and the friend gets no network delay between rounds |
+| 2026-12-24 | A human's simulated matches go by a measured level (`OwnSkill`) instead of the world's opinion | Owner: practice should count when a match is only simulated. Keeping it apart from the perceived values means a hidden gem still has to be noticed, and FPS mechanics stay untouched |
 
 ### Surface relief (2026-11-20)
 

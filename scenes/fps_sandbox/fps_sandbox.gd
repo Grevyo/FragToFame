@@ -198,8 +198,8 @@ func _start_training() -> void:
 	var spawn := level.spawn_point("attack")
 	player.set_spawn(spawn[0] as Vector3, float(spawn[1]))
 	var drill_id := drill["drill"] as StringName
-	hud.set_mode("TRAINING · %s" % TrainingDrills.drill_name(drill_id), false)
-	training_director = TrainingDirector.new()
+	hud.set_drill("TRAINING · %s" % TrainingDrills.drill_name(drill_id))
+	training_director = AimDirector.new() if TrainingDrills.is_aim(drill_id) else TrainingDirector.new()
 	training_director.name = "TrainingDirector"
 	add_child(training_director)
 	training_director.begin(drill_id, level, player)
@@ -412,7 +412,8 @@ func _update_combat_hud() -> void:
 	hud.set_health(player.health.current, player.health.max_health)
 	hud.set_crosshair_gap(_spread_to_pixels(player.weapons.current_spread()))
 	if training_director != null:
-		hud.set_training_stats(training_director.status_text())
+		# The controls are read before it starts; after that they are in the way.
+		hud.show_controls_hint(training_director.session.phase == TrainingSession.Phase.COUNTDOWN)
 		return
 	hud.set_training_stats("Shots %d · Hits %d · Accuracy %d%% · Headshots %d%% · Kills %d · Damage %d" % [
 		tally.shots, tally.hits, roundi(tally.accuracy() * 100.0), roundi(tally.headshot_rate() * 100.0),
@@ -502,6 +503,9 @@ func _on_main_menu_requested() -> void:
 	App.playtest_map = null
 	if training_director != null and training_director.session != null and not training_director.is_finished():
 		App.report_training_finished(training_director.session.abandon())
+	if training_director != null and not App.is_career_training():
+		App.go_to(App.SCENE_AIM_TRAINER)
+		return
 	if _is_career_fixture() or App.is_career_training():
 		App.open_career_hub()
 	else:

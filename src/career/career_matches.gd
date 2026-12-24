@@ -47,12 +47,12 @@ static func _with_human_first(lineup: Array[Dictionary], human_id: String,
 	return result
 
 
-## Another human in a match is played by the computer, as good as the world thinks they are, unless
+## Another human in a match is played by the computer, as good as they have shown to be ([OwnSkill]), unless
 ## they come and play it themself ([method let_in]).
 static func play_for(repo: CareerRepository, member: Dictionary) -> void:
 	member["is_human"] = false
 	var believed: Dictionary = {}
-	var seen := repo.perceived(str(member["player_id"]))
+	var seen := OwnSkill.levels(repo, str(member["player_id"]))
 	for ability: StringName in seen:
 		believed[String(ability)] = int(seen[ability])
 	member["abilities"] = believed

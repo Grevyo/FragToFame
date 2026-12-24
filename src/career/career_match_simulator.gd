@@ -2,8 +2,8 @@ class_name CareerMatchSimulator
 extends RefCounted
 ## DEVELOPMENT OPTION: resolves the player's pending career match without playing it, so days
 ## can be tested quickly. Each map goes through the same round-by-round [MatchEngine] as every
-## simulated world series: AI players with their true abilities, the human with their perceived
-## values (what the world believes about them), traits and morale. The engine's player lines
+## simulated world series: AI players with their true abilities, the human with the level
+## they have shown in drills, scrims and matches ([OwnSkill]), traits and morale. The engine's player lines
 ## are kept as simulated lines (`sim_player_map`), never as recorded match statistics.
 ##
 ## A simulated result carries [constant MatchResult.SOURCE_SIMULATION] and no telemetry, so it
@@ -69,7 +69,7 @@ static func simulate_pending(repo: CareerRepository, player_id: String, rng: Ran
 		for lineup: Array[Dictionary] in [setup.home_lineup, setup.away_lineup]:
 			for member: Dictionary in lineup:
 				if bool(member.get("is_human", false)):
-					ratings[str(member["player_id"])] = repo.perceived_rating(str(member["player_id"]))
+					ratings[str(member["player_id"])] = OwnSkill.rating(repo, str(member["player_id"]))
 		var home := lineup_strength(setup.home_lineup, ratings) + WorldSimulation.form_bonus(repo, setup.home_team_id)
 		var away := lineup_strength(setup.away_lineup, ratings) + WorldSimulation.form_bonus(repo, setup.away_team_id)
 		var played := engine_map(repo, setup, dice, legs, fixture.scheduled_day)

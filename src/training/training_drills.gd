@@ -10,11 +10,22 @@ const FLICK: StringName = &"flick"
 const REACTION: StringName = &"reaction"
 const TRACKING: StringName = &"tracking"
 const MOVEMENT: StringName = &"movement"
+## The aim trainer ([AimSession]).
+const GRID: StringName = &"grid"
+const MICRO: StringName = &"micro"
+const SWITCH: StringName = &"switch"
+const SPRAY: StringName = &"spray"
+const PEEK: StringName = &"peek"
+const STRAFE: StringName = &"strafe"
+const NERVE: StringName = &"nerve"
 ## A 5v5 practice match against an organisation (played through the match runtime).
 const SCRIM: StringName = &"scrim"
 
 const MAP_RANGE: String = "range"
 const MAP_COURSE: String = "course"
+const MAP_AIM: String = "aim"
+## What a score is called, from its lowest on.
+const GRADES: Array[Array] = [[95, "World class"], [86, "Elite"], [74, "Professional"], [62, "Semi-pro"], [48, "Club player"], [30, "Casual"], [0, "Beginner"]]
 
 ## id → {name, summary, ability (career attribute the evidence speaks to), map, duration (s),
 ## reps, weapon}.
@@ -27,6 +38,20 @@ const DRILLS: Dictionary[StringName, Dictionary] = {
 		"ability": &"aim", "map": MAP_RANGE, "duration": 30.0, "reps": 0, "weapon": WeaponCatalog.M4A1},
 	MOVEMENT: {"name": "Movement course", "summary": "Jump and run the course through every checkpoint to the finish. Falling sends you back to the last checkpoint.",
 		"ability": &"movement", "map": MAP_COURSE, "duration": 0.0, "reps": 0, "weapon": WeaponCatalog.G17},
+	GRID: {"name": "Grid", "summary": "Three targets are always up. Clear as many as you can in 60 seconds: big, fast flicks.",
+		"ability": &"aim", "map": MAP_AIM, "duration": 60.0, "reps": 0, "weapon": WeaponCatalog.G17},
+	MICRO: {"name": "Small corrections", "summary": "One tiny target, and the next is always close by. Precision before speed, for 45 seconds.",
+		"ability": &"crosshair_placement", "map": MAP_AIM, "duration": 45.0, "reps": 0, "weapon": WeaponCatalog.G17},
+	SWITCH: {"name": "Target switching", "summary": "Four drifting targets that take five hits each. Finish one, go to the next, for 60 seconds.",
+		"ability": &"aim", "map": MAP_AIM, "duration": 60.0, "reps": 0, "weapon": WeaponCatalog.M4A1},
+	SPRAY: {"name": "Spray control", "summary": "Hold the AK on one target through the recoil. Only bullets from the fifth on really count. 45 seconds; let go for a new magazine.",
+		"ability": &"spray_control", "map": MAP_AIM, "duration": 45.0, "reps": 0, "weapon": WeaponCatalog.AK47},
+	PEEK: {"name": "Peekers", "summary": "Twenty heads cross the gaps between the pillars. Hit them before they are gone.",
+		"ability": &"reaction", "map": MAP_AIM, "duration": 0.0, "reps": 20, "weapon": WeaponCatalog.AK47},
+	STRAFE: {"name": "Stop and shoot", "summary": "Every target makes you run first. Stop, shoot, run on, for 60 seconds. Shots on the move cost points.",
+		"ability": &"movement", "map": MAP_AIM, "duration": 60.0, "reps": 0, "weapon": WeaponCatalog.AK47},
+	NERVE: {"name": "Pressure", "summary": "Each target is smaller and gone sooner than the last. Miss three and it is over.",
+		"ability": &"composure", "map": MAP_AIM, "duration": 0.0, "reps": 0, "weapon": WeaponCatalog.G17},
 }
 
 const COUNTDOWN: float = 3.0
@@ -44,6 +69,18 @@ static func ids() -> Array[StringName]:
 	var list: Array[StringName] = []
 	list.assign(DRILLS.keys())
 	return list
+
+
+## Whether [AimSession] runs it.
+static func is_aim(id: StringName) -> bool:
+	return DRILLS.has(id) and str(DRILLS[id]["map"]) == MAP_AIM
+
+
+static func grade(value: int) -> String:
+	for step: Array in GRADES:
+		if value >= int(step[0]):
+			return str(step[1])
+	return str(GRADES[-1][1])
 
 
 static func is_drill(id: StringName) -> bool:
@@ -82,9 +119,29 @@ static func score(id: StringName, metrics: Dictionary) -> int:
 			if time <= 0.0 or not bool(metrics.get("finished", false)):
 				return 1
 			value = 70.0 * float(metrics.get("par", COURSE_PAR)) / time - float(metrics.get("resets", 0)) * 2.0
+		GRID:
+			value = _per_minute(metrics) * 0.8 + float(metrics.get("accuracy", 0.0)) * 20.0
+		MICRO:
+			value = _per_minute(metrics) * 0.9 + float(metrics.get("accuracy", 0.0)) * 25.0
+		SWITCH:
+			value = _per_minute(metrics) * 2.0 + float(metrics.get("accuracy", 0.0)) * 30.0
+		SPRAY:
+			# Too few late bullets are no spray.
+			value = (float(metrics.get("late_accuracy", 0.0)) * 90.0 + float(metrics.get("accuracy", 0.0)) * 15.0) * minf(float(metrics.get("late_shots", 0)) / 120.0, 1.0)
+		PEEK:
+			var hit := float(metrics.get("kills", 0)) / maxf(float(metrics.get("reps", 0)), 1.0)
+			value = hit * (65.0 + clampf((1000.0 - float(metrics.get("average_ms", 1000.0))) / 14.0, 0.0, 35.0))
+		STRAFE:
+			value = _per_minute(metrics) * 1.3 + float(metrics.get("accuracy", 0.0)) * 10.0 + float(metrics.get("still", 0.0)) * 20.0 if int(metrics.get("kills", 0)) > 0 else 1.0
+		NERVE:
+			value = float(metrics.get("kills", 0)) * 1.6
 		_:
 			return 0
 	return clampi(roundi(value), 1, 100)
+
+
+static func _per_minute(metrics: Dictionary) -> float:
+	return float(metrics.get("kills", 0)) * 60.0 / maxf(float(metrics.get("duration", 60.0)), 1.0)
 
 
 ## One line summary of a result's numbers for tables ("42 kills · 61% acc · 38% HS").
@@ -104,6 +161,16 @@ static func describe(id: StringName, metrics: Dictionary) -> String:
 				return "not finished · %d of %d checkpoints" % [int(metrics.get("checkpoints", 0)), int(metrics.get("checkpoint_total", 0))]
 			return "%.2f s (par %.0f s) · %d resets" % [float(metrics.get("time", 0.0)), float(metrics.get("par", COURSE_PAR)),
 				int(metrics.get("resets", 0))]
+		GRID, MICRO, SWITCH:
+			return "%d cleared · %d%% accuracy · %d ms each" % [int(metrics.get("kills", 0)), roundi(float(metrics.get("accuracy", 0.0)) * 100.0), roundi(float(metrics.get("average_ms", 0.0)))]
+		SPRAY:
+			return "%d%% of the bullets from the fifth on · %d%% of all" % [roundi(float(metrics.get("late_accuracy", 0.0)) * 100.0), roundi(float(metrics.get("accuracy", 0.0)) * 100.0)]
+		PEEK:
+			return "%d of %d hit · %d ms after they set off" % [int(metrics.get("kills", 0)), int(metrics.get("reps", 0)), roundi(float(metrics.get("average_ms", 0.0)))]
+		STRAFE:
+			return "%d cleared · %d%% accuracy · %d%% of the shots standing" % [int(metrics.get("kills", 0)), roundi(float(metrics.get("accuracy", 0.0)) * 100.0), roundi(float(metrics.get("still", 0.0)) * 100.0)]
+		NERVE:
+			return "%d cleared · %d%% accuracy" % [int(metrics.get("kills", 0)), roundi(float(metrics.get("accuracy", 0.0)) * 100.0)]
 		SCRIM:
 			return "%s %d–%d vs %s · %d–%d K–D" % ["Won" if bool(metrics.get("won", false)) else "Lost", int(metrics.get("score_for", 0)),
 				int(metrics.get("score_against", 0)), str(metrics.get("opponent", "?")), int(metrics.get("kills", 0)), int(metrics.get("deaths", 0))]

@@ -1585,6 +1585,15 @@ func training_sessions(player_id: String, limit: int = 20, drill_id: String = ""
 	return list
 
 
+## Every session since [param day], with its metrics.
+func training_since(player_id: String, day: int) -> Array[Dictionary]:
+	var list := db.rows("SELECT day, drill_id, score, metrics_json FROM training_session WHERE player_id = ? AND day >= ?;", [player_id, day])
+	for found: Dictionary in list:
+		var parsed: Variant = JSON.parse_string(str(found["metrics_json"]))
+		found["metrics"] = parsed if parsed is Dictionary else {}
+	return list
+
+
 ## Best score and number of sessions per drill: {drill_id: {best, sessions, average}}.
 func training_bests(player_id: String) -> Dictionary[String, Dictionary]:
 	var bests: Dictionary[String, Dictionary] = {}

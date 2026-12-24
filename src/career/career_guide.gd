@@ -30,6 +30,8 @@ const TOPICS: Array[Dictionary] = [
 		"An agent tells more clubs about you and talks for you when there is an offer, for a share of your salary."]},
 	{"id": "training", "title": "Training", "for": PLAYER, "pages": [&"training", &"team_week"], "text": [
 		"You play every drill and scrim yourself, and the world judges you by your scores.",
+		"Your measured level comes from drills, scrims and your own matches. A match you have simulated goes by it, so practice pays there too. When you play yourself, only your own hands count.",
+		"The Aim Trainer on the main menu has the same drills without a career, with a rating and what to work on.",
 		"Once you have a club, Team Week shows its sessions. Your manager notices whether you turn up."]},
 	{"id": "manager_talk", "title": "You and your manager", "for": PLAYER, "pages": [&"my_manager", &"my_team"], "text": [
 		"Your manager judges you like everybody else: your level, your last matches, whether you train with the team, and how you two get on.",

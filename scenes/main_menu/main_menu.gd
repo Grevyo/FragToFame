@@ -12,6 +12,7 @@ var community_button: Button
 var settings_button: Button
 var credits_button: Button
 var armoury_button: Button
+var aim_button: Button
 ## Developer tools (marked as such): the Character Creator.
 var character_creator_button: Button
 var quit_button: Button
@@ -65,6 +66,7 @@ func _build() -> void:
 	body.add_child(tools)
 	tools.add_child(UIFactory.label("PLAY   /   CUSTOMISE", &"Kicker"))
 	sandbox_button = _menu_button(tools, "FPS Sandbox", &"training", _on_sandbox_pressed)
+	aim_button = _menu_button(tools, "Aim Trainer", &"matchmaking", func() -> void: App.go_to(App.SCENE_AIM_TRAINER))
 	armoury_button = _menu_button(tools, "Armoury", &"armoury", func() -> void: App.go_to(App.SCENE_ARMOURY))
 	community_button = _menu_button(tools, "Community Content", &"coop", func() -> void: App.go_to(App.SCENE_COMMUNITY))
 	tools.add_child(HSeparator.new())

@@ -86,8 +86,8 @@ database-focused, with a persistent navigation sidebar. Planned sections:
 - Awards and career history.
 - Settings and save management.
 
-There is no requirement to walk around a 3D headquarters. Almost all career activities happen
-through the interface.
+The interface is the computer in your room. A player who likes to walk can live in a 3D world around it (section D);
+nobody has to: everything can be done from the interface, which also opens directly.
 
 ### B. FPS Runtime — 3D gameplay
 
@@ -145,6 +145,19 @@ engine-authored maps that ordinary users cannot reproduce.**
 
 The Creation Studio runs on the local player's computer, not on the career database host.
 
+### D. The world outside — walking around (owner, 2026-12-24)
+
+A 3D world beside the menu and the matches. It starts with **your room**, where the career interface is the computer on
+your desk. People there wear the in-world character models; first-person matches keep their own arms and models. The
+places show what is true in the career (your trophies, your club, who is there) and never hold anything that can only
+be done on foot. More places follow the room when it feels right.
+
+### Aim trainer (owner, 2026-12-24)
+
+Drills in the style of aim training programs and community aim maps, played with the game's real weapons, recoil and
+mouse settings, so that what is learnt carries over into matches. Every run gets a score and a grade; the trainer rates a
+player's aim, shows how it develops and says what to work on. It works with and without a career.
+
 **Database and Competition Editors** — eventually support creating teams, players, organisations,
 competitions and entire custom career worlds through the game's interface. Careers start from a
 world database (the shipped default or an imported one) whose player values are ranges, rolled
@@ -199,6 +212,10 @@ A human player's career attributes represent **what the esports world believes**
 ability. They **do not** increase actual mouse accuracy, reduce weapon recoil, improve reaction
 times or otherwise give artificial FPS advantages. Human shooting and movement remain skill-based.
 Training and match results influence ratings, scouting opinions and reputation.
+
+Drills, scrims and played matches also add up to a **measured level** per ability (owner, 2026-12-24). It decides how a
+human player does in a match that is only **simulated**. It is separate from what the world believes, and it never
+touches a match they play themselves.
 
 AI players, however, have underlying simulated mechanical and tactical abilities that genuinely
 influence their gameplay.

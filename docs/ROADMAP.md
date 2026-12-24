@@ -31,6 +31,8 @@ Legend: ✅ done · 🔶 in progress / awaiting acceptance · ⬜ not started ·
 | 20 | Manager Career mode | 9, 13, 14 (live viewing: 7) | 🔶 in progress |
 | 21 | Deep world match simulation | 9, 11, 13, 16 | 🔶 in progress |
 | 22 | Sound | 4, 6 | ✅ |
+| 23 | Aim trainer and measured level | 4, 12 | 🔶 awaiting manual test |
+| 24 | The world outside: your room and beyond | 9, 20 | 🔶 in progress |
 
 **Execution order (updated 2026-11-22):** 1 → 6 → 9 → 8 → 10 → 13 → 21 (A–G, H part 1) → 7 → 22 → **21 H (tuning) → 14 living world, stages A–G → 20 → 15 → 16 → 19 → 17 → 18**.
 Owner, 2026-12-22: the world must progress by itself in real depth (every player and organisation)
@@ -55,6 +57,9 @@ M19 comes before M17 because community databases are made with the editor.
 M7 follows M21 and shares its map model and round plans. Its first test bed is the owner's
 local Dust II layout study (`user://maps/map_dev_dust2_2020`): local only, never committed, and
 no shipped content, test or play depends on it. Milestone numbers stay stable for reference.
+
+Owner, 2026-12-24: a world to walk around in beside the menu, with the menu as the computer in your room, and an aim
+trainer whose scores, with scrims and other training, count when matches are simulated. Milestones 23 and 24, now.
 
 ---
 
@@ -1284,6 +1289,23 @@ Planned scope:
       speeds, skip, and time-outs from there. It is a replay of the real result, not bots playing it again.
   - [ ] The same for world series and past matches (they are not kept second by second).
 
+## Milestone 23 — Aim trainer and measured level 🔶
+
+**Goal:** Practice that makes a player better, with scores that mean something.
+
+- [x] Seven aim drills with the real weapons beside the four of the training ground, each with a score and a grade.
+- [x] Aim Trainer on the main menu, without a career: best, form, course, one rating, and what to work on.
+- [x] The same drills count in a career, from Training.
+- [x] A measured level per ability from drills, scrims and own matches, which simulated matches go by.
+- [ ] Scores checked against real players: the grades are set by judgement until somebody has played them.
+
+## Milestone 24 — The world outside 🔶
+
+**Goal:** Somewhere to live between matches, for those who like to walk. Nothing can only be done there.
+
+- [ ] Your room, with the computer on the desk as the career menu.
+- [ ] Further places (club house, arena) once the room feels right.
+
 ## Milestone 17 — Community content import/export 🔶
 
 **Goal:** Anything made with the shipped editors can be passed on and used by someone else.
@@ -1387,6 +1409,7 @@ Planned scope:
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
 | 2026-12-23 | Single player ready for a month of play (owner request): amateur matches are against amateurs of your level, clubs invite you to a trial only after seeing you play, trials vary in opponent and map, a free agent's Continue stops weekly; in matches a scoreboard on Tab and at the end, teammates to watch after dying, and no development readouts. The local build can simulate your own matches for testing. |
+| 2026-12-24 | Aim trainer (owner request, Milestone 23): seven new drills, on the main menu and in the career, with grades, a rating and advice. Drills, scrims and own matches make a measured level that simulated matches go by. |
 | 2026-12-24 | Buy-out clauses: in contracts all over the world, to offer as a manager and to ask for as a player. |
 | 2026-12-24 | Following: keep an eye on any player or club, with your own notes and what is written about them. |
 | 2026-12-24 | Goals of your own for each year, as a player or a manager, on Year in Review. |

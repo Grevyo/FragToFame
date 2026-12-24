@@ -20,6 +20,7 @@ const SCENE_ARMOURY: StringName = &"armoury"
 const SCENE_CHARACTER_CREATOR: StringName = &"character_creator"
 const SCENE_DATABASE_EDITOR: StringName = &"database_editor"
 const SCENE_COMMUNITY: StringName = &"community_content"
+const SCENE_AIM_TRAINER: StringName = &"aim_trainer"
 
 const SCENE_PATHS: Dictionary[StringName, String] = {
 	SCENE_MAIN_MENU: "res://scenes/main_menu/main_menu.tscn",
@@ -34,6 +35,7 @@ const SCENE_PATHS: Dictionary[StringName, String] = {
 	SCENE_CHARACTER_CREATOR: "res://scenes/character_creator/character_creator.tscn",
 	SCENE_DATABASE_EDITOR: "res://scenes/database_editor/database_editor.tscn",
 	SCENE_COMMUNITY: "res://scenes/community/community_content.tscn",
+	SCENE_AIM_TRAINER: "res://scenes/aim_trainer/aim_trainer.tscn",
 }
 
 ## Emitted after the open career moves to a later day.
@@ -80,6 +82,8 @@ var _active_fixture_id: String = ""
 ## Save that started the running training drill or scrim ("" = not a career session).
 var _training_save_id: String = ""
 var _scrim_opponent: String = ""
+## How good the opponents of the running scrim are (mean ability).
+var _scrim_level: float = 0.0
 var _active_fixture_save_id: String = ""
 ## Holds a result in memory if SQLite could not publish it on the first attempt.
 var _unsaved_fixture_results: Dictionary[String, MatchResult] = {}
@@ -261,8 +265,14 @@ func start_practice_against(org_id: String, map_id: String = MapTemplates.SANDBO
 func start_training(drill: StringName, for_career: bool = true) -> Error:
 	if not TrainingDrills.is_drill(drill):
 		return ERR_INVALID_PARAMETER
-	var map := MapTemplates.training_course() if str(TrainingDrills.DRILLS[drill]["map"]) == TrainingDrills.MAP_COURSE \
-		else MapTemplates.training_range()
+	var map: MapDocument
+	match str(TrainingDrills.DRILLS[drill]["map"]):
+		TrainingDrills.MAP_COURSE:
+			map = MapTemplates.training_course()
+		TrainingDrills.MAP_AIM:
+			map = MapTemplates.aim_room(drill == TrainingDrills.PEEK)
+		_:
+			map = MapTemplates.training_range()
 	_active_fixture_id = ""
 	_scrim_opponent = ""
 	_training_save_id = career.save_id if for_career and has_career() else ""
@@ -292,8 +302,9 @@ func is_career_training() -> bool:
 ## Receives a finished drill from the FPS runtime. Returns what happened to it.
 func report_training_finished(result: TrainingResult) -> String:
 	last_training_result = result
+	AimScores.add(result)
 	if _training_save_id.is_empty():
-		return "Free training: not recorded."
+		return "Kept with your scores in the Aim Trainer." if result.completed else "Not finished: not kept."
 	if not has_career() or career.save_id != _training_save_id:
 		return "The career that started this drill is no longer open."
 	return await career.act(&"training", [result.to_dict()])
@@ -315,6 +326,7 @@ func start_scrim(org_id: String) -> Error:
 	if error == OK:
 		_training_save_id = career.save_id
 		_scrim_opponent = setup.away_team_name
+		_scrim_level = CareerMatchSimulator.lineup_strength(setup.away_lineup, {})
 	return error
 
 
@@ -487,7 +499,7 @@ func _record_scrim(result: MatchResult) -> String:
 	var counts := MatchStatistics.calculate(result)
 	var human: Dictionary = counts.get(career.human_player_id, {})
 	var metrics := {"won": result.winner_side() == "home",
-		"score_for": result.home_score, "score_against": result.away_score, "opponent": opponent,
+		"score_for": result.home_score, "score_against": result.away_score, "opponent": opponent, "level": roundi(_scrim_level),
 		"kills": int(human.get("kills", 0)), "deaths": int(human.get("deaths", 0)),
 		"rating": MatchStatistics.rating(human) if not human.is_empty() else 0.0,
 		"teammates": _scrim_teammates(result, counts)}

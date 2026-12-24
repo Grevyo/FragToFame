@@ -5,6 +5,7 @@ extends RefCounted
 
 const SANDBOX_ARENA_ID: String = "map_dev_sandbox_arena"
 const TRAINING_RANGE_ID: String = "map_f2f_training_range"
+const AIM_ROOM_ID: String = "map_f2f_aim_room"
 const TRAINING_COURSE_ID: String = "map_f2f_training_course"
 
 
@@ -89,6 +90,26 @@ static func training_range() -> MapDocument:
 	for spot: Vector3 in targets:
 		_add(doc, "target_dummy", spot, 180)
 	_add(doc, "target_dummy", Vector3(0, 0, -12), 180, Vector3.ZERO, {"motion": "strafe"})
+	return doc
+
+
+## The aim trainer's room: a plain wall to look at, with pillars for the drill where heads cross the gaps ([AimSession]).
+static func aim_room(pillars: bool) -> MapDocument:
+	var doc := MapDocument.create("Aim Room")
+	doc.map_id = AIM_ROOM_ID
+	doc.author = "F2F"
+	doc.description = "The aim trainer."
+	# Even light, so that no part of the wall hides a target.
+	doc.lighting = {"sun_yaw": 0.0, "sun_pitch": 65.0, "sun_energy": 0.7, "ambient_color": "c8d2e0", "ambient_energy": 2.0}
+	_add(doc, "floor", Vector3(0, -1, 2), 0, Vector3(20, 1, 24))
+	_add(doc, "wall", Vector3(0, 0, -8), 0, Vector3(20, 6, 1))
+	_add(doc, "wall", Vector3(0, 0, 14), 0, Vector3(20, 6, 1))
+	_add(doc, "wall", Vector3(-10, 0, 3), 90, Vector3(22, 6, 1))
+	_add(doc, "wall", Vector3(10, 0, 3), 90, Vector3(22, 6, 1))
+	_add(doc, "spawn_attack", Vector3(0, 0, 10))
+	if pillars:
+		for x: float in AimSession.PILLARS:
+			_add(doc, "block", Vector3(x, 0, AimSession.WALL + 1.0), 0, Vector3(1.6, 3.2, 0.6))
 	return doc
 
 

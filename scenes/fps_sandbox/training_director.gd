@@ -40,7 +40,7 @@ func begin(drill: StringName, level: SandboxLevel, player: FirstPersonController
 	_level = level
 	_player = player
 	_read_map()
-	session = TrainingSession.new(drill, _markers.size(), rng, _checkpoints.size())
+	session = _make_session(drill, rng)
 	if not _finish_pad.is_empty():
 		session.par = float(_finish_pad.get("props", {}).get("par", TrainingDrills.COURSE_PAR))
 	session.target_requested.connect(_show_target)
@@ -60,6 +60,10 @@ func begin(drill: StringName, level: SandboxLevel, player: FirstPersonController
 	player.weapons.target_hit.connect(_on_hit)
 	_spawn = _level.spawn_point("attack")
 	_build_overlay()
+
+
+func _make_session(drill: StringName, rng: RandomNumberGenerator) -> TrainingSession:
+	return TrainingSession.new(drill, _markers.size(), rng, _checkpoints.size())
 
 
 func is_finished() -> bool:
@@ -195,7 +199,7 @@ func _show_result(result: TrainingResult) -> void:
 	_player.input_enabled = false
 	_player.weapons.trigger = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_panel_title.text = "%s · %d / 100" % [TrainingDrills.drill_name(drill_id), result.score] if result.completed \
+	_panel_title.text = "%s · %d / 100 · %s" % [TrainingDrills.drill_name(drill_id), result.score, TrainingDrills.grade(result.score)] if result.completed \
 		else "%s · not completed" % TrainingDrills.drill_name(drill_id)
 	_panel_body.text = TrainingDrills.describe(drill_id, result.metrics) + ("\n" + result_message if not result_message.is_empty() else "")
 	_panel.visible = true
@@ -207,6 +211,7 @@ func _build_overlay() -> void:
 	add_child(_overlay)
 	var top := MarginContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	top.add_theme_constant_override(&"margin_top", 70)
 	_status = UIFactory.label("", &"HeaderLabel")
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -215,7 +220,9 @@ func _build_overlay() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme_type_variation = &"CardPanel"
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_panel.custom_minimum_size = Vector2(460, 0)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_panel.custom_minimum_size = Vector2(560, 0)
 	_panel.visible = false
 	var box := UIFactory.vbox(12)
 	_panel.add_child(box)

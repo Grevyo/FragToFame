@@ -11,6 +11,7 @@ func suite_name() -> String:
 
 
 func run() -> void:
+	AimScores.path = "user://tests/training_scores.json"
 	_test_flick()
 	_test_reaction()
 	_test_tracking()

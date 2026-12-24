@@ -28,12 +28,13 @@ func build_page() -> void:
 	status_label = UIFactory.label("", &"WarningLabel", true)
 	intro.add_child(status_label)
 	_bootcamp_card(repo, session.human_player_id)
+	_level_card(repo, session.human_player_id)
 	var bests := repo.training_bests(session.human_player_id)
 	var today := repo.current_day()
 	var row := add_row()
 	var column := 0
 	for drill: StringName in TrainingDrills.ids():
-		if column == 2:
+		if column == 3:
 			row = add_row()
 			column = 0
 		column += 1
@@ -41,7 +42,7 @@ func build_page() -> void:
 		var card := UIFactory.card(row, str(entry["name"]))
 		card.add_child(UIFactory.label(str(entry["summary"]), &"MutedLabel", true))
 		var best: Dictionary = bests.get(String(drill), {})
-		card.add_child(UIFactory.label("Best %d / 100 · %d sessions · speaks to %s" % [int(best.get("best", 0)), int(best.get("sessions", 0)),
+		card.add_child(UIFactory.label("Best %d / 100 (%s) · %d sessions · speaks to %s" % [int(best.get("best", 0)), TrainingDrills.grade(int(best.get("best", 0))), int(best.get("sessions", 0)),
 			CareerCatalog.ability_name(entry["ability"] as StringName).to_lower()] if not best.is_empty()
 			else "Not tried yet · speaks to %s" % CareerCatalog.ability_name(entry["ability"] as StringName).to_lower(), &"", true))
 		var runs := repo.training_count(session.human_player_id, String(drill), today)
@@ -64,6 +65,28 @@ func start_drill(drill: StringName) -> String:
 		status_label.text = "Could not open the training ground: %s." % error_string(error)
 		return status_label.text
 	return ""
+
+
+## The level a simulated match goes by, next to what the world believes and what professionals are like.
+func _level_card(repo: CareerRepository, human_id: String) -> void:
+	var card := UIFactory.card(self, "Your measured level", true)
+	card.add_child(UIFactory.label("What you have shown in drills, scrims and your own matches over the last months. When you have a match simulated, it goes by this and not by your name. Your own play never changes because of it.", &"MutedLabel", true))
+	var measured := OwnSkill.measured(repo, human_id)
+	var others := repo.all_perceived()
+	var rows: Array[PackedStringArray] = []
+	for ability: StringName in CareerCatalog.ABILITIES:
+		var own := measured[ability]
+		var level := int(own["level"])
+		var better := 0
+		var count := 0
+		for id: String in others:
+			if id != human_id and (others[id] as Dictionary).has(ability):
+				count += 1
+				better += 1 if int(others[id][ability]) < level else 0
+		var proof := float(own["drills"]) + float(own["matches"])
+		rows.append(PackedStringArray([CareerCatalog.ability_name(ability), str(level), TrainingDrills.grade(level), str(int(own["believed"])),
+			"%d%%" % roundi(100.0 * better / maxf(count, 1.0)), "Only what people say" if proof < 0.5 else ("A little" if proof < 3.0 else ("Good" if proof < 7.0 else "Very good"))]))
+	UIFactory.table(card, PackedStringArray(["Skill", "Measured", "", "The world believes", "Better than professionals", "Evidence"]), rows)
 
 
 ## The booked bootcamp: what is done, what is left and the days remaining.

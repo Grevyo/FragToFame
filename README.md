@@ -628,6 +628,14 @@ from spawn, so rounds often start with a long-range fight.
       A big win warms people up, a heavy loss upsets volatile teammates, and outplaying an
       ego-driven teammate can annoy them.
 
+### Manual test checklist (Aim trainer)
+
+- [ ] Main menu → **Aim Trainer**: play Grid. The score, its grade and the line of scores are there when you come back.
+- [ ] Play each of the other new drills once: Small corrections, Target switching, Spray control, Peekers, Stop and shoot,
+      Pressure. Does each make sense at once, and does the score feel fair for how you played?
+- [ ] Your own mouse settings, crosshair and weapon feel are the same as in a match.
+- [ ] In a Player Career → Training: **Your measured level** changes after a few runs, more than what the world believes.
+
 ### Manual test checklist (Hub layout and navigation)
 
 - [ ] Start or continue a career. The top bar shows Back / Forward, the page title, the date and time,

@@ -116,6 +116,15 @@ func set_mode(title: String, playtest: bool, in_match: bool = false, career_fixt
 		main_menu_button.text = "Return to Career Hub"
 
 
+## A drill shows its own line of figures: no readouts for development beside it.
+func set_drill(title: String) -> void:
+	set_mode(title, false)
+	_in_match = true
+	_debug_label.visible = false
+	_debug_panel.visible = false
+	_stats_panel.visible = false
+
+
 ## The list of controls at the top left (off once a match is under way).
 func show_controls_hint(wanted: bool) -> void:
 	if wanted != _hint_wanted:

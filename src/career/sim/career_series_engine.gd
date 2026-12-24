@@ -81,9 +81,10 @@ static func sim_player(repo: CareerRepository, member: Dictionary) -> MatchEngin
 	player.role = StringName(str(member.get("role", "rifler")))
 	player.is_human = bool(member.get("is_human", false))
 	if player.is_human:
-		var seen := repo.perceived(player.id)
-		for key: StringName in seen:
-			player.skills[key] = seen[key]
+		# What they have shown in drills, scrims and matches, not what the world believes.
+		var shown := OwnSkill.levels(repo, player.id)
+		for key: StringName in shown:
+			player.skills[key] = shown[key]
 	else:
 		var given: Dictionary = member.get("abilities", {})
 		for key: Variant in given:

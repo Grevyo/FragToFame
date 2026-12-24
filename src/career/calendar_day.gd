@@ -58,6 +58,9 @@ func _list_afternoon(now: Vector2i) -> void:
 	for phase: Dictionary in WorldSimulation.later_phases(now.x):
 		if int(phase["minute"]) > now.y:
 			_add_work(now.x, phase)
+	for phase: Dictionary in NationsCup.phases(repo, now.x):
+		phase["minute"] = maxi(int(phase["minute"]), now.y)
+		_add_work(now.x, phase)
 	# Friends who were not here to play: what the world thinks of them plays for them.
 	for friend: String in repo.manager.friends():
 		var missed := repo.pending_fixture(friend)

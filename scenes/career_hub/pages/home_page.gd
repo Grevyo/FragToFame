@@ -43,6 +43,7 @@ func build_page() -> void:
 	if me != null:
 		press_card(me.id)
 	if me != null:
+		CareerNationsPage.question_card(self, repo, me.id, false)
 		CareerMyManagerPage.goal_card(self, repo, me.id)
 		CareerTeammatesPage.moment_card(self, repo, me.id)
 	offers_card = UIFactory.card(self, "Offers")

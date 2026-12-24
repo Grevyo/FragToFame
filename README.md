@@ -433,6 +433,15 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] **My Agent**: sign with one who would take you. On the 1st their share leaves your balance. Have them look for another
       club: bids come more often, and sooner or later your manager may hear of it.
 
+### Manual test checklist (National teams)
+
+- [ ] **World → National Teams** after mid-April: all nations with points and coach; press one for its players, squad and history.
+- [ ] Press Continue past June: qualifying groups fill up. Past December: groups, knockouts, champions and the best player.
+- [ ] As a player with a club, good enough for your nation: in June or December you are called up. Answer on **Home** and play the
+      matches yourself in your country's colours. Statistics can show them alone ("For your country").
+- [ ] **Calendar → The season ahead**: the next competitions, the Nations Cup and the prizes, with yours marked.
+- [ ] As a well-known manager: in April your nation may ask you to coach. The squad and the five are then changed on your nation's page.
+
 ### Manual test checklist (Achievements, guide, reports and saves)
 
 - [ ] **Me → Achievements**: what you have reached with its date, and how far along the rest is. A manager career has its own list.

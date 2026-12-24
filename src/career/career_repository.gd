@@ -47,6 +47,8 @@ var stories := StoryStore.new(db)
 var awards := AwardStore.new(db)
 ## Evenings, teammates' troubles, fans and personal sponsors of the human professionals.
 var social := SocialStore.new(db)
+## National teams and the Nations Cup.
+var nations := NationStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current
@@ -1404,7 +1406,7 @@ func has_sim_timeline(key: String) -> bool:
 
 ## Drops world series timelines from before [param day] (the human's own are kept).
 func prune_sim_timelines(day: int) -> bool:
-	return db.execute("DELETE FROM sim_timeline WHERE day < ? AND key LIKE 'L%';", [day])
+	return db.execute("DELETE FROM sim_timeline WHERE day < ? AND (key LIKE 'L%' OR key LIKE 'N%');", [day])
 
 
 ## Each player's simulated history for [param map_id]: {player_id: {"maps": all maps ever,
@@ -1484,8 +1486,11 @@ func player_lines(player_id: String, limit: int = 30) -> Array[Dictionary]:
 	return db.rows("""SELECT s.*, f.id AS series_id, c.name AS competition_name,
 			CASE WHEN f.home_id = s.organisation_id THEN a.name ELSE h.name END AS opponent_name,
 			CASE WHEN f.home_id = s.organisation_id THEN f.away_id ELSE f.home_id END AS opponent_id,
-			m.home_rounds, m.away_rounds, m.map_id, (f.home_id = s.organisation_id) AS at_home
+			COALESCE(m.home_rounds, n.home_rounds) AS home_rounds, COALESCE(m.away_rounds, n.away_rounds) AS away_rounds, s.map_id,
+			(COALESCE(f.home_id, 'nat_' || g.home_id) = s.organisation_id) AS at_home,
+			CASE WHEN 'nat_' || g.home_id = s.organisation_id THEN g.away_id ELSE g.home_id END AS other_nation
 		FROM sim_player_map s LEFT JOIN league_fixture f ON f.id = s.league_fixture_id
+		LEFT JOIN nation_map n ON n.match_key = s.career_fixture_id LEFT JOIN nation_series g ON g.id = n.series_id
 		LEFT JOIN competition c ON c.id = f.competition_id
 		LEFT JOIN organisation h ON h.id = f.home_id LEFT JOIN organisation a ON a.id = f.away_id
 		LEFT JOIN sim_map m ON m.league_fixture_id = s.league_fixture_id AND m.map_number = s.map_number

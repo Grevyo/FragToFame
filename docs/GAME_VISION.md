@@ -360,6 +360,9 @@ sometimes enter coaching roles.
 New generations of fictional rookies continually enter the ecosystem. Organisations recruit,
 develop talent, change coaches, alter tactics, manage rosters and experience success or decline.
 
+Professionals also play for their country: national teams with their own coaches meet every year in the **Nations Cup**. A human
+player can be called up, and a human manager asked to coach a nation next to their club.
+
 The world preserves historical records, champions, achievements and professional legacies. It uses
 an **in-game calendar with a time of day**, not real-world background progression. Continue lets time pass, as in
 Football Manager: it stops when something comes in or a match begins, and the day goes on from there. A day has room for

@@ -45,6 +45,8 @@ static func run(repo: CareerRepository, player_id: String, action: StringName, a
 			return OwnEvenings.spend(repo, player_id, first, HumanActions.text(args, 1))
 		&"answer_teammate":
 			return DressingRoom.answer(repo, player_id, HumanActions.whole(args, 0), HumanActions.text(args, 1))
+		&"answer_country":
+			return NationsCup.answer_call(repo, player_id, HumanActions.yes(args, 0))
 		&"sign_sponsor":
 			return OwnFame.sign_deal(repo, player_id, first)
 		&"refuse_sponsor":

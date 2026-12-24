@@ -58,7 +58,10 @@ static func simulate_pending(repo: CareerRepository, player_id: String, rng: Ran
 			break
 		var series_map := repo.series_map_for_fixture(fixture.setup.fixture_id)
 		var this_series := int(series_map.get("league_fixture_id", -1))
-		if i > 0 and (series_map.is_empty() or this_series != series_id):
+		var cup_map := repo.nations.map_of(fixture.setup.fixture_id)
+		if not cup_map.is_empty():
+			this_series = -10 - int(cup_map["series_id"])  # Negative: not a series of clubs.
+		if i > 0 and (this_series == -1 or this_series != series_id):
 			break
 		series_id = this_series
 		var setup := fixture.setup

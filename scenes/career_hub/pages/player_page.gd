@@ -80,6 +80,9 @@ func _header(repo: CareerRepository) -> void:
 	if not second_career.is_empty():
 		row.add_child(link("Now: %s" % StaffCatalog.job_name(StringName(str(second_career["job"]))).to_lower(), &"staff",
 			{"staff_id": str(second_career["id"])}))
+	var country := repo.nations.record_of(player.id)
+	if not country.is_empty():
+		row.add_child(link("%d %s for %s" % [int(country["caps"]), "match" if int(country["caps"]) == 1 else "matches", NationTeams.called(str(country["nation_id"]))], &"nations", {"nation": str(country["nation_id"])}))
 	row.add_child(UIFactory.expand_spacer())
 	row.add_child(UIFactory.label("Rating %d · Reputation %d" % [repo.perceived_rating(player.id), repo.reputation(player.id)],
 		&"AccentLabel"))
@@ -234,8 +237,10 @@ func _maps(repo: CareerRepository) -> void:
 				int(line["away_rounds"]) if home else int(line["home_rounds"])]
 		var opponent: Variant = "Your match" if line["opponent_id"] == null else cell_team(str(line["opponent_id"]),
 			str(line["opponent_name"]))
+		if line["other_nation"] != null:
+			opponent = cell_team(NationTeams.PREFIX + str(line["other_nation"]), CareerCatalog.nation_name(str(line["other_nation"])))
 		var report: Variant = score if line["series_id"] == null else cell_link(score, &"series", {"series_id": int(line["series_id"])})
-		rows.append([GameDate.format(int(line["day"])), str(line["competition_name"]) if line["competition_name"] != null else "",
+		rows.append([GameDate.format(int(line["day"])), str(line["competition_name"]) if line["competition_name"] != null else (NationsCup.NAME if line["other_nation"] != null else ""),
 			opponent, map_name(str(line["map_id"])) if line["map_id"] != null else "", report,
 			"%d – %d – %d" % [int(line["kills"]), int(line["deaths"]), int(line["assists"])], "%.2f" % float(line["rating"])])
 	if rows.is_empty():

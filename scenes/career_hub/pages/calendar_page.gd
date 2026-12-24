@@ -5,6 +5,8 @@ extends CareerPage
 
 const WEEK: int = 7
 const NEWS_SHOWN: int = 8
+## Dates listed under "The season ahead".
+const DATES_SHOWN: int = 12
 
 var continue_button: Button
 ## Development option, shown while a match is pending (debug builds only).
@@ -46,6 +48,8 @@ func build_page() -> void:
 	var news_card := UIFactory.card(self, "World news")
 	story_table(news_card, repo.news(NEWS_SHOWN), "No news yet. Move the calendar on.")
 
+	_season_ahead(repo, today, session.club_id())
+	_nations_card(repo, today)
 	_series_card("Series this week", repo.league_fixtures_between(today, today + WEEK - 1))
 	_series_card("Recent results", repo.league_fixtures_between(today - WEEK, today - 1))
 	_own_fixtures(session)
@@ -92,6 +96,46 @@ func _rebuild() -> void:
 		remove_child(child)
 		child.queue_free()
 	build_page()
+
+
+## What begins next: competitions, the Nations Cup and the prizes of the year. A club's own competitions are marked.
+static func season_ahead(repo: CareerRepository, today: int, club: String) -> Array[Dictionary]:
+	var dates: Array[Dictionary] = []
+	for year: int in [GameDate.year_of(today), GameDate.year_of(today) + 1]:
+		for competition: CareerRecords.CompetitionRecord in repo.competitions():
+			var entered := not club.is_empty() and repo.league_entrants(competition.id, year).any(func(team: Dictionary) -> bool: return str(team["organisation_id"]) == club)
+			dates.append({"day": CareerCompetitions.start_of(competition, year), "text": competition.name, "route": &"competitions", "args": {"competition_id": competition.id},
+				"note": "You play" if entered else ("League" if competition.kind == "league" else "Event"), "tier": competition.tier})
+		for stage: Array in [[NationsCup.QUALIFYING, NationsCup.QUALIFYING_DAYS[0]], [NationsCup.FINALS, NationsCup.GROUP_DAYS[0]]]:
+			dates.append({"day": GameDate.make(year, 1, 1) + int(stage[1]), "text": NationsCup.title(str(stage[0])), "route": &"nations", "args": {}, "note": "National teams", "tier": 1})
+		dates.append({"day": GameDate.make(year, 12, 31), "text": "Prizes of the year", "route": &"hall", "args": {}, "note": "", "tier": 1})
+	var ahead := dates.filter(func(date: Dictionary) -> bool: return int(date["day"]) >= today)
+	ahead.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["day"]) < int(b["day"]) if int(a["day"]) != int(b["day"]) else int(a["tier"]) < int(b["tier"]))
+	var next: Array[Dictionary] = []
+	next.assign(ahead.slice(0, DATES_SHOWN))
+	return next
+
+
+func _season_ahead(repo: CareerRepository, today: int, club: String) -> void:
+	var rows: Array[Array] = []
+	for date: Dictionary in season_ahead(repo, today, club):
+		var days := int(date["day"]) - today
+		rows.append([GameDate.format(int(date["day"])), "Today" if days == 0 else ("Tomorrow" if days == 1 else "In %d days" % days),
+			cell_link(str(date["text"]), date["route"], date["args"]), str(date["note"])])
+	link_table(UIFactory.card(self, "The season ahead"), PackedStringArray(["Begins", "", "", ""]), rows)
+
+
+## Matches between nations around today, in the weeks that have them.
+func _nations_card(repo: CareerRepository, today: int) -> void:
+	var near := repo.nations.series_of(GameDate.year_of(today)).filter(func(series: Dictionary) -> bool: return absi(int(series["day"]) - today) < WEEK)
+	if near.is_empty():
+		return
+	var rows: Array[Array] = []
+	for series: Dictionary in near:
+		rows.append([GameDate.format_at(int(series["day"]), int(series["kick_off"])), str(NationsCup.STAGE_NAMES[str(series["stage"])]), CareerNationsPage.cell_nation(str(series["home_id"])),
+			"vs" if series["home_maps"] == null else "%d – %d" % [int(series["home_maps"]), int(series["away_maps"])], CareerNationsPage.cell_nation(str(series["away_id"]))])
+	link_table(UIFactory.card(self, NationsCup.NAME), PackedStringArray(["When", "", "", "Score", ""]), rows)
 
 
 func _series_card(title: String, fixtures: Array[Dictionary]) -> void:

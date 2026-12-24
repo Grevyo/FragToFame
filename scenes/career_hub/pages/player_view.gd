@@ -53,7 +53,6 @@ static func build(parent: Control, repo: CareerRepository, player_id: String, st
 		else:
 			column.add_child(UIFactory.label("FPS CHARACTER" if fps else "EVERYDAY", &"Kicker"))
 	var identity_rows: Array[PackedStringArray] = [
-		PackedStringArray(["Player ID", player.id]),
 		PackedStringArray(["Age", str(player.age(today))]),
 		PackedStringArray(["Nationality", CareerCatalog.nation_name(player.nation_id)]),
 		PackedStringArray(["Preferred role", CareerCatalog.role_name(player.preferred_role)]),

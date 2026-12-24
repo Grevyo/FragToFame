@@ -47,6 +47,9 @@ static func actions(session: CareerSession) -> Array[Dictionary]:
 		items.append({"detail": "Match · %s vs %s · %s" % [fixture.setup.home_team_name, fixture.setup.away_team_name,
 			GameDate.format_at(fixture.scheduled_day, fixture.kick_off)], "title": "Play it from Home", "route": &"home"})
 	if session.is_manager():
+		var asked := repo.nations.asking(session.human_manager_id)
+		if not asked.is_empty():
+			items.append({"title": "%s want you as their coach" % CareerCatalog.nation_name(str(asked["nation_id"])), "route": &"home"})
 		var club := session.club_id()
 		var next := repo.manager.series_on(club, repo.current_day())
 		if not next.is_empty() and next["home_maps"] == null:
@@ -61,6 +64,9 @@ static func actions(session: CareerSession) -> Array[Dictionary]:
 		for offer: Dictionary in repo.manager.offers(session.human_manager_id):
 			items.append({"title": "%s: %s" % [offer["org_name"], "a new contract" if str(offer["kind"]) == "renewal" else "the manager's job"], "route": &"manager_career"})
 	if not session.human_player_id.is_empty():
+		var call := NationsCup.waiting(repo, session.human_player_id)
+		if not call.is_empty():
+			items.append({"title": "%s call you up" % CareerCatalog.nation_name(str(call["nation_id"])), "route": &"home"})
 		var moment := DressingRoom.waiting(repo, session.human_player_id)
 		if not moment.is_empty():
 			items.append({"title": "%s wants a word with you" % moment["mate_name"], "route": &"teammates"})

@@ -6,7 +6,8 @@ extends RefCounted
 const ALL: String = "all"
 const CLUB: String = "club"
 const MATCHMAKING: String = "matchmaking"
-const KINDS: Dictionary[String, String] = {ALL: "All matches", CLUB: "With a club", MATCHMAKING: "Matchmaking"}
+const COUNTRY: String = "country"
+const KINDS: Dictionary[String, String] = {ALL: "All matches", CLUB: "With a club", COUNTRY: "For your country", MATCHMAKING: "Matchmaking"}
 const EVER: String = "ever"
 const YEAR: String = "year"
 const MONTH: String = "month"
@@ -25,9 +26,15 @@ static func matches(repo: CareerRepository, player_id: String, kind: String = AL
 	var found: Array[Dictionary] = []
 	for row: Dictionary in repo.social.map_lines(player_id, since):
 		var line := _line(row, player_id)
-		if kind == ALL or (kind == MATCHMAKING) == bool(line["amateur"]):
+		if kind == ALL or kind == kind_of(line):
 			found.append(line)
 	return found
+
+
+static func kind_of(line: Dictionary) -> String:
+	if bool(line["amateur"]):
+		return MATCHMAKING
+	return COUNTRY if str(line["competition"]).begins_with(NationsCup.NAME) else CLUB
 
 
 static func _line(row: Dictionary, player_id: String) -> Dictionary:

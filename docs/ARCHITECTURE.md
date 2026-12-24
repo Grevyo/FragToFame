@@ -1048,6 +1048,11 @@ club reports, loans, agents and promises.
     retake) into `counts.situations`; simulated maps name no attacking team id, so they skip that work.
   - **Achievements (save schema v43, `Achievements`, `own_achievement`).** A list each for players and managers; `facts` counts what the
     database already records, `daily` notes what was reached. They give nothing: the few notable ones become news.
+  - **National teams (save schema v44, `NationStore` as `repo.nations`, `src/career/nations/`).** `NationTeams` picks squads and coaches,
+    `NationsCup` runs the year by day of year inside the fortnights `CareerCalendar` leaves without club matches. A side in a `MatchSetup`
+    is `nat_<nation>`; it is not an organisation. Simulated maps go through `CareerMatchSimulator.engine_map`, a human's through a normal
+    `CareerFixture` (`NationsCup.book`, `record_map`), and `nation_map.match_key` is what the players' lines are kept under in both cases.
+    The view `club_map_line` holds maps for a club only, so neither matches for a country nor simulated matchmaking count there.
   - **The guide (`CareerGuide`, `guide_page.gd`).** Topics in plain words, each naming the pages it is about; the "?" in the hub's top bar opens
     the topic of the page in front. A new page needs a topic.
   - **Reports of played matches (`PlayedTimeline`).** Turns the recorded events of a match played in the FPS into the form

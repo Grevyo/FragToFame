@@ -49,7 +49,7 @@ src/characters/ character catalog, appearances, presets, retargeted character ri
 src/core/      app-wide services (App autoload, input actions, the player's settings)
 src/ui/        theme + reusable UI helpers
 src/career/    career-world data & logic (no Node dependencies beyond RefCounted/Resource);
-               db/ = the only SQLite code, generation/ = world generator; everything else uses CareerRepository
+               db/ = the only SQLite code, nations/ = national teams and the Nations Cup, generation/ = world generator; everything else uses CareerRepository
 src/world/     shared 3D building blocks
 src/maps/      map document format, builder, validator, storage, edit controller (no UI)
 src/community/ content packs: sharing and installing maps, tactics and worlds (no UI)

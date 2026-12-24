@@ -21,6 +21,10 @@ func build_page() -> void:
 		add_child(UIFactory.label(session.warning, &"WarningLabel", true))
 	road_card()
 	CareerManagerPage.offer_cards(self, repo, session.human_manager_id)
+	CareerNationsPage.question_card(self, repo, session.human_manager_id, true)
+	var country := repo.nations.coached_by(session.human_manager_id)
+	if not country.is_empty():
+		add_child(link("You coach %s" % NationTeams.called(country), &"nations", {"nation": country}))
 	if club.is_empty():
 		var card := UIFactory.card(self, "Between jobs")
 		card.add_child(UIFactory.label("You have no club. Ask for one of the free jobs, start a club of your own, or let the calendar run: clubs that want you will say so.",

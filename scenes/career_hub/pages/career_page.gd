@@ -112,7 +112,8 @@ func player_link(player_id: String, text: String) -> LinkButton:
 
 ## Link to an organisation's page.
 func team_link(org_id: String, text: String) -> LinkButton:
-	return link(text, &"team", {"org_id": org_id})
+	var nation := NationTeams.nation_of(org_id)
+	return link(text, &"team", {"org_id": org_id}) if nation.is_empty() else link(text, &"nations", {"nation": nation})
 
 
 ## A table whose cells are Strings, or link cells from [method cell_link] / [method cell_player] /
@@ -145,7 +146,8 @@ static func cell_player(player_id: String, text: String) -> Dictionary:
 
 
 static func cell_team(org_id: String, text: String) -> Dictionary:
-	return cell_link(text, &"team", {"org_id": org_id})
+	var nation := NationTeams.nation_of(org_id)
+	return cell_link(text, &"team", {"org_id": org_id}) if nation.is_empty() else cell_link(text, &"nations", {"nation": nation})
 
 
 ## A row of tab buttons (FM-style sub-navigation). Each tab re-opens this page with

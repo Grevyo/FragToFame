@@ -15,6 +15,7 @@ extends RefCounted
 ##              ([CareerCups]);
 ##              organisations may invite an unsigned human to a trial ([CareerOffers]); a
 ##              contracted human's due league series is booked to play ([CareerLeagueMatches]).
+##              national teams find coaches, name squads and play for the Nations Cup ([NationsCup]).
 ## Each month:  AI players develop or decline by what their month was like ([PlayerGrowth]), young
 ##              substitutes who have outgrown a starter take their place, the world's opinion catches up with the truth,
 ##              reputations drift back towards what an organisation's level supports, and
@@ -94,6 +95,7 @@ static func day_phases(day: int) -> Array[Dictionary]:
 			return _new_year(repo, today, rng)))
 	phases.append(_phase(7 * 60, "Competitions", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return CareerCompetitions.daily(repo, today) and _season_openings(repo, today)))
+	phases.append(_phase(7 * 60 + 30, "National teams", NationsCup.daily))
 	if GameDate.month_and_day(day).y == 1 and day > 0:
 		phases.append(_phase(8 * 60, "Monthly review", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 			return WorldDevelopment.monthly(repo, today, rng) and ManagerDecisions.review_lineups(repo, today) and _reputation_drift(repo, today, rng) \
@@ -117,7 +119,7 @@ static func day_phases(day: int) -> Array[Dictionary]:
 	phases.append(_phase(11 * 60 + 45, "Team schedules", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return TeamWeeks.ensure(repo, today, rng)))
 	phases.append(_phase(12 * 60 + 30, "Match bookings", func(repo: CareerRepository, today: int, _rng: RandomNumberGenerator) -> bool:
-		return CareerLeagueMatches.schedule_due(repo, today) and PressRoom.before_matches(repo, today)))
+		return CareerLeagueMatches.schedule_due(repo, today) and NationsCup.book(repo, today) and PressRoom.before_matches(repo, today)))
 	return phases
 
 

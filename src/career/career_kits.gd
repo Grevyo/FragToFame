@@ -19,6 +19,9 @@ static func apply(repo: CareerRepository, setup: MatchSetup) -> void:
 
 ## An organisation's colour as "#rrggbb", or the neutral kit when it is not an organisation.
 static func colour_of(repo: CareerRepository, organisation_id: String) -> String:
+	var nation := NationTeams.nation_of(organisation_id)
+	if not nation.is_empty():
+		return NationTeams.colour(nation)
 	var org := repo.get_organisation(organisation_id) if not organisation_id.is_empty() else null
 	if org == null or not Color.html_is_valid(org.colour):
 		return NEUTRAL_KIT

@@ -75,6 +75,11 @@ const TOPICS: Array[Dictionary] = [
 	{"id": "competitions", "title": "Leagues, cups and the ranking", "for": "", "pages": [&"competitions", &"rankings", &"teams", &"team"], "text": [
 		"Leagues run through a season, with promotion and relegation. Cups and majors are open, by invitation or by qualifying, and the Universal Ladder is for every club in the world.",
 		"The world ranking goes by results, and by whom they were against. It decides many invitations."]},
+	{"id": "nations", "title": "Playing for your country", "for": "", "pages": [&"nations"], "text": [
+		"Every nation with five professionals has a team. The Nations Cup is played each year in the two fortnights without club matches: qualifying in late June, the finals before New Year.",
+		"The coach takes the seven who are thought best, look good lately and are known. A professional with a club can be called up: answer on Home. Whoever says no is asked less readily for a year.",
+		"National coaches are the best-known managers and coaches of their nation, next to their job at a club. A manager can be asked too, in April.",
+		"Matches for your country do not count for a club. They make players better known, and people who win together get closer."]},
 	{"id": "world", "title": "The world around you", "for": "", "pages": [&"news", &"hall", &"amateurs", &"achievements"], "text": [
 		"Everybody else has a career too. They train, change clubs, fall out, get better, get old and retire, and newcomers from the amateur scene take their places.",
 		"On 31 December the prizes of the year are given. Hall of Fame keeps them, with the records of all time."]},

@@ -32,6 +32,8 @@ const PLAYER: Array[Array] = [
 	["mvp", "Career", "Most valuable player", "Be the most valuable player of an event", "mvps", 1],
 	["best", "Career", "Player of the year", "Be the best player in the world for a year", "best_player", 1],
 	["world_first", "Career", "Best in the world", "Be in the team at the top of the world ranking", "ranked_first", 1],
+	["capped", "Career", "For your country", "Play a match for your national team", "caps", 1],
+	["nations_cup", "Career", "Champion of the world", "Win the Nations Cup with your country", "nations_cups", 1],
 	["friend", "People", "Best friends", "Become best friends with a teammate or rival", "best_friends", 1],
 	["fans_10k", "People", "A name", "10,000 fans", "fans", 10000],
 	["fans_100k", "People", "A star", "100,000 fans", "fans", 100000],
@@ -49,6 +51,8 @@ const MANAGER: Array[Array] = [
 	["titles_5", "Trophies", "A full cabinet", "Win five of them", "titles", 5],
 	["big_title", "Trophies", "Champion", "Win a tier 1 event", "big_titles", 1],
 	["best", "Trophies", "Manager of the year", "Be the best manager in the world for a year", "best_manager", 1],
+	["nation_coach", "Trophies", "National coach", "Coach a national team", "coaches_nation", 1],
+	["nations_cup", "Trophies", "Champion of the world", "Win the Nations Cup as a coach", "nations_cups", 1],
 	["top_30", "The club", "On the map", "Take a club into the world's top 30", "rank_30", 1],
 	["top_10", "The club", "Among the best", "Take a club into the world's top 10", "rank_10", 1],
 	["world_first", "The club", "Best in the world", "Take a club to the top of the world ranking", "rank_1", 1],
@@ -116,6 +120,7 @@ static func _player_facts(repo: CareerRepository, id: String) -> Dictionary:
 		"mvps": prizes.filter(func(award: Dictionary) -> bool: return str(award["kind"]) == SeasonAwards.EVENT).size(),
 		"best_player": prizes.filter(func(award: Dictionary) -> bool: return str(award["kind"]) == SeasonAwards.PLAYER).size(),
 		"ranked_first": 1 if contract != null and repo.circuit.position_of(contract.organisation_id) == 1 else 0,
+		"caps": int(repo.nations.record_of(id).get("caps", 0)), "nations_cups": repo.nations.cups_won(id),
 		"best_friends": repo.social.close_to(id, 70), "fans": OwnFame.count(repo, id), "earned": earned}, true)
 	return now
 
@@ -124,7 +129,7 @@ static func _manager_facts(repo: CareerRepository, id: String) -> Dictionary:
 	var club := repo.manager.club_of(id)
 	var place := repo.circuit.position_of(club) if not club.is_empty() else 0
 	var titles := repo.manager.titles(id)
-	return {"jobs": repo.world.staff_contracts(id).size(), "owns": 0 if repo.manager.owned_by(id).is_empty() else 1, "longest": repo.social.longest_job(id, repo.current_day()),
+	return {"coaches_nation": 0 if repo.nations.coached_by(id).is_empty() else 1, "nations_cups": repo.nations.cups_coached(id), "jobs": repo.world.staff_contracts(id).size(), "owns": 0 if repo.manager.owned_by(id).is_empty() else 1, "longest": repo.social.longest_job(id, repo.current_day()),
 		"wins": repo.social.wins_led(id), "titles": titles, "big_titles": repo.social.big_titles_led(id),
 		"best_manager": repo.awards.of_staff(id).filter(func(award: Dictionary) -> bool: return str(award["kind"]) == SeasonAwards.MANAGER).size(),
 		"rank_30": 1 if place > 0 and place <= 30 else 0, "rank_10": 1 if place > 0 and place <= 10 else 0, "rank_1": 1 if place == 1 else 0,

@@ -145,14 +145,17 @@ static func record_result(repo: CareerRepository, player_id: String, result: Mat
 		var over := MatchTimes.end_of(now if now > start else start, result.home_score + result.away_score)
 		var series_map := repo.series_map_for_fixture(fixture.setup.fixture_id)
 		var last := Vector2i(fixture.scheduled_day, GameDate.MINUTES_PER_DAY - 1)
-		if not series_map.is_empty() and over > last:
+		var cup_map := repo.nations.map_of(fixture.setup.fixture_id)
+		if not (series_map.is_empty() and cup_map.is_empty()) and over > last:
 			over = last  # The whole series belongs to its day.
 		# What happens elsewhere in the meantime happens first, so what follows is told when the match is over.
 		if time_passes and not CareerCalendar.advance_until(repo, over):
 			return false
+		var break_ends := mini(over.y + MatchTimes.MAP_BREAK, last.y)
+		if not cup_map.is_empty() and not NationsCup.record_map(repo, fixture, cup_map, result, break_ends if time_passes else fixture.kick_off):
+			return false
 		if not series_map.is_empty():
 			var finished: Array[bool] = []
-			var break_ends := mini(over.y + MatchTimes.MAP_BREAK, last.y)
 			if not CareerLeagueMatches.record_map(repo, fixture, series_map, finished, true, break_ends if time_passes else fixture.kick_off):
 				return false
 		var trial := repo.offer_for_fixture(fixture.setup.fixture_id)

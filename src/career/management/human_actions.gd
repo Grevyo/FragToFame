@@ -32,6 +32,14 @@ static func run(repo: CareerRepository, staff_id: String, action: StringName, ar
 			return HumanManager.answer(repo, text(args, 0), yes(args, 1))
 		&"interview":
 			return PressRoom.answer(repo, staff_id, whole(args, 0), text(args, 1))
+		&"answer_nation":
+			return NationTeams.answer_job(repo, staff_id, yes(args, 0))
+		&"leave_nation":
+			return NationTeams.resign(repo, staff_id)
+		&"nation_swap":
+			return NationsCup.swap(repo, staff_id, text(args, 0), text(args, 1))
+		&"nation_start":
+			return NationsCup.start_instead(repo, staff_id, text(args, 0), text(args, 1))
 		&"duty":
 			if not HumanManager.DUTIES.has(text(args, 0)):
 				return NOT_YOURS

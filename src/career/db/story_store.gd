@@ -20,6 +20,23 @@ const VIEWS: PackedStringArray = [
 				ON x.id = c.id AND x.player_id = t.player_id
 		WHERE NOT EXISTS (SELECT 1 FROM sim_player_map z WHERE z.career_fixture_id = c.id);""",
 ]
+## The same without simulated matchmaking and matches for a country, which name no club (v44).
+const CLUB_VIEWS: PackedStringArray = [
+	"""CREATE VIEW club_map_line AS
+		SELECT day, league_fixture_id, career_fixture_id, map_number, player_id, organisation_id, rounds, kills, deaths, rating, won
+			FROM sim_player_map WHERE organisation_id IN (SELECT id FROM organisation)
+		UNION ALL
+		SELECT c.scheduled_day, m.league_fixture_id, c.id, m.map_number, t.player_id,
+			json_extract(c.setup_json, CASE WHEN x.home THEN '$.home_team_id' ELSE '$.away_team_id' END),
+			json_extract(t.counts_json, '$.rounds'), json_extract(t.counts_json, '$.kills'), json_extract(t.counts_json, '$.deaths'), r.rating,
+			(json_extract(c.result_json, '$.home_score') > json_extract(c.result_json, '$.away_score')) = x.home
+		FROM league_series_map m JOIN career_fixture c ON c.id = m.career_fixture_id AND c.submission_id IS NOT NULL
+			JOIN career_match_stat t ON t.fixture_id = c.id JOIN career_match_rating r ON r.fixture_id = c.id AND r.player_id = t.player_id
+			JOIN (SELECT f.id, s.player_id, EXISTS (SELECT 1 FROM json_each(f.setup_json, '$.home_lineup') l
+				WHERE json_extract(l.value, '$.player_id') = s.player_id) AS home FROM career_fixture f JOIN career_match_stat s ON s.fixture_id = f.id) x
+				ON x.id = c.id AND x.player_id = t.player_id
+		WHERE NOT EXISTS (SELECT 1 FROM sim_player_map z WHERE z.career_fixture_id = c.id);""",
+]
 
 var db: CareerDatabase
 

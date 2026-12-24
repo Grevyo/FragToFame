@@ -6,6 +6,10 @@ extends RefCounted
 const HOME: String = "home"
 const CLUB: String = "club"
 const STREET: String = "street"
+const GAMING: String = "gaming"
+const ARENA: String = "arena"
+## Where the team is before a match.
+const TEAM_ROOM: String = "arena_team"
 const EXIT: StringName = &"exit"
 const PLAYER: String = "player"
 
@@ -17,7 +21,7 @@ const PLACES: Dictionary[String, Dictionary] = {
 	"gaming": {"name": "Gaming centre", "about": "Find matches, train, and meet people from matchmaking.", "at": Vector2(0.62, 0.56), "open": Vector2i(540, 1440), "for": "", "rooms": ["gaming", "gaming_booths"]},
 	"gym": {"name": "Gym", "about": "Work out with a teammate.", "at": Vector2(0.27, 0.36), "open": Vector2i(360, 1380), "for": "", "rooms": ["gym", "gym_changing"]},
 	"mall": {"name": "Shopping centre", "about": "Clothes, and coats and crates for your weapons.", "at": Vector2(0.4, 0.82), "open": Vector2i(540, 1320), "for": "player", "rooms": ["mall", "mall_clothes", "mall_gear"]},
-	"arena": {"name": "Arena", "about": "Competitions, rankings and the hall of fame.", "at": Vector2(0.83, 0.3), "open": Vector2i(540, 1380), "for": "", "rooms": ["arena", "arena_hall"]},
+	"arena": {"name": "Arena", "about": "Matches are played here. Competitions, rankings and the hall of fame.", "at": Vector2(0.83, 0.3), "open": Vector2i(540, 1380), "for": "", "rooms": ["arena", "arena_hall", "arena_team", "arena_stage"]},
 	"street": {"name": "High street", "about": "A walk past the shops, and the news stand.", "at": Vector2(0.78, 0.8), "open": Vector2i(0, 1440), "for": "", "rooms": ["street"]},
 }
 
@@ -29,20 +33,23 @@ const ROOMS: Dictionary[String, Dictionary] = {
 	"club": {"name": "Practice room", "doors": ["exit", "club_lounge", "club_office"], "things": ["practice", "tactics", "plan", "cups"], "people": 10},
 	"club_lounge": {"name": "Lounge", "doors": ["club"], "things": ["mates", "feed"], "people": 5, "plain": Vector2(8.0, 7.0)},
 	"club_office": {"name": "Office", "doors": ["club"], "things": ["office", "contracts", "staff"], "people": 1, "plain": Vector2(7.0, 6.0)},
-	"gaming": {"name": "Gaming centre", "doors": ["exit", "gaming_booths"], "things": ["matchmaking", "amateurs"], "people": 6, "plain": Vector2(12.0, 9.0)},
+	"gaming": {"name": "Gaming centre", "doors": ["exit", "gaming_booths"], "things": ["matchmaking", "amateurs", "match"], "people": 6, "plain": Vector2(12.0, 9.0)},
 	"gaming_booths": {"name": "Training booths", "doors": ["gaming"], "things": ["training", "statistics"], "people": 2, "plain": Vector2(8.0, 7.0)},
 	"gym": {"name": "Gym", "doors": ["exit", "gym_changing"], "things": ["workout", "fitness"], "people": 6, "plain": Vector2(11.0, 9.0)},
 	"gym_changing": {"name": "Changing room", "doors": ["gym"], "things": ["wardrobe"], "people": 0, "plain": Vector2(6.0, 6.0)},
 	"mall": {"name": "Shopping centre", "doors": ["exit", "mall_clothes", "mall_gear"], "things": ["kiosk", "sponsors"], "people": 6, "plain": Vector2(14.0, 10.0)},
 	"mall_clothes": {"name": "Clothes shop", "doors": ["mall"], "things": ["clothes", "wardrobe"], "people": 1, "plain": Vector2(8.0, 7.0)},
 	"mall_gear": {"name": "Gear shop", "doors": ["mall"], "things": ["armoury", "crates", "locker"], "people": 1, "plain": Vector2(8.0, 8.0)},
-	"arena": {"name": "Arena", "doors": ["exit", "arena_hall"], "things": ["competitions", "rankings", "nations"], "people": 6, "plain": Vector2(14.0, 10.0)},
+	"arena": {"name": "Arena", "doors": ["exit", "arena_hall", "arena_team"], "things": ["competitions", "rankings", "nations"], "people": 6, "plain": Vector2(14.0, 10.0)},
 	"arena_hall": {"name": "Hall of fame", "doors": ["arena"], "things": ["fame", "shelf"], "people": 2, "plain": Vector2(9.0, 8.0)},
+	"arena_team": {"name": "Team room", "doors": ["arena", "arena_stage"], "things": ["lineup"], "people": 10, "plain": Vector2(12.0, 8.0)},
+	"arena_stage": {"name": "Stage", "doors": ["arena_team"], "things": ["match"], "people": 0, "plain": Vector2(14.0, 9.0)},
 	"street": {"name": "High street", "doors": ["exit", "home_living", "mall_clothes", "gaming", "club", "arena"], "things": ["kiosk"], "people": 4},
 }
 
 ## Thing → what using it says, and the page of the career's interface it opens for a player and for a manager
-## ("-" = not there for them; "" = wherever the interface opens). "club": only for those who have one.
+## ("-" = not there for them; "" = wherever the interface opens). "club": only for those who have one. "match" is only there on the
+## day of one ([MatchNight]).
 const THINGS: Dictionary[String, Dictionary] = {
 	"computer": {"label": "Sit down at the computer", "pages": ["", ""]},
 	"bed": {"label": "Rest", "pages": ["continue", "continue"]},
@@ -75,6 +82,8 @@ const THINGS: Dictionary[String, Dictionary] = {
 	"competitions": {"label": "See what is played", "pages": ["competitions", "competitions"]},
 	"rankings": {"label": "Read the world ranking", "pages": ["rankings", "rankings"]},
 	"nations": {"label": "See the national teams", "pages": ["nations", "nations"]},
+	"match": {"label": "Play your match", "manager_label": "Lead your team", "pages": ["home", "match_day"]},
+	"lineup": {"label": "See who plays", "pages": ["my_team", "squad"], "club": true},
 	"fame": {"label": "Walk through the hall of fame", "pages": ["hall", "hall"]},
 }
 

@@ -116,7 +116,7 @@ static func day_phases(day: int) -> Array[Dictionary]:
 	phases.append(_phase(11 * 60 + 30, "Squads", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return WorldMarket.fill_rosters(repo, today, rng)))
 	phases.append(_phase(11 * 60 + 40, "Managers", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
-		return PlayerTalks.weekly(repo, today, rng) and JobSecurity.weekly(repo, today, rng) and (GameDate.weekday(today) != 0 or WorldStaff.find_managers(repo, today, rng)) \
+		return PlayerTalks.weekly(repo, today, rng) and JobSecurity.weekly(repo, today, rng) and (GameDate.weekday(today) != 0 or WorldStaff.find_managers(repo, today, rng) and HumanManager.weekly(repo, today)) \
 			and ManagerDecisions.set_styles(repo, today)))
 	phases.append(_phase(11 * 60 + 45, "Team schedules", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 		return TeamWeeks.ensure(repo, today, rng)))

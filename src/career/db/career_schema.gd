@@ -36,7 +36,7 @@ extends RefCounted
 ##   team_approach  how a team plays and how far the owner trusts its manager ([ManagementStore])
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 50
+const CURRENT_VERSION: int = 51
 ## The first version in which the human may be a manager instead of a player.
 const MANAGER_VERSION: int = 26
 
@@ -636,6 +636,13 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	SocialStore.FOLLOWS,
 	# v50 — buy-out clauses.
 	MarketStore.BUYOUTS,
+	# v51 — what is asked for before every map and every day is answered from the indexes alone, however long the career.
+	[
+		"DROP INDEX sim_player_map_by_player;",
+		"CREATE INDEX sim_player_map_by_player ON sim_player_map(player_id, day DESC, map_id, rating);",
+		"CREATE INDEX sim_player_map_by_day ON sim_player_map(day, player_id, map_id, rating);",
+		"CREATE INDEX sim_player_map_by_own ON sim_player_map(career_fixture_id) WHERE career_fixture_id IS NOT NULL;",
+	],
 ]
 
 

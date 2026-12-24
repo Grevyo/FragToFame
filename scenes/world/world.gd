@@ -16,6 +16,8 @@ const HEARD: float = 5.0
 const SIT_DOWN: float = 0.45
 const FADE: float = 0.18
 const OUTDOOR_PACE: float = 1.45
+## How long the reason why time stopped stays on the screen (seconds).
+const NOTICE_SECONDS: float = 12.0
 var where: StringName = HOME
 var place: WorldPlace
 var people: Array[WorldPerson] = []
@@ -32,6 +34,10 @@ var _curtain: ColorRect
 var _menu_title: Label
 var _speaker: WorldPerson = null
 var _subtitle: Label
+## The time, the next match and what waits, in the corner; and why time stopped, for a while.
+var _corner: Label
+var _notice: Label
+var _notice_left: float = 0.0
 
 
 func _ready() -> void:
@@ -54,6 +60,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	App.match_call_changed.connect(_on_match_called)
 	CareerSync.world_changed.connect(_refresh_screen)
+	CareerSync.world_changed.connect(_show_corner)
 	_on_match_called()
 
 
@@ -85,6 +92,7 @@ func arrive(to: StringName, at: StringName, through: bool = false) -> void:
 	App.world_place = where
 	App.world_spot = at
 	_menu_title.text = str(_facts["name"]).to_upper()
+	_show_corner()
 
 
 ## The room as it was designed, or as it is until then.
@@ -172,6 +180,11 @@ func use(id: StringName) -> void:
 	if id == TownMap.EXIT:
 		open_travel()
 		return
+	if id == &"bed":
+		pass_time()
+		return
+	if id == MatchNight.THING and _play_match():
+		return
 	leaving = true
 	walker.input_enabled = false
 	(prompt.get_parent() as Control).visible = false
@@ -191,11 +204,82 @@ func page_of(thing: StringName) -> StringName:
 	return &""
 
 
+## Lets time pass where one is, until something needs the human ([CalendarRun]). With friends in the career it passes when everybody is
+## ready, which the interface asks for.
+func pass_time() -> void:
+	if leaving:
+		return
+	if CareerSync.has_company() or App.career.is_guest():
+		App.world_spot = &"bed" if where == HOME else &""
+		App.open_hub_at(App.HUB_CONTINUE)
+		return
+	menu.visible = false
+	leaving = true
+	walker.input_enabled = false
+	(prompt.get_parent() as Control).visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var run := App.begin_continue()
+	await CareerCalendarOverlay.play(self, run)
+	if not is_inside_tree() or not App.has_career():
+		return
+	var outcome := App.finish_calendar_run(run)
+	var room := where
+	var at := walker.position
+	var look := at - walker.arm.global_basis.z + Vector3.UP * 1.4
+	arrive(where, &"")
+	if where == room:
+		walker.place(at, look)
+	tell(str(outcome["reason"]))
+	leaving = false
+	set_menu(false)
+	_on_match_called()
+
+
+## Starts the human's match of the day, or lets time pass until it. False when a page has to be opened for it.
+func _play_match() -> bool:
+	var match_ := _facts["match"] as Dictionary
+	if match_.is_empty():
+		return true
+	if not bool(match_["due"]):
+		pass_time()
+		return true
+	if App.career.is_manager():
+		return false
+	App.world_spot = MatchNight.THING
+	var problem := App.start_career_fixture(str(match_["id"]))
+	if not problem.is_empty():
+		tell(problem)
+	return true
+
+
+## Shows [param text] at the top for a while.
+func tell(text: String) -> void:
+	_notice.text = text
+	_notice_left = NOTICE_SECONDS
+	(_notice.get_parent() as Control).visible = not text.is_empty()
+
+
+func _show_corner() -> void:
+	if not App.has_career():
+		return
+	var repo := App.career.repo
+	var lines: PackedStringArray = ["%s  ·  %s" % [GameDate.format_long(repo.current_day()), GameDate.clock(repo.clock())]]
+	var match_ := MatchNight.own(App.career)
+	if not match_.is_empty():
+		lines.append("%s today: %s, %s" % [GameDate.clock(int(match_["minute"])), match_["title"], TownMap.PLACES[str(match_["place"])]["name"]])
+	# A booked match is said above, or not yet of today.
+	var waiting := CareerInboxPage.actions(App.career).size() - int(not match_.is_empty() if App.career.is_manager() else repo.pending_fixture(App.career.human_player_id) != null)
+	if waiting > 0:
+		lines.append("1 thing waits for you in the career menu" if waiting == 1 else "%d things wait for you in the career menu" % waiting)
+	_corner.text = "\n".join(lines)
+
+
 ## The map with everywhere one can go.
 func open_travel() -> void:
 	if leaving or travel.visible:
 		return
 	menu.visible = false
+	tell("")
 	walker.input_enabled = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	travel.open(AroundTown.destinations(App.career, TownMap.place_of(String(where))), App.career.repo.clock())
@@ -262,9 +346,13 @@ func set_menu(open: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if walker == null:
 		return
+	if _notice_left > 0.0:
+		_notice_left -= delta
+		if _notice_left <= 0.0:
+			(_notice.get_parent() as Control).visible = false
 	var heard := not leaving and is_instance_valid(_speaker) and _speaker.talking and _speaker.position.distance_to(walker.position) < HEARD
 	_subtitle.text = "%s:  “%s”" % [_speaker.facts["name"], _speaker.facts["line"]] if heard else ""
 	(_subtitle.get_parent() as Control).visible = heard
@@ -421,6 +509,25 @@ func _build_overlay() -> void:
 	layer.add_child(spoken)
 	_subtitle = UIFactory.label("", &"HeaderLabel")
 	spoken.add_child(_subtitle)
+	var corner := PanelContainer.new()
+	corner.theme_type_variation = &"OverlayPanel"
+	corner.position = Vector2(24, 24)
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(corner)
+	_corner = UIFactory.label("")
+	corner.add_child(_corner)
+	var told := PanelContainer.new()
+	told.theme_type_variation = &"OverlayPanel"
+	told.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	told.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	told.offset_top = 170.0
+	told.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	told.visible = false
+	layer.add_child(told)
+	_notice = UIFactory.label("", &"HeaderLabel", true)
+	_notice.custom_minimum_size.x = 620
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	told.add_child(_notice)
 	menu = PanelContainer.new()
 	menu.theme_type_variation = &"OverlayPanel"
 	menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -434,7 +541,7 @@ func _build_overlay() -> void:
 	_menu_title = UIFactory.label("", &"HeaderLabel")
 	column.add_child(_menu_title)
 	column.add_child(UIFactory.label("Walk with the movement keys, hurry with the walk key, use things and talk to people with %s. The mouse wheel brings the view closer, up to your own eyes." % _key(), &"MutedLabel", true))
-	for entry: Array in [["Go on", &"PrimaryAction", func() -> void: set_menu(false)], ["Open the career menu", &"", func() -> void: App.open_hub_at(&"")], ["Travel", &"", open_travel],
+	for entry: Array in [["Go on", &"PrimaryAction", func() -> void: set_menu(false)], ["Open the career menu", &"", func() -> void: App.open_hub_at(&"")], ["Travel", &"", open_travel], ["Let time pass", &"", pass_time],
 			["Main Menu", &"", func() -> void: App.go_to(App.SCENE_MAIN_MENU)]]:
 		var button := UIFactory.button(str(entry[0]), entry[1] as StringName)
 		button.pressed.connect(entry[2] as Callable)

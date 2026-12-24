@@ -973,7 +973,7 @@ func free_agent_pool() -> Array[Dictionary]:
 func transfer_pool(signed_before: int) -> Array[Dictionary]:
 	return db.rows("""SELECT p.id AS player_id, p.nickname, p.preferred_role, p.birth_day,
 			ROUND(COALESCE((SELECT AVG(value) FROM player_perceived pp WHERE pp.player_id = p.id), 0)) AS rating,
-			c.id AS contract_id, c.end_day, c.is_substitute, o.id AS organisation_id, o.name AS org_name, o.tier,
+			c.id AS contract_id, c.end_day, c.is_substitute, c.monthly_salary AS salary, o.id AS organisation_id, o.name AS org_name, o.tier,
 			COALESCE(r.value, 0) AS org_reputation, o.region_id
 		FROM contract c JOIN player p ON p.id = c.player_id JOIN organisation o ON o.id = c.organisation_id
 		LEFT JOIN organisation_reputation r ON r.organisation_id = o.id
@@ -1443,12 +1443,12 @@ func player_map_history(player_ids: Array[String], map_id: String, since_day: in
 	if player_ids.is_empty():
 		return result
 	var marks := ", ".join(player_ids.map(func(_id: String) -> String: return "?"))
-	var bindings: Array = [since_day, since_day, map_id, since_day, map_id, since_day]
+	var bindings: Array = [since_day, map_id, map_id, since_day]
 	bindings.append_array(player_ids)
-	for row: Dictionary in db.rows("""SELECT player_id, COUNT(*) AS maps, SUM(day >= ?) AS recent,
-			AVG(CASE WHEN day >= ? THEN rating END) AS rating,
-			SUM(map_id = ? AND day >= ?) AS on_map, AVG(CASE WHEN map_id = ? AND day >= ? THEN rating END) AS map_rating
-			FROM sim_player_map WHERE player_id IN (%s) GROUP BY player_id;""" % marks, bindings):
+	# All maps ever are only counted; the rest reads the recent ones and nothing else.
+	for row: Dictionary in db.rows("""SELECT p.id AS player_id, (SELECT COUNT(*) FROM sim_player_map z WHERE z.player_id = p.id) AS maps, COALESCE(SUM(s.day >= ?), 0) AS recent,
+			AVG(s.rating) AS rating, COALESCE(SUM(s.map_id = ?), 0) AS on_map, AVG(CASE WHEN s.map_id = ? THEN s.rating END) AS map_rating
+			FROM player p LEFT JOIN sim_player_map s ON s.player_id = p.id AND s.day >= ? WHERE p.id IN (%s) GROUP BY p.id;""" % marks, bindings):
 		result[str(row["player_id"])] = {"maps": int(row["maps"]), "recent": int(row["recent"]),
 			"rating": float(row["rating"]) if row["rating"] != null else 0.0, "on_map": int(row["on_map"]),
 			"map_rating": float(row["map_rating"]) if row["map_rating"] != null else 0.0}

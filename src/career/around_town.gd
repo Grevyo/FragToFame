@@ -58,7 +58,8 @@ static func club_house(session: CareerSession) -> Dictionary:
 		"minute": minute, "manager": session.is_manager(), "people": _at_the_club(session, org.id, not now.is_empty())}
 
 
-static func _at_the_club(session: CareerSession, org_id: String, practice: bool) -> Array[Dictionary]:
+## The club's people who are together now: at the club house, or [param at_arena] when there is a match soon ([MatchNight]).
+static func _at_the_club(session: CareerSession, org_id: String, practice: bool, at_arena: bool = false) -> Array[Dictionary]:
 	var repo := session.repo
 	var me := session.human_id()
 	var day := repo.current_day()
@@ -66,6 +67,9 @@ static func _at_the_club(session: CareerSession, org_id: String, practice: bool)
 	var found: Array[Dictionary] = []
 	var word := DressingRoom.waiting(repo, me) if not session.is_manager() else {}
 	var mind := _on_their_mind(repo, org_id, day)
+	var away := MatchNight.gathers(session)
+	if away != at_arena:
+		return found
 	for entry: Dictionary in repo.roster(org_id):
 		var player := entry["player"] as CareerRecords.PlayerRecord
 		if player.is_human:
@@ -148,7 +152,20 @@ static func room(session: CareerSession, id: String) -> Dictionary:
 		facts.merge(club_house(session), true)
 	facts.merge({"name": TownMap.ROOMS[id]["name"], "size": TownMap.ROOMS[id].get("plain", Vector2.ZERO), "room_for": TownMap.ROOMS[id]["people"], "doors": TownMap.doors(id, session.is_manager(), has_club),
 		"things": TownMap.things(id, session.is_manager(), has_club), "people": _in_room(people(session, place), id, not str(facts.get("practice", "")).is_empty())}, true)
+	_add_match(session, place, facts)
 	return facts
+
+
+## The day's matches at the arena, and the way into the human's own where it is played.
+static func _add_match(session: CareerSession, place: String, facts: Dictionary) -> void:
+	facts["board"] = MatchNight.board(session.repo) if place == TownMap.ARENA else ([] as Array[String])
+	facts["match"] = MatchNight.own(session)
+	var match_ := facts["match"] as Dictionary
+	var here := not match_.is_empty() and str(match_["place"]) == place
+	facts["things"] = (facts["things"] as Array).filter(func(thing: Dictionary) -> bool: return here or thing["id"] != MatchNight.THING)
+	for thing: Dictionary in facts["things"]:
+		if thing["id"] == MatchNight.THING:
+			thing["label"] = MatchNight.label(match_, session.is_manager())
 
 
 ## Everybody the human knows who is at a place now: {id, kind, name, role, line, job}.
@@ -159,17 +176,19 @@ static func people(session: CareerSession, place: String) -> Array[Dictionary]:
 	return _about(session).filter(func(known: Dictionary) -> bool: return str(known["place"]) == place)
 
 
-## Where one can travel from [param here]: {id, name, about, at, here, why (closed), who (is there)}.
+## Where one can travel from [param here]: {id, name, about, at, here, why (closed), who (is there), match (what the human plays there today)}.
 static func destinations(session: CareerSession, here: String) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	var has_club := not session.club_id().is_empty()
 	var out := _about(session)
+	var match_ := MatchNight.own(session)
 	for place: String in TownMap.PLACES:
 		if session.is_manager() and str(TownMap.PLACES[place]["for"]) == TownMap.PLAYER:
 			continue
 		var there := people(session, place) if place == TownMap.CLUB else out.filter(func(known: Dictionary) -> bool: return str(known["place"]) == place)
 		found.append({"id": place, "name": TownMap.PLACES[place]["name"], "about": TownMap.PLACES[place]["about"], "at": TownMap.PLACES[place]["at"], "here": place == here,
-			"why": TownMap.closed(place, session.is_manager(), has_club, session.repo.clock()), "who": who_text(there)})
+			"why": TownMap.closed(place, session.is_manager(), has_club, session.repo.clock()), "who": who_text(there),
+			"match": "" if match_.is_empty() or str(match_["place"]) != place else "Your match · %s" % GameDate.clock(int(match_["minute"]))})
 	return found
 
 
@@ -201,7 +220,12 @@ static func _about(session: CareerSession) -> Array[Dictionary]:
 	var minute := repo.clock()
 	var found: Array[Dictionary] = []
 	var seen: Dictionary[String, bool] = {session.human_id(): true}
-	if not session.club_id().is_empty():
+	var together := MatchNight.gathers(session)
+	if together:
+		for mate: Dictionary in _at_the_club(session, session.club_id(), true, true):
+			seen[str(mate["id"])] = true
+			found.append(mate.merged({"place": TownMap.ARENA, "team": true}))
+	elif not session.club_id().is_empty():
 		for here: Dictionary in _at_the_club(session, session.club_id(), not str(club_house(session)["practice"]).is_empty()):
 			seen[str(here["id"])] = true
 		var mind := _on_their_mind(repo, session.club_id(), day)
@@ -233,8 +257,12 @@ static func _about(session: CareerSession) -> Array[Dictionary]:
 static func _in_room(there: Array[Dictionary], id: String, practice: bool) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	var rooms: Array[String] = []
-	rooms.assign((TownMap.PLACES[TownMap.place_of(id)]["rooms"] as Array).filter(func(room_id: String) -> bool: return int(TownMap.ROOMS[room_id]["people"]) > 0))
+	rooms.assign((TownMap.PLACES[TownMap.place_of(id)]["rooms"] as Array).filter(func(room_id: String) -> bool: return int(TownMap.ROOMS[room_id]["people"]) > 0 and room_id != TownMap.TEAM_ROOM))
 	for person: Dictionary in there:
+		if bool(person.get("team", false)):
+			if id == TownMap.TEAM_ROOM:
+				found.append(person)
+			continue
 		var room_id := rooms[absi(hash(str(person["id"]) + "/room")) % rooms.size()]
 		if practice:
 			room_id = rooms[0]

@@ -634,7 +634,8 @@ from spawn, so rounds often start with a long-range fight.
       mouse; the wheel goes from over the shoulder to your own eyes.
 - [ ] Go to the desk and press E: the view moves to the screen and the career menu opens. **Your room** at the bottom left
       of the menu brings you back to the desk.
-- [ ] Wardrobe, shelf, calendar and bed: each opens its page; the bed lets time pass.
+- [ ] Wardrobe, shelf, and calendar: each opens its page. The bed lets time pass right there and the top of the screen says why it stopped;
+      Escape → **Let time pass** does the same anywhere.
 - [ ] Late in the day it is dark outside. After joining a club its colours are on the wall, and cups you win are on the shelf.
 - [ ] Settings → Graphics → **A career opens in your room** off: careers open straight in the menu.
 - [ ] The door in your room leads to the living room, its front door to the map. Travel to each place and go through every
@@ -644,6 +645,11 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] Gym, with a club: work out with a teammate (once an evening), also on the Teammates page.
 - [ ] With a club its house is open. Go in the morning or early afternoon of a day with practice: the squad is at the
       computers. Press E near somebody to hear them, and again to see their page. Late at night nobody is there.
+- [ ] On the day of a match the corner of the screen and the map say where it is. From two hours before kick-off the team is in the
+      arena's team room; on the stage behind it the match can be waited for and played (managers: led). The board next to the
+      arena's way out lists the day's matches. A matchmaking game is started at the gaming centre.
+- [ ] New manager career, **Looking for a job**: up to three clubs are looking on the first day and Home names them.
+- [ ] A manager without a club hears of free jobs on Mondays, and one whose club is short of five players is reminded to sign some.
 - [ ] Does walking feel right (speed, turning, camera near walls)?
 
 ### Manual test checklist (Aim trainer)

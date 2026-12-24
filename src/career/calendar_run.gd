@@ -285,7 +285,7 @@ func _is_player() -> bool:
 
 func _nothing_happened() -> String:
 	if not _is_player():
-		return CareerCalendar.QUIET_MONTH
+		return CareerCalendar.QUIET_WEEK
 	return CareerCalendar.NEW_DAY_UNSIGNED if repo.active_contract(player_id) == null else CareerCalendar.NEW_DAY
 
 

@@ -9,6 +9,9 @@ const TIER: float = 14.0
 ## How quickly points turn into certainty.
 const SPREAD: float = 11.0
 const TEXT_LIMIT: float = 5.0
+## Points for doubled pay, more for those who play for money, and the most it can count either way.
+const PAY: float = 14.0
+const MOST_FOR_PAY: float = 14.0
 ## What someone who wants to leave is looking for, by what made them unhappy ([method CareerPeople.mood_target]).
 const LOOKING_FOR: Dictionary[String, String] = {
 	"wants more playing time": "to play more", "team results": "to get away from a losing team", "feels underpaid": "for better pay",
@@ -66,9 +69,11 @@ static func points(reasons: Array[Array]) -> float:
 
 ## A contracted player's view of joining [param to] from [param from]: {value, yes, no}, the last two the
 ## strongest reason each way in words ("" when nothing stands out). [param starts]: they would be in the five.
+## [param pay]: what they would earn against what they earn now (1.0 when that is not known).
 static func weigh(repo: CareerRepository, player_id: String, person: Dictionary, from: CareerRecords.OrganisationRecord,
-		to: CareerRecords.OrganisationRecord, day: int, starts: bool = true) -> Dictionary:
+		to: CareerRecords.OrganisationRecord, day: int, starts: bool = true, pay: float = 1.0) -> Dictionary:
 	var reasons := personal(repo, player_id, person, to.id, day)
+	reasons.append([for_pay(person, pay), "for a better contract" if pay > 1.0 else "would earn less"])
 	var here := _club(repo, from, true)
 	var there := _club(repo, to, starts)
 	var steps := from.tier - to.tier
@@ -94,6 +99,11 @@ static func weigh(repo: CareerRepository, player_id: String, person: Dictionary,
 			else ("feels at home at %s" % from.name if tie > 0.0 else "for a fresh start")
 		reasons.append([-tie * 0.7, why])
 	return _verdict(reasons)
+
+
+## Pure.
+static func for_pay(person: Dictionary, pay: float) -> float:
+	return clampf(log(maxf(pay, 0.1)) / log(2.0) * PAY * (1.6 if str(person.get("drive", "")) == "money" else 1.0), -MOST_FOR_PAY, MOST_FOR_PAY)
 
 
 static func _verdict(reasons: Array[Array]) -> Dictionary:

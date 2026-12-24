@@ -6,13 +6,13 @@ extends RefCounted
 
 const BLOCKED_BY_FIXTURE: String = "You have a match scheduled. Play it before you go on."
 ## Continue never runs further than this without stopping.
-const CONTINUE_LIMIT: int = 31
+const CONTINUE_LIMIT: int = 7
 const MATCH_DAY: String = "Time for your match."
 ## A player decides every day what to do with it: Continue stops at this time of the next morning.
 const NEW_DAY_AT: int = 9 * 60
 const NEW_DAY: String = "A new day."
 const NEW_DAY_UNSIGNED: String = "A new day. Queue for a match so that clubs can see you."
-const QUIET_MONTH: String = "A month passed with nothing that needs you."
+const QUIET_WEEK: String = "A week passed with nothing that needs you."
 ## A holiday "until the next inbox message" ends after this many days at the latest.
 const HOLIDAY_INBOX_LIMIT: int = 365
 

@@ -72,6 +72,8 @@ func _test_whereabouts() -> void:
 	check(counts.size() == 6 and counts[""] > 500, "people are all over town, or at home (%s)" % [counts])
 	check(keen > lazy * 1.5, "professionals are in the gym more often (%d, %d)" % [keen, lazy])
 	check(AroundTown.haunt("p1", 10, 3, 15 * 60) == AroundTown.haunt("p1", 10, 3, 15 * 60 + 20) and AroundTown.haunt("p1", 10, 3, 3 * 60) == "", "they stay a while, and are in bed at night")
+	check(MatchNight.is_together(1080, 960) and not MatchNight.is_together(1080, 950) and not MatchNight.is_together(1080, 1200), "before a match the team is together for two hours")
+	check(MatchNight.place_for(CareerFixtures.COMPETITION) == TownMap.GAMING and MatchNight.place_for("Open League") == TownMap.ARENA, "matchmaking is played at the gaming centre, everything else at the arena")
 	var one: Array[Dictionary] = [{"name": "Waltz"}]
 	var many: Array[Dictionary] = [{"name": "Waltz"}, {"name": "Zebu"}, {"name": "Quartz"}]
 	check(AroundTown.who_text(one) == "Waltz" and AroundTown.who_text(many) == "Waltz and 2 others", "the map names them")
@@ -79,7 +81,7 @@ func _test_whereabouts() -> void:
 
 func _facts(room: String, manager: bool) -> Dictionary:
 	return {"name": TownMap.ROOMS[room]["name"], "size": TownMap.ROOMS[room].get("plain", Vector2(9, 8)), "room_for": TownMap.ROOMS[room]["people"], "doors": TownMap.doors(room, manager, true),
-		"things": TownMap.things(room, manager, true), "people": [], "club": "Anvil", "short": "ANV", "colour": Color.ORANGE, "minute": 720, "manager": manager, "cups": 2, "every_cup": 2, "medals": 1,
+		"things": TownMap.things(room, manager, true), "people": [], "club": "Anvil", "short": "ANV", "colour": Color.ORANGE, "minute": 720, "manager": manager, "cups": 2, "every_cup": 2, "medals": 1, "board": ["18:00   ANV vs OTT   Open League"], "match": {},
 		"day": "Monday", "date": Vector2i(3, 14), "comfort": 1, "next": "", "level": 9, "plan": [], "practice": ""}
 
 

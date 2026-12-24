@@ -111,9 +111,9 @@ func titles_in(year: int) -> Dictionary[String, float]:
 
 ## Everybody's event, the best first: player_id, nickname, is_human, organisation_id, maps, rating.
 func event_lines(competition_id: String, year: int, maps: int) -> Array[Dictionary]:
-	return db.rows("""SELECT s.player_id, p.nickname, p.is_human, s.organisation_id, COUNT(*) AS maps, AVG(s.rating) AS rating FROM league_fixture f
-		JOIN club_map_line s ON s.league_fixture_id = f.id JOIN player p ON p.id = s.player_id
-		WHERE f.competition_id = ? AND f.season_year = ? GROUP BY s.player_id, s.organisation_id HAVING COUNT(*) >= ? ORDER BY rating DESC, p.id;""",
+	return db.rows("""SELECT s.player_id, p.nickname, p.is_human, s.organisation_id, COUNT(*) AS maps, AVG(s.rating) AS rating FROM club_map_line s
+		JOIN player p ON p.id = s.player_id
+		WHERE s.league_fixture_id IN (SELECT id FROM league_fixture WHERE competition_id = ? AND season_year = ?) GROUP BY s.player_id, s.organisation_id HAVING COUNT(*) >= ? ORDER BY rating DESC, p.id;""",
 		[competition_id, year, maps])
 
 

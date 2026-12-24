@@ -395,7 +395,9 @@ static func _sell(repo: CareerRepository, deal: Dictionary, fee: int) -> Diction
 		return said(false, false, "The move can no longer happen.")
 	var rng := _dice()
 	var person := repo.person(player_id)
-	var view := CareerChoice.weigh(repo, player_id, person, repo.get_organisation(seller_id), buyer, day)
+	var now := repo.active_contract(player_id)
+	var pay := WorldMarket.usual_offer(repo, buyer.id, WorldMarket.salary_for(buyer.tier, repo.perceived_rating(player_id))) / maxf(now.monthly_salary if now != null else 0, 1.0)
+	var view := CareerChoice.weigh(repo, player_id, person, repo.get_organisation(seller_id), buyer, day, true, pay)
 	if rng.randf() >= CareerChoice.chance(float(view["value"])) \
 			or rng.randf() < Rivalries.refusal(person, Rivalries.between(repo, str(target["organisation_id"]), buyer.id, day)):
 		repo.deals.move_on(str(deal["id"]), "failed", fee, day, "The player chose to stay")

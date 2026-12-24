@@ -152,7 +152,8 @@ your desk. People there wear the in-world character models; first-person matches
 places show what is true in the career (your trophies, your club, who is there) and never hold anything that can only
 be done on foot. Doors lead from room to room, and leaving a
 place opens a **map** to travel at once: home, club house, gaming centre, gym, shopping centre, arena, high street. How
-places work and how they look are separate, so each can be designed on its own (docs/WORLD_PLACES.md). People say what is on their mind:
+places work and how they look are separate, so each can be designed on its own (docs/WORLD_PLACES.md). Match days happen there too: the team meets at the arena
+and the match starts from its stage, and time passes wherever one is. People say what is on their mind:
 it follows from how they feel, how they get on with you and the club's matches.
 
 ### Aim trainer (owner, 2026-12-24)

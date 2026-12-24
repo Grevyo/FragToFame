@@ -121,7 +121,9 @@ static func _build(repo: CareerRepository, org: CareerRecords.OrganisationRecord
 	if funds < 0:
 		var worst := BoardroomStore.FACILITIES[rng.randi() % BoardroomStore.FACILITIES.size()]
 		return repo.board.change_facility(org.id, worst, -1)
-	if rng.randf() >= 0.3 + 0.03 * int(club["ambition"]):
+	# With more than enough in hand there is no reason to wait.
+	var plenty := funds > DIVIDEND_CUSHION * int(money["costs"])
+	if not plenty and rng.randf() >= 0.3 + 0.03 * int(club["ambition"]):
 		return true
 	var pick := ""
 	var most := -INF
@@ -158,11 +160,11 @@ static func finish_works(repo: CareerRepository, day: int) -> bool:
 	return true
 
 
-## Owners who are in it for the money take some out in good times.
+## Owners take some out in good times; only a club that belongs to its supporters keeps everything.
 static func _dividend(repo: CareerRepository, club: Dictionary, money: Dictionary, day: int) -> bool:
 	var org_id := str(club["organisation_id"])
 	var spare := repo.organisation_balance(org_id) - roundi(DIVIDEND_CUSHION * int(money["costs"]))
-	if spare <= 0 or str(club["owner_kind"]) not in ["investor", "company"]:
+	if spare <= 0 or str(club["owner_kind"]) not in ["investor", "company", "founder"]:
 		return true
 	var taken := roundi(spare * (0.6 - 0.02 * int(club["ambition"])) / 1000.0) * 1000
 	return taken <= 0 or repo.add_organisation_money(org_id, -taken, day, "expense", "Paid out to %s" % club["owner_name"])

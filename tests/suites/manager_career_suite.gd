@@ -74,6 +74,13 @@ func _test_start(app: Node) -> void:
 	check(str((app.get("career_saves") as CareerSaves).list_saves()[0]["human"]) == "Manager Robin Marsh", "and the save says so")
 	var save_id := session.save_id
 	app.call("close_career")
+	var looking := (app.get("career_saves") as CareerSaves).create_career("Looking", PROFILE)
+	check(looking.error.is_empty() and looking.club_id().is_empty(), "a career can start without a club (%s)" % looking.error)
+	if looking.error.is_empty():
+		var free := looking.repo.manager.vacancies()
+		var told := looking.repo.news_on(looking.repo.current_day(), WorldSimulation.HEADLINE).filter(func(story: Dictionary) -> bool: return str(story["human_id"]) == looking.human_manager_id)
+		check(free.size() > 0 and free.size() <= HumanManager.FIRST_JOBS and told.size() == free.size(), "with a few free jobs to ask for, and word of each (%d, %d)" % [free.size(), told.size()])
+		looking.repo.close()
 	check(str(app.call("load_career", save_id)).is_empty() and (app.get("career") as CareerSession).is_manager(), "it opens again")
 
 
@@ -185,6 +192,7 @@ func _test_career(app: Node) -> void:
 			break
 	check(repo.current_day() >= 70 and session.club_id() == club, "two months pass")
 	check(is_equal_approx(float(repo.management.approach(club)["pace"]), 90.0), "the style is still the manager's")
+	check(HumanManager.weekly(repo, repo.current_day()) and repo.news_on(repo.current_day(), WorldSimulation.HEADLINE).all(func(story: Dictionary) -> bool: return not str(story["headline"]).contains("need five")), "a manager with a five is not told to find one")
 	if session.club_id() == club:
 		var kept := picked.filter(func(id: String) -> bool:
 			var contract := repo.active_contract(id)
@@ -201,6 +209,11 @@ func _test_career(app: Node) -> void:
 		check(CareerCalendar.advance_to(repo, repo.current_day() + 15, dice), "a warning and two weeks later")
 	check(session.club_id().is_empty() and repo.world.staff_contracts(me)[0]["status"] == "terminated", "the manager is out")
 	await _pages(app, "without a club")
+	var free_club := (repo.organisations()[-1]["organisation"] as CareerRecords.OrganisationRecord).id
+	repo.db.execute("UPDATE staff_contract SET status = 'terminated', end_day = ? WHERE organisation_id = ? AND job = 'manager' AND status = 'active';", [repo.current_day(), free_club])
+	repo.set_organisation_reputation(free_club, int(repo.world.staff_member(me)["reputation"]), repo.current_day())
+	var heard := func() -> int: return repo.news_on(repo.current_day(), WorldSimulation.HEADLINE).filter(func(story: Dictionary) -> bool: return str(story["organisation_id"]) == free_club and str(story["human_id"]) == me).size()
+	check(HumanManager.weekly(repo, repo.current_day()) and heard.call() == 1 and HumanManager.weekly(repo, repo.current_day()) and heard.call() == 1, "somebody without a club hears of a free job, once (%d)" % heard.call())
 	var offered := false
 	for month: int in 14:
 		for free: Dictionary in repo.manager.vacancies():

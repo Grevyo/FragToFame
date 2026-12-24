@@ -12,7 +12,7 @@ const TOPICS: Array[Dictionary] = [
 		"Your road to the top on Home always shows the next step.",
 		"You can play a match yourself or have it simulated. Simulated matches go by what you have shown in drills, scrims and matches; your own go by how you play."]},
 	{"id": "start_manager", "title": "Your first days as a manager", "for": MANAGER, "pages": [&"home", &"inbox"], "text": [
-		"You need a club. Apply for a free job on My Career, or start a club of your own with the money people will back you with.",
+		"You need a club. You hear of free jobs that might suit you on Mondays; apply on My Career, or start a club of your own with the money people will back you with.",
 		"Then you need five players, on Transfers & Contracts. Free agents cost no fee, only their pay.",
 		"Decide how the team plays on Squad & Tactics. On the day of a match, Match Day lets you lead them; if you do not go, your staff do.",
 		"Whatever you do not want to decide yourself, leave to your staff: tick or untick it on My Career."]},
@@ -20,6 +20,8 @@ const TOPICS: Array[Dictionary] = [
 		"A career begins in your room. The computer on the desk is this menu; the wardrobe, the shelf, the calendar and the bed lead to pages of it. Get up again with Your room, at the bottom left.",
 		"The room shows how you are doing: your club's colours, the cups you have won, and a better place to live as you climb.",
 		"Doors lead from room to room. The front door opens a map of the town: the club house, a gaming centre, a gym, a shopping centre, an arena and the high street. Getting there takes no time, some places close at night, and the map says who you know is where.",
+		"On the day of a match the map says where it is played. Your team meets in the team room of the arena two hours before, and the match starts from the stage. Games from the matchmaking queue start at the gaming centre.",
+		"The bed lets time pass, and so does Escape anywhere else. It stops when something needs you.",
 		"People say what is on their mind; talk to them again to see more about them. Your squad comes together for practice, and at night nobody is about.",
 		"You never have to walk. Settings lets a career open straight in the menu."]},
 	{"id": "time", "title": "How time passes", "for": "", "pages": [&"calendar"], "text": [
@@ -74,7 +76,8 @@ const TOPICS: Array[Dictionary] = [
 		"First the club: they answer a bid within days, with a yes, a no or a price. Then the player, with pay, years and perhaps a promise.",
 		"Promises count. Somebody who was promised a place and does not get it is let down and may want to leave.",
 		"A buy-out is a sum in a contract for which any club may take the player, and theirs cannot refuse. The ambitious ask for less if you offer one. It ends with the contract, so renew in time.",
-		"Watch how long contracts run: whoever is not renewed can go for nothing."]},
+		"Watch how long contracts run: whoever is not renewed can go for nothing.",
+		"The very best cost far more than the rest, and any club at your level that pays much better can turn a player's head."]},
 	{"id": "unhappy", "title": "Unhappy players and the owner", "for": MANAGER, "pages": [&"manager_career"], "text": [
 		"Players who are unhappy come to you. What helps depends on them and on what is between you.",
 		"Every Monday the owner compares results with what they expected. Beating better teams earns trust, losing to weaker ones costs it, and too little of it costs the job.",

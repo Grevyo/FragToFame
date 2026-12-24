@@ -175,9 +175,11 @@ func _test_career(app: Node, session: CareerSession) -> void:
 	var then := session.repo.now()
 	app.call("go_to", &"world")
 	await wait_frames(5)
-	(tree.current_scene as WorldScene).use(&"bed")
-	var passed := await wait_until(func() -> bool: return session.repo.now() > then, 20.0)
-	check(passed, "resting lets time pass")
+	scene = tree.current_scene as WorldScene
+	scene.use(&"bed")
+	var passed := await wait_until(func() -> bool: return session.repo.now() > then and not scene.leaving, 30.0)
+	check(passed and tree.current_scene == scene and scene._notice.is_visible_in_tree() and scene._corner.text.contains(GameDate.clock(session.repo.clock())), "resting lets time pass, right there, and says why it stopped")
+	scene.walker.input_enabled = false
 	PlaySettings.put(PlaySettings.ROOM, 0.0)
 	app.call("enter_career")
 	await wait_frames(4)
@@ -224,6 +226,54 @@ func _test_outside(app: Node, session: CareerSession) -> void:
 		check(AroundTown.club_house(session).is_empty(), "there is no club house without a club")
 		_join_a_club(session)
 	await _test_club_house(app, session)
+	await _test_match_day(app, session)
+
+
+## Today's match of the club: everybody is at the arena before it, the map and the board say so, and it is played from the stage.
+func _test_match_day(app: Node, session: CareerSession) -> void:
+	section("Match day")
+	var repo := session.repo
+	var day := repo.current_day()
+	var club := session.club_id()
+	repo.db.execute("UPDATE league_fixture SET scheduled_day = ? WHERE home_maps IS NULL AND scheduled_day = ? AND (home_id = ? OR away_id = ?);", [day + 40, day, club, club])
+	repo.db.execute("""UPDATE league_fixture SET scheduled_day = ?, kick_off = 1080 WHERE id = (SELECT id FROM league_fixture WHERE home_maps IS NULL AND (home_id = ? OR away_id = ?)
+		ORDER BY scheduled_day LIMIT 1);""", [day, club, club])
+	repo.set_now(Vector2i(day, 13 * 60))
+	check(not MatchNight.gathers(session) and MatchNight.board(repo).any(func(line: String) -> bool: return line.begins_with("18:00")), "the board names today's matches")
+	if not session.is_manager():
+		var fixture := CareerFixture.new()
+		fixture.player_id = session.human_player_id
+		fixture.scheduled_day = day
+		fixture.kick_off = 18 * 60
+		fixture.setup = CareerMatches.practice_setup(repo, session.human_player_id, club, MapTemplates.SANDBOX_ARENA_ID)
+		fixture.setup.fixture_id = "room_test"
+		fixture.setup.competition = "Test League"
+		check(repo.insert_fixture(fixture), "a match is booked")
+	repo.set_now(Vector2i(day, 16 * 60 + 30))
+	var own := MatchNight.own(session)
+	check(str(own.get("place", "")) == TownMap.ARENA and int(own["minute"]) == 18 * 60 and bool(own["due"]) == session.is_manager(), "the match of the day is at the arena (%s)" % own)
+	check((AroundTown.club_house(session)["people"] as Array).is_empty() and (AroundTown.room(session, TownMap.TEAM_ROOM)["people"] as Array).size() >= 5, "before it the team is together there, not at the club house")
+	var told := false
+	for entry: Dictionary in AroundTown.destinations(session, "home"):
+		told = told or entry["id"] == TownMap.ARENA and str(entry["match"]).contains("18:00")
+	check(told, "the map says so")
+	app.set("world_place", &"arena_stage")
+	app.call("go_to", &"world")
+	await wait_frames(5)
+	var scene := tree.current_scene as WorldScene
+	scene.walker.input_enabled = false
+	check(scene.where == &"arena_stage" and str(scene.place.spot(MatchNight.THING)["label"]) == ("Lead your team" if session.is_manager() else "Wait for your match (18:00)"), "the stage is where it begins")
+	if session.is_manager():
+		scene.use(MatchNight.THING)
+		await wait_frames(6)
+		var hub: Variant = _hub()
+		check(hub != null and hub.current_page_id == &"match_day", "a manager goes on to lead it")
+	else:
+		scene.pass_time()
+		check(await wait_until(func() -> bool: return not scene.leaving, 30.0) and tree.current_scene == scene, "time passes at the arena too")
+		repo.set_now(Vector2i(day, 18 * 60))
+		check(MatchNight.label(MatchNight.own(session), false) == "Play your match", "at kick-off it can be played")
+	repo.db.execute("DELETE FROM career_fixture WHERE id = 'room_test';", [])
 
 
 func _join_a_club(session: CareerSession) -> void:

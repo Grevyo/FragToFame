@@ -175,6 +175,12 @@ func _test_market_rules() -> void:
 	check(WorldMarket.upgrade_target(market, "org_buyer", 1, 80, 72, &"igl", "na") == 3
 		and WorldMarket.upgrade_target(market, "org_buyer", 1, 80, 73, &"igl", "na") == -1,
 		"a target must be clearly better than the starter it replaces")
+	market[1]["raise"] = 1.4
+	check(WorldMarket.upgrade_target(market, "org_buyer", 1, 80, 70, &"igl", "na") == 1 and WorldMarket.upgrade_target(market, "org_buyer", 2, 80, 70, &"igl", "na") != 1,
+		"a much better contract tempts a bigger club's player too, but not to step down")
+	check(WorldMarket.salary_for(1, 96) > WorldMarket.salary_for(1, 90) * 1.3 and WorldMarket.offer_within({"wage_budget": 100000}, 40000, 20000) == 32000
+		and WorldMarket.offer_within({"wage_budget": 60000}, 80000, 20000) == 15000, "the very best cost more, and a club offers what its budget has room for")
+	check(CareerChoice.for_pay({"drive": "money"}, 1.5) > CareerChoice.for_pay({"drive": "winning"}, 1.5) and CareerChoice.for_pay({}, 1.0) == 0.0 and CareerChoice.for_pay({}, 0.5) < 0.0, "pay counts, more for some than for others")
 
 
 func _test_finance_rules() -> void:
@@ -276,7 +282,7 @@ func _test_world(app: Node) -> void:
 
 	var quiet := CareerCalendar.continue_until_event(repo, player_id, dice)
 	check(bool(quiet["ok"]) and int(quiet["days"]) >= 1 and int(quiet["days"]) <= CareerCalendar.CONTINUE_LIMIT,
-		"Continue stops at the next event or after a month (%d days: %s)" % [quiet["days"], quiet["reason"]])
+		"Continue stops at the next event or after a week (%d days: %s)" % [quiet["days"], quiet["reason"]])
 
 	check(CareerCalendar.advance_to(repo, GameDate.DAYS_PER_YEAR, dice) and repo.current_day() == GameDate.DAYS_PER_YEAR,
 		"a full year passes (%d ms)" % (Time.get_ticks_msec() - started))

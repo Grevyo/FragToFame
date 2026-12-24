@@ -18,7 +18,7 @@ const LAST_PLACE_REPUTATION: int = -3
 ## Reputation for each player in a podium squad (players, by position).
 const PLAYER_PODIUM_REPUTATION: Array[int] = [2, 1, 1]
 ## Share of an organisation's prize paid out to its squad as bonuses.
-const SQUAD_BONUS_SHARE: float = 0.2
+const SQUAD_BONUS_SHARE: float = 0.4
 ## Promotion swaps per league: one, or two for a field of at least this many.
 const TWO_SWAP_FIELD: int = 12
 
@@ -115,6 +115,9 @@ static func _store(repo: CareerRepository, season: Dictionary, table: Array[Dict
 		if not repo.insert_league_record(competition_id, year, position, row, prize, day):
 			return false
 		if prize > 0 and not repo.add_organisation_money(org_id, prize, day, "prize", "%s · %s" % [name, ordinal(position)]):
+			return false
+		var theirs := roundi(prize * SQUAD_BONUS_SHARE)
+		if theirs > 0 and not repo.add_organisation_money(org_id, -theirs, day, "wages", "The players' share · %s" % name):
 			return false
 		var reputation_change := PODIUM_REPUTATION[index] if index < PODIUM_REPUTATION.size() else 0
 		if position == table.size() and table.size() > 3:

@@ -60,6 +60,10 @@ const KNOWN_POINTS: float = 3.0
 const EMERGENCY_DAYS: int = 2
 ## How far a club's wage budget moves an offer.
 const OFFER_SWING: Vector2 = Vector2(0.75, 1.6)
+## What each rating point above what a tier's usual pay reaches to adds: the very best cost more than any table says.
+const STAR_PAY: float = 1.055
+## At the same level a player also listens to a club that is no bigger, if it pays this much more than they get.
+const TEMPTING_RAISE: float = 1.25
 ## Money trouble: organisations in debt renew less and sell more readily.
 const DEBT_RENEWAL_PENALTY: float = 0.2
 const DEBT_SELL_BONUS: float = 0.3
@@ -104,7 +108,8 @@ static func stands_by(manager: Dictionary, form: int) -> float:
 static func salary_for(tier: int, rating: int) -> int:
 	var profile: Array = WorldGenerator.TIER_PROFILE.get(tier, WorldGenerator.TIER_PROFILE[4])
 	var t := clampf((rating - (int(profile[0]) - 10)) / 20.0, 0.0, 1.0)
-	return roundi(lerpf(float(profile[3]), float(profile[4]), t) / 50.0) * 50
+	var above := maxi(rating - (int(profile[0]) + 10), 0)
+	return roundi(lerpf(float(profile[3]), float(profile[4]), t) * pow(STAR_PAY, above) / 50.0) * 50
 
 
 ## The role an organisation needs most: the first standard roster role nobody covers.
@@ -316,7 +321,8 @@ static func upgrade_target(pool: Array[Dictionary], buyer_id: String, buyer_tier
 			continue
 		# Someone who has been told they may go also listens to clubs that are no step up.
 		var step_up := wants_move(int(candidate["tier"]), int(candidate["org_reputation"]), buyer_tier, buyer_reputation)
-		if not step_up and not (bool(candidate.get("available", false)) and buyer_tier <= int(candidate["tier"]) + 1):
+		var better_paid := buyer_tier == int(candidate["tier"]) and float(candidate.get("raise", 0.0)) >= TEMPTING_RAISE
+		if not step_up and not better_paid and not (bool(candidate.get("available", false)) and buyer_tier <= int(candidate["tier"]) + 1):
 			continue
 		var score := float(rating)
 		if StringName(str(candidate["preferred_role"])) == role:
@@ -386,10 +392,13 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 		var plan: Dictionary = plans.get(buyer.id, {})
 		var pays: int = bills.get(buyer.id, 0) - weak_contract.monthly_salary
 		var affordable := func(who: Dictionary) -> bool:
-			var pay := salary_for(buyer.tier, int(who["rating"]))
+			var pay := offer_within(plan, pays, salary_for(buyer.tier, int(who["rating"])))
 			var price := _price(who, clauses.get(str(who["player_id"]), 0), manager, in_charge, day)
 			return WorldFinance.can_afford(funds, price, pay) and _allowed(plan, price, pays + pay)
-		var pick := upgrade_target(clubs.seen_by(buyer.id, pool, "player_id", manager), buyer.id, buyer.tier, int(entry["reputation"]), roundi(lowest),
+		var seen := clubs.seen_by(buyer.id, pool, "player_id", manager)
+		for who: Dictionary in seen:
+			who["raise"] = offer_within(plan, pays, salary_for(buyer.tier, int(who["rating"]))) / maxf(int(who["salary"]), 1.0)
+		var pick := upgrade_target(seen, buyer.id, buyer.tier, int(entry["reputation"]), roundi(lowest),
 			weak_contract.role, buyer.region_id, affordable) if funds > 0 else -1
 		if pick >= 0:
 			var target := pool[pick]
@@ -405,7 +414,7 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 				+ CareerPeople.sell_modifier(person) + (LET_GO_BONUS if clubs.available.has(str(target["player_id"])) else 0.0)
 			if bought_out:
 				willing = 1.0
-			var salary := salary_for(buyer.tier, int(target["rating"]))
+			var salary := offer_within(plan, pays, salary_for(buyer.tier, int(target["rating"])))
 			var possible: bool = WorldFinance.can_afford(funds, fee, salary) and _allowed(plan, fee, pays + salary)
 			if possible and not bought_out and repo.manager.runs(seller_id, HumanManager.TRANSFERS):
 				if not ManagerDeals.receive_bid(repo, seller_id, buyer, target, fee, day, rng):
@@ -417,7 +426,7 @@ static func transfers(repo: CareerRepository, day: int, rng: RandomNumberGenerat
 				bought_out = true
 				fee = clause
 			if possible and sells:
-				var view := CareerChoice.weigh(repo, str(target["player_id"]), person, repo.get_organisation(seller_id), buyer, day) \
+				var view := CareerChoice.weigh(repo, str(target["player_id"]), person, repo.get_organisation(seller_id), buyer, day, true, salary / maxf(int(target["salary"]), 1.0)) \
 					if not person.is_empty() else {"value": 100.0, "yes": "", "no": ""}
 				var why := str(view["yes"])
 				var keen := rng.randf() < CareerChoice.chance(float(view["value"])) \
@@ -581,10 +590,12 @@ static func transfer(repo: CareerRepository, rng: RandomNumberGenerator, target:
 ## What a club offers someone usually worth [param wanted]: more with room in the owner's wage budget,
 ## less when it is already overspent.
 static func usual_offer(repo: CareerRepository, org_id: String, wanted: int) -> int:
-	var plan := repo.board.plan(org_id)
-	if plan.is_empty():
-		return wanted
-	return roundi(wanted * clampf(float(plan["wage_budget"]) / maxf(repo.wage_bill(org_id) + wanted, 1.0), OFFER_SWING.x, OFFER_SWING.y))
+	return offer_within(repo.board.plan(org_id), repo.wage_bill(org_id), wanted)
+
+
+## [method usual_offer] of a club with this [param plan] that pays [param bill] a month without them. Pure.
+static func offer_within(plan: Dictionary, bill: int, wanted: int) -> int:
+	return wanted if plan.is_empty() else roundi(wanted * clampf(float(plan["wage_budget"]) / maxf(bill + wanted, 1.0), OFFER_SWING.x, OFFER_SWING.y))
 
 
 static func _sign(repo: CareerRepository, rng: RandomNumberGenerator, player_id: String, org_id: String,

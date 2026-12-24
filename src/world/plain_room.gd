@@ -24,6 +24,7 @@ func _build() -> void:
 	_text("Simple room, not designed yet", Vector3(0.0, 2.45, -half.y + 0.02), 0.0, 32, half.x * 2.0 - 0.6, Color("c9d2dc"))
 	_doors()
 	_things(colour)
+	_board()
 	_stands()
 	for lamp: float in ([0.0] if half.x < 5.0 else [-half.x / 2.0, half.x / 2.0]):
 		box(Vector3(1.6, 0.05, 0.35), Vector3(lamp, HEIGHT - 0.03, 0.0), Color("fff6e6"), false, 1.2)
@@ -62,6 +63,16 @@ func _things(colour: Color) -> void:
 		box(Vector3(0.05, 0.75, 1.9), Vector3(side * (half.x - 0.03), 1.75, at.z), colour.lerp(DARK, 0.45), false)
 		_text(str(thing["label"]), Vector3(side * (half.x - 0.07), 1.75, at.z), -90.0 * side, 46, 1.75)
 		spots.append({"id": thing["id"], "at": at - Vector3(side * 0.95, 0.0, 0.0), "look": Vector3(side * half.x, 1.5, at.z), "label": thing["label"]})
+
+
+## What is on today, next to the way out.
+func _board() -> void:
+	var lines := _facts.get("board", []) as Array
+	if not lines.is_empty():
+		var width := half.x - 1.2
+		var at := Vector3(-half.x / 2.0 - 0.3, 1.65, half.y - 0.03)
+		box(Vector3(width, 2.0, 0.05), at, DARK, false)
+		_text("TODAY\n" + "\n".join(lines), at - Vector3(0.0, 0.0, 0.04), 180.0, 32, width - 0.3)
 
 
 ## People stand in twos in the middle, out of the way of doors and things.

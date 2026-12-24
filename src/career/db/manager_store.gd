@@ -326,6 +326,11 @@ func vacancies() -> Array[Dictionary]:
 		ORDER BY o.tier, reputation DESC, o.id;""")
 
 
+## Whether a human was told something about a club since [param since_day].
+func has_heard(human_id: String, org_id: String, since_day: int) -> bool:
+	return int(db.scalar("SELECT COUNT(*) FROM world_news WHERE human_id = ? AND organisation_id = ? AND day >= ?;", [human_id, org_id, since_day], 0)) > 0
+
+
 # --- Matches ---------------------------------------------------------------------------------
 
 ## The club's series on [param day], or {}.

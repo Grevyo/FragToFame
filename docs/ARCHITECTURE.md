@@ -106,6 +106,11 @@ tools/measure_performance.gd  Frame rate, slowest frames and weapon-swap cost on
 - `TownMap` (`src/career/`) is the town as data: places (map position, opening hours, for whom), rooms and their doors, and the
   things in them with the page of the interface each opens. `AroundTown.room(session, id)` gives a room its facts,
   `destinations` the travel map its entries; everybody is in one room at a time.
+- `MatchNight` says what the town knows of a match day: the human's match (`own`: matchmaking at the gaming centre, the rest at the
+  arena), whether the club is together there (`gathers`, two hours before kick-off; then nobody is at the club house) and the
+  arena's `board`. The thing `match` starts it like Home does, or lets time pass until it.
+- Time passes where one is: `WorldScene.pass_time` plays a `CalendarRun` on `CareerCalendarOverlay` and builds the room anew. With
+  friends in the career the hub does it, because everybody has to be ready.
 - How a room looks is separate: `WorldScene.make_room` takes `scenes/world/places/<id>.tscn` when it exists (`DesignedRoom`,
   markers say where things are), the built `HomeRoom`, `ClubHouse` or `TownStreet`, or else a `PlainRoom`. `RoomTemplate`
   and `tools/make_room_template.gd` write a scene to start from. For designers: `docs/WORLD_PLACES.md`.
@@ -162,6 +167,8 @@ Pages render a "no career open" card when no career is loaded.
   (`CalendarRun._whats_new`: a headline, a talk, a press question) or an appointment comes (`_appointment`: their
   own match, their team's kick-off, the end of the run), and the next run goes on from there. A player's Continue
   ends at 9:00 the next morning at the latest (`NEW_DAY_AT`), a manager's after `CONTINUE_LIMIT` days.
+  Mondays `HumanManager.weekly` tells a manager without a club of free jobs within reach (a career
+  that starts with looking for one begins with up to `FIRST_JOBS` clubs between managers), and one without a five to sign players.
   Offers and answers to bids come in the afternoon or evening at another time each day
   (`WorldSimulation.later_phases`); `world_news.minute` keeps when.
 - **Matches take time.** `CareerFixtures.record_result` and `LiveMatch.save` move the clock to the end of the match
@@ -1030,7 +1037,7 @@ sponsor deals, owners' plans, building work and academy places.
   sponsor's hopes: a bonus and often a new deal, or a farewell.
 - **`ClubBoard`**: `outlook` is a club's ordinary month. Budgets in January and July come from income
   and savings, scaled by the owner's ambition; `WorldMarket.transfers` stays within them. Owners also
-  start building work (`FACILITIES`), take dividends, and set a target place every January that moves
+  start building work (`FACILITIES`; always when money is plentiful), take dividends unless the club is its supporters', and set a target place every January that moves
   the trust in the manager in December. Clubs in debt may be helped or taken over.
 - **`Academies`**: youth facilities decide how many amateurs train with a club and how much more they
   learn (`worths`, used by `WorldAmateurs.monthly`). Ready ones sign there; New Year's rookies are taken
@@ -1079,6 +1086,8 @@ club reports, loans, agents and promises.
     retake) into `counts.situations`; simulated maps name no attacking team id, so they skip that work.
   - **Achievements (save schema v43, `Achievements`, `own_achievement`).** A list each for players and managers; `facts` counts what the
     database already records, `daily` notes what was reached. They give nothing: the few notable ones become news.
+  - **Speed over years (save schema v51).** What every map and every day asks of `sim_player_map` is answered by covering indexes
+    (by player, by day, by a human's own match), so a long career does not slow the calendar.
   - **Buy-out clauses (save schema v50, `contract_buyout`).** `Buyouts`: a sum in a contract for which any club may talk to the player. In
     the world it depends on their ambition and loyalty, how well known they are next to the club, and both bargainers; clubs pay it when
     it is close to what they would bid. A manager can offer one for less salary; a professional can ask for one instead of money or a
@@ -1256,14 +1265,17 @@ sit beside small appliers, so the maths is tested without a database:
   organisations without finances an opening balance, which covers older saves. Monthly: income
   Sponsors and supporters in, wages and upkeep out, and humans paid (see **Money and boards**). A series win pays
   `SERIES_PRIZE` by tier. Transfer fee = `(rating − 40)² × 60 × age factor × contract share`.
-  Every signing uses `affordable_salary`.
+  Every signing uses `affordable_salary`. Pay has no ceiling: past the top of a tier's range every rating point adds
+  `WorldMarket.STAR_PAY`, so a club's wage budget decides how many stars it can have.
+- **Being tempted away.** At the same level a player listens to a club that is no bigger when it pays `TEMPTING_RAISE` of what they
+  earn; `CareerChoice.for_pay` weighs the money against everything else, more for those who play for it.
 - **Season endings (`WorldSeasons.close`):** a season whose last series or final is decided is
   closed once from its final placings:
   - the final table is stored (`league_record`);
-  - prizes are paid through the ledger;
+  - prizes are paid through the ledger, and `SQUAD_BONUS_SHARE` of them goes on to the players;
   - podium and last-place reputation changes apply;
   - podium squads gain `player_honour` rows and reputation;
-  - humans in a paid squad get a `bonus`;
+  - humans in a paid squad get their part of that share as a `bonus`;
   - a human's finish is a headline.
 - **Match engine (`src/career/sim/`):**
   - `MatchEngine` is pure. It takes two `SimTeam`s of `SimPlayer`s and plays a map round by
@@ -1297,7 +1309,7 @@ sit beside small appliers, so the maths is tested without a database:
 - **Yearly:** retirements by age and level, then an original rookie class (`WorldRookies`, name
   pools shared with the generator) of at least 10, enough to replace the retired. 
 - **News (`world_news`):** one row per story with importance 1–3. `continue_until_event` stops on
-  the player's match day, any headline, or after 31 days.
+  the player's match day, any headline, or after 7 days.
 
 **Simulate match (development option).** `CareerMatchSimulator`, shown in debug builds only,
 resolves the pending career match with the world's series model:

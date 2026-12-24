@@ -58,7 +58,10 @@ func open(entries: Array[Dictionary], minute: int) -> void:
 		var id := str(entry["id"])
 		var who := str(entry["who"])
 		var why := str(entry["why"])
-		var button := UIFactory.button(str(entry["name"]) + ("\nYou are here" if bool(entry["here"]) else ("\n" + why if not why.is_empty() else ("\n" + who if not who.is_empty() else ""))), &"" if not bool(entry["here"]) else &"AccentButton")
+		var match_ := str(entry.get("match", ""))
+		if not match_.is_empty():
+			who = match_
+		var button := UIFactory.button(str(entry["name"]) + ("\nYou are here" if bool(entry["here"]) else ("\n" + why if not why.is_empty() else ("\n" + who if not who.is_empty() else ""))), &"AccentButton" if bool(entry["here"]) else (&"" if match_.is_empty() else &"PrimaryAction"))
 		button.disabled = bool(entry["here"]) or not why.is_empty()
 		button.tooltip_text = str(entry["about"])
 		button.custom_minimum_size = Vector2(190, 62)

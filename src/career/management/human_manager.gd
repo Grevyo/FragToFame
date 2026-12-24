@@ -43,6 +43,11 @@ const RENEWAL_NOTICE: int = 60
 const ASK_AGAIN: int = 180
 ## Points a club adds for someone who asked for the job.
 const APPLIED: float = 10.0
+## How much better known a club may be that still takes a chance on somebody, and the days before a free job is mentioned again.
+const REACH: int = 20
+const TELL_AGAIN: int = 30
+## Clubs between managers when a career starts with looking for a job.
+const FIRST_JOBS: int = 3
 
 
 ## Problems with [param profile]: first_name, last_name, nation_id, age (int), background.
@@ -95,12 +100,33 @@ static func create(repo: CareerRepository, profile: Dictionary, slot: int, error
 			if not why.is_empty():
 				errors.append(why)
 			return why.is_empty()
-		return org == null or take_charge(repo, made[0], org_id, _salary(repo, made[0], org.tier), today + FIRST_CONTRACT, rng))
+		if org == null:
+			return _open_jobs(repo, int(person["reputation"]), today) and weekly(repo, today)
+		return take_charge(repo, made[0], org_id, _salary(repo, made[0], org.tier), today + FIRST_CONTRACT, rng))
 	if not ok:
 		if errors.is_empty():
 			errors.append("could not create the manager: %s" % repo.db.last_error)
 		return ""
 	return made[0]
+
+
+## Who looks for a first job arrives while a few clubs within reach are between managers: those whose manager's
+## contract had the least time left. They choose the next one like any other club.
+static func _open_jobs(repo: CareerRepository, reputation: int, today: int) -> bool:
+	var ending: Array[Dictionary] = []
+	for entry: Dictionary in repo.organisations():
+		var org := entry["organisation"] as CareerRecords.OrganisationRecord
+		var gap := reputation - int(entry["reputation"])
+		if gap < -REACH or gap > WorldStaff.STEP_DOWN or not repo.manager.manager_of(org.id).is_empty():
+			continue
+		for person: Dictionary in repo.world.staff_at(org.id):
+			if str(person["current_job"]) == String(StaffCatalog.MANAGER):
+				ending.append(person)
+	ending.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["end_day"]) < int(b["end_day"]))
+	for person: Dictionary in ending.slice(0, FIRST_JOBS):
+		if not repo.world.end_staff_contract(str(person["contract_id"]), "expired", today):
+			return false
+	return true
 
 
 ## Writes a human manager: {first_name, last_name, nation_id, birth_day, player_id, reputation, values}. Returns
@@ -222,7 +248,32 @@ static func chances_word(me: Dictionary, club: Dictionary) -> String:
 		return "They think you would not come"
 	if gap >= 0:
 		return "They know your name"
-	return "They would take a chance on you" if gap >= -20 else "They look higher"
+	return "They would take a chance on you" if gap >= -REACH else "They look higher"
+
+
+## Mondays, after clubs have looked for managers themselves: somebody without a club hears which clubs that might take them are still looking,
+## and somebody whose club has no five hears that it needs one.
+static func weekly(repo: CareerRepository, day: int) -> bool:
+	for staff_id: String in repo.manager.humans():
+		var me := repo.world.staff_member(staff_id)
+		if me.is_empty():
+			continue
+		var club := repo.manager.club_of(staff_id)
+		if not club.is_empty():
+			var players := repo.roster(club).size()
+			if players < CareerFixtures.TEAM_SIZE and not repo.add_news(day, WorldSimulation.NEWS_STAFF, WorldSimulation.HEADLINE, "You have %s and need five for a team. Sign some on Transfers & Contracts." % \
+					("no players" if players == 0 else ("1 player" if players == 1 else "%d players" % players)), "", club, staff_id):
+				return false
+			continue
+		var asked := repo.manager.applications(staff_id)
+		for free: Dictionary in repo.manager.vacancies():
+			var id := str(free["id"])
+			var gap := int(me["reputation"]) - int(free["reputation"])
+			if asked.has(id) or gap < -REACH or gap > WorldStaff.STEP_DOWN or repo.manager.has_heard(staff_id, id, day - TELL_AGAIN):
+				continue
+			if not repo.add_news(day, WorldSimulation.NEWS_STAFF, WorldSimulation.HEADLINE, "%s are looking for a manager. Ask for the job on My Career." % free["name"], "", id, staff_id):
+				return false
+	return true
 
 
 ## Monthly: the owner talks about a new contract in good time, or lets it be known that there will be none.

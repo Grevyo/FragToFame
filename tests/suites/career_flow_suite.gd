@@ -39,7 +39,7 @@ func run() -> void:
 	check(error.is_empty() and bool(app.call("has_career")), "creating a career opens it (%s)" % error)
 	await despawn(select)
 	await wait_frames(3)
-	check(tree.current_scene is RoomScene, "a new career begins in the room")
+	check(tree.current_scene is WorldScene, "a new career begins in the room")
 	app.call("open_career_hub")
 	await wait_frames(3)
 	var hub := tree.current_scene

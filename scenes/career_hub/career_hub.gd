@@ -126,10 +126,12 @@ func _ready() -> void:
 	_on_match_called()
 	var wanted := App.hub_page
 	App.hub_page = &""
+	var args := App.hub_args
+	App.hub_args = {}
 	if wanted == App.HUB_CONTINUE:
 		_on_continue_pressed.call_deferred()
-	elif wanted != &"" and _nav_buttons.has(wanted):
-		navigate(wanted)
+	elif wanted != &"" and not _find_page(wanted).is_empty():
+		navigate(wanted, args)
 
 
 ## A friend is starting a match this player is in: a bot plays for them unless they join.
@@ -564,9 +566,9 @@ func _build_sidebar() -> Control:
 	var footer := UIFactory.vbox(8)
 	footer_margin.add_child(footer)
 	if App.has_career():
-		room_button = UIFactory.button("Your room")
+		room_button = UIFactory.button("Your room" if App.world_place in [&"", &"home"] else "Walk on")
 		room_button.tooltip_text = "Get up from the computer and walk around."
-		room_button.pressed.connect(func() -> void: App.go_to(App.SCENE_ROOM))
+		room_button.pressed.connect(func() -> void: App.go_to(App.SCENE_WORLD))
 		footer.add_child(room_button)
 	footer.add_child(main_menu_button)
 	column.add_child(footer_margin)

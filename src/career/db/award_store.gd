@@ -150,6 +150,11 @@ func titles_of(player_id: String, year: int) -> Array[String]:
 	return _names("SELECT c.name FROM player_honour h JOIN competition c ON c.id = h.competition_id WHERE h.position = 1 AND h.player_id = ? AND h.season_year = ? ORDER BY c.tier, c.name;", player_id, year)
 
 
+## Everything an organisation has won.
+func club_titles(org_id: String) -> int:
+	return int(db.scalar("SELECT COUNT(*) FROM league_record WHERE organisation_id = ? AND position = 1;", [org_id], 0))
+
+
 func club_titles_of(org_id: String, year: int) -> Array[String]:
 	return _names("SELECT c.name FROM league_record r JOIN competition c ON c.id = r.competition_id WHERE r.position = 1 AND r.organisation_id = ? AND r.season_year = ? ORDER BY c.tier, c.name;", org_id, year)
 

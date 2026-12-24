@@ -1,6 +1,7 @@
 class_name RoomSuite
 extends TestSuite
-## The human's own room: what it shows of the career, walking in it, using things, and the way to the career's interface and back.
+## The world outside the menu: the human's room, the street and the club house, what they show of the career, walking in them, using
+## things, talking to people, and the way to the career's interface and back.
 
 const TEST_ROOT: String = "user://tests/room"
 const PLAYER: Dictionary = {"first_name": "Alex", "last_name": "Reed", "nickname": "Goalie", "nation_id": "gb", "preferred_role": &"rifler", "difficulty": &"standard", "age": 18}
@@ -8,12 +9,13 @@ const MANAGER: Dictionary = {"career": "manager", "first_name": "Robin", "last_n
 
 
 func suite_name() -> String:
-	return "Your room"
+	return "The world outside"
 
 
 func run() -> void:
 	_test_facts()
-	await _test_every_room()
+	_test_talk()
+	await _test_every_place()
 	var app := tree.root.get_node("App")
 	var original := app.get("career_saves") as CareerSaves
 	app.set("career_saves", CareerSaves.new(TEST_ROOT))
@@ -22,6 +24,7 @@ func run() -> void:
 		check(problem.is_empty(), "a career starts (%s)" % problem)
 		if problem.is_empty():
 			await _test_career(app, app.get("career") as CareerSession)
+			await _test_outside(app, app.get("career") as CareerSession)
 		app.call("close_career")
 	app.set("career_saves", original)
 	app.call("go_to", &"main_menu")
@@ -41,57 +44,104 @@ func _facts(comfort: int, cups: int, minute: int) -> Dictionary:
 		"minute": minute, "comfort": comfort, "name": "Test", "next": ""}
 
 
-func _test_every_room() -> void:
-	section("Every kind of room")
+func _test_talk() -> void:
+	section("What people say")
+	var calm := {"happiness": 0, "wants_move": 0}
+	var ahead := {"topic": "match", "other": "Anvil"}
+	check(AroundTown.topic_of(calm, 0, ahead) == "match" and AroundTown.topic_of(calm, -60, ahead) == "rival" and AroundTown.topic_of({"happiness": 0, "wants_move": 1}, 30, ahead) == "leave"
+		and AroundTown.topic_of({"happiness": -30, "wants_move": 0}, 0, ahead) == "down" and AroundTown.topic_of(calm, 50, {}) == "friend" and AroundTown.topic_of({"happiness": 20}, 0, {}) == "happy", "it depends on how they feel, how they get on with you and what is next")
+	check(AroundTown.topic_of({"happiness": 0, "wants_move": 1}, 0, {}) == "plain", "somebody who wants to leave does not tell everybody")
+	var whole := true
+	for topic: String in AroundTown.LINES:
+		for tone: String in ["brash", "humble", "fiery", "measured"]:
+			var said := AroundTown.line(topic, tone, "Anvil")
+			whole = whole and not said.is_empty() and not said.contains("%")
+	check(whole and AroundTown.line("match", "brash", "Anvil").contains("Anvil"), "every line is complete")
+	var counts: Array[int] = [0, 0, 0]
+	for index: int in 200:
+		counts[0] += int(AroundTown.is_there("p%d" % index, 10, 5, 15 * 60, true))
+		counts[1] += int(AroundTown.is_there("p%d" % index, 10, 5, 15 * 60, false))
+		counts[2] += int(AroundTown.is_there("p%d" % index, 10, 5, 2 * 60, true))
+	check(counts[0] == 200 and counts[1] > 40 and counts[1] < 120 and counts[2] == 0, "everybody is there for practice, some at other times, nobody at night (%s)" % [counts])
+	check(AroundTown.look("somebody").to_dict() == AroundTown.look("somebody").to_dict(), "somebody always looks the same")
+
+
+func _test_every_place() -> void:
+	section("Every place")
+	var places: Array[WorldPlace] = []
+	var facts: Array[Dictionary] = []
 	for comfort: int in 3:
-		var room := HomeRoom.new()
-		tree.root.add_child(room)
-		room.build(_facts(comfort, comfort * 4, 13 * 60 + comfort * 300))
-		var walker := WorldWalker.new()
-		tree.root.add_child(walker)
-		walker.input_enabled = false
-		await wait_physics_frames(2)
-		var reached := 0
-		for spot: Dictionary in room.spots:
-			walker.place(spot["at"] as Vector3, spot["look"] as Vector3)
-			await wait_physics_frames(12)
-			var stood := walker.position.distance_to(spot["at"] as Vector3)
-			if stood < 0.12:
-				reached += 1
-			else:
-				check(false, "standing at %s moved them by %.2f m" % [spot["id"], stood])
-		check(reached == room.spots.size() and reached == 5, "room %d: there is space to stand at everything in it" % comfort)
-		# Against every wall and corner: nobody leaves the room.
-		walker.place(Vector3(0.2, 0.0, 1.0), Vector3.ZERO)
-		var inside := true
-		for way: int in 8:
-			walker.scripted_move = Vector2.from_angle(TAU * way / 8.0)
-			await wait_physics_frames(110)
-			inside = inside and absf(walker.position.x) < HomeRoom.HALF.x and absf(walker.position.z) < HomeRoom.HALF.y and absf(walker.position.y) < 0.1
-		check(inside, "room %d: its walls hold" % comfort)
-		walker.queue_free()
-		room.queue_free()
-		await wait_frames(2)
+		places.append(HomeRoom.new())
+		facts.append(_facts(comfort, comfort * 4, 13 * 60 + comfort * 300))
+	for manager: bool in [false, true]:
+		places.append(TownStreet.new())
+		facts.append({"club": "Anvil", "colour": Color.ORANGE, "minute": 22 * 60 if manager else 12 * 60, "manager": manager})
+		places.append(ClubHouse.new())
+		facts.append({"club": "Anvil", "colour": Color.ORANGE, "level": 15 if manager else 3, "cups": 14 if manager else 0, "plan": ["09:00  Scrim"], "practice": "Scrim", "minute": 12 * 60, "manager": manager})
+	for index: int in places.size():
+		await _test_place(places[index], facts[index], index)
+
+
+## There is space to stand wherever somebody is meant to, and nobody gets out.
+func _test_place(place: WorldPlace, facts: Dictionary, index: int) -> void:
+	tree.root.add_child(place)
+	place.build(facts)
+	var walker := WorldWalker.new()
+	tree.root.add_child(walker)
+	walker.input_enabled = false
+	await wait_physics_frames(2)
+	var blocked: Array[String] = []
+	for spot: Dictionary in place.spots + place.stands + ([place.start] as Array[Dictionary]):
+		walker.place(spot["at"] as Vector3, spot["look"] as Vector3)
+		await wait_physics_frames(10)
+		if walker.position.distance_to(spot["at"] as Vector3) > 0.12:
+			blocked.append("%s %s" % [spot.get("id", spot.get("kind", "start")), spot["at"]])
+	check(blocked.is_empty() and place.spots.size() >= 5, "place %d: there is space to stand everywhere (%s)" % [index, blocked])
+	var pages := true
+	for spot: Dictionary in place.spots:
+		var id := spot["id"] as StringName
+		pages = pages and (WorldScene.PLACES.has(id) or WorldScene.PAGES.has(id))
+	check(pages, "place %d: everything in it leads somewhere" % index)
+	var ends := Vector2(TownStreet.HALF_LENGTH, TownStreet.FAR_SIDE) if place is TownStreet else (ClubHouse.HALF if place is ClubHouse else HomeRoom.HALF)
+	var inside := true
+	walker.pace = 8.0
+	for way: int in 8:
+		walker.place(place.start["at"] as Vector3, place.start["look"] as Vector3)
+		walker.arm.rotation.y = 0.0
+		walker.scripted_move = Vector2.from_angle(TAU * way / 8.0)
+		await wait_physics_frames(170 if place is TownStreet else 60)
+		if place is TownStreet and way == 2:
+			walker.place(Vector3(1.0, 0.0, 3.6), Vector3(1.0, 1.0, -3.0))
+			walker.pace = 1.0
+			walker.arm.rotation.y = 0.0
+			walker.scripted_move = Vector2(0.0, -1.0)
+			await wait_physics_frames(200)
+			check(walker.position.z < 0.0 and absf(walker.position.y) < 0.05, "place %d: one can cross the road and get back on the pavement (%s)" % [index, walker.position])
+			walker.pace = 8.0
+		inside = inside and absf(walker.position.x) < ends.x and absf(walker.position.z) < ends.y and absf(walker.position.y) < 0.35
+	check(inside, "place %d: nobody gets out of it" % index)
+	walker.queue_free()
+	place.queue_free()
+	await wait_frames(2)
 
 
 func _test_career(app: Node, session: CareerSession) -> void:
 	section("A manager's room" if session.is_manager() else "A player's room")
 	var before := PlaySettings.value(PlaySettings.ROOM)
 	PlaySettings.put(PlaySettings.ROOM, 1.0)
-	RoomScene.last_spot = &""
 	app.call("enter_career")
 	await wait_frames(5)
-	var scene := tree.current_scene as RoomScene
+	var scene := tree.current_scene as WorldScene
 	check(scene != null, "a career begins in the room")
 	if scene == null:
 		return
 	var facts := HomeLife.of(session)
 	check(str(facts["club"]).is_empty() == session.club_id().is_empty() and int(facts["minute"]) == session.repo.clock(), "it knows the club and the time")
-	check(scene.room.spot(&"wardrobe").is_empty() == session.is_manager(), "only a player has a wardrobe to choose from")
+	check(scene.place.spot(&"wardrobe").is_empty() == session.is_manager(), "only a player has a wardrobe to choose from")
 	check(not scene.walker.avatar.rig.appearance.body.is_empty() and CareerCloset.bodies(CareerCloset.LIFE).has(scene.walker.avatar.rig.appearance.body), "with the everyday model, not the one of matches")
 	scene.walker.input_enabled = false
 	check(scene.in_reach().is_empty(), "nothing is in reach in the middle of the room")
-	var computer := scene.room.spot(&"computer")
+	var computer := scene.place.spot(&"computer")
 	scene.walker.place(computer["at"] as Vector3, computer["look"] as Vector3)
 	await wait_frames(3)
 	check(scene.in_reach().get("id") == &"computer" and scene.prompt.text.contains("computer"), "at the desk the computer can be used")
@@ -113,7 +163,7 @@ func _test_career(app: Node, session: CareerSession) -> void:
 		return
 	hub.room_button.pressed.emit()
 	await wait_frames(5)
-	scene = tree.current_scene as RoomScene
+	scene = tree.current_scene as WorldScene
 	check(scene != null and scene.walker.position.distance_to(computer["at"] as Vector3) < 0.2, "getting up puts one back at the desk")
 	scene.use(&"calendar")
 	await wait_frames(5)
@@ -123,9 +173,9 @@ func _test_career(app: Node, session: CareerSession) -> void:
 	await wait_frames(5)
 	check(_hub().current_page_id == &"home", "and only that once")
 	var then := session.repo.now()
-	app.call("go_to", &"room")
+	app.call("go_to", &"world")
 	await wait_frames(5)
-	(tree.current_scene as RoomScene).use(&"bed")
+	(tree.current_scene as WorldScene).use(&"bed")
 	var passed := await wait_until(func() -> bool: return session.repo.now() > then, 20.0)
 	check(passed, "resting lets time pass")
 	PlaySettings.put(PlaySettings.ROOM, 0.0)
@@ -133,6 +183,85 @@ func _test_career(app: Node, session: CareerSession) -> void:
 	await wait_frames(4)
 	check(_hub() != null, "with the setting off a career opens in the menu")
 	PlaySettings.put(PlaySettings.ROOM, before)
+
+
+## Out of the door, into the club house, and what people there say.
+func _test_outside(app: Node, session: CareerSession) -> void:
+	section("A manager outside" if session.is_manager() else "A player outside")
+	app.set("world_place", &"")
+	app.set("world_spot", &"")
+	app.call("go_to", &"world")
+	await wait_frames(5)
+	var scene := tree.current_scene as WorldScene
+	scene.walker.input_enabled = false
+	scene.use(&"street")
+	check(await wait_until(func() -> bool: return scene.where == WorldScene.STREET and not scene.leaving, 5.0), "the door leads outside")
+	scene.walker.input_enabled = false
+	await wait_frames(2)
+	check(scene.walker.position.distance_to(scene.place.spot(&"home")["at"] as Vector3) < 0.2, "in front of one's own house")
+	check((-scene.walker.arm.global_basis.z).z > 0.5, "looking at the street, not at the door")
+	check(scene.place.spot(&"club").is_empty() == session.club_id().is_empty(), "the club house is open to those who have a club")
+	scene.use(&"arena")
+	await wait_frames(5)
+	var hub: Variant = _hub()
+	check(hub != null and hub.current_page_id == &"competitions", "the arena shows what is played")
+	if session.club_id().is_empty():
+		check(AroundTown.club_house(session).is_empty(), "there is no club house without a club")
+		_join_a_club(session)
+	await _test_club_house(app, session)
+
+
+func _join_a_club(session: CareerSession) -> void:
+	var repo := session.repo
+	var org := str(repo.db.scalar("""SELECT c.organisation_id FROM contract c JOIN staff_contract s ON s.organisation_id = c.organisation_id AND s.status = 'active' AND s.job <> 'manager'
+		WHERE c.status = 'active' GROUP BY c.organisation_id HAVING COUNT(DISTINCT c.id) >= 5 ORDER BY c.organisation_id LIMIT 1;""", [], ""))
+	if session.is_manager():
+		var dice := RandomNumberGenerator.new()
+		dice.seed = 3
+		HumanManager.take_charge(repo, session.human_manager_id, org, 3000, repo.current_day() + 300, dice)
+		return
+	var contract := CareerRecords.ContractRecord.new()
+	contract.id = "contract_room_test"
+	contract.player_id = session.human_player_id
+	contract.organisation_id = org
+	contract.start_day = repo.current_day()
+	contract.end_day = contract.start_day + 300
+	contract.is_substitute = true
+	repo.sign_contract(contract)
+
+
+func _test_club_house(app: Node, session: CareerSession) -> void:
+	var repo := session.repo
+	var day := repo.current_day()
+	repo.team.delete_session(session.club_id(), day, 1)
+	repo.team.insert_session(session.club_id(), day, 1, TeamSessions.SCRIM, "", "")
+	repo.set_now(Vector2i(day, 14 * 60))
+	var facts := AroundTown.club_house(session)
+	var squad := repo.roster(session.club_id()).filter(func(entry: Dictionary) -> bool: return not (entry["player"] as CareerRecords.PlayerRecord).is_human).size()
+	check(not facts.is_empty() and str(facts["practice"]) == "Scrim" and (facts["people"] as Array).size() > squad, "during practice the whole squad and staff are at the club house")
+	app.set("world_place", &"club")
+	app.call("go_to", &"world")
+	await wait_frames(5)
+	var scene := tree.current_scene as WorldScene
+	scene.walker.input_enabled = false
+	check(scene.where == WorldScene.CLUB and scene.people.size() >= mini((facts["people"] as Array).size(), 8), "and can be met there (%d of %d)" % [scene.people.size(), (facts["people"] as Array).size()])
+	var person := scene.people[0]
+	scene.walker.place(person.position + Vector3(0.0, 0.0, 1.2), person.position + Vector3(0.0, 1.4, 0.0))
+	check(scene.in_reach().get("person") == person, "near somebody one can talk to them")
+	var before := repo.now()
+	scene.talk(person)
+	check(person.talking and not str(person.facts["line"]).is_empty() and repo.now() == before and not scene.leaving, "they say something, and nothing changes")
+	scene.talk(person)
+	await wait_frames(6)
+	var hub: Variant = _hub()
+	check(hub != null and hub.current_page_id == &"player" and hub.room_button.text == "Walk on", "asked again, the interface shows who they are")
+	if hub != null:
+		hub.room_button.pressed.emit()
+		await wait_frames(5)
+		scene = tree.current_scene as WorldScene
+		check(scene != null and scene.where == WorldScene.CLUB, "and the way back leads to the club house")
+	repo.set_now(Vector2i(day, 23 * 60 + 30))
+	check((AroundTown.club_house(session)["people"] as Array).is_empty(), "at night nobody is there")
 
 
 ## The career's interface, when it is what is open.

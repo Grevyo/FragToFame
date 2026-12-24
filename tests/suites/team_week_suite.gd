@@ -203,6 +203,8 @@ func _test_cover(repo: CareerRepository, org_id: String, human_id: String) -> vo
 	# The human is the only one left on the bench, so the cover can only be them.
 	repo.db.execute("""UPDATE contract SET status = 'terminated' WHERE organisation_id = ? AND player_id <> ? AND is_substitute = 1
 		AND status = 'active';""", [org_id, human_id])
+	# Somebody may have been hurt in the days before, and the human would already be covering.
+	repo.db.execute("UPDATE player_condition SET injury = '', out_until = 0 WHERE player_id IN (SELECT player_id FROM contract WHERE organisation_id = ? AND status = 'active');", [org_id])
 	var starters := repo.lineup(org_id)
 	var hurt := str(starters[0]["player_id"])
 	check(not repo.organisation_has_human_starter(org_id), "the human is on the bench")

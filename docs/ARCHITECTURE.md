@@ -96,13 +96,17 @@ tools/measure_performance.gd  Frame rate, slowest frames and weapon-swap cost on
 ### The world outside matches (Milestone 24)
 
 - `HomeLife` (`src/career/`) reads what the human's room shows of the career into a plain dictionary (club, colour, cups,
-  medals, date, minute, comfort 0–2) and their everyday look (`CareerCloset.LIFE`). `HomeRoom` (`src/world/`) builds the
-  room from that dictionary alone: furniture from boxes, light by the minute, and `spots`, the things that can be used.
+  medals, date, minute, comfort 0–2) and their everyday look (`CareerCloset.LIFE`). `AroundTown` does the same for the club house and the street:
+  who is there at this hour, the plan of the day, and what each of them says. Both only read.
+- `WorldPlace` (`src/world/`) is a place built from such a dictionary alone: `HomeRoom`, `TownStreet` and `ClubHouse` make
+  their things from boxes, with light by the minute, `spots` (what can be used), `stands` (where people can be) and `air()`.
+  `WorldPerson` is somebody else in it, standing or walking by.
 - `WorldWalker` is the body for life outside matches: walking pace, camera on a spring arm (wheel: over the shoulder to own
   eyes), a `CharacterAvatar` with `at_ease`. No weapons, health or match movement.
-- `scenes/room/` joins them: prompts, the monitor's picture (a `SubViewport`), and `App.open_hub_at(page)`; the hub opens at
-  that page once, or lets time pass (`HUB_CONTINUE`). `App.enter_career()` begins in the room or in the hub
-  (`PlaySettings.ROOM`). Everything in the room is also in the hub; a friend's match call sends a player there.
+- `scenes/world/` joins them and moves between places without a scene change: prompts, talking to people, subtitles, the monitor's picture (a `SubViewport`), and `App.open_hub_at(page)`; the hub opens at
+  that page once, or lets time pass (`HUB_CONTINUE`). `App.enter_career()` begins at home or in the hub
+  (`PlaySettings.ROOM`). `App.world_place` and `world_spot` remember the way back from the hub.
+  Everything out there is also in the hub; a friend's match call sends a player there.
 
 ### Scene routing
 

@@ -19,6 +19,8 @@ var avatar: CharacterAvatar
 var camera: Camera3D
 var arm: SpringArm3D
 var distance: float = 2.1
+## How fast they are compared with indoors.
+var pace: float = 1.0
 ## Off while something else has the player's attention.
 var input_enabled: bool = true
 ## Used instead of the keys while [member input_enabled] is false (tests): x right, y back.
@@ -102,10 +104,10 @@ func _physics_process(delta: float) -> void:
 	var fast := false
 	if input_enabled:
 		wish = Input.get_vector(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT, InputActions.MOVE_FORWARD, InputActions.MOVE_BACK) if _listens() else Vector2.ZERO
-		# In matches this key makes one slower; indoors walking is the rule and it makes one hurry.
+		# In matches this key makes one slower; here walking is the rule and it makes one hurry.
 		fast = Input.is_action_pressed(InputActions.WALK)
 	var heading := Basis(Vector3.UP, arm.rotation.y) * Vector3(wish.x, 0.0, wish.y)
-	var wanted := heading.limit_length(1.0) * (RUN if fast else WALK)
+	var wanted := heading.limit_length(1.0) * (RUN if fast else WALK) * pace
 	var share := 1.0 - exp(-QUICKNESS * delta)
 	velocity.x = lerpf(velocity.x, wanted.x, share)
 	velocity.z = lerpf(velocity.z, wanted.z, share)

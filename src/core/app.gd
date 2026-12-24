@@ -21,7 +21,7 @@ const SCENE_CHARACTER_CREATOR: StringName = &"character_creator"
 const SCENE_DATABASE_EDITOR: StringName = &"database_editor"
 const SCENE_COMMUNITY: StringName = &"community_content"
 const SCENE_AIM_TRAINER: StringName = &"aim_trainer"
-const SCENE_ROOM: StringName = &"room"
+const SCENE_WORLD: StringName = &"world"
 ## Asks the hub to let time pass at once instead of opening a page ([method open_hub_at]).
 const HUB_CONTINUE: StringName = &"continue"
 
@@ -39,7 +39,7 @@ const SCENE_PATHS: Dictionary[StringName, String] = {
 	SCENE_DATABASE_EDITOR: "res://scenes/database_editor/database_editor.tscn",
 	SCENE_COMMUNITY: "res://scenes/community/community_content.tscn",
 	SCENE_AIM_TRAINER: "res://scenes/aim_trainer/aim_trainer.tscn",
-	SCENE_ROOM: "res://scenes/room/room.tscn",
+	SCENE_WORLD: "res://scenes/world/world.tscn",
 }
 
 ## Emitted after the open career moves to a later day.
@@ -49,6 +49,10 @@ signal match_call_changed()
 
 ## The page the hub opens at next, "" for its first ([method open_hub_at]).
 var hub_page: StringName = &""
+var hub_args: Dictionary = {}
+## Where in the world outside the human is ("" = at home), and at which thing there, to come back to from the interface.
+var world_place: StringName = &""
+var world_spot: StringName = &""
 
 var current_scene_id: StringName = SCENE_MAIN_MENU
 ## Map to load in the FPS runtime instead of the default sandbox arena (set by the editor).
@@ -190,12 +194,15 @@ func open_career_hub() -> Error:
 
 ## Where a career begins when it is opened: in the human's room, or straight in the interface ([constant PlaySettings.ROOM]).
 func enter_career() -> Error:
-	return go_to(SCENE_ROOM) if has_career() and PlaySettings.is_on(PlaySettings.ROOM) else open_career_hub()
+	world_place = &""
+	world_spot = &""
+	return go_to(SCENE_WORLD) if has_career() and PlaySettings.is_on(PlaySettings.ROOM) else open_career_hub()
 
 
 ## Opens the hub at a page ("" = its first), or lets time pass ([constant HUB_CONTINUE]).
-func open_hub_at(page: StringName) -> Error:
+func open_hub_at(page: StringName, args: Dictionary = {}) -> Error:
 	hub_page = page
+	hub_args = args
 	return open_career_hub()
 
 

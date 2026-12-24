@@ -67,7 +67,7 @@ func _test_own_club(app: Node) -> void:
 	check(org != null and org.name == "Marsh United" and org.tier == 4 and repo.roster(club).is_empty() and repo.organisation_balance(club) > 0, "at the bottom, with money and no players")
 	check(repo.manager.owner_of(club) == me and str(repo.world.club(club)["owner_name"]) == "Robin Marsh", "and it is theirs")
 	check(not OwnClub.start(repo, me, {"name": "Second", "region_id": "na", "colour": "ffffff"}).is_empty(), "one club is enough")
-	check(tree.current_scene is RoomScene, "a new career begins in their room")
+	check(tree.current_scene is WorldScene, "a new career begins in their room")
 	app.call("open_career_hub")
 	await wait_frames(3)
 	_check_pages(tree.current_scene, MANAGER_ONLY, PLAYER_ONLY, "manager")

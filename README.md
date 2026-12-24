@@ -628,7 +628,7 @@ from spawn, so rounds often start with a long-range fight.
       A big win warms people up, a heavy loss upsets volatile teammates, and outplaying an
       ego-driven teammate can annoy them.
 
-### Manual test checklist (Your room)
+### Manual test checklist (Your room and outside)
 
 - [ ] Open a career: you stand in your room as your everyday character. Walk with WASD, hurry with Shift, look with the
       mouse; the wheel goes from over the shoulder to your own eyes.
@@ -637,6 +637,10 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] Wardrobe, shelf, calendar and bed: each opens its page; the bed lets time pass.
 - [ ] Late in the day it is dark outside. After joining a club its colours are on the wall, and cups you win are on the shelf.
 - [ ] Settings → Graphics → **A career opens in your room** off: careers open straight in the menu.
+- [ ] The door: a street with shops, café, news stand and arena; each door opens its page, and **Walk on** in the menu
+      leads back there. Escape → **Go home** takes you to your room.
+- [ ] With a club its house is open. Go in the morning or early afternoon of a day with practice: the squad is at the
+      computers. Press E near somebody to hear them, and again to see their page. Late at night nobody is there.
 - [ ] Does walking feel right (speed, turning, camera near walls)?
 
 ### Manual test checklist (Aim trainer)

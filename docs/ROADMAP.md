@@ -1303,7 +1303,10 @@ Planned scope:
 
 **Goal:** Somewhere to live between matches, for those who like to walk. Nothing can only be done there.
 
-- [ ] Your room, with the computer on the desk as the career menu.
+- [x] Your room, with the computer on the desk as the career menu; wardrobe, shelf, calendar and bed lead to its pages.
+      A career opens there, or straight in the menu (a setting); the menu has a way back to the room.
+- [x] It shows the career: club colours, cups and medals, day and night, a better home for a better career.
+- [x] Everyday character models there, the match models stay in matches. Over the shoulder or through your own eyes.
 - [ ] Further places (club house, arena) once the room feels right.
 
 ## Milestone 17 — Community content import/export 🔶
@@ -1409,6 +1412,7 @@ Planned scope:
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
 | 2026-12-23 | Single player ready for a month of play (owner request): amateur matches are against amateurs of your level, clubs invite you to a trial only after seeing you play, trials vary in opponent and map, a free agent's Continue stops weekly; in matches a scoreboard on Tab and at the end, teammates to watch after dying, and no development readouts. The local build can simulate your own matches for testing. |
+| 2026-12-24 | Your room (owner request, Milestone 24): a career opens in a room to walk around in, and its menu is the computer on the desk. The room shows how the career goes. |
 | 2026-12-24 | Aim trainer (owner request, Milestone 23): seven new drills, on the main menu and in the career, with grades, a rating and advice. Drills, scrims and own matches make a measured level that simulated matches go by. |
 | 2026-12-24 | Buy-out clauses: in contracts all over the world, to offer as a manager and to ask for as a player. |
 | 2026-12-24 | Following: keep an eye on any player or club, with your own notes and what is written about them. |

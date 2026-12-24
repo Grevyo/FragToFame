@@ -75,6 +75,8 @@ const HOLIDAY_OPTIONS: Array[Array] = [["Until the next inbox message", 0], ["1 
 var current_page_id: StringName = &""
 var current_page: CareerPage
 var main_menu_button: Button
+## Away from the computer, into the human's room.
+var room_button: Button
 var continue_button: Button
 var holiday_button: Button
 var back_button: Button
@@ -122,6 +124,12 @@ func _ready() -> void:
 	_on_people_changed()
 	grant_character_unlocks()
 	_on_match_called()
+	var wanted := App.hub_page
+	App.hub_page = &""
+	if wanted == App.HUB_CONTINUE:
+		_on_continue_pressed.call_deferred()
+	elif wanted != &"" and _nav_buttons.has(wanted):
+		navigate(wanted)
 
 
 ## A friend is starting a match this player is in: a bot plays for them unless they join.
@@ -553,7 +561,14 @@ func _build_sidebar() -> Control:
 	footer_margin.add_theme_constant_override(&"margin_right", 16)
 	main_menu_button = UIFactory.button("◂  Main Menu")
 	main_menu_button.pressed.connect(_on_main_menu_pressed)
-	footer_margin.add_child(main_menu_button)
+	var footer := UIFactory.vbox(8)
+	footer_margin.add_child(footer)
+	if App.has_career():
+		room_button = UIFactory.button("Your room")
+		room_button.tooltip_text = "Get up from the computer and walk around."
+		room_button.pressed.connect(func() -> void: App.go_to(App.SCENE_ROOM))
+		footer.add_child(room_button)
+	footer.add_child(main_menu_button)
 	column.add_child(footer_margin)
 	return sidebar
 

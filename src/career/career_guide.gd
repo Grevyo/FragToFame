@@ -10,12 +10,16 @@ const TOPICS: Array[Dictionary] = [
 		"You begin without a club. Play matchmaking: clubs only invite people they have seen, so your first few matches decide when the first invitation comes.",
 		"An invitation is a trial, a short match next to four of the club's players. Play well there and a contract offer follows. You answer it on Home.",
 		"Your road to the top on Home always shows the next step.",
-		"You can play a match yourself or have it simulated. Simulated matches go by what the world thinks of you; your own go by how you play."]},
+		"You can play a match yourself or have it simulated. Simulated matches go by what you have shown in drills, scrims and matches; your own go by how you play."]},
 	{"id": "start_manager", "title": "Your first days as a manager", "for": MANAGER, "pages": [&"home", &"inbox"], "text": [
 		"You need a club. Apply for a free job on My Career, or start a club of your own with the money people will back you with.",
 		"Then you need five players, on Transfers & Contracts. Free agents cost no fee, only their pay.",
 		"Decide how the team plays on Squad & Tactics. On the day of a match, Match Day lets you lead them; if you do not go, your staff do.",
 		"Whatever you do not want to decide yourself, leave to your staff: tick or untick it on My Career."]},
+	{"id": "room", "title": "Your room", "for": "", "pages": [], "text": [
+		"A career begins in your room. The computer on the desk is this menu; the wardrobe, the shelf, the calendar and the bed lead to pages of it. Get up again with Your room, at the bottom left.",
+		"The room shows how you are doing: your club's colours, the cups you have won, and a better place to live as you climb.",
+		"You never have to walk. Settings lets a career open straight in the menu."]},
 	{"id": "time", "title": "How time passes", "for": "", "pages": [&"calendar"], "text": [
 		"Continue lets time pass until something needs you: a match, an offer, a question, a headline or a new day. It is a clock, not a day counter, so a day has room for several matches.",
 		"Holiday lets a longer time pass. It still stops for your own matches, unless you have them simulated.",

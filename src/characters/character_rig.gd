@@ -14,6 +14,7 @@ extends Node3D
 signal rebuilt(notes: PackedStringArray)
 
 const ANIM_IDLE: StringName = &"Idle_Gun"
+const ANIM_REST: StringName = &"Idle"
 const ANIM_WALK: StringName = &"Walk"
 const ANIM_RUN: StringName = &"Run"
 const ANIM_RUN_BACK: StringName = &"Run_Back"

@@ -39,6 +39,9 @@ func run() -> void:
 	check(error.is_empty() and bool(app.call("has_career")), "creating a career opens it (%s)" % error)
 	await despawn(select)
 	await wait_frames(3)
+	check(tree.current_scene is RoomScene, "a new career begins in the room")
+	app.call("open_career_hub")
+	await wait_frames(3)
 	var hub := tree.current_scene
 	check(hub != null and hub.scene_file_path == "res://scenes/career_hub/career_hub.tscn", "the hub opens after creation")
 	if not bool(app.call("has_career")) or hub == null:

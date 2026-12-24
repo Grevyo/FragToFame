@@ -19,7 +19,7 @@ static func track_for(scene_id: StringName) -> StringName:
 	match String(scene_id):
 		"fps_sandbox", "creation_studio":
 			return &""
-		"career_hub":
+		"career_hub", "room":
 			return CAREER
 	return MENU
 

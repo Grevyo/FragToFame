@@ -54,7 +54,7 @@ func _build() -> void:
 	var career := UIFactory.card(feature)
 	if App.has_career():
 		resume_button = UIFactory.button("Continue  %s" % App.career.repo.meta_value("save_name", "your career"), &"PrimaryAction")
-		resume_button.pressed.connect(func() -> void: App.open_career_hub())
+		resume_button.pressed.connect(func() -> void: App.enter_career())
 		career.add_child(resume_button)
 	var modes := UIFactory.hbox(18)
 	career.add_child(modes)

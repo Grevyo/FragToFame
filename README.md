@@ -628,6 +628,17 @@ from spawn, so rounds often start with a long-range fight.
       A big win warms people up, a heavy loss upsets volatile teammates, and outplaying an
       ego-driven teammate can annoy them.
 
+### Manual test checklist (Your room)
+
+- [ ] Open a career: you stand in your room as your everyday character. Walk with WASD, hurry with Shift, look with the
+      mouse; the wheel goes from over the shoulder to your own eyes.
+- [ ] Go to the desk and press E: the view moves to the screen and the career menu opens. **Your room** at the bottom left
+      of the menu brings you back to the desk.
+- [ ] Wardrobe, shelf, calendar and bed: each opens its page; the bed lets time pass.
+- [ ] Late in the day it is dark outside. After joining a club its colours are on the wall, and cups you win are on the shelf.
+- [ ] Settings → Graphics → **A career opens in your room** off: careers open straight in the menu.
+- [ ] Does walking feel right (speed, turning, camera near walls)?
+
 ### Manual test checklist (Aim trainer)
 
 - [ ] Main menu → **Aim Trainer**: play Grid. The score, its grade and the line of scores are there when you come back.

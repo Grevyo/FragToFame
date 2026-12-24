@@ -79,6 +79,8 @@ func _play() -> Dictionary:
 		var now := run.now()
 		var day := int(now.get("day", run.repo.current_day()))
 		await _wind_to(Vector2i(day, int(now.get("minute", _shown_at.y))), scale)
+		if not is_inside_tree():
+			return run.outcome  # The scene is gone; the run has finished without it.
 		if day != _shown_day:
 			# Hold the finished day for its share of the run before turning the page.
 			var day_left := pace - (Time.get_ticks_msec() - day_started) / 1000.0
@@ -113,6 +115,8 @@ func _wind_to(at: Vector2i, speed: float) -> void:
 			break
 		_clock_label.text = GameDate.clock(from.y + roundi(minutes * share))
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return
 	_clock_label.text = GameDate.clock(at.y)
 
 

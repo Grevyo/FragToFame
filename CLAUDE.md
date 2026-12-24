@@ -50,7 +50,7 @@ src/core/      app-wide services (App autoload, input actions, the player's sett
 src/ui/        theme + reusable UI helpers
 src/career/    career-world data & logic (no Node dependencies beyond RefCounted/Resource);
                db/ = the only SQLite code, nations/ = national teams and the Nations Cup, generation/ = world generator; everything else uses CareerRepository
-src/world/     shared 3D building blocks
+src/world/     shared 3D building blocks; the world outside matches: your room and whoever walks in it
 src/maps/      map document format, builder, validator, storage, edit controller (no UI)
 src/community/ content packs: sharing and installing maps, tactics and worlds (no UI)
 src/movement/  shared player/bot movement model, its tuning and CombatantMovementBody (FPS runtime only)

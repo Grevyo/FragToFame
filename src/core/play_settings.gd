@@ -22,12 +22,14 @@ const OUTLINE: StringName = &"crosshair_outline"
 const WINDOW: StringName = &"window"
 ## How large everything on the screen is drawn, in percent.
 const SIZE: StringName = &"interface_size"
+## Whether an opened career begins in the room, with its interface on the computer there.
+const ROOM: StringName = &"begin_in_room"
 
 ## Setting → [default, lowest, highest].
 const RANGES: Dictionary[StringName, Array] = {
 	SENSITIVITY: [5.73, 0.1, 20.0], INVERT: [0, 0, 1], VIEW: [90, 70, 100],
 	COLOUR: [0, 0, 6], LENGTH: [8, 0, 30], THICKNESS: [2, 1, 8], GAP: [4, 0, 20], OPACITY: [95, 20, 100], MOVES: [1, 0, 1], DOT: [0, 0, 1], OUTLINE: [0, 0, 1],
-	WINDOW: [0, 0, 2], SIZE: [100, 80, 120],
+	WINDOW: [0, 0, 2], SIZE: [100, 80, 120], ROOM: [1, 0, 1],
 }
 const AIMING: Array[StringName] = [SENSITIVITY, INVERT, VIEW]
 const CROSSHAIR: Array[StringName] = [COLOUR, LENGTH, THICKNESS, GAP, OPACITY, MOVES, DOT, OUTLINE]

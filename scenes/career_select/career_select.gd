@@ -152,7 +152,7 @@ func continue_career(save_id: String) -> String:
 		_show_error("Could not open the career: %s" % error, save_id)
 		return error
 	career_opened.emit(save_id)
-	App.go_to(App.SCENE_CAREER_HUB)
+	App.enter_career()
 	return ""
 
 
@@ -166,7 +166,7 @@ func create_career() -> String:
 		_show_error(error)
 		return error
 	career_opened.emit(App.career.save_id)
-	App.go_to(App.SCENE_CAREER_HUB)
+	App.enter_career()
 	return ""
 
 

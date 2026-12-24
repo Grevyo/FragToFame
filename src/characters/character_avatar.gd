@@ -56,6 +56,8 @@ var rig: CharacterRig
 var body: Node3D = null
 ## 0 = standing, 1 = fully crouched (used when [member body] does not say).
 var crouch: float = 0.0
+## Everyday life: arms down when standing, instead of ready to fight.
+var at_ease: bool = false
 ## Aim pitch in radians, positive = up (used when [member body] does not say).
 var aim_pitch: float = 0.0
 ## The weapon held in the hand ("" = empty hands).
@@ -193,6 +195,8 @@ func _process(delta: float) -> void:
 		velocity = (body as CharacterBody3D).velocity
 	var clip_and_speed := movement_clip(global_transform.basis.inverse() * velocity, weapon_visual != null)
 	var next := clip_and_speed[0] as StringName
+	if at_ease and next == CharacterRig.ANIM_IDLE:
+		next = CharacterRig.ANIM_REST
 	var rate := float(clip_and_speed[1])
 	_stride_speed = lerpf(_stride_speed, rate, 1.0 - exp(-16.0 * delta))
 	# A walk/run change should keep the planted leg, not restart at frame zero.

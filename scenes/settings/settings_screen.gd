@@ -234,6 +234,8 @@ func reset_tab() -> void:
 			graphics_options.reset()
 			_put(PlaySettings.WINDOW, float(PlaySettings.RANGES[PlaySettings.WINDOW][0]))
 			(fields[PlaySettings.WINDOW] as OptionButton).select(0)
+			_put(PlaySettings.ROOM, float(PlaySettings.RANGES[PlaySettings.ROOM][0]))
+			(fields[PlaySettings.ROOM] as CheckBox).set_pressed_no_signal(true)
 			size_option.select(SIZES.find(100))
 			_resize(SIZES.find(100))
 		GAME:
@@ -296,6 +298,7 @@ func _build_graphics(list: VBoxContainer) -> void:
 	size_option.select(maxi(SIZES.find(int(PlaySettings.value(PlaySettings.SIZE))), 0))
 	size_option.item_selected.connect(_resize)
 	_field_row(list, "Size of the interface").add_child(size_option)
+	_tick(list, PlaySettings.ROOM, "A career opens in your room (off: straight in the menu)")
 	list.add_child(UIFactory.label("IN MATCHES", &"SectionLabel"))
 	graphics_options = GraphicsOptions.new()
 	list.add_child(graphics_options)

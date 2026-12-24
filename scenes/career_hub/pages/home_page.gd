@@ -42,6 +42,8 @@ func build_page() -> void:
 	_refresh_fixture_card()
 	if me != null:
 		press_card(me.id)
+	if me != null:
+		CareerMyManagerPage.goal_card(self, repo, me.id)
 	offers_card = UIFactory.card(self, "Offers")
 	refresh_offers()
 
@@ -55,6 +57,7 @@ func build_page() -> void:
 	if contract != null:
 		team = "%s (%s)" % [repo.get_organisation(contract.organisation_id).name, CareerCatalog.role_name(contract.role)]
 		status_card.add_child(link("My team", &"my_team", {}))
+		status_card.add_child(link("My manager", &"my_manager", {}))
 		status_card.add_child(link("This week with the team", &"team_week", {}))
 	var reputation := repo.reputation(me.id) if me != null else 0
 	var profile := repo.human_profile(me.id) if me != null else {}
@@ -202,8 +205,7 @@ func refresh_offers() -> void:
 	var open := repo.offers(session.human_player_id, true)
 	if open.is_empty():
 		var signed := repo.active_contract(session.human_player_id) != null
-		var seen := CareerOffers.visibility(repo.reputation(session.human_player_id),
-			CareerDevelopment.current_elo(repo, session.human_player_id), repo.recent_ratings(session.human_player_id))
+		var seen := CareerOffers.seen_by_clubs(repo, session.human_player_id)
 		var played := repo.amateur_matches_since(session.human_player_id, repo.current_day() - CareerOffers.WATCHED_DAYS)
 		if not signed and played < CareerOffers.SEEN_ENOUGH:
 			offers_card.add_child(UIFactory.label("Clubs have to see you play before they invite you to a trial: %d of %d amateur matches in the last month."
@@ -220,26 +222,35 @@ func refresh_offers() -> void:
 		var text := "%s · %s" % [offer["org_name"], CareerCatalog.tier_name(int(offer["tier"]))]
 		if trial:
 			text += " · trial invitation" if str(offer["status"]) == "pending" else " · trial booked (play it above)"
+		elif kind == CareerOffers.KIND_LOAN:
+			text += " · on loan until %s as a starter, same pay" % GameDate.format(Loans.over_on(int(offer["created_day"])))
 		else:
 			text += " · %s%d-year %s, %s a month%s" % ["transfer for %s · " % CareerCatalog.format_money(int(offer["fee"]))
 				if kind == CareerHumanContracts.KIND_TRANSFER else "", int(offer["years"]),
 				"extension" if kind == CareerHumanContracts.KIND_RENEWAL else "contract",
 				CareerCatalog.format_money(int(offer["monthly_salary"])), "" if int(offer["negotiated"]) == 0 else (" (final)" if FriendDeals.behind(repo, offer).is_empty() else " (you asked for more)")]
+		if not str(offer["promise"]).is_empty():
+			text += " · promised %s" % SquadPromises.NAMES[str(offer["promise"])]
 		text += " · open until %s" % GameDate.format(int(offer["expires_day"]))
 		var caption := UIFactory.label(text, &"", true)
 		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(caption)
 		if str(offer["status"]) == "pending":
 			var offer_id := str(offer["id"])
-			var accept := UIFactory.button("Accept trial" if trial else "Sign", &"AccentButton")
+			var accept := UIFactory.button("Accept trial" if trial else ("Go on loan" if kind == CareerOffers.KIND_LOAN else "Sign"), &"AccentButton")
 			accept.pressed.connect(func() -> void: _answer_offer(offer_id, true))
 			row.add_child(accept)
-			if not trial and int(offer["negotiated"]) == 0:
+			if not trial and kind != CareerOffers.KIND_LOAN and int(offer["negotiated"]) == 0:
 				var ask := UIFactory.button("Ask for more")
 				ask.tooltip_text = "Ask once for about %d%% more. They may refuse; the offer stays open." % roundi(
 					CareerOffers.RAISE_SHARE * 100.0)
 				ask.pressed.connect(func() -> void: negotiate_offer(offer_id))
 				row.add_child(ask)
+				if FriendDeals.behind(repo, offer).is_empty():
+					var promise := UIFactory.button("Ask for a starting place")
+					promise.tooltip_text = "Ask for a promise instead of more money. You can ask for one of the two."
+					promise.pressed.connect(func() -> void: negotiate_offer(offer_id, &"ask_promise"))
+					row.add_child(promise)
 			var decline := UIFactory.button("Decline")
 			decline.pressed.connect(func() -> void: _answer_offer(offer_id, false))
 			row.add_child(decline)
@@ -268,8 +279,8 @@ func simulate_fixture() -> String:
 
 
 ## Contract talks from the Offers card. Returns the organisation's answer.
-func negotiate_offer(offer_id: String) -> String:
-	var answer: Dictionary = await App.negotiate_career_offer(offer_id)
+func negotiate_offer(offer_id: String, about: StringName = &"negotiate") -> String:
+	var answer: Dictionary = await App.negotiate_career_offer(offer_id, about)
 	refresh_offers()
 	offer_status.text = str(answer["message"])
 	return str(answer["message"])

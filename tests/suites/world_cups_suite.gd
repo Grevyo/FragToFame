@@ -54,8 +54,6 @@ func _test_contract_rules() -> void:
 		"organisations renew a human at their level and let a weak one go")
 	check(not CareerHumanContracts.wants_to_keep(3, 70, slump, false, 0.0) and not CareerHumanContracts.wants_to_keep(3, 70, fine, true, 0.9),
 		"a slump or a seat on the bench can cost a renewal")
-	check(CareerHumanContracts.should_bench(slump, 0.1) and not CareerHumanContracts.should_bench(fine, 0.1)
-		and not CareerHumanContracts.should_bench([0.5, 0.5] as Array[float], 0.1), "only a real slump over three matches risks a starting place")
 
 
 func _test_career(app: Node) -> void:
@@ -200,7 +198,7 @@ func _test_career(app: Node) -> void:
 	for attempt: int in 40:
 		if not repo.active_contract(player_id).is_substitute:
 			break
-		CareerHumanContracts.monthly(repo, repo.current_day(), dice)
+		OwnManager.daily(repo, TeamWeeks.monday(repo.current_day()) + 7 * attempt, dice)
 	check(not repo.active_contract(player_id).is_substitute and repo.organisation_has_human_starter(extended.organisation_id)
 		and repo.lineup(extended.organisation_id).size() == CareerFixtures.TEAM_SIZE,
 		"a strong benched human wins their place back")

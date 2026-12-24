@@ -1027,6 +1027,20 @@ club reports, loans, agents and promises.
   `settle` runs before contracts each day and brings players home at the end or when the host lets go.
 - **`Agents`**: move salaries by negotiation, take a cut from the club, and give clubs a flattering first
   impression of clients who want to leave.
+- **Human professionals (save schema v38 and v39, `StandingStore`, `repo.standing`):**
+  - `OwnManager` (`src/career/people/`): `picture` is what the leader of the club makes of the human, built from
+    the same `ManagerDecisions.view` as for everybody else, plus the team sessions they played and the bond between
+    the two (`player_standing`, halves every 150 days, starts again with a new leader). Every evening `daily` greets, settles
+    goals and, on Mondays, compares places: only the weakest of the five is at risk, and never without a goal and a day
+    first. `ask` answers for a place, pay, a role, a loan or a move. Talks are `player_talk` rows. Clubs led by a human
+    are left out.
+  - `OwnAgent` (`src/career/market/`): the same `agent` people. `bar` is the visibility they ask for; `share` is kept from the
+    salary each month; `reach` adds to what clubs see; `salary` and `talk_chance` move contract talks. Looking for a club
+    in secret (`agent_talk.looking`) brings bids and can leak to the manager.
+  - Loans are offers of kind `loan` that `Loans.accept` turns into the same loan as anyone's; the club at home tops the
+    pay up. Whoever is on loan gets no renewal or transfer offers.
+  - `CareerOffers.ask_promise` is the alternative to asking for more money; `SquadPromises.settle` hands a human's promise
+    to `OwnManager.promise_due`: a broken one lets them leave.
 - **`SquadPromises`**: made to win over a doubtful signing, an unhappy player at renewal or an ambitious
   prospect; weigh on line-ups by the manager's loyalty; judged by the share of maps played.
 
@@ -1175,7 +1189,8 @@ sit beside small appliers, so the maths is tested without a database:
 - **Contracted humans (`CareerHumanContracts`):**
   - transfer and renewal offers are `career_offer` kinds; the table was rebuilt in v11 to add
     them and a `fee` column;
-  - benching is a contract flag;
+  - benching is a contract flag, set by the manager (`OwnManager`), never by a roll;
+  - v39 rebuilt the offers once more for loans and for the promise a contract comes with;
   - `organisation_has_human_starter` decides whether an organisation's series are the
     human's to play.
 - **Per-save start (`CareerStart.vary_world`):** runs once at career creation, after the

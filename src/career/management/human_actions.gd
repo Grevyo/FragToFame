@@ -8,7 +8,7 @@ extends RefCounted
 const NO_CLUB: String = "You are not in charge of a club."
 const NOT_YOURS: String = "This is not yours to decide."
 ## Actions answered with {ok, signed, message} instead of a text.
-const TALKS: Array[StringName] = [&"answer_bid", &"ask_more", &"offer_terms", &"negotiate"]
+const TALKS: Array[StringName] = [&"answer_bid", &"ask_more", &"offer_terms", &"negotiate", &"ask_promise"]
 
 
 ## Carries out [param action]. Returns "" or why not; for [constant TALKS] {ok, signed, message}.

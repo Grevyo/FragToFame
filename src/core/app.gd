@@ -353,11 +353,11 @@ func accept_career_offer(offer_id: String) -> String:
 	return problem
 
 
-## Contract talks on an offer (asks once for more). Returns {ok, message}.
-func negotiate_career_offer(offer_id: String) -> Dictionary:
+## Contract talks on an offer: asks once for more, or ([param about] "ask_promise") for a starting place. Returns {ok, message}.
+func negotiate_career_offer(offer_id: String, about: StringName = &"negotiate") -> Dictionary:
 	if not has_career():
 		return {"ok": false, "message": "Open a career first."}
-	return await career.act(&"negotiate", [offer_id])
+	return await career.act(about, [offer_id])
 
 
 func decline_career_offer(offer_id: String) -> String:

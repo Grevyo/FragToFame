@@ -6,8 +6,8 @@ extends RefCounted
 ##   contract and pay their organisation a transfer fee. Accepting moves the human at once.
 ## - Renewal: [constant RENEWAL_NOTICE] days before the contract ends, the organisation offers a
 ##   new deal or says it will let the human go (released when the contract expires).
-## - Benching: monthly, poor recent ratings can cost a starter their place to a better substitute;
-##   a benched human can win it back. Benched humans' organisations play (simulated) without them.
+## - A player whose manager lets them go ([OwnManager]) also hears from clubs of the same tier, for a lower fee.
+## Places in the team are up to the manager ([OwnManager]). Benched humans' organisations play (simulated) without them.
 ## Every decision is a headline, so Continue stops for it.
 
 const KIND_TRANSFER: String = "transfer"
@@ -18,41 +18,34 @@ const TRANSFER_INTEREST: float = 0.02
 const SETTLE_DAYS: int = 90
 const RENEWAL_NOTICE: int = 60
 const RENEWAL_OPEN_DAYS: int = 30
-## Renewals pay this much more when the organisation can afford it.
-const RENEWAL_RAISE: float = 0.1
-## Recent ratings (at least [constant FORM_MATCHES]) averaging below this put a starter at risk.
+## Recent ratings (at least [constant FORM_MATCHES]) averaging below this put a renewal at risk.
 const BENCH_RATING: float = 0.85
 const FORM_MATCHES: int = 3
-const BENCH_CHANCE: float = 0.5
-## Monthly chance a benched human is brought back when they are not clearly worse.
-const RESTORE_CHANCE: float = 0.35
-const RESTORE_MARGIN: int = 3
+## Clubs ask more often about someone who may leave, the better known they are, and pay this share of the fee.
+const LISTED_INTEREST: Vector2 = Vector2(0.03, 0.12)
+const LISTED_FEE: float = 0.6
 
 
 ## Daily, for a contracted human: renewal decisions and transfer interest.
 static func daily(repo: CareerRepository, human: CareerRecords.PlayerRecord, contract: CareerRecords.ContractRecord,
 		day: int, rng: RandomNumberGenerator) -> bool:
+	# Whoever is on loan goes home first.
+	if repo.market.loans().has(human.id):
+		return true
 	if contract.end_day - day == RENEWAL_NOTICE and contract.end_day - contract.start_day > RENEWAL_NOTICE \
 			and not repo.manager.runs(contract.organisation_id, HumanManager.CONTRACTS):
 		if not _renewal(repo, human, contract, day, rng):
 			return false
-	if day - contract.start_day < SETTLE_DAYS or rng.randf() >= TRANSFER_INTEREST:
+	var listed := OwnManager.is_listed(repo.standing.of(human.id), day, contract.organisation_id)
+	var interest := lerpf(LISTED_INTEREST.x, LISTED_INTEREST.y, repo.reputation(human.id) / 100.0) if listed else TRANSFER_INTEREST
+	var looking := OwnAgent.is_looking(repo, human.id)
+	if looking:
+		interest += int(repo.market.agent_of(human.id)["contacts"]) * OwnAgent.BID_PER_CONTACT
+	if (not listed and not looking and day - contract.start_day < SETTLE_DAYS) or rng.randf() >= interest:
 		return true
 	if repo.offers(human.id, true).any(func(o: Dictionary) -> bool: return str(o["kind"]) == KIND_TRANSFER):
 		return true
-	return _transfer_offer(repo, human, contract, day, rng)
-
-
-## Monthly: a struggling starter may be benched; a benched human may win their place back.
-static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator) -> bool:
-	for human: CareerRecords.PlayerRecord in repo.human_players():
-		var contract := repo.active_contract(human.id)
-		if contract == null or repo.pending_fixture(human.id) != null or repo.manager.runs(contract.organisation_id, HumanManager.LINEUP):
-			continue
-		var ok := _restore(repo, human, contract, day, rng) if contract.is_substitute else _bench(repo, human, contract, day, rng)
-		if not ok:
-			return false
-	return true
+	return _transfer_offer(repo, human, contract, day, rng, listed, looking)
 
 
 static func average(ratings: Array[float]) -> float:
@@ -75,11 +68,6 @@ static func wants_to_keep(tier: int, perceived: int, ratings: Array[float], benc
 	return not benched or roll < 0.5
 
 
-## True when a starter's recent ratings put their place at risk this month.
-static func should_bench(ratings: Array[float], roll: float) -> bool:
-	return ratings.size() >= FORM_MATCHES and average(ratings) < BENCH_RATING and roll < BENCH_CHANCE
-
-
 ## Accepts a transfer or renewal offer. Returns "" or why not.
 static func accept(repo: CareerRepository, player_id: String, found: Dictionary) -> String:
 	var current := repo.active_contract(player_id)
@@ -95,7 +83,7 @@ static func accept(repo: CareerRepository, player_id: String, found: Dictionary)
 		var renewed := repo.transaction(func() -> bool:
 			var contract := _contract(player_id, buyer_id, current.role, current.is_substitute, int(found["monthly_salary"]),
 				day, current.end_day + int(found["years"]) * GameDate.DAYS_PER_YEAR)
-			return repo.end_contract(current.id, "expired", day) and repo.sign_contract(contract) \
+			return repo.end_contract(current.id, "expired", day) and repo.sign_contract(contract) and CareerOffers.keep_promise(repo, player_id, found, day) \
 				and repo.set_offer_status(str(found["id"]), "accepted", day) and FriendDeals.close(repo, found) \
 				and repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE, "You extend with %s until %s." % [
 					found["org_name"], GameDate.format(contract.end_day)], player_id, buyer_id, player_id))
@@ -125,7 +113,8 @@ static func _renewal(repo: CareerRepository, human: CareerRecords.PlayerRecord, 
 		return repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE,
 			"%s will not renew your contract. It ends on %s and you will be a free agent." % [org.name,
 				GameDate.format(contract.end_day)], human.id, org.id, human.id)
-	var wanted := roundi(contract.monthly_salary * (1.0 + RENEWAL_RAISE) / 50.0) * 50
+	# What the player is worth next to their teammates, never less than now.
+	var wanted := maxi(contract.monthly_salary, roundi(OwnAgent.salary(repo, human.id, org.id, PlayerTalks.raise_for(repo, org.id, contract)) / 50.0) * 50)
 	var salary := maxi(contract.monthly_salary, WorldFinance.affordable_salary(repo.organisation_balance(org.id), wanted, org.tier))
 	var years := rng.randi_range(CareerOffers.CONTRACT_YEARS.x, CareerOffers.CONTRACT_YEARS.y)
 	var offer := {"id": Ids.seeded("ofr", rng), "player_id": human.id, "organisation_id": org.id, "kind": KIND_RENEWAL,
@@ -137,19 +126,20 @@ static func _renewal(repo: CareerRepository, human: CareerRecords.PlayerRecord, 
 
 
 static func _transfer_offer(repo: CareerRepository, human: CareerRecords.PlayerRecord, contract: CareerRecords.ContractRecord,
-		day: int, rng: RandomNumberGenerator) -> bool:
+		day: int, rng: RandomNumberGenerator, listed: bool = false, looking: bool = false) -> bool:
 	var current := repo.get_organisation(contract.organisation_id)
-	if current == null or current.tier <= 1:
+	if current == null or (current.tier <= 1 and not listed and not looking):
 		return true
-	var seen := CareerOffers.visibility(repo.reputation(human.id), CareerDevelopment.current_elo(repo, human.id),
-		repo.recent_ratings(human.id))
+	var seen := CareerOffers.seen_by_clubs(repo, human.id)
 	var perceived := repo.perceived_rating(human.id)
 	var suitors := repo.recent_suitors(human.id, day - CareerOffers.COOLDOWN_DAYS)
 	var fee := WorldFinance.transfer_fee(perceived, GameDate.age(human.birth_day, day), contract.end_day - day)
+	if listed:
+		fee = maxi(roundi(fee * LISTED_FEE / 1000.0) * 1000, 1000)
 	var candidates: Array[Dictionary] = []
 	for entry: Dictionary in repo.organisations():
 		var org := entry["organisation"] as CareerRecords.OrganisationRecord
-		if org.tier >= current.tier or suitors.has(org.id) or not repo.manager.manager_of(org.id).is_empty():
+		if org.id == current.id or org.tier > current.tier or (org.tier == current.tier and not listed and not looking) or suitors.has(org.id) or not repo.manager.manager_of(org.id).is_empty():
 			continue
 		if not CareerOffers.would_consider(org.tier, seen, perceived):
 			continue
@@ -163,50 +153,15 @@ static func _transfer_offer(repo: CareerRepository, human: CareerRecords.PlayerR
 	# Where a human sells, the club is asked before the player is.
 	if repo.manager.runs(current.id, HumanManager.TRANSFERS):
 		return ManagerDeals.receive_bid(repo, current.id, buyer, {"player_id": human.id, "nickname": human.nickname}, fee, day, rng)
+	var salary := WorldFinance.affordable_salary(repo.organisation_balance(buyer.id), OwnAgent.salary(repo, human.id, buyer.id, int(pick["salary"])), buyer.tier)
 	var years := rng.randi_range(CareerOffers.CONTRACT_YEARS.x, CareerOffers.CONTRACT_YEARS.y)
 	var offer := {"id": Ids.seeded("ofr", rng), "player_id": human.id, "organisation_id": buyer.id, "kind": KIND_TRANSFER,
-		"role": String(human.preferred_role), "monthly_salary": int(pick["salary"]), "years": years, "created_day": day,
+		"role": String(human.preferred_role), "monthly_salary": salary, "years": years, "created_day": day,
 		"expires_day": day + CareerOffers.OPEN_DAYS, "fee": fee}
 	return repo.insert_offer(offer) and repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE,
 		"%s (%s) want to sign you from %s for %s: %d-year contract at %s a month. Answer from Home." % [buyer.name,
 			CareerCatalog.tier_name(buyer.tier), current.name, CareerCatalog.format_money(fee), years,
-			CareerCatalog.format_money(int(pick["salary"]))], human.id, buyer.id, human.id)
-
-
-static func _bench(repo: CareerRepository, human: CareerRecords.PlayerRecord, contract: CareerRecords.ContractRecord,
-		day: int, rng: RandomNumberGenerator) -> bool:
-	var ratings := repo.recent_ratings(human.id)
-	if not should_bench(ratings, rng.randf()):
-		return true
-	var perceived := repo.perceived_rating(human.id)
-	for entry: Dictionary in repo.roster(contract.organisation_id):
-		var other := entry["contract"] as CareerRecords.ContractRecord
-		if not other.is_substitute or (entry["player"] as CareerRecords.PlayerRecord).is_human or int(entry["rating"]) <= perceived:
-			continue
-		return repo.set_contract_substitute(other.id, false) and repo.set_contract_substitute(contract.id, true) \
-			and repo.add_news(day, WorldSimulation.NEWS_CONTRACT, WorldSimulation.HEADLINE,
-				"After your recent form (average rating %.2f) you lose your starting place to %s. Train and wait for your chance." % [
-					average(ratings), (entry["player"] as CareerRecords.PlayerRecord).nickname], human.id, contract.organisation_id, human.id)
-	return true
-
-
-static func _restore(repo: CareerRepository, human: CareerRecords.PlayerRecord, contract: CareerRecords.ContractRecord,
-		day: int, rng: RandomNumberGenerator) -> bool:
-	var starters: Array[Dictionary] = []
-	for entry: Dictionary in repo.roster(contract.organisation_id):
-		if not (entry["contract"] as CareerRecords.ContractRecord).is_substitute:
-			starters.append(entry)
-	var short := starters.size() < CareerFixtures.TEAM_SIZE
-	var weakest: Dictionary = starters.back() if not starters.is_empty() else {}
-	var close := not weakest.is_empty() and repo.perceived_rating(human.id) + RESTORE_MARGIN >= int(weakest["rating"])
-	if not short and not (close and rng.randf() < RESTORE_CHANCE):
-		return true
-	if not short and not repo.set_contract_substitute((weakest["contract"] as CareerRecords.ContractRecord).id, true):
-		return false
-	var org := repo.get_organisation(contract.organisation_id)
-	return repo.set_contract_substitute(contract.id, false) and repo.add_news(day, WorldSimulation.NEWS_CONTRACT,
-		WorldSimulation.HEADLINE, "%s bring you back into the starting five." % (org.name if org != null else "Your organisation"),
-		human.id, contract.organisation_id, human.id)
+			CareerCatalog.format_money(salary)], human.id, buyer.id, human.id)
 
 
 static func _contract(player_id: String, org_id: String, role: StringName, substitute: bool, salary: int, start_day: int,

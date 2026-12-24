@@ -95,6 +95,10 @@ static func monthly(repo: CareerRepository, day: int) -> bool:
 		var salary := int(paid["monthly_salary"])
 		if salary > 0 and not repo.add_player_money(str(paid["player_id"]), salary, day, "salary", "Salary · %s" % month):
 			return false
+		var agent := repo.market.agent_of(str(paid["player_id"]))
+		var theirs := roundi(salary * OwnAgent.share(agent))
+		if theirs > 0 and not repo.add_player_money(str(paid["player_id"]), -theirs, day, "expense", "%s's share · %s" % [OwnAgent.full_name(agent), month]):
+			return false
 	return CareerSpending.monthly(repo, day)
 
 

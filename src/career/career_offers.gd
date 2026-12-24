@@ -38,13 +38,14 @@ const TRIAL_HOURS: Vector2i = Vector2i(14 * 60, 21 * 60)
 const TRIAL_NOTICE: int = 60
 const CONTRACT_YEARS: Vector2i = Vector2i(1, 2)
 
-## Contract talks: one request per offer for this much more, granted with this chance when the
-## organisation can afford it.
+## Contract talks: one request per offer for this much more, granted when the
+## organisation can afford it and whoever talks for the player is good enough ([method OwnAgent.talk_chance]).
 const RAISE_SHARE: float = 0.2
-const RAISE_CHANCE: float = 0.55
 
 const KIND_TRIAL: String = "trial"
 const KIND_CONTRACT: String = "contract"
+## A season at a smaller club that the player's manager arranged ([OwnManager]).
+const KIND_LOAN: String = "loan"
 
 
 ## How visible a human is to organisations: half their reputation, their amateur ELO above 800
@@ -57,6 +58,15 @@ static func visibility(reputation: int, elo: int, recent_ratings: Array[float]) 
 			total += rating
 		form = clampf((total / recent_ratings.size() - 1.0) * 20.0, -10.0, 10.0)
 	return clampf(reputation * 0.5 + clampf((elo - 800) / 20.0, 0.0, 40.0) + form, 0.0, 100.0)
+
+
+## The visibility of a human as they are now, without and with an agent who talks about them.
+static func own_visibility(repo: CareerRepository, player_id: String) -> float:
+	return visibility(repo.reputation(player_id), CareerDevelopment.current_elo(repo, player_id), repo.recent_ratings(player_id))
+
+
+static func seen_by_clubs(repo: CareerRepository, player_id: String) -> float:
+	return minf(own_visibility(repo, player_id) + OwnAgent.reach(repo.market.agent_of(player_id)), 100.0)
 
 
 ## True when an organisation of [param tier] would invite a human with this visibility and
@@ -104,8 +114,7 @@ static func daily(repo: CareerRepository, day: int, rng: RandomNumberGenerator) 
 			continue
 		var turned_down := repo.offers(human.id).filter(func(o: Dictionary) -> bool:
 			return str(o["status"]) == "failed" and int(o["created_day"]) >= day - COOLDOWN_DAYS).size()
-		if rng.randf() >= invitation_chance(int(org["tier"]), visibility(repo.reputation(human.id),
-				CareerDevelopment.current_elo(repo, human.id), repo.recent_ratings(human.id)), matches, turned_down):
+		if rng.randf() >= invitation_chance(int(org["tier"]), seen_by_clubs(repo, human.id), matches, turned_down):
 			continue
 		var invitation := {"id": Ids.seeded("ofr", rng), "player_id": human.id, "organisation_id": org["id"],
 			"kind": KIND_TRIAL, "role": String(human.preferred_role), "monthly_salary": 0, "years": 1,
@@ -127,6 +136,8 @@ static func accept(repo: CareerRepository, player_id: String, offer_id: String) 
 	if kind != CareerHumanContracts.KIND_RENEWAL and not FriendDeals.behind(repo, found).is_empty() \
 			and repo.roster(str(found["organisation_id"])).size() >= WorldMarket.MAX_SQUAD:
 		return "%s have no room in the squad at the moment." % found["org_name"]
+	if kind == KIND_LOAN:
+		return Loans.accept(repo, player_id, found)
 	if kind == CareerHumanContracts.KIND_TRANSFER or kind == CareerHumanContracts.KIND_RENEWAL:
 		return CareerHumanContracts.accept(repo, player_id, found)
 	if repo.active_contract(player_id) != null:
@@ -142,7 +153,7 @@ static func negotiate(repo: CareerRepository, player_id: String, offer_id: Strin
 		rng: RandomNumberGenerator = null) -> Dictionary:
 	var found := repo.offer(offer_id)
 	if found.is_empty() or str(found["player_id"]) != player_id or str(found["status"]) != "pending" \
-			or str(found["kind"]) == KIND_TRIAL:
+			or [KIND_TRIAL, KIND_LOAN].has(str(found["kind"])):
 		return {"ok": false, "message": "There is no open contract offer to discuss."}
 	if int(found["negotiated"]) == 1:
 		return {"ok": false, "message": "%s have already given their final offer." % found["org_name"]}
@@ -155,7 +166,7 @@ static func negotiate(repo: CareerRepository, player_id: String, offer_id: Strin
 	if not FriendDeals.behind(repo, found).is_empty():
 		return FriendDeals.ask_salary(repo, found, asked)
 	var org_id := str(found["organisation_id"])
-	var granted := dice.randf() < RAISE_CHANCE and WorldFinance.can_afford(repo.organisation_balance(org_id), 0, asked)
+	var granted := dice.randf() < OwnAgent.talk_chance(repo, player_id, org_id) and WorldFinance.can_afford(repo.organisation_balance(org_id), 0, asked)
 	var salary := asked if granted else current
 	if not repo.set_offer_salary(offer_id, salary):
 		return {"ok": false, "message": "Could not record the talks."}
@@ -163,6 +174,36 @@ static func negotiate(repo: CareerRepository, player_id: String, offer_id: Strin
 		return {"ok": true, "message": "%s agree to %s a month. This is their final offer." % [found["org_name"],
 			CareerCatalog.format_money(salary)]}
 	return {"ok": false, "message": "%s will not go higher than %s a month." % [found["org_name"], CareerCatalog.format_money(current)]}
+
+
+## Asks for a starting place instead of more money, once per offer. A manager promises it to someone they would play
+## anyway; the persuasive also promise it to those they only hope for. Returns {ok, message}.
+static func ask_promise(repo: CareerRepository, player_id: String, offer_id: String, rng: RandomNumberGenerator = null) -> Dictionary:
+	var found := repo.offer(offer_id)
+	if found.is_empty() or str(found["player_id"]) != player_id or str(found["status"]) != "pending" or [KIND_TRIAL, KIND_LOAN].has(str(found["kind"])):
+		return {"ok": false, "message": "There is no open contract offer to discuss."}
+	if int(found["negotiated"]) == 1:
+		return {"ok": false, "message": "%s have already given their final offer." % found["org_name"]}
+	var org_id := str(found["organisation_id"])
+	var leader: Dictionary = ManagerDecisions.leaders(repo).get(org_id, {})
+	if leader.is_empty() or bool(leader["is_human"]):
+		return {"ok": false, "message": "Nobody there can promise you that now." if leader.is_empty() else "Talk to their manager yourself."}
+	var dice := rng
+	if dice == null:
+		dice = RandomNumberGenerator.new()
+		dice.randomize()
+	var day := repo.current_day()
+	var form := repo.form_since(player_id, day - ManagerDecisions.FORM_DAYS)
+	var worth := ManagerDecisions.view(float(repo.perceived_rating(player_id)), repo.get_player(player_id).age(day), form, leader)
+	var lowest := INF
+	for member: Dictionary in repo.roster(org_id):
+		var player := member["player"] as CareerRecords.PlayerRecord
+		if player.id != player_id and not (member["contract"] as CareerRecords.ContractRecord).is_substitute:
+			lowest = minf(lowest, float(member["rating"]) + ManagerDecisions.taste(player.age(day), leader))
+	var agrees := worth >= lowest or dice.randf() < int(leader.get(&"motivation", 40)) / 250.0
+	if not repo.set_offer_promise(offer_id, SquadPromises.STARTING if agrees else ""):
+		return {"ok": false, "message": "Could not record the talks."}
+	return {"ok": agrees, "message": "%s promises you a starting place." % leader["name"] if agrees else "%s will not promise you a place. The offer stands." % leader["name"]}
 
 
 static func decline(repo: CareerRepository, player_id: String, offer_id: String) -> String:
@@ -198,7 +239,7 @@ static func apply_trial_result(repo: CareerRepository, trial: Dictionary, result
 	var contract := {"id": Ids.generate("ofr"), "player_id": player_id, "organisation_id": org_id,
 		"kind": KIND_CONTRACT, "role": str(trial["role"]),
 		"monthly_salary": WorldFinance.affordable_salary(repo.organisation_balance(org_id),
-			WorldMarket.salary_for(tier, repo.perceived_rating(player_id)), tier), "years": years,
+			OwnAgent.salary(repo, player_id, org_id, WorldMarket.salary_for(tier, repo.perceived_rating(player_id))), tier), "years": years,
 		"created_day": day, "expires_day": day + OPEN_DAYS}
 	return repo.set_offer_status(str(trial["id"]), "passed", day) and repo.insert_offer(contract) \
 		and repo.add_news(day, WorldSimulation.NEWS_OFFER, WorldSimulation.HEADLINE,
@@ -208,8 +249,7 @@ static func apply_trial_result(repo: CareerRepository, trial: Dictionary, result
 
 static func _interested_organisation(repo: CareerRepository, player_id: String, day: int,
 		rng: RandomNumberGenerator) -> Dictionary:
-	var seen := visibility(repo.reputation(player_id), CareerDevelopment.current_elo(repo, player_id),
-		repo.recent_ratings(player_id))
+	var seen := seen_by_clubs(repo, player_id)
 	var perceived := repo.perceived_rating(player_id)
 	var suitors := repo.recent_suitors(player_id, day - COOLDOWN_DAYS)
 	var best_tier := 99
@@ -323,6 +363,8 @@ static func sign_human(repo: CareerRepository, player_id: String, found: Diction
 		contract.end_day = day + int(found["years"]) * GameDate.DAYS_PER_YEAR
 		if not repo.sign_contract(contract) or not repo.set_offer_status(str(found["id"]), "accepted", day):
 			return false
+		if not keep_promise(repo, player_id, found, day):
+			return false
 		for other: Dictionary in repo.offers(player_id, true):
 			if str(other["id"]) != str(found["id"]) and str(other["status"]) == "pending" \
 					and not repo.set_offer_status(str(other["id"]), "withdrawn", day):
@@ -334,6 +376,11 @@ static func sign_human(repo: CareerRepository, player_id: String, found: Diction
 	return "" if ok else "Could not sign the contract: %s" % repo.db.last_error
 
 
+## What was promised in the talks counts from the signature.
+static func keep_promise(repo: CareerRepository, player_id: String, found: Dictionary, day: int) -> bool:
+	return str(found["promise"]).is_empty() or SquadPromises.make(repo, player_id, str(found["organisation_id"]), str(found["promise"]), day)
+
+
 ## What the others in a shared career hear of a human's move.
 static func tell_friends(repo: CareerRepository, player_id: String, headline: String, org_id: String) -> bool:
 	return repo.manager.friends().is_empty() or repo.add_news(repo.current_day(), WorldSimulation.NEWS_SIGNING,
@@ -341,5 +388,5 @@ static func tell_friends(repo: CareerRepository, player_id: String, headline: St
 
 
 static func _offer_noun(kind: String) -> String:
-	return {KIND_TRIAL: "trial invitation", CareerHumanContracts.KIND_TRANSFER: "transfer offer",
+	return {KIND_TRIAL: "trial invitation", KIND_LOAN: "loan", CareerHumanContracts.KIND_TRANSFER: "transfer offer",
 		CareerHumanContracts.KIND_RENEWAL: "renewal offer"}.get(kind, "contract offer")

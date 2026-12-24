@@ -4,7 +4,7 @@ extends RefCounted
 ## [HumanActions]. Works the same in one's own career and in a friend's.
 
 
-## Carries out [param action] for [param player_id]. Returns "" or why not; "negotiate" returns {ok, message}
+## Carries out [param action] for [param player_id]. Returns "" or why not; "negotiate" and "ask_promise" return {ok, message}
 ## and "training" the line for the result screen.
 static func run(repo: CareerRepository, player_id: String, action: StringName, args: Array) -> Variant:
 	var first := HumanActions.text(args, 0)
@@ -15,6 +15,14 @@ static func run(repo: CareerRepository, player_id: String, action: StringName, a
 			return CareerOffers.accept(repo, player_id, first)
 		&"negotiate":
 			return CareerOffers.negotiate(repo, player_id, first)
+		&"ask_promise":
+			return CareerOffers.ask_promise(repo, player_id, first)
+		&"hire_agent":
+			return OwnAgent.hire(repo, player_id, first)
+		&"dismiss_agent":
+			return OwnAgent.dismiss(repo, player_id)
+		&"agent_looks":
+			return OwnAgent.set_looking(repo, player_id, HumanActions.yes(args, 0))
 		&"decline_offer":
 			return CareerOffers.decline(repo, player_id, first)
 		&"hire_service":
@@ -31,6 +39,8 @@ static func run(repo: CareerRepository, player_id: String, action: StringName, a
 			return MatchLobby.unfriend(repo, player_id, first)
 		&"scout":
 			return CareerDevelopment.scout(repo, player_id, first)
+		&"ask_manager":
+			return OwnManager.ask(repo, player_id, first, HumanActions.text(args, 1), args.size() > 2 and args[2] is bool and bool(args[2]))
 		&"interview":
 			return PressRoom.answer(repo, player_id, HumanActions.whole(args, 0), HumanActions.text(args, 1))
 		&"training":

@@ -95,7 +95,7 @@ static func day_phases(day: int) -> Array[Dictionary]:
 	if GameDate.month_and_day(day).y == 1 and day > 0:
 		phases.append(_phase(8 * 60, "Monthly review", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 			return WorldDevelopment.monthly(repo, today, rng) and ManagerDecisions.review_lineups(repo, today) and _reputation_drift(repo, today, rng) \
-				and WorldFinance.monthly(repo, today) and Sponsors.monthly(repo, today, rng) and ClubBoard.help(repo, today, rng) and CareerHumanContracts.monthly(repo, today, rng) \
+				and WorldFinance.monthly(repo, today) and Sponsors.monthly(repo, today, rng) and ClubBoard.help(repo, today, rng) \
 				and CareerSeriesEngine.monthly(repo, today) and CareerPeople.monthly(repo, today, rng) \
 				and WorldStaff.monthly(repo, today, rng) and WorldAmateurs.monthly(repo, today, rng) \
 				and Academies.monthly(repo, today, rng) and ClubKnowledge.monthly(repo) and ManagerDeals.monthly(repo, today) and Agents.monthly(repo, today, rng) \
@@ -122,10 +122,12 @@ static func day_phases(day: int) -> Array[Dictionary]:
 ## What reaches the humans in the afternoon and evening, each at another time from day to day.
 static func later_phases(day: int) -> Array[Dictionary]:
 	return [_phase(_some_time(day, "offers", 3), "Offers and invitations", CareerOffers.daily),
-		_phase(_some_time(day, "answers", 7), "Clubs answer bids", ManagerDeals.daily)]
+		_phase(_some_time(day, "answers", 7), "Clubs answer bids", ManagerDeals.daily),
+		_phase(_some_time(day, "manager", 9), "Managers, agents and their players", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
+			return OwnManager.daily(repo, today, rng) and OwnAgent.daily(repo, today, rng))]
 
 
-## A minute between [constant MESSAGES] on [param day]. Its last digit is [param last], which keeps two kinds of
+## A minute between [constant MESSAGES] on [param day]. Its last digit is [param last], which keeps the kinds of
 ## messages and the matches from ever sharing one.
 static func _some_time(day: int, about: String, last: int) -> int:
 	var dice := RandomNumberGenerator.new()

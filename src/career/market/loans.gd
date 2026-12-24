@@ -3,7 +3,8 @@ extends RefCounted
 ## Young players who do not play go where they will: on market days in a window a club may lend one
 ## from its bench to a smaller club that would start them. The host pays what it can of the wage and
 ## the owner the rest. The player comes home when the loan is over, or as soon as the host lets
-## them go. Only AI players are lent for now, and never to or from a human manager's club.
+## them go. Never to or from a human manager's club.
+## Human professionals are not sent anywhere: they ask their manager ([OwnManager]) and get an offer to accept.
 
 const OLDEST: int = 22
 ## A player with a larger share of the team's maps than this is needed at home.
@@ -37,6 +38,9 @@ static func settle(repo: CareerRepository, day: int, rng: RandomNumberGenerator)
 		var back := _contract(player_id, parent.id, StringName(str(loan["parent_role"])), true, int(loan["parent_salary"]), day, int(loan["parent_end_day"]), rng)
 		if not repo.sign_contract(back) or not repo.add_news(day, WorldSimulation.NEWS_LOAN, WorldSimulation.MINOR,
 				"%s returns to %s from a loan at %s." % [player.nickname, parent.name, loan["host_name"]], player_id, parent.id):
+			return false
+		if player.is_human and not repo.add_news(day, WorldSimulation.NEWS_LOAN, WorldSimulation.HEADLINE,
+				"Your loan at %s is over. You are back at %s, on the bench until your manager has seen you." % [loan["host_name"], parent.name], player_id, parent.id, player_id):
 			return false
 	return true
 
@@ -107,12 +111,12 @@ static func host_for(repo: CareerRepository, clubs: Array[Dictionary], known: Di
 
 
 static func lend(repo: CareerRepository, member: Dictionary, parent: CareerRecords.OrganisationRecord, host: Dictionary, day: int,
-		rng: RandomNumberGenerator) -> bool:
+		rng: RandomNumberGenerator, until_day: int = -1) -> bool:
 	var player := member["player"] as CareerRecords.PlayerRecord
 	var old := member["contract"] as CareerRecords.ContractRecord
 	var org := host["org"] as CareerRecords.OrganisationRecord
 	var place := (host["weakest"] as Dictionary)["contract"] as CareerRecords.ContractRecord
-	var until := day + rng.randi_range(LENGTH.x, LENGTH.y)
+	var until := until_day if until_day > day else day + rng.randi_range(LENGTH.x, LENGTH.y)
 	var pays := mini(old.monthly_salary, WorldFinance.affordable_salary(repo.organisation_balance(org.id), WorldMarket.salary_for(org.tier, int(member["rating"])), org.tier))
 	var contract := _contract(player.id, org.id, place.role, false, pays, day, until, rng)
 	if not repo.end_contract(old.id, "terminated", day) or not repo.set_contract_substitute(place.id, true) \
@@ -123,6 +127,44 @@ static func lend(repo: CareerRepository, member: Dictionary, parent: CareerRecor
 			"parent_share": old.monthly_salary - pays, "parent_end_day": old.end_day}) \
 		and repo.add_news(day, WorldSimulation.NEWS_LOAN, WorldSimulation.NOTABLE if parent.tier == 1 else WorldSimulation.MINOR,
 			"%s, %d, joins %s on loan from %s until %s." % [player.nickname, player.age(day), org.name, parent.name, GameDate.format(until)], player.id, org.id)
+
+
+## The day a loan offered to a human on [param day] ends.
+static func over_on(day: int) -> int:
+	return day + LENGTH.y
+
+
+## A human professional goes to the club their manager found. "" or why not.
+static func accept(repo: CareerRepository, player_id: String, found: Dictionary) -> String:
+	var current := repo.active_contract(player_id)
+	if current == null or repo.market.loans().has(player_id):
+		return "This loan is no longer possible."
+	if repo.pending_fixture(player_id) != null:
+		return "Play your scheduled match first."
+	var day := repo.current_day()
+	var until := over_on(int(found["created_day"]))
+	if current.end_day < until + LEFT_AFTER:
+		return "Your contract ends too soon for a loan."
+	var org := repo.get_organisation(str(found["organisation_id"]))
+	var weakest: Dictionary = {}
+	for member: Dictionary in repo.roster(org.id):
+		if not (member["contract"] as CareerRecords.ContractRecord).is_substitute and not (member["player"] as CareerRecords.PlayerRecord).is_human:
+			weakest = member
+	if not org.active or weakest.is_empty() or repo.roster(org.id).size() >= WorldMarket.MAX_SQUAD:
+		return "%s have no place for you any more." % org.name
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(found["id"]))
+	var own := {"player": repo.get_player(player_id), "contract": current, "rating": repo.perceived_rating(player_id)}
+	var parent := repo.get_organisation(current.organisation_id)
+	return "" if repo.transaction(func() -> bool:
+		if not lend(repo, own, parent, {"org": org, "weakest": weakest}, day, rng, until) or not repo.set_offer_status(str(found["id"]), "accepted", day) \
+				or not repo.standing.set_looking(player_id, false):
+			return false
+		for other: Dictionary in repo.offers(player_id, true):
+			if str(other["status"]) == "pending" and not repo.set_offer_status(str(other["id"]), "withdrawn", day):
+				return false
+		return repo.add_news(day, WorldSimulation.NEWS_LOAN, WorldSimulation.HEADLINE, "You join %s on loan until %s. You start for them, and your pay stays the same." % [
+			org.name, GameDate.format(until)], player_id, org.id, player_id)) else "The loan could not be arranged."
 
 
 static func _contract(player_id: String, org_id: String, role: StringName, substitute: bool, salary: int, day: int, end_day: int,

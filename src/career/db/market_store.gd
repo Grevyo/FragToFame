@@ -142,6 +142,15 @@ func set_agent(player_id: String, agent_id: String, day: int) -> bool:
 		[player_id, agent_id, day])
 
 
+## The day a player signed with their agent, or -1.
+func agent_since(player_id: String) -> int:
+	return int(db.scalar("SELECT since_day FROM player_agent WHERE player_id = ?;", [player_id], -1))
+
+
+func drop_agent(player_id: String) -> bool:
+	return db.execute("DELETE FROM player_agent WHERE player_id = ?;", [player_id])
+
+
 ## Active AI players without an agent: id, nation_id, reputation.
 func players_without_agent() -> Array[Dictionary]:
 	return db.rows("""SELECT p.id, p.nation_id, COALESCE(r.value, 0) AS reputation FROM player p LEFT JOIN player_reputation r ON r.player_id = p.id

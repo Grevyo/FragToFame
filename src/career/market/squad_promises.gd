@@ -55,9 +55,13 @@ static func settle(repo: CareerRepository, day: int, _rng: RandomNumberGenerator
 			return false
 		var share := repo.market.share_played(player_id, org_id, int(promise["made_day"]))
 		var person := repo.person(player_id)
-		if share < 0.0 or person.is_empty():
+		if share < 0.0:
 			continue
 		var kept := share >= NEEDED[str(promise["kind"])]
+		if person.is_empty():
+			if not OwnManager.promise_due(repo, player_id, NAMES[str(promise["kind"])], kept, share, day):
+				return false
+			continue
 		var mood := int(person["happiness"]) + (KEPT_MOOD if kept else BROKEN_MOOD)
 		var leaves := int(person["wants_move"]) == 1 if kept else (int(person["wants_move"]) == 1 or int(person["loyalty"]) <= 13)
 		if not repo.set_person_mood(player_id, mood, leaves, "the club kept its word" if kept else "a broken promise", day):

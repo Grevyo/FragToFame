@@ -138,7 +138,7 @@ static func taste(age: int, manager: Dictionary) -> float:
 
 
 ## Monthly: every manager looks at the five. A substitute they now rate above the weakest starter
-## takes the place; loyal managers wait longer. Humans' places are decided by [CareerHumanContracts].
+## takes the place; loyal managers wait longer. Humans' places are decided by [OwnManager].
 static func review_lineups(repo: CareerRepository, day: int) -> bool:
 	var in_charge := leaders(repo)
 	var ratings := repo.management.ratings_since(day - FORM_DAYS)

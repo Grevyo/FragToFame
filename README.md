@@ -420,6 +420,19 @@ from spawn, so rounds often start with a long-range fight.
       match soon. **Invite** up to four; the button says how many queue, and they are on your side in the match.
 - [ ] Later in the day, or the next day, other people are online; most in the evening.
 
+### Manual test checklist (Manager, agent and loans)
+
+- [ ] Sign for a club: the offer on Home has **Ask for more** and **Ask for a starting place**. You can ask for one of the two.
+- [ ] By the evening **My Manager** shows who leads the team, what they said, what they see in you and who is after
+      your place.
+- [ ] Play badly or skip the team's scrims for a while with a good substitute behind you: a warning comes on a Monday, with a goal and
+      a day, also shown on Home. Reach it and you keep the place; miss it and you are on the bench.
+- [ ] Ask for a raise, another role or to leave, with and without **Insist**. Asking again too soon is not possible.
+- [ ] On the bench, ask for your place and for **a loan**. If a smaller club wants you, the loan is an offer on Home; you
+      start there for the same pay and come back when it ends.
+- [ ] **My Agent**: sign with one who would take you. On the 1st their share leaves your balance. Have them look for another
+      club: bids come more often, and sooner or later your manager may hear of it.
+
 ### Manual test checklist (The clock)
 
 - [ ] The top bar shows the date and the time. **Continue** runs the clock and stops when something comes in, with the time it
@@ -655,8 +668,7 @@ Start a new career (older saves lack this) and take a holiday of a few months.
       old one.
 - [ ] 60 days before your contract ends: a renewal offer on Home, or a headline that you will
       be released.
-- [ ] Play a few poor matches (rating under 0.85). On the 1st you may be benched (headline), and
-      your organisation's series are then simulated without you.
+- [ ] Lose your place (see "Manager, agent and loans"): your organisation's series are then simulated without you.
 
 ### Manual test checklist (Season endings and spending)
 

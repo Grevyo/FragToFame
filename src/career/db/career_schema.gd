@@ -24,6 +24,7 @@ extends RefCounted
 ##   person             an AI professional's personality, drive, goal and mood (never for humans)
 ##   relationship       how two players get on (-100..100)
 ##   memory, past_goal  what has happened to an AI professional and what they wanted before ([LifeStore])
+##   player_standing, agent_talk  human professionals and their manager and agents ([StandingStore])
 ##   player_talk        unhappy players and what their manager told them ([TalkStore])
 ##   city, venue, club, staff, staff_ability, staff_contract, past_club, amateur: the world around
 ##   the players, shared with world databases ([FoundationStore])
@@ -35,7 +36,7 @@ extends RefCounted
 ##   team_approach  how a team plays and how far the owner trusts its manager ([ManagementStore])
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 37
+const CURRENT_VERSION: int = 39
 ## The first version in which the human may be a manager instead of a player.
 const MANAGER_VERSION: int = 26
 
@@ -580,6 +581,38 @@ const MIGRATIONS: Array[PackedStringArray] = [
 		"DROP INDEX career_fixture_one_pending;",
 		"CREATE INDEX career_fixture_pending ON career_fixture(player_id) WHERE submission_id IS NULL;",
 		"ALTER TABLE world_news ADD COLUMN minute INTEGER NOT NULL DEFAULT 0 CHECK (minute BETWEEN 0 AND 1439);",
+	],
+	# v38 — human professionals and their managers and agents.
+	StandingStore.TABLES,
+	# v39 — loans offered to human professionals, and promises that come with a contract.
+	[
+		"""CREATE TABLE career_offer_v39 (
+			id TEXT PRIMARY KEY,
+			player_id TEXT NOT NULL REFERENCES human_profile(player_id),
+			organisation_id TEXT NOT NULL REFERENCES organisation(id),
+			kind TEXT NOT NULL CHECK (kind IN ('trial', 'contract', 'transfer', 'renewal', 'loan')),
+			role TEXT NOT NULL,
+			monthly_salary INTEGER NOT NULL CHECK (monthly_salary >= 0),
+			years INTEGER NOT NULL CHECK (years BETWEEN 1 AND 5),
+			created_day INTEGER NOT NULL,
+			expires_day INTEGER NOT NULL,
+			status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'passed', 'failed', 'declined',
+				'expired', 'withdrawn')),
+			fixture_id TEXT UNIQUE REFERENCES career_fixture(id),
+			resolved_day INTEGER,
+			negotiated INTEGER NOT NULL DEFAULT 0 CHECK (negotiated IN (0, 1)),
+			fee INTEGER NOT NULL DEFAULT 0 CHECK (fee >= 0),
+			promise TEXT NOT NULL DEFAULT '',
+			CHECK (expires_day >= created_day)
+		);""",
+		"""INSERT INTO career_offer_v39 (id, player_id, organisation_id, kind, role, monthly_salary, years, created_day,
+			expires_day, status, fixture_id, resolved_day, negotiated, fee)
+			SELECT id, player_id, organisation_id, kind, role, monthly_salary, years, created_day, expires_day, status,
+			fixture_id, resolved_day, negotiated, fee FROM career_offer;""",
+		"DROP TABLE career_offer;",
+		"ALTER TABLE career_offer_v39 RENAME TO career_offer;",
+		"CREATE UNIQUE INDEX career_offer_one_open ON career_offer(player_id, organisation_id) WHERE status = 'pending' OR (status = 'accepted' AND kind = 'trial');",
+		"CREATE INDEX career_offer_by_player ON career_offer(player_id, created_day DESC);",
 	],
 ]
 

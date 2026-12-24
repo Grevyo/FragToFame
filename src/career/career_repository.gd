@@ -37,6 +37,8 @@ var press := PressStore.new(db)
 var life := LifeStore.new(db)
 ## Talks between unhappy players and their managers.
 var talks := TalkStore.new(db)
+## Where human professionals stand with their manager.
+var standing := StandingStore.new(db)
 ## The people humans met in matchmaking, and their friends.
 var lobby := LobbyStore.new(db)
 ## What the news needs to follow its stories.
@@ -1130,7 +1132,8 @@ func wage_bill(org_id: String) -> int:
 
 ## Active human players under contract: player_id, monthly_salary, organisation_id.
 func paid_humans() -> Array[Dictionary]:
-	return db.rows("""SELECT c.player_id, c.monthly_salary, c.organisation_id FROM contract c
+	return db.rows("""SELECT c.player_id, c.monthly_salary + COALESCE((SELECT l.parent_share FROM loan l WHERE l.contract_id = c.id AND l.status = 'open'), 0) AS monthly_salary,
+			c.organisation_id FROM contract c
 		JOIN player p ON p.id = c.player_id WHERE c.status = 'active' AND p.is_human = 1;""")
 
 
@@ -1144,6 +1147,11 @@ func ledger(owner_id: String, player: bool = false, limit: int = 12) -> Array[Di
 func set_offer_salary(offer_id: String, salary: int) -> bool:
 	return db.execute("UPDATE career_offer SET monthly_salary = ?, negotiated = 1 WHERE id = ? AND status = 'pending';",
 		[maxi(salary, 0), offer_id])
+
+
+## A promise that comes with a pending contract offer ([SquadPromises]; "" for one that was refused). The talks are over with it.
+func set_offer_promise(offer_id: String, kind: String) -> bool:
+	return db.execute("UPDATE career_offer SET promise = ?, negotiated = 1 WHERE id = ? AND status = 'pending';", [kind, offer_id])
 
 
 # --- Season records, honours and human spending ------------------------------------------------

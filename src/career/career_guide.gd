@@ -60,7 +60,8 @@ const TOPICS: Array[Dictionary] = [
 	{"id": "week", "title": "The training week", "for": MANAGER, "pages": [&"team_week"], "text": [
 		"The staff plan each week from Monday. You set how hard it is and what it is about.",
 		"Hard weeks teach more and tire more. Tired players play worse and get injured more easily.",
-		"How good a session is depends on the staff, the facilities and the players' attitude."]},
+		"How good a session is depends on the staff, the facilities and the players' attitude.",
+		"On Squad & Tactics every player can have a plan: something to work on, a new role to learn, or an older teammate to learn from."]},
 	{"id": "transfers", "title": "Buying, selling and contracts", "for": MANAGER, "pages": [&"transfers"], "text": [
 		"First the club: they answer a bid within days, with a yes, a no or a price. Then the player, with pay, years and perhaps a promise.",
 		"Promises count. Somebody who was promised a place and does not get it is let down and may want to leave.",

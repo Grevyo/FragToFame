@@ -74,6 +74,8 @@ static func _for_club(repo: CareerRepository, club: String, action: StringName, 
 			return HumanManager.set_orders(repo, club, first, text(args, 1), yes(args, 2))
 		&"session":
 			return HumanManager.set_session(repo, club, whole(args, 0), whole(args, 1), StringName(text(args, 2)), text(args, 3))
+		&"plan":
+			return DevelopmentPlans.plan(repo, club, first, text(args, 1), text(args, 2))
 		&"hire":
 			return HumanManager.hire(repo, club, first, StringName(text(args, 1)))
 		&"dismiss":

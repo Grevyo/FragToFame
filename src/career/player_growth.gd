@@ -60,6 +60,8 @@ class Month extends RefCounted:
 	## What the team's sessions were worth to them, by activity ([TeamSessions]), and the days missed.
 	var practice: Dictionary = {}
 	var days_out: int = 0
+	## The abilities a manager has them work on ([DevelopmentPlans]).
+	var focus: Array = []
 	## The best teammate at each ability.
 	var teachers: Dictionary[StringName, int] = {}
 	## The [CareerPeople] row ({} before they have one), traits and morale (-20..20).
@@ -161,12 +163,15 @@ static func develop(truth: Dictionary, role: StringName, month: Month, rng: Rand
 	var rust := 0.0
 	if month.maps == 0 and month.age >= WASTED_AGES.x:
 		rust = RUST_BENCH if month.has_team else RUST_ALONE
+	var weights: Dictionary[StringName, float] = {}
 	for ability: StringName in CareerCatalog.ABILITIES:
-		if not truth.has(ability):
-			continue
+		if truth.has(ability):
+			weights[ability] = emphasis(ability, int(truth[ability]), role, month)
+	weights = DevelopmentPlans.turned(weights, month.focus, effort(month))
+	for ability: StringName in weights:
 		var before := int(truth[ability])
 		var mechanical := WorldDevelopment.MECHANICAL.has(ability)
-		var chance := grow * emphasis(ability, before, role, month)
+		var chance := grow * weights[ability]
 		if month.age > 28 and not mechanical and own <= ceiling + 2:
 			# Veterans pick up experience by playing.
 			chance = maxf(chance, 0.05 * match_worth(month, own))

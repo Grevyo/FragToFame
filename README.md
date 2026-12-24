@@ -440,6 +440,7 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] **World → Players**: filter by role, region, nation, age, contract and rating, sort, and page on. Open a player and come back: the filters are still set.
 - [ ] **World → News**: choose a topic, and go back page by page with **Older**.
 - [ ] **World → Hall of Fame → Team of the week**; on Mondays it is in the news too.
+- [ ] As a manager: **Squad & Tactics → Plans for each player**. Give a young player something to work on and a mentor; play somebody in another role and have them learn it.
 - [ ] As a manager: **My Club → Boardroom**. Ask the owner for something, move money between transfers and wages, look at the month-by-month chart. In a club of your own, set the budgets and build.
 - [ ] **Transfers & Contracts → What your scouts look for**: give them a role and an age, and see whom they name on Mondays.
 - [ ] A team's **History** tab has its club records.

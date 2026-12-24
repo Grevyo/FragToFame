@@ -112,6 +112,7 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 	var opinions := repo.all_perceived()
 	var watched := repo.maps_since(day - 30)
 	var months := gather_months(repo, day, truths, opinions)
+	DevelopmentPlans.gather(repo, months)
 	for found: Dictionary in repo.ai_players():
 		var id := str(found["id"])
 		var truth: Dictionary = truths.get(id, {})
@@ -142,7 +143,7 @@ static func monthly(repo: CareerRepository, day: int, rng: RandomNumberGenerator
 		seen.merge(revised, true)
 		if not repo.set_perceived(id, seen, new_confidence, day):
 			return false
-	return repo.team.clear_practice() and _breakthroughs(repo, day)
+	return DevelopmentPlans.monthly(repo, day, months, truths, rng) and repo.team.clear_practice() and _breakthroughs(repo, day)
 
 
 ## What every AI player went through in the month before [param day], by player id: simulated maps

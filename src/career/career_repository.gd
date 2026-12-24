@@ -830,6 +830,10 @@ func news_on(day: int, min_importance: int = 1, everyone: bool = false) -> Array
 		ORDER BY id;""", [day, min_importance, for_whom, for_whom])
 
 
+func set_preferred_role(player_id: String, role: StringName) -> bool:
+	return db.execute("UPDATE player SET preferred_role = ? WHERE id = ?;", [String(role), player_id])
+
+
 ## Active AI players with simulated abilities: id, nickname, birth_day, preferred_role,
 ## organisation_id (or null), tier (of their organisation, or null), reputation.
 func ai_players() -> Array[Dictionary]:

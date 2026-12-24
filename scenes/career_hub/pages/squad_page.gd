@@ -5,6 +5,8 @@ extends CareerPage
 var status_label: Label
 var sliders: Dictionary[StringName, HSlider] = {}
 var apply_button: Button
+## Player id → [focus, mentor] (tests use them).
+var plan_options: Dictionary[String, Array] = {}
 
 var _club: String = ""
 
@@ -25,6 +27,7 @@ func build_page() -> void:
 	status_label = UIFactory.label("", &"WarningLabel", true)
 	add_child(status_label)
 	_line_up(career().repo)
+	_plans(career().repo)
 	_tactics(career().repo)
 
 
@@ -96,6 +99,54 @@ func _player_row(grid: GridContainer, member: Dictionary, others: Array[Dictiona
 		var other_id := (others[index]["player"] as CareerRecords.PlayerRecord).id
 		decide(self, status_label, &"swap", [other_id if contract.is_substitute else player.id, player.id if contract.is_substitute else other_id]))
 	grid.add_child(swap)
+
+
+## What each player works on by themselves, and whom they learn from.
+func _plans(repo: CareerRepository) -> void:
+	var card := UIFactory.card(self, "Plans for each player")
+	if not repo.manager.runs(_club, HumanManager.TRAINING):
+		card.add_child(UIFactory.label("Your staff run the training. You can take that back under My Career.", &"MutedLabel", true))
+		return
+	card.add_child(UIFactory.label("Working on one thing leaves less time for the rest. A mentor passes on how to be a professional, so look at who they are, and at whether the two get on.", &"MutedLabel", true))
+	var plans := repo.team.plans()
+	var today := repo.current_day()
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override(&"h_separation", 18)
+	grid.add_theme_constant_override(&"v_separation", 8)
+	card.add_child(grid)
+	for header: String in ["Player", "Age", "Works on", "Learns from", "How it goes"]:
+		grid.add_child(UIFactory.label(header.to_upper(), &"SectionLabel"))
+	for member: Dictionary in repo.roster(_club):
+		var player := member["player"] as CareerRecords.PlayerRecord
+		if player.is_human:
+			continue
+		var plan: Dictionary = plans.get(player.id, {})
+		grid.add_child(player_link(player.id, player.nickname))
+		grid.add_child(UIFactory.label(str(player.age(today))))
+		var focuses: Array[String] = []
+		focuses.assign(DevelopmentPlans.FOCUSES.keys())
+		if (member["contract"] as CareerRecords.ContractRecord).role == player.preferred_role:
+			focuses.erase(DevelopmentPlans.ROLE)
+		var focus := OptionButton.new()
+		for id: String in focuses:
+			focus.add_item(str(DevelopmentPlans.FOCUSES[id][0]))
+		focus.select(maxi(focuses.find(str(plan.get("focus", ""))), 0))
+		grid.add_child(focus)
+		var mentors: Array[String] = [""]
+		var mentor := OptionButton.new()
+		mentor.add_item("Nobody")
+		for other: Dictionary in DevelopmentPlans.mentors(repo, _club, player.id):
+			mentors.append(str(other["id"]))
+			mentor.add_item(str(other["nickname"]))
+		mentor.select(0 if plan.get("mentor_id") == null else maxi(mentors.find(str(plan["mentor_id"])), 0))
+		mentor.disabled = mentors.size() == 1
+		grid.add_child(mentor)
+		var save := func(_index: int) -> void: decide(self, status_label, &"plan", [player.id, focuses[focus.selected], mentors[mentor.selected]])
+		focus.item_selected.connect(save)
+		mentor.item_selected.connect(save)
+		plan_options[player.id] = [focus, mentor]
+		grid.add_child(UIFactory.label("" if plan.is_empty() else DevelopmentPlans.going(repo, plan, player.id), &"MutedLabel"))
 
 
 func _tactics(repo: CareerRepository) -> void:

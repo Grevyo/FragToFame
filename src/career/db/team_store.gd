@@ -54,6 +54,19 @@ const TABLES: PackedStringArray = [
 	) WITHOUT ROWID;""",
 ]
 
+## What a human manager has single players work on, and whom they learn from ([DevelopmentPlans]).
+const PLANS: PackedStringArray = [
+	"""CREATE TABLE development_plan (
+		player_id TEXT PRIMARY KEY REFERENCES player(id) ON DELETE CASCADE,
+		organisation_id TEXT NOT NULL REFERENCES organisation(id) ON DELETE CASCADE,
+		focus TEXT NOT NULL DEFAULT '',
+		mentor_id TEXT REFERENCES player(id) ON DELETE SET NULL,
+		since_day INTEGER NOT NULL,
+		progress REAL NOT NULL DEFAULT 0,
+		lesson_day INTEGER NOT NULL DEFAULT -1000
+	) WITHOUT ROWID;""",
+]
+
 var db: CareerDatabase
 
 
@@ -251,6 +264,44 @@ func practice() -> Dictionary[String, Dictionary]:
 
 func clear_practice() -> bool:
 	return db.execute("DELETE FROM player_practice;")
+
+
+# --- Plans for single players ------------------------------------------------------------------
+
+## {player_id: row}.
+func plans() -> Dictionary[String, Dictionary]:
+	var found: Dictionary[String, Dictionary] = {}
+	for row: Dictionary in db.rows("SELECT * FROM development_plan ORDER BY player_id;"):
+		found[str(row["player_id"])] = row
+	return found
+
+
+## Another focus starts from nothing; what was learnt of a role stays while the plan is about it.
+func set_plan(player_id: String, org_id: String, focus: String, mentor_id: String, day: int) -> bool:
+	return db.execute("""INSERT INTO development_plan (player_id, organisation_id, focus, mentor_id, since_day) VALUES (?1, ?2, ?3, ?4, ?5)
+		ON CONFLICT(player_id) DO UPDATE SET progress = CASE WHEN focus = excluded.focus AND organisation_id = excluded.organisation_id THEN progress ELSE 0 END,
+			organisation_id = excluded.organisation_id, focus = excluded.focus, mentor_id = excluded.mentor_id, since_day = excluded.since_day;""",
+		[player_id, org_id, focus, null if mentor_id.is_empty() else mentor_id, day])
+
+
+func set_plan_progress(player_id: String, progress: float) -> bool:
+	return db.execute("UPDATE development_plan SET progress = ? WHERE player_id = ?;", [progress, player_id])
+
+
+func set_plan_focus(player_id: String, focus: String) -> bool:
+	return db.execute("UPDATE development_plan SET focus = ? WHERE player_id = ?;", [focus, player_id])
+
+
+func set_lesson(player_id: String, day: int) -> bool:
+	return db.execute("UPDATE development_plan SET lesson_day = ? WHERE player_id = ?;", [day, player_id])
+
+
+func drop_mentor(player_id: String) -> bool:
+	return db.execute("UPDATE development_plan SET mentor_id = NULL WHERE player_id = ?;", [player_id])
+
+
+func clear_plan(player_id: String) -> bool:
+	return db.execute("DELETE FROM development_plan WHERE player_id = ?;", [player_id])
 
 
 ## Average level of each AI player (the ceiling left out): {player_id: level}.

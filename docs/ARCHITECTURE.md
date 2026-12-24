@@ -1048,6 +1048,11 @@ club reports, loans, agents and promises.
     retake) into `counts.situations`; simulated maps name no attacking team id, so they skip that work.
   - **Achievements (save schema v43, `Achievements`, `own_achievement`).** A list each for players and managers; `facts` counts what the
     database already records, `daily` notes what was reached. They give nothing: the few notable ones become news.
+  - **Plans for single players (save schema v47, `development_plan`).** `DevelopmentPlans` lets a human manager give a player something to
+    work on, a new role to learn or a mentor. A focus only moves the weights in `PlayerGrowth.develop` (their sum stays the same), so
+    it is no advantage over clubs of the world. A role is learnt over months of playing it (`role_step`) and then becomes the player's
+    preferred one. A mentor's lesson depends on both characters and their relationship: a professional one leaves a `mentored` memory,
+    a careless one can cost the pupil some of theirs.
   - **The boardroom and the scouts (save schema v46, `BoardroomStore`).** `Boardroom` is a human manager's monthly meeting with the owner:
     transfer money, wages, a facility or another goal. The answer comes from the club's money (`ClubBoard.outlook`), the owner's ambition
     and patience and their trust in the manager (`team_approach.trust`). Budgets can be shifted at a year of wages for the same transfer

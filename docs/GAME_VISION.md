@@ -229,7 +229,7 @@ The manager controls:
   substitutes, all judged on perceived values like the AI organisations.
 - **Staff:** coaches, analysts and scouts with their own traits; they shape training, scouting
   accuracy and preparation. (Staff also exist in the Player Career world.)
-- **Training and development:** the team's schedule; AI players develop from it.
+- **Training and development:** the team's schedule, and plans and mentors for single players; AI players develop from it.
 - **Finances and the board:** budget, sponsors and prize money, a monthly meeting with the owner, with board expectations by tier
   and reputation; failing them can cost the job, and managers can be offered other jobs.
 

@@ -884,8 +884,9 @@ Kilnmarket (official map):
 
 Jadewell (official map) and the maps in play:
 
-- [ ] **FPS Sandbox → Jadewell.** Cross the Well by both trunks, walk round the pool below, and take the Bat
-      Stair and the Sluice up to the sites. Look for the volcano (north-west) and the rainbow (north-east).
+- [ ] **FPS Sandbox → Jadewell.** Cross the Well by all three trunks and drop in from its rim. Reach B by the Moss
+      Steps, the Garden Steps and the Priest's Stair, and A by the Sun Stairs, the aqueduct from the palace loft and
+      the Rim Stair. Does it still feel like lanes anywhere? Can you get stuck or out of the map? Look for the volcano (north-west) and the rainbow (north-east).
 - [ ] Brush past ferns, grass and vines: they never stop you or a bullet.
 - [ ] Practise a match with bots on it from both sides. Is anything hard to see against the green?
 - [ ] In a **new** career, **Team Week → Maps** names the map that is resting and the day it changes. On 1 July

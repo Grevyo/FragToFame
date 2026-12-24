@@ -952,7 +952,7 @@ the others and 62% on Rooftops (60 matches each), so those two still lean to one
 | Kestrel Keep | 13.0 → 6.5 m | 67 → 16% | 103 → 44 m | 131 → 60 m | 11.5 s |
 | Barnwell | 18.5 → 6.0 m | 76 → 18% | 166 → 42 m | 200 → 60 m | 11.1 s |
 | Saffra | 8.0 → 6.0 m | 31 → 15% | 58 → 39 m | 78 → 52 m | 12.1 s |
-| Jadewell (new, 2026-12-24) | 6.0 m | 18% | 45 m | 57 m | 10.3 s |
+| Jadewell (revision 2, 2026-12-24) | 6.2 m | 12% | 44 m | 60 m | 9.6 s |
 
 **Switchyard** (`map_f2f_switchyard`, `tools/author_switchyard.gd`, revision 5): a rail
 switching station over a turbine works, about 120 × 160 m inside an irregular fifteen-sided
@@ -1015,21 +1015,23 @@ Path, the West Path, the Avenue Path or the Back Gate from the ginnels (attacker
 earliest). Defenders reach A in 8.7 s and B in 7.4 s, 2.9 s and 6.6 s ahead of the first attacker;
 rotating takes 10.8 s. B is far from the attackers' house, as in the drawing.
 
-**Jadewell** (`map_f2f_jadewell`, `tools/author_jadewell.gd`): a flooded jungle temple just after a
+**Jadewell** (`map_f2f_jadewell`, `tools/author_jadewell.gd`, revision 2): a flooded jungle temple just after a
 storm, bright green under a teal sky with a double rainbow in one direction and a smoking volcano in
 the other. The mood asked for is the overgrown temple maps of classic competitive shooters; the layout, the ruins
-and every surface are original. Nothing in it is a street grid: the lanes are curved clefts between mossy
-limestone, and the middle has two levels. **Mid is the Well**, a round sinkhole 23 m across. Two fallen
-kapok trunks cross it by Shrine Island at ground level; 5 m below, a jade pool rings the island, reached by
-the Moss Steps, with a cave stair to each site (the Bat Stair towards A, the Sluice into B). Whoever
-crosses above can be shot from below and the other way round. **Site A, the Sun Terrace** (3 m up, east), lies at the foot of a
-stepped pyramid with a sun stone on the altar: attackers climb the Sun Stairs from the long Orchid Trail
-or the Idol Stairs off the Stela Path, or come round by the West Gate. **Site B, the Drowned Court** (2.5 m down, west), is a
-sunken ball court with turquoise benches, stone rings and standing water, entered by the Gully Ramp, the
-Overlook Ramp and the Sluice. Defenders reach A in 6.8 s and B in 6.9 s; the first attackers reach an
-entrance of A 3.5 s after them and one of B 2.8 s after them; rotating takes 10.3 s. In the simulator attackers win about 43%
-of rounds (300 matches): it leans to the defence. 17 surfaces and ten pieces (kapok, jungle palm, fern, tall
-grass, vines, stone head, serpent head, stela, court ring, sun stone) were added to the Creation Studio for it.
+and every surface are original. Revision 2 (owner feedback: the look is right, but it was three lanes with two long
+tunnels round the outside) is a new layout with no lanes at all: one bowl with a city round its rim, where the
+choice is high or low. **The Well**, a sinkhole 32 m across and 4.5 m deep, is the middle of everything. The World
+Tree grows out of it, and fallen trunks join its deck to the south, east and north rims. **Site B, the Drowned
+Court**, is on the floor of the Well: the Moss Steps come down on the pool side and lead round under the trunks, the
+Garden Steps come from the Hanging Gardens (a ledge half way down, west), the Priest's Stair is the defenders', the
+Serpent Tunnel joins it to A's foot, and anybody may drop in from the rim. **Site A, the Sun Terrace**, stands 3 m
+above the rim at the foot of the pyramid, open towards the Well: the Sun Stairs climb to it from the Idol Court
+and an aqueduct crosses to it from the loft of the Ruined Palace, a block of rooms with six doors. Loose ruins
+break the rest into clearings; no route runs along the edge of the map. Defenders reach A in 5.3 s and B in 5.7 s,
+4.4 s and 3.5 s before the first attacker reaches an entrance; rotating takes about 9.6 s. In the simulator attackers win
+about 62% of rounds (180 matches): it leans to the attack, about as much as Rooftops. 17 surfaces and ten pieces
+(kapok, jungle palm, fern, tall grass, vines, stone head, serpent head, stela, court ring, sun stone) were added to
+the Creation Studio for it.
 
 **Saffra** (`map_f2f_saffra`, `tools/author_saffra.gd`, revision 3): the seventh official map,
 a desert old town at night built to the conventions of classic competitive defuse maps, with an
@@ -1439,6 +1441,7 @@ Planned scope:
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
 | 2026-12-23 | Single player ready for a month of play (owner request): amateur matches are against amateurs of your level, clubs invite you to a trial only after seeing you play, trials vary in opponent and map, a free agent's Continue stops weekly; in matches a scoreboard on Tab and at the end, teammates to watch after dying, and no development readouts. The local build can simulate your own matches for testing. |
+| 2026-12-24 | Jadewell revision 2 (owner feedback: too much a three-lane map, two long tunnels round it): a new layout round one great sinkhole, with B on its floor and A above it, joined by trunks, gardens, a palace of rooms, an aqueduct and a tunnel. |
 | 2026-12-24 | Jadewell (owner request), an official map in a flooded jungle temple: a two-level sinkhole for a middle, a pyramid site and a sunken ball court, under a rainbow and a volcano. Careers now keep seven maps in play and rest the one teams ban most, changing at New Year and in July. |
 | 2026-12-24 | Match days in the town, and a fairer world: the team meets at the arena and the match starts from its stage; time passes where you stand. Stars cost more, listen to better pay and get a share of prizes, so the richest clubs pile up about a third less in three years (the strongest club still wins about as many titles); long careers stay quick; managers looking for a job find a few open on the first day and hear of others, and of missing players. |
 | 2026-12-24 | The town (owner request, Milestone 24): leaving a place opens a map to travel by; seven places with rooms and doors, ready for designed scenes. |

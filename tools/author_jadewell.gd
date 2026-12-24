@@ -2,80 +2,138 @@ extends "res://tools/map_author_base.gd"
 ## Authoring session for the official map "Jadewell": a jungle temple city round a great sinkhole,
 ## in the hour after a storm. The layout and every name are original.
 ##
-## No other official map is shaped like it: nothing stands on a grid. The lanes are drawn as curved
-## strips (STRIPS) and yards (YARDS) at their own level, and the rock and ruins between them are
-## what is left of the ground when those are cut out of it ([method _rock]), in uneven chunks.
+## There are no lanes. The map is one bowl with a city round its rim, and the choice is high or low:
 ##
-## - Mid is the Well, on two levels. Above, two fallen kapok trunks reach a shrine island from the
-##   rims; below, 5 m down, a ring of shallow jade water runs round the island, with the Moss Steps
-##   in from the attackers, the Bat Stair out towards A and the Sluice out towards B.
-## - A, the Sun Terrace (east), stands 3 m up at the foot of a pyramid: attackers climb the Sun Stairs
-##   at the end of the long Orchid Trail, the Idol Stairs off the Stela Path, or the West Gate.
-## - B, the Drowned Court (west), is an old ball court sunk 2.5 m into the ground: attackers drop into it
-##   from Fern Gully, the Overlook or the Sluice.
+## - The Well, a sinkhole 32 m across and 4.5 m deep, is the middle of everything. A giant kapok, the World
+##   Tree, grows from a mound in it, and three fallen trunks reach the deck round its foot from the rims.
+## - B, the Drowned Court, is on the floor of the Well. The Moss Steps, the Garden Steps, the Priest's Stair and
+##   the Serpent Tunnel walk down to it, and anybody may jump in from the rim.
+## - A, the Sun Terrace, stands 3 m above the rim at the foot of a pyramid, open towards the Well.
+## - Round the rim: the Meadow (attackers), the Ruined Palace (rooms, with a loft whose aqueduct crosses to A),
+##   the Hanging Gardens (a ledge half way down), the Priest's Court and the North Rim (defenders).
+##
+## Ground is drawn as yards (YARDS) at their own level; the rock round them is what is left when those are cut
+## out of it ([method _rock]), and ISLES are the ruins left standing inside a yard.
 ##
 ## Bots climb at most 0.1 m and walk slopes up to about 24 degrees, so stairs are long and floors flush.
 ##
 ## Run:  <godot> --headless --path <project> --script res://tools/author_jadewell.gd
 ## (add `-- --dry-run` to validate and print timings without publishing).
 
-const POOL: float = -5.0
+const POOL: float = -4.5
+const GARDEN: float = -2.2
 const TERRACE: float = 3.0
-const COURT: float = -2.5
 const DEPTH: float = -9.0
-const WELL: Vector2 = Vector2(0, 4)
-const WELL_RADIUS: float = 11.5
-const SITE_A: Vector3 = Vector3(30.5, TERRACE, -21.5)
-const SITE_B: Vector3 = Vector3(-32, COURT, -20.5)
+const TREE: Vector2 = Vector2(-3, 2)
+const MOUND_RADIUS: float = 4.7
+const SITE_A: Vector3 = Vector3(30, TERRACE, -21.5)
+const SITE_B: Vector3 = Vector3(-13, POOL, -3.6)
 const GRASS: String = "jungle_grass"
 const PAVED: String = "temple_paving"
+## The floor of the sinkhole.
+const BOWL: Array = [Vector2(-17, -10), Vector2(-8, -14.5), Vector2(3, -13.5), Vector2(10, -7), Vector2(11.5, 3),
+	Vector2(7.5, 13), Vector2(-3, 17), Vector2(-13, 15), Vector2(-19, 9), Vector2(-20.5, -1)]
 
 ## Slopes: [name, low end (x, z), its level, high end, its level, width]. Their ground is cut first.
 const SLOPES: Array = [
-	["Moss Steps", Vector2(-7.2, 13.3), POOL, Vector2(-7.2, 26), 0.0, 4.4],
-	["Bat Stair", Vector2(8.6, -5.4), POOL, Vector2(8.6, -18), 0.0, 4.6],
-	["Sluice", Vector2(-15, 1.5), POOL, Vector2(-21, -1.6), COURT, 4.4],
-	["West Gate", Vector2(12.0, -21.5), 0.0, Vector2(19.6, -21.5), TERRACE, 5.0],
-	["Idol Stairs", Vector2(23.5, -5.4), 0.0, Vector2(23.5, -13.1), TERRACE, 5.0],
-	["Sun Stairs", Vector2(36, -5.4), 0.0, Vector2(36, -13.1), TERRACE, 6.0],
-	["Terrace Steps", Vector2(32, -39.2), 0.0, Vector2(32, -31.4), TERRACE, 6.0],
-	["Court Steps", Vector2(-28.6, -31.0), COURT, Vector2(-28.6, -37.8), 0.0, 5.4],
-	["Vine Ledge", Vector2(-21.2, -17.6), COURT, Vector2(-13.8, -14.9), 0.0, 4.4],
-	["Overlook Ramp", Vector2(-32.5, -8.0), COURT, Vector2(-32.5, -0.8), 0.0, 5.0],
-	["Gully Ramp", Vector2(-40.8, -20.4), COURT, Vector2(-47.6, -19.4), 0.0, 5.4],
+	["Moss Steps", Vector2(5.4, 11.2), POOL, Vector2(5.4, 23.6), 0.0, 4.6],
+	["Priest's Stair", Vector2(-9, -13.4), POOL, Vector2(-9, -25.6), 0.0, 5.0],
+	["Serpent Tunnel", Vector2(10, -2.2), POOL, Vector2(22.2, -2.2), 0.0, 4.6],
+	["Garden Steps", Vector2(-18.4, 5.2), POOL, Vector2(-25.2, 5.2), GARDEN, 6.0],
+	["Garden Ramp", Vector2(-29.5, 15.4), GARDEN, Vector2(-28, 22.9), 0.0, 5.6],
+	["Priest's Ramp", Vector2(-30, -5.6), GARDEN, Vector2(-30, -12.9), 0.0, 5.0],
+	["Sun Stairs", Vector2(27.5, -4.9), 0.0, Vector2(27.5, -13.1), TERRACE, 7.0],
+	["Rim Stair", Vector2(6.2, -24), 0.0, Vector2(14.2, -24), TERRACE, 5.0],
+	["Terrace Steps", Vector2(29, -39.7), 0.0, Vector2(29, -31.9), TERRACE, 6.0],
+	["Loft Stairs", Vector2(35.6, 18.4), 0.0, Vector2(35.6, 10.0), TERRACE, 4.6],
 ]
-## Yards: [name, outline, level, floor].
+## Yards: [name, outline, level, floor]. Where two overlap the earlier one wins.
 const YARDS: Array = [
-	["Basecamp", [Vector2(-12, 43), Vector2(10, 42), Vector2(13, 47), Vector2(12, 53), Vector2(-11, 54)], 0.0, GRASS],
-	["Howler Court", [Vector2(-11, 27), Vector2(-9.6, 25.9), Vector2(9, 25.5), Vector2(13, 28), Vector2(11, 34), Vector2(-9, 34.5)], 0.0, PAVED],
-	["South Rim", [Vector2(0, 10), Vector2(8, 10), Vector2(9, 26), Vector2(0.5, 26)], 0.0, GRASS],
-	["North Rim", [Vector2(-9.5, -4), Vector2(2, -5), Vector2(3, -15), Vector2(-9, -16)], 0.0, GRASS],
-	["Observatory", [Vector2(-11, -31), Vector2(10, -30), Vector2(13, -36), Vector2(9, -45), Vector2(-9, -46), Vector2(-13, -39)], 0.0, PAVED],
-	["Bat Landing", [Vector2(5.5, -17.8), Vector2(12.2, -17.8), Vector2(12.2, -24.5), Vector2(5, -25)], 0.0, PAVED],
-	["Idol Room", [Vector2(15.5, -5.6), Vector2(27, -5.6), Vector2(27, 2), Vector2(16, 3)], 0.0, PAVED],
-	["Sun Terrace", [Vector2(19.5, -28.5), Vector2(24, -31.5), Vector2(37, -31.5), Vector2(41, -24), Vector2(39.6, -13), Vector2(21, -13), Vector2(19.5, -15)], TERRACE, PAVED],
-	["Drowned Court", [Vector2(-42, -31), Vector2(-25, -31.5), Vector2(-20.5, -27), Vector2(-20.5, -13), Vector2(-27, -10), Vector2(-39, -11), Vector2(-43.5, -18)], COURT, GRASS],
+	["Jade Pool", [Vector2(-2, -12.5), Vector2(3, -12.6), Vector2(9.6, -6.8), Vector2(11, 3), Vector2(7, 12.4), Vector2(-2, 16), Vector2(-5, 12), Vector2(-8.6, 7), Vector2(-7.6, -2), Vector2(-5, -7)], POOL, "jade_water"],
+	["Well Floor", BOWL, POOL, GRASS],
+	["Palace Loft", [Vector2(31.4, 1.9), Vector2(39, 1.9), Vector2(39, 11.1), Vector2(31.4, 11.1)], TERRACE, PAVED],
+	["Aqueduct", [Vector2(34, -5), Vector2(37, -5), Vector2(37, -13.2), Vector2(34, -13.2)], TERRACE, PAVED],
+	["Hanging Gardens", [Vector2(-38, -3), Vector2(-34, -6), Vector2(-23, -6), Vector2(-19, -3), Vector2(-18.5, 9), Vector2(-21, 15.8), Vector2(-35, 16), Vector2(-39, 8)], GARDEN, GRASS],
+	["Basecamp", [Vector2(-8, 37), Vector2(11, 37), Vector2(13, 45), Vector2(11, 56), Vector2(-8, 56.5), Vector2(-10.5, 47)], 0.0, GRASS],
+	["Rain Balcony", [Vector2(5, 14), Vector2(10.5, 4), Vector2(10.9, 0.9), Vector2(13.6, 0.9), Vector2(13.6, 18.2), Vector2(8, 17)], 0.0, PAVED],
+	["Ruined Palace", [Vector2(13.5, 1.4), Vector2(39, 1.4), Vector2(39, 21.6), Vector2(13.5, 21.6)], 0.0, PAVED],
+	["Idol Court", [Vector2(22, -5), Vector2(39, -5), Vector2(39, 1.5), Vector2(22, 1.5)], 0.0, PAVED],
+	["Meadow", [Vector2(-33, 23), Vector2(-21, 19.5), Vector2(-15, 13), Vector2(6, 12), Vector2(13.6, 18), Vector2(13.6, 21.5), Vector2(34, 21.5), Vector2(36, 27), Vector2(26, 34), Vector2(13, 38), Vector2(-12, 38.5), Vector2(-26, 35), Vector2(-34, 29)], 0.0, GRASS],
+	["Sun Terrace", [Vector2(14, -27), Vector2(20, -32), Vector2(37, -32), Vector2(41, -24), Vector2(40, -13), Vector2(16, -13), Vector2(14, -15)], TERRACE, PAVED],
+	["North Rim", [Vector2(-6.6, -27), Vector2(-6.6, -12), Vector2(3, -12), Vector2(9.5, -5.6), Vector2(14.1, -5.4), Vector2(14.1, -27)], 0.0, GRASS],
+	["Priest's Court", [Vector2(-37, -12.4), Vector2(-22, -12.2), Vector2(-17.5, -9), Vector2(-11.3, -12), Vector2(-11.3, -28), Vector2(-21, -35), Vector2(-32, -31), Vector2(-38, -21)], 0.0, GRASS],
+	["Observatory", [Vector2(-20, -34.6), Vector2(-11.4, -25.5), Vector2(14, -26.9), Vector2(13, -34), Vector2(11, -42), Vector2(-8, -43.5), Vector2(-16, -40)], 0.0, PAVED],
+	["Sun Yard", [Vector2(11, -43), Vector2(13, -33), Vector2(22, -35.5), Vector2(26, -39.5), Vector2(34, -39.5), Vector2(34, -46), Vector2(20, -47)], 0.0, PAVED],
 ]
-## Lanes: [name, centre line, width, level, floor].
-const STRIPS: Array = [
-	["Root Causeway", [Vector2(-2.5, 44), Vector2(-4.5, 33)], 6.4, 0.0, GRASS],
-	["Orchid Trail", [Vector2(10, 48), Vector2(25, 45), Vector2(37, 37), Vector2(41, 23), Vector2(36, 9), Vector2(36, -5.6)], 6.2, 0.0, GRASS],
-	["Stela Path", [Vector2(10, 30.5), Vector2(19, 27), Vector2(23.5, 16), Vector2(21, 2)], 5.0, 0.0, PAVED],
-	["Fern Gully", [Vector2(-9, 48), Vector2(-24, 45), Vector2(-37.5, 38), Vector2(-46, 24), Vector2(-41.5, 9), Vector2(-48.5, -3), Vector2(-50.4, -22.5)], 6.0, 0.0, GRASS],
-	["Overlook", [Vector2(-9, 30.5), Vector2(-20, 27), Vector2(-28, 17), Vector2(-32.5, 3), Vector2(-32.5, -1)], 5.0, 0.0, GRASS],
-	["Quetzal Passage", [Vector2(-4, -13.5), Vector2(5.4, -22.6), Vector2(-1.5, -32)], 5.4, 0.0, PAVED],
-	["Obsidian Lane", [Vector2(9, -34.4), Vector2(18.5, -36), Vector2(26, -42.4), Vector2(35.2, -42.4)], 6.0, 0.0, PAVED],
-	["Priest's Walk", [Vector2(-9, -41.5), Vector2(-18, -42.4), Vector2(-24.5, -40.6), Vector2(-31.6, -40.6)], 6.0, 0.0, PAVED],
-	["Vine Ledge Top", [Vector2(-7, -11.6), Vector2(-14.2, -15.05)], 4.4, 0.0, GRASS],
-	["Moss Mouth", [Vector2(-7.2, 9.5), Vector2(-7.2, 13.6)], 4.4, POOL, "jade_water"],
-	["Bat Mouth", [Vector2(8.4, -1), Vector2(8.6, -5.6)], 4.6, POOL, "jade_water"],
-	["Sluice Mouth", [Vector2(-8, 3.2), Vector2(-15.2, 1.4)], 4.4, POOL, "jade_water"],
-	["Sluice Gate", [Vector2(-20.8, -1.5), Vector2(-24.6, -6), Vector2(-24.4, -13)], 4.4, COURT, "jade_water"],
+## Ruins and rocks left standing inside a yard: [outline, base, height above it, ruin].
+const ISLES: Array = [
+	# The Meadow: what hides the camp from the Well, and breaks the field into clearings.
+	[[Vector2(-20, 24), Vector2(-14.6, 25.4), Vector2(-15, 31), Vector2(-19, 32)], 0.0, 5.2, false],
+	[[Vector2(-5, 29.6), Vector2(6.4, 28.2), Vector2(9.6, 31.4), Vector2(9.2, 34.4), Vector2(-3.6, 35)], 0.0, 4.6, true],
+	[[Vector2(16.6, 26.4), Vector2(22, 25.4), Vector2(23.4, 29.4), Vector2(18.4, 31)], 0.0, 5.6, false],
+	[[Vector2(-28.2, 27.2), Vector2(-25, 26), Vector2(-24.4, 29.4), Vector2(-27.6, 30.2)], 0.0, 3.4, true],
+	# The Hanging Gardens: planted beds, low enough to shoot over from the rims.
+	[[Vector2(-33.6, 1), Vector2(-29.4, 0), Vector2(-28.8, 4.4), Vector2(-32.4, 6)], GARDEN, 3.2, false],
+	[[Vector2(-27.4, 10.4), Vector2(-24, 9.8), Vector2(-23.6, 12.6), Vector2(-26.8, 13.2)], GARDEN, 1.3, true],
+	# The Priest's Court and the North Rim.
+	[[Vector2(-29, -19), Vector2(-25, -17.6), Vector2(-24, -23), Vector2(-28, -24)], 0.0, 5.0, true],
+	[[Vector2(-19.6, -24.4), Vector2(-16, -24), Vector2(-16.4, -28), Vector2(-19, -28.6)], 0.0, 4.2, true],
+	[[Vector2(0, -19), Vector2(4.6, -18.4), Vector2(4.2, -22.4), Vector2(-0.4, -22)], 0.0, 3.8, true],
+	# The arcade round the Well: broken walls on its rims, with the trunks and stairs between them.
+	[[Vector2(-6, -15.4), Vector2(-0.6, -14.9), Vector2(-0.6, -14), Vector2(-6, -14.4)], 0.0, 3.0, true],
+	[[Vector2(4.6, -13.2), Vector2(7.6, -10.6), Vector2(8.2, -11.3), Vector2(5.2, -14)], 0.0, 3.2, true],
+	[[Vector2(-22.2, -5.6), Vector2(-21.2, -5.6), Vector2(-21.4, 1.6), Vector2(-22.4, 1.6)], GARDEN, 4.4, true],
+	[[Vector2(-21.6, 8.8), Vector2(-20.4, 8.8), Vector2(-20.4, 13), Vector2(-21.6, 13.4)], GARDEN, 4.2, true],
+	[[Vector2(-12.6, 14.6), Vector2(-5.6, 15.8), Vector2(-5.6, 18.6), Vector2(-12.6, 17.4)], 0.0, 3.4, true],
+	[[Vector2(-1.2, 15.8), Vector2(2.7, 14.6), Vector2(2.7, 17.4), Vector2(-1.2, 18)], 0.0, 3.0, true],
+	[[Vector2(9.2, 11.4), Vector2(10.1, 11.8), Vector2(8.6, 15), Vector2(7.7, 14.6)], 0.0, 3.0, true],
+	[[Vector2(-17.2, -10.6), Vector2(-13.4, -12.6), Vector2(-13.8, -13.5), Vector2(-17.6, -11.5)], 0.0, 3.2, true],
+	[[Vector2(-12.6, -25), Vector2(-11.8, -25), Vector2(-11.8, -19.5), Vector2(-12.6, -19.5)], 0.0, 3.2, true],
+	[[Vector2(-6.2, -24), Vector2(-5.4, -24), Vector2(-5.4, -18), Vector2(-6.2, -18)], 0.0, 3.4, true],
+	[[Vector2(-19, 17.6), Vector2(-15.4, 12.2), Vector2(-12.6, 14.8), Vector2(-13.3, 16), Vector2(-18, 19.2)], 0.0, 3.2, true],
+	# Down in the Well.
+	[[Vector2(-14, 6.6), Vector2(-10.6, 6), Vector2(-10, 9.4), Vector2(-13.4, 10)], POOL, 3.4, true],
+	[[Vector2(4.2, -7.4), Vector2(7.4, -6.4), Vector2(6.6, -3.6), Vector2(3.8, -4.6)], POOL, 3.4, true],
+	[[Vector2(-5.4, -12), Vector2(-2, -12.2), Vector2(-2.4, -8.8), Vector2(-5, -9)], POOL, 3.2, true],
+	# The camp and the Meadow.
+	[[Vector2(-13, 31.6), Vector2(-7.6, 32), Vector2(-7.4, 34.4), Vector2(-12.6, 34.2)], 0.0, 4.6, false],
+	[[Vector2(4, 41.5), Vector2(8, 41), Vector2(8.4, 43.6), Vector2(4.6, 44)], 0.0, 3.4, false],
+	[[Vector2(-7.2, 41.2), Vector2(-3, 41.6), Vector2(-3.4, 43.8), Vector2(-7.2, 43.4)], 0.0, 3.2, true],
+	[[Vector2(9.6, 25), Vector2(13, 24.4), Vector2(13.6, 27.6), Vector2(10.2, 28)], 0.0, 4.0, true],
+	[[Vector2(-7.3, 22.4), Vector2(-1.4, 22.2), Vector2(-1.2, 25.8), Vector2(-7.2, 26)], 0.0, 4.2, false],
+	# The defenders' side.
+	[[Vector2(-5.4, -27.6), Vector2(4.8, -28.4), Vector2(4.8, -30.6), Vector2(-5, -30)], 0.0, 4.6, true],
+	[[Vector2(7.6, -33), Vector2(11, -32.6), Vector2(10.8, -36), Vector2(7.4, -36)], 0.0, 4.4, true],
+	[[Vector2(-1.8, -36), Vector2(2, -36.4), Vector2(2.2, -38.6), Vector2(-1.6, -38.2)], 0.0, 3.4, true],
+	[[Vector2(13.9, -36.8), Vector2(17.6, -37.6), Vector2(17.6, -41), Vector2(14.2, -41)], 0.0, 4.0, true],
+	[[Vector2(-12.8, -32), Vector2(-7.6, -31.4), Vector2(-7.8, -29.8), Vector2(-12.6, -30.2)], 0.0, 4.2, true],
+	[[Vector2(-21.6, -20.6), Vector2(-18, -21.4), Vector2(-17.4, -18.4), Vector2(-20.8, -17.6)], 0.0, 4.0, false],
+	[[Vector2(8.4, -17.6), Vector2(11.4, -17), Vector2(11, -14.4), Vector2(8.2, -15)], 0.0, 3.6, true],
+	# The loft and the terrace, and the walls beside their stairs.
+	[[Vector2(7.6, -27.5), Vector2(14.2, -27.5), Vector2(14.2, -26.45), Vector2(7.6, -26.45)], 0.0, 4.2, true],
+	[[Vector2(7.6, -21.55), Vector2(14.2, -21.55), Vector2(14.2, -20.7), Vector2(7.6, -20.7)], 0.0, 3.4, true],
+	[[Vector2(32.2, 11.6), Vector2(33.35, 11.6), Vector2(33.35, 18.3), Vector2(32.2, 18.3)], 0.0, 3.4, true],
+	[[Vector2(31.4, 3.4), Vector2(32.1, 3.4), Vector2(32.1, 9), Vector2(31.4, 9)], TERRACE, 2.6, true],
+	[[Vector2(18.2, -29.4), Vector2(21.4, -30), Vector2(21.6, -26.8), Vector2(18.6, -26.4)], TERRACE, 3.6, true],
+	[[Vector2(18.2, -21.6), Vector2(20.8, -21.8), Vector2(21, -19.2), Vector2(18.4, -19)], TERRACE, 3.0, true],
+	# The Ruined Palace, room by room: the wall on the balcony, the south front, the cross walls, the north front.
+	[[Vector2(13.4, 0.9), Vector2(14.4, 0.9), Vector2(14.4, 4), Vector2(13.4, 4)], 0.0, 4.4, true],
+	[[Vector2(13.4, 7), Vector2(14.4, 7), Vector2(14.4, 13), Vector2(13.4, 13)], 0.0, 4.4, true],
+	[[Vector2(13.4, 16), Vector2(14.4, 16), Vector2(14.4, 20.8), Vector2(18, 20.8), Vector2(18, 21.8), Vector2(13.4, 21.8)], 0.0, 4.4, true],
+	[[Vector2(21.4, 20.8), Vector2(28.6, 20.8), Vector2(28.6, 21.8), Vector2(21.4, 21.8)], 0.0, 4.4, true],
+	[[Vector2(32, 20.8), Vector2(39.2, 20.8), Vector2(39.2, 21.8), Vector2(32, 21.8)], 0.0, 4.4, true],
+	[[Vector2(14.3, 10.8), Vector2(17.2, 10.8), Vector2(17.2, 11.8), Vector2(14.3, 11.8)], 0.0, 4.4, true],
+	[[Vector2(20.4, 10.8), Vector2(23.8, 10.8), Vector2(23.8, 8), Vector2(24.8, 8), Vector2(24.8, 14), Vector2(23.8, 14), Vector2(23.8, 11.8), Vector2(20.4, 11.8)], 0.0, 4.4, true],
+	[[Vector2(23.8, 17), Vector2(24.8, 17), Vector2(24.8, 20.9), Vector2(23.8, 20.9)], 0.0, 4.4, true],
+	[[Vector2(28, 10.8), Vector2(31.5, 10.8), Vector2(31.5, 11.8), Vector2(28, 11.8)], 0.0, 3.0, true],
+	[[Vector2(14.3, 0.9), Vector2(25.6, 0.9), Vector2(25.6, 1.9), Vector2(24.8, 1.9), Vector2(24.8, 4.6), Vector2(23.8, 4.6), Vector2(23.8, 1.9), Vector2(14.3, 1.9)], 0.0, 4.4, true],
+	[[Vector2(29, 0.9), Vector2(33.8, 0.9), Vector2(33.8, 1.9), Vector2(29, 1.9)], 0.0, 4.4, true],
+	[[Vector2(37.2, 0.9), Vector2(39.2, 0.9), Vector2(39.2, 1.9), Vector2(37.2, 1.9)], 0.0, 4.4, true],
 ]
-const BRIDGES: Array = [[Vector2(4.6, 16.4), Vector2(1.4, 7.0)], [Vector2(-1.4, 1.0), Vector2(-4.8, -9.0)]]
-## Rock over the slopes: [slope, underside, from and to as shares of its length]. These make the caves; the
-## one over the Moss Steps also ends the sightline from the attackers' lanes across the Well.
-const CAVE_ROOFS: Array = [["Bat Stair", 3.0, 0.0, 1.0], ["Sluice", 0.4, 0.0, 1.0], ["Moss Steps", -0.3, -0.06, 0.4]]
+## Fallen trunks from the tree's deck to the rims: south, east and north.
+const BRIDGES: Array = [[Vector2(-3.0, 5.8), Vector2(-3.4, 18.0)], [Vector2(0.8, 3.6), Vector2(11.0, 8.4)], [Vector2(-1.6, -1.8), Vector2(2.4, -15.2)]]
+## Rock over the slopes: [slope, underside, from and to as shares of its length].
+const CAVE_ROOFS: Array = [["Serpent Tunnel", 2.9, 0.1, 0.93]]
 
 ## The playable ground: {name, shape, level, floor}, earlier entries win where two overlap.
 var _areas: Array[Dictionary] = []
@@ -87,9 +145,13 @@ func _official_id() -> String:
 	return "map_f2f_jadewell"
 
 
+func _revision() -> int:
+	return 2
+
+
 func _build() -> void:
 	controller.set_metadata("Jadewell", "F2F official",
-		"A jungle temple city round a great sinkhole, just after a storm. Mid is the Well: fallen trunks to a shrine island above, a ring of jade water and caves below. A, the Sun Terrace, stands at the foot of a pyramid; B, the Drowned Court, is an old ball court sunk into the grass.")
+		"A jungle temple city round a great sinkhole, just after a storm. There are no lanes: choose high or low. B, the Drowned Court, lies on the floor of the Well under a giant tree; A, the Sun Terrace, looks down on it from the foot of a pyramid. Fallen trunks, gardens, a ruined palace and a tunnel join them.")
 	controller.set_lighting({"sun_yaw": 137.0, "sun_pitch": 63.0, "sun_energy": 1.25, "sun_color": "fff0c8",
 		"ambient_color": "eef0e0", "ambient_energy": 2.0, "haze": 0.4, "sky": "jungle_rainbow"})
 	_plan()
@@ -108,8 +170,10 @@ func _build() -> void:
 	_sun_terrace()
 	layer("Drowned Court")
 	_drowned_court()
-	layer("Lanes")
-	_lanes()
+	layer("Ruined Palace")
+	_palace()
+	layer("Cover")
+	_cover()
 	layer("Jungle")
 	_edges()
 	_jungle()
@@ -149,14 +213,9 @@ static func strip(a: Vector2, b: Vector2, width: float) -> PackedVector2Array:
 func _plan() -> void:
 	for slope: Array in SLOPES:
 		_add(str(slope[0]), strip(slope[1], slope[3], float(slope[5])), float(slope[2]), "temple_paving")
-	_add("Shrine Island", ring(WELL, 4.4, 8, 0.5), 0.0, PAVED)
-	_add("Pool", ring(WELL, WELL_RADIUS, 12, 0.5), POOL, "jade_water")
+	_add("World Tree", ring(TREE, MOUND_RADIUS, 10, 0.5), 0.0, GRASS)
 	for yard: Array in YARDS:
 		_add(str(yard[0]), PackedVector2Array(yard[1] as Array), float(yard[2]), str(yard[3]))
-	for lane: Array in STRIPS:
-		var line := PackedVector2Array(lane[1] as Array)
-		for shape: PackedVector2Array in Geometry2D.offset_polyline(line, float(lane[2]) / 2.0, Geometry2D.JOIN_MITER, Geometry2D.END_BUTT):
-			_add(str(lane[0]), shape, float(lane[3]), str(lane[4]))
 
 
 ## What is left of [param shapes] once [param cutter] is cut out.
@@ -196,7 +255,7 @@ func _ground() -> void:
 			_floor_surface(part, level, 0.4, str(entry["floor"]))
 			var body := _clean(part)
 			if body.size() >= 3 and level > DEPTH + 1.0:
-				prism(Array(body), DEPTH, level - 0.4 - DEPTH, "temple_blocks" if str(entry["name"]) == "Shrine Island" or level == TERRACE else "jungle_cliff")
+				prism(Array(body), DEPTH, level - 0.4 - DEPTH, "kapok_bark" if str(entry["name"]) == "World Tree" else "temple_blocks" if level == TERRACE else "jungle_cliff")
 
 
 func _slope(slope: Array) -> void:
@@ -204,7 +263,7 @@ func _slope(slope: Array) -> void:
 	var high: Vector2 = slope[3]
 	var middle := (low + high) / 2.0
 	var along := (high - low).normalized()
-	var grassy := str(slope[0]) in ["Overlook Ramp", "Gully Ramp", "Vine Ledge"]
+	var grassy := str(slope[0]) in ["Garden Ramp", "Priest's Ramp"]
 	put("ramp_earth" if grassy else "stairs_stone", Vector3(middle.x, float(slope[2]), middle.y),
 		Vector3(float(slope[5]), float(slope[4]) - float(slope[2]), low.distance_to(high)),
 		rad_to_deg(atan2(-along.x, -along.y)), {}, GRASS if grassy else "temple_blocks")
@@ -233,7 +292,7 @@ func _rock() -> void:
 			var shape := entry["shape"] as PackedVector2Array
 			if not Geometry2D.intersect_polygons(near[0], shape).is_empty():
 				level = maxf(level, float(entry["level"]))
-				ruin = ruin or str(entry["name"]) in ["Sun Terrace", "Observatory", "Idol Room", "West Gate", "Idol Stairs", "Terrace Steps", "Drowned Court"]
+				ruin = ruin or str(entry["name"]) in ["Sun Terrace", "Observatory", "Idol Court", "Rim Stair", "Sun Stairs", "Terrace Steps", "Palace Loft"]
 			parts = _minus(parts, shape)
 		if is_inf(level):
 			continue
@@ -243,7 +302,38 @@ func _rock() -> void:
 		var pick := hash01(seeds[i], 3)
 		var top := maxf(level, 0.0) + 4.4 + pick * 2.8
 		for part: PackedVector2Array in parts:
-			_chunk(part, top, ruin and pick > 0.25)
+			if Geometry2D.offset_polygon(part, -0.45).is_empty():
+				_seam(part)
+			else:
+				_chunk(part, top, ruin and pick > 0.25)
+	for isle: Array in ISLES:
+		var outline := PackedVector2Array(isle[0] as Array)
+		if Geometry2D.is_polygon_clockwise(outline):
+			outline.reverse()
+		_chunk(outline, float(isle[1]) + float(isle[2]), bool(isle[3]))
+		_chunks[-1]["crown"] = _tiers(outline, float(isle[1]) + float(isle[2]), bool(isle[3]))
+
+
+## A sliver left where two yards do not quite meet: floor at the higher yard's level, never a wall.
+func _seam(part: PackedVector2Array) -> void:
+	var body := _clean(part)
+	if body.size() < 3:
+		return
+	var level := -INF
+	var beside := -INF
+	for entry: Dictionary in _areas:
+		var touch := false
+		for grown: PackedVector2Array in Geometry2D.offset_polygon(body, 0.1):
+			touch = touch or not Geometry2D.intersect_polygons(grown, entry["shape"] as PackedVector2Array).is_empty()
+		if not touch:
+			continue
+		var slope := SLOPES.filter(func(row: Array) -> bool: return row[0] == entry["name"])
+		if slope.is_empty():
+			level = maxf(level, float(entry["level"]))
+		else:
+			beside = maxf(beside, float((slope[0] as Array)[4]))
+	level = beside if is_inf(level) else level
+	prism(Array(body), DEPTH, level - DEPTH, PAVED)
 
 
 static func _nearer(cell: PackedVector2Array, a: Vector2, b: Vector2) -> PackedVector2Array:
@@ -273,12 +363,27 @@ func _chunk(part: PackedVector2Array, top: float, ruin: bool) -> void:
 		for half: PackedVector2Array in _halves(body, middle.x):
 			_chunk(half, top, ruin)
 		return
-	_chunks.append({"shape": body, "top": top, "ruin": ruin})
+	_chunks.append({"shape": body, "top": top, "ruin": ruin, "crown": top})
 	prism(Array(body), DEPTH, top - 0.7 - DEPTH, "temple_blocks" if ruin else "jungle_cliff")
 	for lip: PackedVector2Array in Geometry2D.offset_polygon(body, 0.16, Geometry2D.JOIN_MITER):
 		var cap := _clean(lip)
 		if cap.size() >= 3 and not Geometry2D.is_polygon_clockwise(cap):
 			prism(Array(cap), top - 0.7, 0.7, "temple_glyphs" if ruin else GRASS)
+
+
+## Steps the top of a standing ruin or rock back like a small pyramid; returns the height of its crown.
+func _tiers(outline: PackedVector2Array, top: float, ruin: bool) -> float:
+	for step: int in 2:
+		var inner := Geometry2D.offset_polygon(outline, -0.75 * float(step + 1), Geometry2D.JOIN_MITER)
+		if inner.size() != 1 or absf(_area(inner[0])) < 3.0:
+			break
+		var tier := _clean(inner[0])
+		var high := 0.55 + 0.5 * hash01(tier[0], 9)
+		prism(Array(tier), top, high, "temple_blocks" if ruin else "jungle_cliff")
+		for lip: PackedVector2Array in Geometry2D.offset_polygon(tier, 0.12, Geometry2D.JOIN_MITER):
+			prism(Array(_clean(lip)), top + high, 0.25, "temple_turquoise" if ruin and step == 1 else GRASS)
+		top += high + 0.25
+	return top
 
 
 func _caves() -> void:
@@ -315,35 +420,51 @@ func _log(a: Vector2, b: Vector2, radius: float) -> void:
 
 
 func _well() -> void:
+	var mound := ring(TREE, MOUND_RADIUS, 10, 0.5)
 	for bridge: Array in BRIDGES:
 		var a: Vector2 = bridge[0]
 		var b: Vector2 = bridge[1]
-		_log(a, b, 1.3)
-		var path: Array[PackedVector2Array] = [strip(a, b, 2.3)]
-		# Only over the open Well: the rims and the island are floor already.
-		path.assign(Geometry2D.intersect_polygons(path[0], ring(WELL, WELL_RADIUS, 12, 0.5)))
-		path = _minus(path, ring(WELL, 4.4, 8, 0.5))
+		_log(a, b, 1.05)
+		# Only over the open Well: the rims and the mound are floor already.
+		var path: Array[PackedVector2Array] = []
+		path.assign(Geometry2D.intersect_polygons(strip(a, b, 2.4), PackedVector2Array(BOWL)))
+		path = _minus(path, mound)
 		for part: PackedVector2Array in path:
 			_floor_surface(part, 0.0, 0.3, "kapok_bark")
-	# The shrine: a stela to fight round, two broken walls and four posts.
-	put("stela", Vector3(0, 0, 4), Vector3(2.0, 3.2, 0.9), 24)
-	put("block", Vector3(-2.7, 0, 5.4), Vector3(0.5, 1.15, 1.9), 28, {}, "temple_blocks")
-	put("block", Vector3(2.7, 0, 2.6), Vector3(0.5, 1.15, 1.9), 28, {}, "temple_blocks")
-	for corner: Vector2 in [Vector2(-3.3, 3.2), Vector2(3.3, 5.0)]:
-		put("column", Vector3(corner.x, 0, corner.y), Vector3(0.5, 2.6, 0.5), 0, {}, "temple_glyphs")
-	# Steps round the island's foot, under water.
-	for k: int in 2:
-		prism(Array(ring(WELL, 4.7 + 0.3 * k, 8, 0.5)), POOL, 0.75 - 0.35 * k, "temple_glyphs" if k == 0 else "temple_blocks")
-	# Two falls from the rim, with stones where they land.
-	for fall: Array in [[0.12, 2.6], [2.75, 3.0]]:
-		var out := Vector2.from_angle(float(fall[0]))
-		var at := WELL + out * (WELL_RADIUS * 0.966 - 0.12)
-		var yaw := rad_to_deg(atan2(-out.x, -out.y))
-		put("block", Vector3(at.x, POOL, at.y), Vector3(float(fall[1]), 9.3, 0.3), yaw, {}, "falling_water")
-		put("block", Vector3(at.x, POOL, at.y) - Vector3(out.x, 0, out.y) * 0.35, Vector3(float(fall[1]) + 0.8, 0.28, 0.8), yaw, {}, "falling_water")
-	put("stone_head", Vector3(7.6, POOL, 10.8), Vector3(2.2, 2.6, 1.9), 225)
-	put("block", Vector3(3.4, POOL, 12.6), Vector3(1.6, 1.2, 1.2), 340, {}, "temple_glyphs")
-	put("block", Vector3(1.6, POOL, -4.6), Vector3(1.8, 1.25, 1.2), 12, {}, "temple_blocks")
+	# The World Tree. Its crown covers the Well, and its trunk ends every sightline across it.
+	put("kapok_tree", Vector3(TREE.x, 0, TREE.y), Vector3(15, 30, 15), 20, {}, "jungle_leaves")
+	# Its roots run down the mound and out over the floor; they are cover below.
+	for k: int in 9:
+		var out := Vector2.from_angle(TAU * (float(k) + 0.2) / 9.0)
+		var at := TREE + out * (MOUND_RADIUS + 0.1)
+		put("block", Vector3(at.x, POOL, at.y), Vector3(0.9, 4.1 - 1.5 * hash01(at, 4), 1.1), rad_to_deg(atan2(out.x, out.y)), {}, "kapok_bark")
+		at += out * 0.95
+		put("block", Vector3(at.x, POOL, at.y), Vector3(0.7, 1.5 - 0.7 * hash01(at, 4), 1.0), rad_to_deg(atan2(out.x, out.y)), {}, "kapok_bark")
+	put("block", Vector3(-6.2, 0, 3.6), Vector3(0.5, 1.15, 1.9), 28, {}, "temple_blocks")
+	put("block", Vector3(-4.6, 0, -1.4), Vector3(1.8, 1.15, 0.5), 28, {}, "temple_blocks")
+	# Two streams fall from the rim, out of serpents' mouths.
+	for fall: Array in [[Vector2(8.7, 10.0), 2.4], [Vector2(6.5, -10.25), 3.0], [Vector2(-18.8, -5.4), 2.8]]:
+		var at: Vector2 = fall[0]
+		var inward := (TREE - at).normalized()
+		var bowl := PackedVector2Array(BOWL)
+		for i: int in bowl.size():
+			var near := Geometry2D.get_closest_point_to_segment(at, bowl[i], bowl[(i + 1) % bowl.size()])
+			if near.distance_to(at) < 0.6:
+				at = near
+				inward = (bowl[(i + 1) % bowl.size()] - bowl[i]).orthogonal().normalized()
+				if inward.dot(TREE - at) < 0.0:
+					inward = -inward
+		var yaw := rad_to_deg(atan2(inward.x, inward.y))
+		var foot := at + inward * 0.18
+		put("block", Vector3(foot.x, POOL, foot.y), Vector3(float(fall[1]), 4.55, 0.3), yaw, {}, "falling_water")
+		foot = at + inward * 0.55
+		put("block", Vector3(foot.x, POOL, foot.y), Vector3(float(fall[1]) + 0.8, 0.28, 0.8), yaw, {}, "falling_water")
+		var spout := at - inward * 0.7
+		if float(fall[1]) < 2.8:
+			put("serpent_head", Vector3(spout.x, 0, spout.y), Vector3(1.3, 1.2, 1.8), yaw)
+	put("stone_head", Vector3(0.4, POOL, 12.6), Vector3(2.2, 2.6, 1.9), 215)
+	put("block", Vector3(1.6, POOL, -10.4), Vector3(1.6, 1.4, 1.2), 12, {}, "temple_glyphs")
+	put("stela", Vector3(-6.4, POOL, 11.4), Vector3(1.5, 3.0, 0.7), 30)
 
 
 # --- the sites ------------------------------------------------------------------------------------
@@ -359,14 +480,17 @@ func _sun_terrace() -> void:
 		put("block", Vector3(at.x, y, at.y), Vector3(1.4, 0.4, 1.4), 0, {}, "temple_blocks")
 		put("column", Vector3(at.x, y + 0.4, at.y), Vector3(1.05, 3.4, 1.05), 0, {}, "temple_red")
 		put("block", Vector3(at.x, y + 3.8, at.y), Vector3(1.5, 0.4, 1.5), 0, {}, "temple_glyphs")
-	put("block", Vector3(31.2, y, -17.2), Vector3(3.4, 1.15, 1.2), 14, {}, "temple_glyphs")
-	put("block", Vector3(22.4, y, -27.6), Vector3(1.6, 1.4, 1.6), 20, {}, "temple_blocks")
+	put("block", Vector3(30.4, y, -17.4), Vector3(3.4, 1.15, 1.2), 14, {}, "temple_glyphs")
 	put("block", Vector3(38.2, y, -22.4), Vector3(1.5, 1.9, 1.5), 8, {}, "temple_blocks")
 	put("pottery_jar", Vector3(33.9, y, -25.4), Vector3(0.7, 0.9, 0.7), 0, {}, "temple_turquoise")
 	put("pottery_jar", Vector3(27.2, y, -25.2), Vector3(0.7, 0.9, 0.7), 0, {}, "brass")
 	# Serpents guard the Sun Stairs.
-	put("serpent_head", Vector3(32.2, y, -13.9), Vector3(1.3, 1.3, 2.0), 0)
-	put("serpent_head", Vector3(39.0, y, -14.2), Vector3(1.0, 1.2, 1.6), 0)
+	put("serpent_head", Vector3(23.2, y, -14.2), Vector3(1.2, 1.3, 1.8), 0)
+	put("serpent_head", Vector3(31.8, y, -14.2), Vector3(1.2, 1.3, 1.8), 0)
+	# The west end looks down on the North Rim and into the Well, over a broken parapet.
+	put("block", Vector3(14.6, y, -18.6), Vector3(0.7, 1.1, 3.0), 0, {}, "temple_glyphs")
+	put("block", Vector3(18.6, y, -13.6), Vector3(2.8, 1.1, 0.7), 0, {}, "temple_glyphs")
+	put("block", Vector3(35.5, y, -15.6), Vector3(2.6, 1.15, 1.0), 0, {}, "temple_blocks")
 	# The pyramid behind the terrace, seen from all over the map.
 	var foot := Vector2(56, -25)
 	for step: int in 8:
@@ -380,24 +504,20 @@ func _sun_terrace() -> void:
 
 
 func _drowned_court() -> void:
-	var y := COURT
-	# The two sloping benches of the ball court, a ring on each, and water standing between them.
+	var y := POOL
+	# The two sloping benches of the ball court with a ring on each, and water standing between them.
 	for side: float in [-1.0, 1.0]:
-		var z := -20.5 + side * 5.6
-		put("block", Vector3(-32, y, z), Vector3(8.6, 1.2, 1.5), 0, {}, "temple_blocks")
-		put("block", Vector3(-32, y + 1.2, z + side * 0.35), Vector3(8.6, 1.5, 0.8), 0, {}, "temple_turquoise")
-		put("court_ring", Vector3(-32, y + 1.45, z - side * 0.25), Vector3(1.7, 1.7, 0.55), 0.0 if side < 0.0 else 180.0)
-	put("floor_paved", Vector3(-32, y - 0.18, -20.5), Vector3(8.6, 0.2, 5.0), 0, {}, "jade_water")
-	put("stone_head", Vector3(-24.0, y, -24.6), Vector3(2.5, 2.8, 2.2), 300)
-	put("block", Vector3(-38.6, y, -15.2), Vector3(1.6, 1.5, 1.6), 24, {}, "temple_blocks")
-	put("block", Vector3(-39.0, y, -26.6), Vector3(2.6, 1.15, 1.1), 62, {}, "temple_glyphs")
-	put("block", Vector3(-25.8, y, -16.6), Vector3(2.4, 1.2, 1.1), 338, {}, "temple_glyphs")
-	put("column", Vector3(-24.6, y, -29.4), Vector3(0.9, 3.2, 0.9), 0, {}, "temple_turquoise")
-	put("column", Vector3(-36.8, y, -29.0), Vector3(0.9, 1.9, 0.9), 0, {}, "temple_turquoise")
-	put("stela", Vector3(-22.2, y, -21.6), Vector3(1.4, 3.0, 0.6), 270)
+		var z := SITE_B.z + side * 4.9
+		put("block", Vector3(-13, y, z), Vector3(6.4, 1.15, 1.2), 0, {}, "temple_blocks")
+		put("block", Vector3(-13, y + 1.15, z + side * 0.3), Vector3(6.4, 1.2, 0.6), 0, {}, "temple_turquoise")
+		put("court_ring", Vector3(-13, y + 1.35, z - side * 0.2), Vector3(1.5, 1.5, 0.5), 0.0 if side < 0.0 else 180.0)
+	put("floor_paved", Vector3(-13, y - 0.18, -3.6), Vector3(7.0, 0.2, 4.6), 0, {}, "jade_water")
+	put("stone_head", Vector3(-18.2, y, -4.6), Vector3(2.2, 2.6, 1.9), 100)
+	put("block", Vector3(-10.4, y, -4.8), Vector3(1.3, 1.3, 1.3), 24, {}, "temple_glyphs")
+	put("column", Vector3(-15.4, y, -1.2), Vector3(0.9, 2.6, 0.9), 0, {}, "temple_turquoise")
 
 
-# --- lanes ----------------------------------------------------------------------------------------
+# --- palace and cover -----------------------------------------------------------------------------
 
 ## A gate across a lane: two posts and a lintel, [param clear] metres wide inside.
 func _gate(at: Vector2, facing: float, clear: float, base: float, frieze: String, height: float = 3.4) -> void:
@@ -409,42 +529,61 @@ func _gate(at: Vector2, facing: float, clear: float, base: float, frieze: String
 	put("block", Vector3(at.x, base + height + 0.9, at.y), Vector3(clear + 2.2, 0.5, 1.1), facing, {}, GRASS)
 
 
-func _lanes() -> void:
-	_gate(Vector2(-4.0, 35.6), 10, 3.6, 0.0, "temple_glyphs")
-	_gate(Vector2(16.4, 46.7), 101, 3.4, 0.0, "temple_red")
-	_gate(Vector2(-14.8, 46.85), 79, 3.4, 0.0, "temple_turquoise")
-	_gate(Vector2(39.6, 28.2), 16, 3.4, 0.0, "temple_red")
-	_gate(Vector2(36.0, -4.2), 0, 3.8, 0.0, "temple_red")
-	_gate(Vector2(-43.6, 16.0), 343, 3.4, 0.0, "temple_turquoise")
-	_gate(Vector2(-32.5, 1.2), 0, 3.0, 0.0, "temple_turquoise")
-	_gate(Vector2(21.6, 4.6), 350, 3.0, 0.0, "temple_red")
-	# Cover: carved stones, fallen drums and stelae, off the middle of each lane.
+## Lintels over the doors, a roof with a hole in it over the Rain Room, and the aqueduct from the loft to A.
+func _palace() -> void:
+	for door: Array in [[13.9, 5.5, 1.0, 3.2], [13.9, 14.5, 1.0, 3.2], [19.7, 21.3, 3.6, 1.0], [30.3, 21.3, 3.6, 1.0], [18.8, 11.3, 3.4, 1.0],
+			[24.3, 6.3, 1.0, 3.6], [24.3, 15.5, 1.0, 3.2], [27.3, 1.4, 3.6, 1.0]]:
+		put("block", Vector3(float(door[0]), 2.9, float(door[1])), Vector3(float(door[2]), 1.5, float(door[3])), 0, {}, "temple_red")
+	slab_with_holes("block", 14.0, 24.2, 11.4, 21.2, 0.5, "temple_blocks", 4.4, [[17.4, 21.2, 14.2, 18.0]])
+	put("floor_paved", Vector3(19.3, -0.18, 16.1), Vector3(3.8, 0.2, 3.8), 0, {}, "jade_water")
+	put("block", Vector3(35.5, TERRACE - 0.35, -1.55), Vector3(2.6, 0.35, 7.1), 0, {}, PAVED)
+	for side: float in [-1.0, 1.0]:
+		put("block", Vector3(35.5 + side * 1.42, TERRACE - 0.6, -1.55), Vector3(0.3, 0.8, 7.1), 0, {}, "temple_glyphs")
+		put("column", Vector3(35.5 + side * 1.0, 0, -1.6), Vector3(0.6, 2.4, 0.6), 0, {}, "temple_red")
+	put("stone_head", Vector3(17.0, 0, 5.2), Vector3(2.2, 2.6, 1.9), 60)
+	put("block", Vector3(20.8, 0, 8.6), Vector3(1.8, 1.2, 1.2), 10, {}, "temple_glyphs")
+	put("block", Vector3(28.2, 0, 6.8), Vector3(1.3, 1.9, 1.3), 20, {}, "temple_blocks")
+	put("block", Vector3(16.0, 0, 18.8), Vector3(1.5, 1.2, 1.3), 0, {}, "temple_glyphs")
+	put("block", Vector3(28.0, 0, 15.8), Vector3(1.6, 1.2, 1.3), 340, {}, "temple_blocks")
+	put("column", Vector3(30.6, 0, 13.6), Vector3(0.9, 3.6, 0.9), 0, {}, "temple_red")
+	put("block", Vector3(33.2, TERRACE, 6.6), Vector3(1.4, 1.2, 1.8), 12, {}, "temple_glyphs")
+	put("block", Vector3(37.4, TERRACE, 3.8), Vector3(1.4, 1.9, 1.4), 0, {}, "temple_blocks")
+
+
+func _cover() -> void:
+	_gate(Vector2(5.4, 24.2), 0, 4.0, 0.0, "temple_turquoise")
+	_gate(Vector2(-9, -26.2), 0, 4.4, 0.0, "temple_turquoise")
+	_gate(Vector2(-27.9, 23.4), 349, 4.4, 0.0, "temple_turquoise")
+	_gate(Vector2(27.5, -4.3), 0, 6.4, 0.0, "temple_red")
+	# Carved stones, stelae and fallen palms standing loose in the yards.
 	for stone: Array in [
-			["block", 20.6, 47.6, 1.6, 1.25, 1.3, 20, "temple_glyphs"], ["block", 32.6, 37.6, 1.3, 1.9, 1.3, 40, "temple_blocks"],
-			["stela", 42.0, 20.4, 1.4, 3.0, 0.6, 290, ""], ["block", 37.8, 10.6, 1.5, 1.2, 1.3, 70, "temple_glyphs"],
-			["block", 34.2, 1.4, 1.3, 1.2, 1.6, 0, "temple_blocks"],
-			["block", -19.0, 48.0, 1.6, 1.25, 1.3, 340, "temple_glyphs"], ["block", -36.4, 35.2, 1.3, 2.0, 1.4, 50, "temple_blocks"],
-			["block", -47.6, 25.0, 1.2, 1.25, 1.9, 0, "temple_glyphs"], ["stela", -40.2, 7.6, 1.4, 3.0, 0.6, 60, ""],
-			["block", -50.6, -6.2, 1.5, 1.2, 1.4, 12, "temple_blocks"],
-			["block", -18.4, 28.8, 1.3, 1.2, 1.3, 25, "temple_glyphs"], ["block", -27.6, 14.2, 1.3, 1.9, 1.2, 20, "temple_blocks"],
-			["block", 18.0, 28.4, 1.2, 1.9, 1.2, 25, "temple_blocks"], ["block", 24.4, 13.2, 1.2, 1.2, 1.5, 10, "temple_glyphs"],
-			["stone_head", 24.8, -0.6, 2.4, 2.8, 2.1, 235, ""], ["block", 17.6, -3.4, 1.4, 1.2, 1.4, 15, "temple_glyphs"],
-			["stela", 6.2, 28.6, 1.6, 3.2, 0.7, 160, ""], ["stela", -6.4, 29.4, 1.6, 3.2, 0.7, 75, ""], ["block", 1.4, 31.6, 1.8, 1.2, 1.3, 10, "temple_glyphs"],
-			["block", 7.2, 19.6, 1.3, 1.25, 1.5, 0, "temple_blocks"], ["block", -6.8, -11.0, 1.4, 1.25, 1.4, 20, "temple_blocks"],
-			["block", 1.0, -10.8, 1.2, 1.9, 1.4, 0, "temple_glyphs"], ["block", 2.6, -20.4, 1.1, 1.2, 1.3, 30, "temple_glyphs"],
-			["block", 10.8, -23.4, 1.3, 1.9, 1.3, 0, "temple_blocks"], ["block", 24.4, -43.4, 1.5, 1.2, 1.2, 8, "temple_glyphs"],
-			["block", -20.6, -40.6, 1.5, 1.2, 1.2, 350, "temple_glyphs"], ["block", -23.2, -9.2, 1.1, 1.2, 1.3, 0, "temple_glyphs"]]:
-		put(str(stone[0]), Vector3(float(stone[1]), COURT if float(stone[2]) == -9.2 else 0.0, float(stone[2])),
+			
+			["block", 14.4, 32.8, 1.8, 1.25, 1.3, 330, "temple_glyphs"],
+			["stone_head", 28.8, 27.4, 2.4, 2.8, 2.1, 215, ""], 
+			["block", -22.6, 22.4, 1.4, 1.9, 1.4, 25, "temple_blocks"], ["stela", -30.6, 26.6, 1.4, 3.0, 0.6, 70, ""],
+			["block", 10.6, 14.4, 1.4, 1.2, 1.4, 20, "temple_glyphs"], ["block", 12.4, 2.6, 1.3, 1.2, 1.3, 0, "temple_blocks"],
+			["block", 24.2, -3.4, 1.4, 1.2, 1.4, 15, "temple_glyphs"], ["stela", 32.6, -2.4, 1.4, 3.0, 0.6, 300, ""],
+			["block", 5.6, -14.4, 1.5, 1.25, 1.4, 20, "temple_blocks"], 
+			["block", -13.4, -16.8, 2.2, 2.6, 1.4, 10, "temple_glyphs"], ["block", 22.4, 24.0, 2.2, 2.5, 1.3, 40, "temple_glyphs"], ["block", 6.4, -38.2, 2.4, 2.5, 1.4, 0, "temple_glyphs"],
+			["block", -20.4, -15.0, 1.6, 1.25, 1.3, 340, "temple_blocks"], ["stone_head", -33.4, -17.4, 2.3, 2.7, 2.0, 130, ""],
+			["block", -24.6, -29.2, 1.6, 1.2, 1.3, 15, "temple_glyphs"],
+			["block", 21.4, -41.6, 1.6, 1.25, 1.3, 20, "temple_glyphs"]]:
+		put(str(stone[0]), Vector3(float(stone[1]), 0.0, float(stone[2])),
 			Vector3(float(stone[3]), float(stone[4]), float(stone[5])), float(stone[6]), {}, str(stone[7]))
+	for stone: Array in [[-35.4, 10.4, 1.4, 1.2, 1.8, "temple_glyphs"], [-23.0, -2.4, 1.6, 1.2, 1.3, "temple_blocks"], [-21.6, 11.6, 1.2, 1.2, 1.4, "temple_glyphs"]]:
+		put("block", Vector3(float(stone[0]), GARDEN, float(stone[1])), Vector3(float(stone[2]), float(stone[3]), float(stone[4])), 20, {}, str(stone[5]))
 	# The defenders' observatory: a stepped drum with a jade sphere's stand.
-	put("block", Vector3(-7.8, 0, -35.0), Vector3(3.2, 1.0, 3.2), 45, {}, "temple_blocks")
-	put("column", Vector3(-7.8, 1.0, -35.0), Vector3(2.0, 1.6, 2.0), 0, {}, "temple_glyphs")
-	put("block", Vector3(-7.8, 2.6, -35.0), Vector3(1.3, 1.3, 1.3), 45, {}, "jade_polished")
+	put("block", Vector3(-9.6, 0, -36.6), Vector3(3.2, 1.0, 3.2), 45, {}, "temple_blocks")
+	put("column", Vector3(-9.6, 1.0, -36.6), Vector3(2.0, 1.6, 2.0), 0, {}, "temple_glyphs")
+	put("block", Vector3(-9.6, 2.6, -36.6), Vector3(1.3, 1.3, 1.3), 45, {}, "jade_polished")
 	# The expedition's camp where the attackers start.
-	put("market_stall", Vector3(8.6, 0, 50.4), Vector3(3.0, 2.6, 1.6), 250, {}, "weathered_wood")
-	put("braced_crate", Vector3(-9.6, 0, 46.0), Vector3(1.45, 1.1, 1.15), 15)
-	put("braced_crate", Vector3(-9.8, 0, 47.6), Vector3(1.2, 0.9, 1.0), 70)
-	put("sack_pile", Vector3(9.6, 0, 45.0), Vector3(1.6, 0.8, 1.1), 80)
+	# Kerbs beside the foot of the Rim Stair, so nobody walks into its side.
+	for z: float in [-26.75, -21.25]:
+		put("block", Vector3(6.6, 0, z), Vector3(2.2, 1.0, 0.45), 0, {}, "temple_glyphs")
+	put("market_stall", Vector3(9.4, 0, 53.4), Vector3(3.0, 2.6, 1.6), 250, {}, "weathered_wood")
+	put("braced_crate", Vector3(-8.4, 0, 42.6), Vector3(1.45, 1.1, 1.15), 15)
+	put("braced_crate", Vector3(-8.0, 0, 51.4), Vector3(1.2, 0.9, 1.0), 70)
+	put("sack_pile", Vector3(11.2, 0, 43.4), Vector3(1.6, 0.8, 1.1), 80)
 
 
 # --- jungle ---------------------------------------------------------------------------------------
@@ -521,7 +660,7 @@ func _jungle() -> void:
 		if not Geometry2D.is_point_in_polygon(middle, shape) or middle.distance_to(Vector2(56, -25)) < 17.0:
 			continue
 		var pick := hash01(middle, 7)
-		var base := Vector3(middle.x, float(chunk["top"]) - 0.05, middle.y)
+		var base := Vector3(middle.x, float(chunk["crown"]) - 0.05, middle.y)
 		var far := area_at(middle).is_empty() and _clearance(middle) > 3.0
 		if far and pick < 0.62:
 			put("kapok_tree", base, Vector3(9.0 + pick * 6.0, 9.0 + pick * 9.0, 9.0 + pick * 6.0), pick * 720.0, {}, "jungle_leaves" if pick < 0.34 else "jungle_leaves_deep")
@@ -545,84 +684,99 @@ func _clearance(point: Vector2) -> float:
 
 func _lights() -> void:
 	# Glowing jade in the caves and round the pool, fire at the sites.
-	for glow: Array in [[Vector3(6.7, -2.4, -9.5), 90], [Vector3(10.5, -0.2, -14.5), 270], [Vector3(-17.2, -2.6, -1.9), 25], [Vector3(-19.4, -2.0, 1.6), 205],
-			[Vector3(-9.2, -2.0, 18.5), 90], [Vector3(-5.2, -1.0, 22.0), 270]]:
+	for glow: Array in [[Vector3(13.6, -1.0, 0.0), 180], [Vector3(18.4, 0.7, -4.4), 0], [Vector3(3.3, -1.6, 17.6), 90], [Vector3(-11.3, -1.6, -19.0), 90]]:
 		var at: Vector3 = glow[0]
 		put("block", at, Vector3(0.5, 0.7, 0.3), float(glow[1]), {}, "glow_jade")
 		lamp(at + Vector3(0, 0.3, 0) + Vector3(sin(deg_to_rad(float(glow[1]))), 0, cos(deg_to_rad(float(glow[1])))) * 0.7, 1.9, 9.0, "6ff0c0")
-	lamp(Vector3(0, POOL + 1.6, -3.5), 1.0, 9.0, "7fe8cc")
-	lamp(Vector3(4.5, POOL + 1.6, 10.5), 1.0, 9.0, "7fe8cc")
-	for fire: Vector3 in [Vector3(28.0, TERRACE, -30.4), Vector3(35.8, TERRACE, -30.4), Vector3(-33.4, COURT, -30.4), Vector3(-22.0, COURT, -14.2),
-			Vector3(-3.4, 0, -44.6), Vector3(4.2, 0, -44.4), Vector3(17.0, 0, 1.6)]:
+	lamp(Vector3(3.6, POOL + 1.6, -4.5), 1.0, 9.0, "7fe8cc")
+	lamp(Vector3(2.5, POOL + 1.6, 9.5), 1.0, 9.0, "7fe8cc")
+	lamp(Vector3(16.4, 3.0, 13.4), 1.4, 9.0, "ffc988")
+	for fire: Vector3 in [Vector3(26.6, TERRACE, -30.8), Vector3(35.0, TERRACE, -30.6), Vector3(-17.4, POOL, -8.4), Vector3(-8.8, POOL, -8.6),
+			Vector3(-4.4, 0, -42.4), Vector3(5.2, 0, -41.8), Vector3(22.8, 0, 12.8), Vector3(38.0, 0, 0.0)]:
 		put("brazier", fire, Vector3(0.7, 1.0, 0.7))
 
 
 # --- match ----------------------------------------------------------------------------------------
 
-## Both trunks can be crossed, rim to rim.
+## The trunks can be crossed, rim to rim, and the aqueduct joins the palace to A.
 func _check(analysis: MapAnalysis) -> bool:
-	var across := analysis.path_length(Vector3(-4, 0, -14), Vector3(5, 0, 18))
-	print("over the Well: %.1f m" % across)
-	return across > 0.0 and across < 42.0
+	var across := analysis.path_length(Vector3(-3.4, 0, 20.5), Vector3(3.4, 0, -16.6))
+	var high := analysis.path_length(Vector3(35, TERRACE, 9), Vector3(35.5, TERRACE, -14.4))
+	print("over the Well: %.1f m, over the aqueduct: %.1f m" % [across, high])
+	return across > 0.0 and across < 44.0 and high > 0.0 and high < 30.0
 
 
 func _gameplay() -> void:
-	spawns("attack", Vector3(0, 0, 49.5), 0, Vector3(20, 3, 9))
-	spawns("defence", Vector3(0, 0, -41.0), 180, Vector3(18, 3, 9))
+	spawns("attack", Vector3(1.0, 0, 52.6), 0, Vector3(20, 3, 9))
+	spawns("defence", Vector3(1, 0, -33.6), 180, Vector3(18, 3, 9))
 	put("bombsite", SITE_A, Vector3(10, 3, 9), 0, {"site": "A"})
-	put("bombsite", SITE_B, Vector3(10, 3, 8.5), 0, {"site": "B"})
+	put("bombsite", SITE_B, Vector3(9, 3, 8), 0, {"site": "B"})
 
 
 func _callouts() -> void:
-	area("Basecamp", -11, 12, 43.5, 53.5)
-	area("Root Causeway", -7.5, 0, 35, 42.5)
-	area("Howler Court", -9, 11.5, 26.5, 34)
-	area("South Rim", 0.5, 8.5, 15.5, 25.5)
-	area("Moss Steps", -9.4, -5, 14, 25.5, "", POOL)
-	area("Shrine Island", -4, 0.4, 3.6, 7.8, "mid")
-	area("The Pool", -11, 11, -7, 15, "", POOL)
-	area("North Rim", -9, 2.5, -15.5, -7.5)
-	area("Quetzal Passage", -1, 5.4, -29, -17)
-	area("Observatory", -12, 12, -45.5, -31)
-	area("Orchid Trail", 26, 44, 12, 46)
-	area("Sun Stairs", 33, 39, -6, -1.6, "entrance_a")
-	area("Stela Path", 14, 26, 6, 31)
-	area("Idol Room", 16, 26.5, -5.4, 2.4, "entrance_a")
-	area("Bat Stair", 6.3, 10.9, -17.8, -5.6, "", POOL)
-	area("West Gate", 12.2, 19.4, -24, -19, "entrance_a")
-	area("Sun Terrace", 20, 40, -31, -13.4, "", TERRACE)
-	area("Obsidian Lane", 13, 35, -45, -36)
-	area("Fern Gully", -49, -26, 5, 46)
-	area("Crocodile Bend", -53.4, -45, -16.4, -4)
-	area("Gully Ramp", -52.6, -47.6, -22.4, -16.6, "entrance_b")
-	area("Overlook", -35, -16, 2.4, 30)
-	area("Overlook Ramp", -35, -30, -2.4, 1.6, "entrance_b")
-	area("Sluice", -26.8, -20.8, -10, -1, "entrance_b", COURT)
-	area("Vine Ledge", -20.6, -11, -19.5, -11)
-	area("Drowned Court", -43, -21, -31, -11, "", COURT)
-	area("Priest's Walk", -35, -14, -44, -37)
+	area("Basecamp", -10, 13, 39, 56)
+	area("Camp Gate", -9, 12, 34, 38.6)
+	area("Meadow", -4, 14, 23.5, 33.8)
+	area("West Meadow", -33, -13.4, 21, 34)
+	area("East Meadow", 14.4, 35, 22, 33)
+	area("South Rim", -13, 2.8, 18.2, 22.2)
+	_slope_area("Moss Steps", 3.2, 7.6, 7.6, 23.4, "", POOL)
+	_slope_area("Garden Ramp", -32, -26, 16, 22.8, "", GARDEN)
+	area("Hanging Gardens", -38, -21, -5.6, 15.4, "", GARDEN)
+	_slope_area("Garden Steps", -25, -20, 2.4, 8, "entrance_b", POOL)
+	area("Rain Balcony", 8, 13.4, 1.4, 17)
+	area("Rain Room", 14.4, 23.8, 11.8, 20.8)
+	area("Throne Room", 14.4, 23.8, 1.9, 10.8)
+	area("Ruined Palace", 24.8, 31.4, 2, 20.6)
+	area("Palace Loft", 31.6, 39, 2, 10, "", TERRACE)
+	area("Aqueduct", 34, 37, -13, 1.8, "entrance_a", TERRACE)
+	area("Idol Court", 22.4, 33.6, -4.8, 0.8, "entrance_a")
+	_slope_area("Sun Stairs", 24, 31, -13, -5)
+	_slope_area("Serpent Tunnel", 11, 22, -4.4, 0, "", POOL)
+	area("World Tree", -7.4, 1.4, -2.4, 6.4, "mid")
+	area("South Trunk", -5, -1.6, 6.4, 18)
+	area("East Trunk", 1.6, 10.8, 3.6, 9)
+	area("North Trunk", -1.2, 3.8, -15.4, -2.4)
+	_slope_area("Loft Stairs", 33.4, 38, 10, 20.6)
+	_slope_area("Priest's Ramp", -32.6, -27.4, -13, -5.6, "", GARDEN)
+	area("Jade Pool", 1.8, 11, -11, 11, "", POOL)
+	area("Drowned Court", -19.6, -7.8, -9.6, 5.6, "", POOL)
+	area("Under the Roots", -15, -3, 6.4, 14.6, "entrance_b", POOL)
+	_slope_area("Priest's Stair", -11.4, -6.6, -25.4, -13.8, "", POOL)
+	area("North Rim", -6.4, 13.8, -26.4, -8)
+	_slope_area("Rim Stair", 6.4, 13.8, -26.4, -21.4)
+	area("Sun Terrace", 14.4, 40, -31.4, -13.4, "", TERRACE)
+	_slope_area("Terrace Steps", 26, 32, -39.6, -32, "", 0.0)
+	area("Priest's Court", -37, -11.8, -31, -12.8)
+	area("Observatory", -17, 12.6, -45, -27)
+	area("Sun Yard", 13.4, 34, -46, -36)
+
+
+## A callout on a flight of steps: tall enough to hold its whole climb, so the walk along it is never unnamed.
+func _slope_area(area_name: String, x1: float, x2: float, z1: float, z2: float, role: String = "", base: float = 0.0) -> void:
+	put("callout", Vector3((x1 + x2) / 2.0, base, (z1 + z2) / 2.0), Vector3(x2 - x1, 6.0, z2 - z1), 0.0, {"name": area_name, "role": role})
 
 
 func _tactical() -> void:
 	anchor("Altar", "plant", Vector3(30.5, TERRACE, -23.2))
-	anchor("Fallen Stone", "plant", Vector3(28.4, TERRACE, -19.0))
-	anchor("Terrace Edge", "plant", Vector3(34.2, TERRACE, -20.4))
-	anchor("Centre Court", "plant", Vector3(-32, COURT, -20.5))
-	anchor("Ring End", "plant", Vector3(-28.4, COURT, -19.4))
-	anchor("West End", "plant", Vector3(-35.8, COURT, -21.6))
-	anchor("Shrine", "default", Vector3(-1.6, 0, 6.2))
-	anchor("Rim Watch", "default", Vector3(3.4, 0, 22.0))
-	anchor("Idol Shadow", "default", Vector3(20.6, 0, -1.6))
-	anchor("Gully Stone", "default", Vector3(-48.0, 0, -7.6))
-	anchor("Terrace smoke", "utility", Vector3(35.0, 0, 5.0))
-	anchor("Court smoke", "utility", Vector3(-33.2, 0, 4.0))
-	anchor("Rim flash", "utility", Vector3(5.6, 0, 23.6))
-	anchor("Sluice flash", "utility", Vector3(-24.6, COURT, -5.2))
+	anchor("Fallen Stone", "plant", Vector3(27.8, TERRACE, -19.4))
+	anchor("Terrace Edge", "plant", Vector3(33.8, TERRACE, -20.4))
+	anchor("Centre Court", "plant", Vector3(-13, POOL, -3.6))
+	anchor("Root End", "plant", Vector3(-9.8, POOL, -2.4))
+	anchor("West End", "plant", Vector3(-16.4, POOL, -5.0))
+	anchor("Tree Deck", "default", Vector3(-0.2, 0, 4.8))
+	anchor("Rim Watch", "default", Vector3(-0.4, 0, 20.4))
+	anchor("Throne", "default", Vector3(20.0, 0, 5.0))
+	anchor("Garden Bed", "default", Vector3(-27.0, GARDEN, 2.6))
+	anchor("Terrace smoke", "utility", Vector3(30.8, 0, -0.6))
+	anchor("Court smoke", "utility", Vector3(-24.0, GARDEN, 9.0))
+	anchor("Balcony flash", "utility", Vector3(12.2, 0, 10.4))
+	anchor("Steps flash", "utility", Vector3(-10.4, 0, 20.2))
 	hint("ai_hold", Vector3(35.4, TERRACE, -28.6), 180, "A")
-	hint("ai_hold", Vector3(23.4, TERRACE, -25.6), 200, "A")
-	hint("ai_hold", Vector3(28.8, TERRACE, -29.6), 180, "A")
-	hint("ai_hold", Vector3(-32.2, COURT, -29.2), 180, "B")
-	hint("ai_hold", Vector3(-23.4, COURT, -18.4), 90, "B")
-	hint("ai_hold", Vector3(-40.0, COURT, -29.2), 200, "B")
-	hint("ai_angle", Vector3(-4.0, 0, -12.4), 180, "")
-	hint("ai_cover", Vector3(1.0, 0, -13.0), 180, "")
+	hint("ai_hold", Vector3(23.4, TERRACE, -27.0), 200, "A")
+	hint("ai_hold", Vector3(28.8, TERRACE, -30.0), 180, "A")
+	hint("ai_hold", Vector3(-12.6, POOL, -10.4), 180, "B")
+	hint("ai_hold", Vector3(-0.4, POOL, -11.4), 160, "B")
+	hint("ai_hold", Vector3(-12.2, 0, -14.4), 180, "B")
+	hint("ai_angle", Vector3(-3.6, 0, -15.0), 180, "")
+	hint("ai_cover", Vector3(6.4, 0, -16.4), 180, "")

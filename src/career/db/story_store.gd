@@ -1,7 +1,25 @@
 class_name StoryStore
 extends RefCounted
-## What the news needs to follow a story ([Storylines]); it owns no tables.
+## What the news needs to follow a story ([Storylines]), and one view of every map anybody played for a club.
 ## Reached as [member CareerRepository.stories].
+
+## Maps for a club, simulated or played by a human: those are recorded in different tables. Matchmaking is not in it.
+const VIEWS: PackedStringArray = [
+	"""CREATE VIEW club_map_line AS
+		SELECT day, league_fixture_id, career_fixture_id, map_number, player_id, organisation_id, rounds, kills, deaths, rating, won
+			FROM sim_player_map WHERE organisation_id IS NOT NULL
+		UNION ALL
+		SELECT c.scheduled_day, m.league_fixture_id, c.id, m.map_number, t.player_id,
+			json_extract(c.setup_json, CASE WHEN x.home THEN '$.home_team_id' ELSE '$.away_team_id' END),
+			json_extract(t.counts_json, '$.rounds'), json_extract(t.counts_json, '$.kills'), json_extract(t.counts_json, '$.deaths'), r.rating,
+			(json_extract(c.result_json, '$.home_score') > json_extract(c.result_json, '$.away_score')) = x.home
+		FROM league_series_map m JOIN career_fixture c ON c.id = m.career_fixture_id AND c.submission_id IS NOT NULL
+			JOIN career_match_stat t ON t.fixture_id = c.id JOIN career_match_rating r ON r.fixture_id = c.id AND r.player_id = t.player_id
+			JOIN (SELECT f.id, s.player_id, EXISTS (SELECT 1 FROM json_each(f.setup_json, '$.home_lineup') l
+				WHERE json_extract(l.value, '$.player_id') = s.player_id) AS home FROM career_fixture f JOIN career_match_stat s ON s.fixture_id = f.id) x
+				ON x.id = c.id AND x.player_id = t.player_id
+		WHERE NOT EXISTS (SELECT 1 FROM sim_player_map z WHERE z.career_fixture_id = c.id);""",
+]
 
 var db: CareerDatabase
 
@@ -40,11 +58,39 @@ func starters() -> Array[Dictionary]:
 ## The best AI professionals of a stretch of days by average rating, with at least [param maps] maps for clubs down to
 ## [param tier]: player_id, nickname, birth_day, rating, maps, organisation_id, org_name, tier.
 func best_players(from_day: int, to_day: int, maps: int, tier: int, count: int) -> Array[Dictionary]:
-	return db.rows("""SELECT s.player_id, p.nickname, p.birth_day, AVG(s.rating) AS rating, COUNT(*) AS maps, o.id AS organisation_id, o.name AS org_name, o.tier
-		FROM sim_player_map s JOIN player p ON p.id = s.player_id AND p.is_human = 0
+	return db.rows("""SELECT s.player_id, p.nickname, p.is_human, p.birth_day, AVG(s.rating) AS rating, COUNT(*) AS maps, o.id AS organisation_id, o.name AS org_name, o.tier
+		FROM club_map_line s JOIN player p ON p.id = s.player_id
 		JOIN contract c ON c.player_id = p.id AND c.status = 'active' JOIN organisation o ON o.id = c.organisation_id AND o.tier <= ?
 		WHERE s.day BETWEEN ? AND ? AND s.league_fixture_id IS NOT NULL GROUP BY s.player_id HAVING COUNT(*) >= ? ORDER BY rating DESC, p.id LIMIT ?;""",
 		[tier, from_day, to_day, maps, count])
+
+
+## What every professional did for clubs between two days, with [param maps] maps or more: player_id, nickname, is_human, birth_day, role, maps, rating,
+## tier (the average level of the events) and the club they play for now (organisation_id and org_name, null without one).
+func year_lines(from_day: int, to_day: int, maps: int) -> Array[Dictionary]:
+	return db.rows("""SELECT y.*, p.nickname, p.is_human, p.birth_day, p.preferred_role AS role, o.id AS organisation_id, o.name AS org_name
+		FROM (SELECT s.player_id, COUNT(*) AS maps, AVG(s.rating) AS rating, AVG(c.tier) AS tier FROM club_map_line s
+			JOIN league_fixture f ON f.id = s.league_fixture_id JOIN competition c ON c.id = f.competition_id
+			WHERE s.day BETWEEN ? AND ? GROUP BY s.player_id HAVING COUNT(*) >= ?) y
+		JOIN player p ON p.id = y.player_id AND p.status = 'active' LEFT JOIN contract k ON k.player_id = p.id AND k.status = 'active'
+		LEFT JOIN organisation o ON o.id = k.organisation_id;""", [from_day, to_day, maps])
+
+
+## What each player's titles of a season are worth together: {player_id: sum}, a tier 1 title being 1.
+func titles_in(year: int) -> Dictionary[String, float]:
+	var found: Dictionary[String, float] = {}
+	for row: Dictionary in db.rows("""SELECT h.player_id, SUM(1.0 / c.tier) AS worth FROM player_honour h JOIN competition c ON c.id = h.competition_id
+			WHERE h.season_year = ? AND h.position = 1 GROUP BY h.player_id;""", [year]):
+		found[str(row["player_id"])] = float(row["worth"])
+	return found
+
+
+## Everybody's event, the best first: player_id, nickname, is_human, organisation_id, maps, rating.
+func event_lines(competition_id: String, year: int, maps: int) -> Array[Dictionary]:
+	return db.rows("""SELECT s.player_id, p.nickname, p.is_human, s.organisation_id, COUNT(*) AS maps, AVG(s.rating) AS rating FROM league_fixture f
+		JOIN club_map_line s ON s.league_fixture_id = f.id JOIN player p ON p.id = s.player_id
+		WHERE f.competition_id = ? AND f.season_year = ? GROUP BY s.player_id, s.organisation_id HAVING COUNT(*) >= ? ORDER BY rating DESC, p.id;""",
+		[competition_id, year, maps])
 
 
 ## Players who have told their club they want to go and heard that they may: player_id, nickname, day, organisation_id, org_name, tier.

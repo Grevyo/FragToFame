@@ -17,11 +17,34 @@ func build_page() -> void:
 		add_child(UIFactory.label("This career has no human professional.", &"WarningLabel"))
 		return
 	PlayerView.build(self, session.repo, me.id, false, me.id)
+	var story := UIFactory.card(self, "Your career so far")
+	story.add_child(UIFactory.label(career_line(session.repo, me.id), &"MutedLabel", true))
+	story.add_child(link("Year by year, prizes and moments", &"player", {"player_id": me.id, "tab": "career"}))
 	var training := UIFactory.card(self, "Training")
 	training.add_child(UIFactory.label("Train for real on the training ground: drills and scrims you play yourself.", &"MutedLabel", true))
 	training.add_child(link("Open the training ground", &"training", {}))
 	_build_spending(session, me.id)
 	_build_retirement(session)
+
+
+## A playing career in one line.
+static func career_line(repo: CareerRepository, player_id: String) -> String:
+	var maps := 0
+	var kills := 0
+	var clubs: Array[String] = []
+	for season: Dictionary in repo.awards.seasons_of(player_id):
+		maps += int(season["maps"])
+		kills += int(season["kills"])
+		if season["org_name"] != null and not clubs.has(str(season["org_name"])):
+			clubs.append(str(season["org_name"]))
+	if maps == 0:
+		return "Your story starts with your first match for a club."
+	var titles := 0
+	for honour: Dictionary in repo.honours(player_id):
+		titles += 1 if int(honour["position"]) == 1 else 0
+	clubs.reverse()
+	var prizes := repo.awards.of_player(player_id).size()
+	return "%d map%s for %s · %d kills · %d title%s · %d prize%s." % [maps, "" if maps == 1 else "s", ", ".join(clubs), kills, titles, "" if titles == 1 else "s", prizes, "" if prizes == 1 else "s"]
 
 
 ## Stop playing and go on as a manager in the same world ([SecondCareer]).
@@ -35,7 +58,7 @@ func _build_retirement(session: CareerSession) -> void:
 	var status := UIFactory.label("", &"WarningLabel", true)
 	var sure := ConfirmationDialog.new()
 	sure.title = "Stop playing?"
-	sure.dialog_text = "You leave your team today and never play a career match in this world again. A backup of the career is kept."
+	sure.dialog_text = career_line(session.repo, session.human_player_id) + "\n\nYou leave your team today and never play a career match in this world again. A backup of the career is kept."
 	sure.ok_button_text = "Become a manager"
 	sure.confirmed.connect(func() -> void: status.text = App.become_manager())
 	card.add_child(sure)

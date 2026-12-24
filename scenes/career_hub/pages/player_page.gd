@@ -245,6 +245,7 @@ func _maps(repo: CareerRepository) -> void:
 
 
 func _career(repo: CareerRepository) -> void:
+	_seasons(repo)
 	var clubs := UIFactory.card(self, "Contracts")
 	var rows: Array[Array] = []
 	var history := repo.contract_history(player.id)
@@ -271,6 +272,46 @@ func _career(repo: CareerRepository) -> void:
 		honours.add_child(UIFactory.label("No honours yet.", &"MutedLabel"))
 	else:
 		link_table(honours, PackedStringArray(["Year", "Finish", "Competition", "With"]), honour_rows)
+
+
+## Year by year: the clubs, the matches for them, titles, prizes and (for humans) what it paid.
+func _seasons(repo: CareerRepository) -> void:
+	var earned: Dictionary[int, int] = {}
+	if player.is_human:
+		earned = repo.awards.earnings_of(player.id)
+	var titles: Dictionary[int, int] = {}
+	for honour: Dictionary in repo.honours(player.id):
+		if int(honour["position"]) == 1:
+			titles[int(honour["season_year"])] = titles.get(int(honour["season_year"]), 0) + 1
+	var rows: Array[Array] = []
+	var told: Array[int] = []
+	for season: Dictionary in repo.awards.seasons_of(player.id):
+		var year := int(season["year_index"]) + 1
+		var first := not told.has(year)
+		told.append(year)
+		var row: Array = ["Year %d" % year, "—" if season["organisation_id"] == null else cell_team(str(season["organisation_id"]), str(season["org_name"])),
+			str(int(season["maps"])), "%d%%" % roundi(100.0 * int(season["won"]) / maxi(int(season["maps"]), 1)), "%d – %d" % [int(season["kills"]), int(season["deaths"])],
+			"%.2f" % float(season["rating"]), str(titles.get(year, 0)) if first else ""]
+		if player.is_human:
+			row.append(CareerCatalog.format_money(earned.get(year - 1, 0)) if first else "")
+		rows.append(row)
+	if not rows.is_empty():
+		var headers := PackedStringArray(["Year", "Club", "Maps", "Won", "K – D", "Rating", "Titles"])
+		if player.is_human:
+			headers.append("Earned")
+		link_table(UIFactory.card(self, "Year by year"), headers, rows)
+	var prizes: Array[Array] = []
+	for award: Dictionary in repo.awards.of_player(player.id):
+		var kind := str(award["kind"])
+		prizes.append(["Year %d" % int(award["year"]), "%s · %s" % [SeasonAwards.NAMES[kind], award["competition_name"]] if kind == SeasonAwards.EVENT else SeasonAwards.title(kind, str(award["detail"])),
+			"—" if award["organisation_id"] == null else cell_team(str(award["organisation_id"]), str(award["org_name"])), "%.2f" % float(award["value"])])
+	if not prizes.is_empty():
+		link_table(UIFactory.card(self, "Prizes"), PackedStringArray(["Year", "Prize", "Club", "Rating"]), prizes)
+	if player.is_human:
+		var moments := repo.awards.milestones(player.id, [WorldSimulation.NEWS_SIGNING, WorldSimulation.NEWS_TRANSFER, WorldSimulation.NEWS_LOAN, WorldSimulation.NEWS_SEASON])
+		if not moments.is_empty():
+			moments.reverse()
+			story_table(UIFactory.card(self, "Moments to remember"), moments, "")
 
 
 ## Manager Career: what the club's own people make of a player at another club.

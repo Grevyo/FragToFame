@@ -176,13 +176,25 @@ func _test_promise_due() -> void:
 	section("When a promise is due")
 	OwnManager.daily(repo, repo.current_day(), _dice)
 	var due := repo.current_day()
-	repo.db.execute("""INSERT INTO sim_player_map (day, career_fixture_id, map_number, player_id, organisation_id, rounds, kills, deaths, assists, damage,
-		kast_rounds, opening_kills, clutch_wins, rating, won) VALUES (?, 'cf_other', 1, ?, ?, 20, 15, 15, 3, 1500, 14, 2, 0, 1.0, 1);""",
-		[due, (repo.roster(club)[0]["player"] as CareerRecords.PlayerRecord).id, club])
+	var series := int(repo.db.scalar("SELECT MIN(id) FROM league_fixture;", [], 0))
+	repo.db.execute("""INSERT INTO sim_player_map (day, league_fixture_id, map_number, player_id, organisation_id, rounds, kills, deaths, assists, damage,
+		kast_rounds, opening_kills, clutch_wins, rating, won) VALUES (?, ?, 1, ?, ?, 20, 15, 15, 3, 1500, 14, 2, 0, 1.0, 1);""",
+		[due, series, (repo.roster(club)[0]["player"] as CareerRecords.PlayerRecord).id, club])
 	repo.market.set_promise(me, club, SquadPromises.STARTING, due - 10, due)
 	check(SquadPromises.settle(repo, due, _dice) and OwnManager.is_listed(repo.standing.of(me), due, club) and not repo.market.promises().has(me),
 		"a manager who breaks their word lets the player go")
-	repo.db.execute("UPDATE sim_player_map SET player_id = ? WHERE career_fixture_id = 'cf_other';", [me])
+	# The same map, but played by the human in first person.
+	repo.db.execute("DELETE FROM sim_player_map WHERE league_fixture_id = ?;", [series])
+	for sql: Array in [["INSERT INTO career_fixture (id, player_id, scheduled_day, setup_json, submission_id, result_json) VALUES ('cf_own', ?, ?, ?, 'sub_own', ?);",
+			[me, due, JSON.stringify({"home_team_id": club, "away_team_id": "org_x", "home_lineup": [{"player_id": me}]}), JSON.stringify({"home_score": 9, "away_score": 4})]],
+			["INSERT INTO career_match_event VALUES ('cf_own', 1, '[]');", []],
+			["INSERT INTO career_match_stat VALUES ('cf_own', ?, ?);", [me, JSON.stringify({"rounds": 13, "kills": 20, "deaths": 9})]],
+			["INSERT INTO career_match_rating VALUES ('cf_own', ?, 2, 1.4);", [me]]]:
+		check(repo.db.execute(str(sql[0]), sql[1] as Array), "a played match is stored")
+	repo.insert_series_map(series, 1, "cf_own", true)
+	var played := repo.db.row("SELECT * FROM club_map_line WHERE player_id = ? AND league_fixture_id = ?;", [me, series])
+	check(str(played.get("organisation_id", "")) == club and int(played.get("won", 0)) == 1 and int(played.get("kills", 0)) == 20 and repo.market.share_played(me, club, due) == 1.0,
+		"matches played in first person count like simulated ones")
 	var before := float(repo.standing.of(me)["bond"])
 	repo.market.set_promise(me, club, SquadPromises.STARTING, due - 10, due)
 	check(SquadPromises.settle(repo, due, _dice) and float(repo.standing.of(me)["bond"]) > before, "one who keeps it is trusted more")

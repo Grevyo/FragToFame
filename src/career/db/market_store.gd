@@ -185,8 +185,8 @@ func drop_promise(player_id: String) -> bool:
 
 ## Share of the team's maps a player was in since [param day] (0-1), or -1 when the team played none.
 func share_played(player_id: String, org_id: String, day: int) -> float:
-	var team := int(db.scalar("SELECT COUNT(DISTINCT COALESCE(league_fixture_id, career_fixture_id) || '|' || map_number) FROM sim_player_map WHERE organisation_id = ? AND day >= ?;",
+	var team := int(db.scalar("SELECT COUNT(DISTINCT COALESCE(league_fixture_id, career_fixture_id) || '|' || map_number) FROM club_map_line WHERE organisation_id = ? AND day >= ?;",
 		[org_id, day], 0))
 	if team == 0:
 		return -1.0
-	return float(db.scalar("SELECT COUNT(*) FROM sim_player_map WHERE organisation_id = ? AND player_id = ? AND day >= ?;", [org_id, player_id, day], 0)) / team
+	return float(db.scalar("SELECT COUNT(*) FROM club_map_line WHERE organisation_id = ? AND player_id = ? AND day >= ?;", [org_id, player_id, day], 0)) / team

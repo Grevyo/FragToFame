@@ -9,7 +9,7 @@ var sandbox_button: Button
 var studio_button: Button
 var database_button: Button
 var community_button: Button
-var controls_button: Button
+var settings_button: Button
 var armoury_button: Button
 ## Developer tools (marked as such): the Character Creator.
 var character_creator_button: Button
@@ -78,9 +78,9 @@ func _build() -> void:
 	column.add_child(footer)
 	footer.add_child(UIFactory.label("v%s  ·  %s  ·  Pre-alpha development build" % [App.VERSION, App.MILESTONE], &"MutedLabel"))
 	footer.add_child(UIFactory.expand_spacer())
-	controls_button = UIFactory.button("Controls")
-	controls_button.pressed.connect(_on_controls_pressed)
-	footer.add_child(controls_button)
+	settings_button = UIFactory.button("Settings")
+	settings_button.pressed.connect(_on_settings_pressed)
+	footer.add_child(settings_button)
 	quit_button = UIFactory.button("Quit")
 	quit_button.pressed.connect(_on_quit_pressed)
 	footer.add_child(quit_button)
@@ -119,8 +119,8 @@ static func _cup() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-func _on_controls_pressed() -> void:
-	App.go_to(App.SCENE_CONTROLS)
+func _on_settings_pressed() -> void:
+	App.go_to(App.SCENE_SETTINGS)
 
 
 func _menu_button(parent: Control, text: String, icon_id: StringName, handler: Callable) -> Button:

@@ -81,6 +81,8 @@ static func close(repo: CareerRepository, season: Dictionary, table: Array[Dicti
 		return false
 	if table.size() > 1 and not PressRoom.after_title(repo, champion_id, str(table[1]["organisation_id"]), day):
 		return false
+	if not SeasonAwards.after_event(repo, str(season["competition_id"]), int(season["season_year"]), name, int(season["tier"]), table, day):
+		return false
 	if str(season["kind"]) == "league":
 		return _movement(repo, season, table, day)
 	var champion := repo.get_organisation(champion_id)

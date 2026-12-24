@@ -154,7 +154,7 @@ static func grudge(memories: Array, person: Dictionary, org_id: String, day: int
 static func _talents(repo: CareerRepository, day: int, stories: Array[Dictionary]) -> void:
 	for player: Dictionary in repo.stories.best_players(day - FORM_DAYS, day, FEWEST_MAPS, 4, 60):
 		var age := GameDate.age(int(player["birth_day"]), day)
-		if age <= YOUNG and float(player["rating"]) >= GOOD_RATING:
+		if int(player["is_human"]) == 0 and age <= YOUNG and float(player["rating"]) >= GOOD_RATING:
 			stories.append(_story(TALENT, "%s is %d" % [player["nickname"], age], "And %s: a %.2f rating over %d maps for %s in two months." % [
 				"one of the best players in the world" if int(player["tier"]) == 1 else "far too good for this level", float(player["rating"]), int(player["maps"]), player["org_name"]], str(player["player_id"]), str(player["organisation_id"]),
 				5.5 - int(player["tier"]) + (float(player["rating"]) - GOOD_RATING) * 6.0))

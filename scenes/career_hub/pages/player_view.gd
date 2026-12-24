@@ -4,6 +4,9 @@ extends RefCounted
 ## only: identity, contract, reputation, perceived attributes and traits. True simulated
 ## abilities stay hidden — scouting (Milestone 12) is how the world learns them.
 
+## Prizes listed on the card; the Career tab has them all.
+const PRIZES_SHOWN: int = 6
+
 
 ## [param stacked] puts the cards under each other (narrow columns such as the player browser).
 static func build(parent: Control, repo: CareerRepository, player_id: String, stacked: bool = false, local_id: String = "") -> void:
@@ -81,6 +84,14 @@ static func build(parent: Control, repo: CareerRepository, player_id: String, st
 			standing.add_child(UIFactory.label("%s · %s %s · %s" % [WorldSeasons.ordinal(int(honour["position"])),
 				honour["competition_name"], GameDate.format_year(GameDate.make(int(honour["season_year"]), 1, 1)),
 				honour["org_name"]], &"", true))
+	var prizes := repo.awards.of_player(player.id)
+	if not prizes.is_empty():
+		standing.add_child(HSeparator.new())
+		standing.add_child(UIFactory.label("PRIZES", &"SectionLabel"))
+		for award: Dictionary in prizes.slice(0, PRIZES_SHOWN):
+			var kind := str(award["kind"])
+			standing.add_child(UIFactory.label("%s · %s" % [SeasonAwards.title(kind, str(award["detail"])),
+				award["competition_name"] if kind == SeasonAwards.EVENT else "Year %d" % int(award["year"])], &"", true))
 	var trait_list := repo.traits(player.id)
 	if not trait_list.is_empty():
 		standing.add_child(HSeparator.new())

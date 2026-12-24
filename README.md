@@ -433,6 +433,23 @@ from spawn, so rounds often start with a long-range fight.
 - [ ] **My Agent**: sign with one who would take you. On the 1st their share leaves your balance. Have them look for another
       club: bids come more often, and sooner or later your manager may hear of it.
 
+### Manual test checklist (Prizes and history)
+
+- [ ] **World → Hall of Fame**: the race for player of the year fills after 25 maps, with you in it once you have played as many.
+      **All-time records** lists titles, ratings, kills, single maps and fees.
+- [ ] When a cup or a league ends, News names its most valuable player. Win one yourself and it is a headline.
+- [ ] Take a holiday to the end of a year: on 31 December the prizes are given, and Hall of Fame shows them by year.
+- [ ] **My Profile → Year by year**: your clubs, maps, rating, titles and what you earned each year, your prizes and the moments
+      to remember. Any other player's **Career** tab has the same without the money.
+
+### Manual test checklist (Settings)
+
+- [ ] **Main menu → Settings**: change sensitivity and field of view, then try them in the FPS Sandbox. Make the window larger or
+      smaller: the same hand movement turns you as far as before.
+- [ ] Change the crosshair: the preview follows. In a match, Esc → **Settings** does the same and applies on **Back**.
+- [ ] **Graphics → Window**: switch between a window and fullscreen; it is remembered next time. The options under *In matches* are the
+      same as in a match's own Graphics menu.
+
 ### Manual test checklist (The clock)
 
 - [ ] The top bar shows the date and the time. **Continue** runs the clock and stops when something comes in, with the time it
@@ -844,13 +861,13 @@ Switchyard and Kestrel Keep (official maps):
 
 ### Manual test checklist (Controls and noclip)
 
-- [ ] **Main menu → Controls**. Click an empty slot next to an action and press a key: both
+- [ ] **Main menu → Settings → Controls**. Click an empty slot next to an action and press a key: both
       keys now work in game. Fill all four slots for one action.
 - [ ] Bind a key another action uses: the message says which action lost it.
 - [ ] While a slot says "press…", Esc cancels and Backspace clears it. **Default** resets a row,
-      **Reset all to defaults** resets everything.
+      **Reset controls to defaults** resets everything.
 - [ ] Quit and relaunch: your bindings are still there.
-- [ ] In the FPS Sandbox press Esc → **Controls**, change a key, go back and use it without
+- [ ] In the FPS Sandbox press Esc → **Settings**, change a key, go back and use it without
       leaving the map.
 - [ ] In the FPS Sandbox press **V**: fly through walls with WASD, Space up, Ctrl down, Shift
       faster. Press V again to drop. In a practice match V does nothing.

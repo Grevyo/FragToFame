@@ -15,7 +15,7 @@ const SCENE_FPS_SANDBOX: StringName = &"fps_sandbox"
 const SCENE_CREATION_STUDIO: StringName = &"creation_studio"
 const SCENE_CAREER_SELECT: StringName = &"career_select"
 const SCENE_MAP_SELECT: StringName = &"map_select"
-const SCENE_CONTROLS: StringName = &"controls"
+const SCENE_SETTINGS: StringName = &"settings"
 const SCENE_ARMOURY: StringName = &"armoury"
 const SCENE_CHARACTER_CREATOR: StringName = &"character_creator"
 const SCENE_DATABASE_EDITOR: StringName = &"database_editor"
@@ -28,7 +28,7 @@ const SCENE_PATHS: Dictionary[StringName, String] = {
 	SCENE_CREATION_STUDIO: "res://scenes/creation_studio/creation_studio.tscn",
 	SCENE_CAREER_SELECT: "res://scenes/career_select/career_select.tscn",
 	SCENE_MAP_SELECT: "res://scenes/map_select/map_select.tscn",
-	SCENE_CONTROLS: "res://scenes/settings/controls_screen.tscn",
+	SCENE_SETTINGS: "res://scenes/settings/settings_screen.tscn",
 	SCENE_ARMOURY: "res://scenes/armoury/armoury.tscn",
 	SCENE_CHARACTER_CREATOR: "res://scenes/character_creator/character_creator.tscn",
 	SCENE_DATABASE_EDITOR: "res://scenes/database_editor/database_editor.tscn",
@@ -88,6 +88,7 @@ func _ready() -> void:
 	InputActions.register_defaults()
 	InputBindings.load_file()  # The player's saved key bindings replace the defaults.
 	AudioSettings.apply()  # The audio buses and the player's saved volumes.
+	PlaySettings.apply_window(get_window(), true)
 	if DisplayServer.get_name() != "headless":
 		WeaponVisual.preload_models()  # In the background, ready for the first match.
 	var theme := F2FTheme.build()

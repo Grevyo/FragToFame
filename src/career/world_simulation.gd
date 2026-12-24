@@ -75,6 +75,8 @@ const PLAYERS_PER_CLUB: float = 7.6
 const FEWEST_ROOKIES: int = 4
 ## Tens of minutes after midnight between which messages arrive: 13:00 to 21:00.
 const MESSAGES: Vector2i = Vector2i(78, 126)
+## When the prizes of the year are given, on its last evening.
+const GALA: int = 23 * 60 + 15
 ## Retirements notable enough to be their own story.
 const NOTABLE_REPUTATION: int = 60
 
@@ -121,10 +123,13 @@ static func day_phases(day: int) -> Array[Dictionary]:
 
 ## What reaches the humans in the afternoon and evening, each at another time from day to day.
 static func later_phases(day: int) -> Array[Dictionary]:
-	return [_phase(_some_time(day, "offers", 3), "Offers and invitations", CareerOffers.daily),
+	var phases: Array[Dictionary] = [_phase(_some_time(day, "offers", 3), "Offers and invitations", CareerOffers.daily),
 		_phase(_some_time(day, "answers", 7), "Clubs answer bids", ManagerDeals.daily),
 		_phase(_some_time(day, "manager", 9), "Managers, agents and their players", func(repo: CareerRepository, today: int, rng: RandomNumberGenerator) -> bool:
 			return OwnManager.daily(repo, today, rng) and OwnAgent.daily(repo, today, rng))]
+	if GameDate.day_of_year(day) == GameDate.DAYS_PER_YEAR - 1:
+		phases.append(_phase(GALA, "The prizes of the year", SeasonAwards.yearly))
+	return phases
 
 
 ## A minute between [constant MESSAGES] on [param day]. Its last digit is [param last], which keeps the kinds of

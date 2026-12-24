@@ -100,10 +100,10 @@ func _test_settings() -> void:
 	AudioSettings.apply()
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"UI")), "a volume of zero mutes its bus")
 	check(AudioSettings.set_volume(&"Nonsense", 0.5) != OK, "an unknown bus is refused")
-	var screen := ControlsScreen.new()
+	var screen := SettingsScreen.new()
 	tree.root.add_child(screen)
 	check(screen.volume_sliders.size() == AudioSettings.BUSES.size()
-		and is_equal_approx(screen.volume_sliders[&"Effects"].value, 25.0), "Controls & audio has a slider per bus, at the saved volume")
+		and is_equal_approx(screen.volume_sliders[&"Effects"].value, 25.0), "Settings has a slider per bus, at the saved volume")
 	screen.free()
 	DirAccess.remove_absolute(AudioSettings.file_path)
 	AudioSettings.file_path = saved_path

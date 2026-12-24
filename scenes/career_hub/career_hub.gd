@@ -42,6 +42,7 @@ const PAGES: Array[Dictionary] = [
 	{"id": &"manager_career", "label": "My Career", "group": "ME", "career": MANAGER, "script": preload("res://scenes/career_hub/pages/manager_page.gd")},
 	{"id": &"competitions", "label": "Competitions", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/competitions_page.gd")},
 	{"id": &"rankings", "label": "World Ranking", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/rankings_page.gd")},
+	{"id": &"hall", "label": "Hall of Fame", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/hall_page.gd")},
 	{"id": &"teams", "label": "Teams", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/teams_page.gd")},
 	{"id": &"players", "label": "Players", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/players_page.gd")},
 	{"id": &"amateurs", "label": "Amateur scene", "group": "WORLD", "script": preload("res://scenes/career_hub/pages/amateurs_page.gd")},

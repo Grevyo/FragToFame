@@ -43,6 +43,8 @@ var standing := StandingStore.new(db)
 var lobby := LobbyStore.new(db)
 ## What the news needs to follow its stories.
 var stories := StoryStore.new(db)
+## The prizes of each year and the best there have ever been.
+var awards := AwardStore.new(db)
 
 
 ## Opens (or creates) the world database at [param path] and migrates it to the current

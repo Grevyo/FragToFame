@@ -46,7 +46,7 @@ authoring/     Coat kits and templates for artists (.gdignore; never in builds)
 src/audio/     sound slots, the effect synthesiser, the library, buses and players (presentation only)
 src/cosmetics/ weapon models, Coats, Magnets and the player's customisation (presentation only)
 src/characters/ character catalog, appearances, presets, retargeted character rig (presentation only)
-src/core/      app-wide services (App autoload, input actions)
+src/core/      app-wide services (App autoload, input actions, the player's settings)
 src/ui/        theme + reusable UI helpers
 src/career/    career-world data & logic (no Node dependencies beyond RefCounted/Resource);
                db/ = the only SQLite code, generation/ = world generator; everything else uses CareerRepository

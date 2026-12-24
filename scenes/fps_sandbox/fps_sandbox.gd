@@ -53,8 +53,14 @@ func _ready() -> void:
 	# The environment is a shared scene resource; map lighting must not leak into the next map.
 	world_environment.environment = world_environment.environment.duplicate() as Environment
 	_load_level()
+	_use_view()
+	hud.settings_changed.connect(_use_view)
 	graphics.install(hud, world_environment.environment, player.camera)
 	resume()
+
+
+func _use_view() -> void:
+	player.camera.fov = PlaySettings.value(PlaySettings.VIEW)
 
 
 func _load_level() -> void:

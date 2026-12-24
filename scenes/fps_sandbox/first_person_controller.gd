@@ -12,7 +12,6 @@ extends CombatantMovementBody
 signal died(info: DamageInfo)
 signal respawned
 
-@export var mouse_sensitivity: float = 0.0022
 @export var max_pitch_degrees: float = 89.0
 ## Falling below this height kills the player.
 @export var kill_height: float = -30.0
@@ -75,7 +74,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null:
-		look(motion.relative)
+		# Counts of the mouse itself: the same turn whatever the size of the window.
+		look(motion.screen_relative)
 		return
 	if event.is_action_pressed(InputActions.NOCLIP):
 		set_noclip(not noclip)
@@ -95,11 +95,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		weapons.cycle(-1)
 
 
-## Applies a mouse-look delta in screen pixels.
+## Turns the view for a mouse movement in counts, at the player's own sensitivity.
 func look(relative: Vector2) -> void:
-	rotate_y(-relative.x * mouse_sensitivity)
+	var turn := PlaySettings.turn(relative)
+	rotate_y(-turn.x)
 	var max_pitch := deg_to_rad(max_pitch_degrees)
-	head.rotation.x = clampf(head.rotation.x - relative.y * mouse_sensitivity, -max_pitch, max_pitch)
+	head.rotation.x = clampf(head.rotation.x - turn.y, -max_pitch, max_pitch)
 
 
 ## Turns noclip on or off. Ignored (returns false) where it is not allowed or while dead.

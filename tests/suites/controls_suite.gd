@@ -1,7 +1,7 @@
 extends TestSuite
 ## Button remapping (up to four bindings per action, saved to disk) and sandbox noclip.
 
-const CONTROLS_SCENE: String = "res://scenes/settings/controls_screen.tscn"
+const SETTINGS_SCENE: String = "res://scenes/settings/settings_screen.tscn"
 const FPS_SANDBOX_SCENE: String = "res://scenes/fps_sandbox/fps_sandbox.tscn"
 const TEST_PATH: String = "user://tests/input_bindings_test.json"
 
@@ -115,15 +115,16 @@ func _test_screen() -> void:
 	section("Controls screen")
 	App.go_to(App.SCENE_MAIN_MENU)
 	await wait_frames(3)
-	var menu_button := tree.current_scene.get("controls_button") as Button
-	check(menu_button != null and menu_button.text == "Controls", "the main menu has a Controls entry")
+	var menu_button := tree.current_scene.get("settings_button") as Button
+	check(menu_button != null and menu_button.text == "Settings", "the main menu has a Settings entry")
 	menu_button.pressed.emit()
 	await wait_frames(3)
-	var screen := tree.current_scene as ControlsScreen
-	check(screen != null and App.current_scene_id == App.SCENE_CONTROLS, "it opens the Controls screen")
+	var screen := tree.current_scene as SettingsScreen
+	check(screen != null and App.current_scene_id == App.SCENE_SETTINGS, "it opens the Settings screen")
 	if screen == null:
 		return
 	screen.bindings_path = TEST_PATH
+	screen.show_tab(SettingsScreen.CONTROLS)
 	DirAccess.remove_absolute(TEST_PATH)
 	var rows_ok := true
 	for action: StringName in InputActions.all_actions():
@@ -194,12 +195,12 @@ func _test_noclip() -> void:
 	var toggle := _key(KEY_V)
 	check(toggle.is_action_pressed(InputActions.NOCLIP), "V is the noclip key")
 
-	hud.open_controls()
+	hud.open_settings()
 	await wait_frames(2)
-	check(hud.controls_screen != null and hud.controls_screen.embedded, "the pause menu opens Controls as an overlay")
-	hud.controls_screen.back_button.pressed.emit()
+	check(hud.settings_screen != null and hud.settings_screen.embedded, "the pause menu opens Controls as an overlay")
+	hud.settings_screen.back_button.pressed.emit()
 	await wait_frames(2)
-	check(hud.controls_screen == null and tree.root.is_ancestor_of(sandbox), "closing it returns to the game without leaving the map")
+	check(hud.settings_screen == null and tree.root.is_ancestor_of(sandbox), "closing it returns to the game without leaving the map")
 	await despawn(sandbox)
 
 	var setup := MatchSetup.new()

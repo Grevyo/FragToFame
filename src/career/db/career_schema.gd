@@ -36,7 +36,7 @@ extends RefCounted
 ##   team_approach  how a team plays and how far the owner trusts its manager ([ManagementStore])
 
 const FORMAT: String = "f2f.career_db"
-const CURRENT_VERSION: int = 39
+const CURRENT_VERSION: int = 41
 ## The first version in which the human may be a manager instead of a player.
 const MANAGER_VERSION: int = 26
 
@@ -584,7 +584,9 @@ const MIGRATIONS: Array[PackedStringArray] = [
 	],
 	# v38 — human professionals and their managers and agents.
 	StandingStore.TABLES,
-	# v39 — loans offered to human professionals, and promises that come with a contract.
+	# Every map for a club in one place.
+	StoryStore.VIEWS,
+	# v40 — loans offered to human professionals, and promises that come with a contract.
 	[
 		"""CREATE TABLE career_offer_v39 (
 			id TEXT PRIMARY KEY,
@@ -614,6 +616,8 @@ const MIGRATIONS: Array[PackedStringArray] = [
 		"CREATE UNIQUE INDEX career_offer_one_open ON career_offer(player_id, organisation_id) WHERE status = 'pending' OR (status = 'accepted' AND kind = 'trial');",
 		"CREATE INDEX career_offer_by_player ON career_offer(player_id, created_day DESC);",
 	],
+	# v41 — the prizes of each year.
+	AwardStore.TABLES,
 ]
 
 

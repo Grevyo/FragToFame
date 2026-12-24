@@ -40,7 +40,10 @@ func _person(card: VBoxContainer, repo: CareerRepository, me: Dictionary) -> voi
 		PackedStringArray(["Age", str(GameDate.age(int(me["birth_day"]), repo.current_day()))]),
 		PackedStringArray(["Reputation", "%s (%d)" % [CareerCatalog.reputation_label(int(me["reputation"])), int(me["reputation"])]])])
 	if me["player_id"] != null:
-		card.add_child(player_link(str(me["player_id"]), "Your playing career"))
+		card.add_child(UIFactory.label(CareerProfilePage.career_line(repo, str(me["player_id"])), &"MutedLabel", true))
+		card.add_child(link("Your playing career", &"player", {"player_id": str(me["player_id"]), "tab": "career"}))
+	for award: Dictionary in repo.awards.of_staff(str(me["id"])):
+		card.add_child(UIFactory.label("%s · Year %d · %s" % [SeasonAwards.title(str(award["kind"]), ""), int(award["year"]), award["org_name"]], &"AccentLabel", true))
 	var known := repo.world.staff_abilities(false).get(str(me["id"]), {}) as Dictionary
 	for ability: StringName in StaffCatalog.ABILITIES:
 		UIFactory.rating_bar(card, StaffCatalog.ability_name(ability), int(known.get(ability, 0)))

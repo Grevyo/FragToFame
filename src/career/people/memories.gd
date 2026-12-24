@@ -12,6 +12,7 @@ const KINDS: Dictionary[String, Array] = {
 	"title": [26, "ambition", "Won the %d with %c", "still enjoying a title"],
 	"top_title": [38, "ambition", "Won the %d with %c, among the best in the world", "still enjoying a great title"],
 	"honoured": [9, "ego", "Named player of the month at %c", "proud of a prize"],
+	"prize": [18, "ego", "Named %d while at %c", "proud of a prize"],
 	"lost_final": [-12, "ambition", "Lost the final of the %d with %c", "a lost final still hurts"],
 	"promoted": [12, "ambition", "Went up a tier with %c", "proud of going up"],
 	"relegated": [-11, "ambition", "Went down a tier with %c", "going down still hurts"],

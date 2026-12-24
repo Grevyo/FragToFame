@@ -159,18 +159,15 @@ func _test_pose_pace() -> void:
 
 func _test_quality_levels() -> void:
 	section("Quality levels")
-	var graphics: GDScript = load("res://scenes/fps_sandbox/fps_graphics.gd")
-	var defaults: Dictionary = graphics.get("DEFAULTS")
-	var levels: Array = graphics.get("QUALITY")
-	for level: int in levels.size():
-		var chosen := defaults.duplicate()
-		chosen.merge(levels[level] as Dictionary, true)
-		check(int(graphics.call("quality_of", chosen)) == level, "level %d is recognised from its options" % level)
-	var mixed := defaults.duplicate()
+	for level: int in VideoSettings.QUALITY.size():
+		var chosen := VideoSettings.DEFAULTS.duplicate()
+		chosen.merge(VideoSettings.QUALITY[level], true)
+		check(VideoSettings.quality_of(chosen) == level, "level %d is recognised from its options" % level)
+	var mixed := VideoSettings.DEFAULTS.duplicate()
 	mixed["bounce"] = 0
-	check(int(graphics.call("quality_of", mixed)) == levels.size(), "a mix of options is Custom")
-	check(int(graphics.call("quality_of", graphics.call("first_options", RenderingDevice.DEVICE_TYPE_DISCRETE_GPU))) == levels.size() - 1
-		and int(graphics.call("quality_of", graphics.call("first_options", RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU))) == 0,
+	check(VideoSettings.quality_of(mixed) == VideoSettings.QUALITY.size(), "a mix of options is Custom")
+	check(VideoSettings.quality_of(VideoSettings.first_options(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU)) == VideoSettings.QUALITY.size() - 1
+		and VideoSettings.quality_of(VideoSettings.first_options(RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU)) == 0,
 		"a graphics card starts on High, graphics built into the processor on Low")
 
 
@@ -217,21 +214,21 @@ func _test_quality_in_play() -> void:
 		return
 	await wait_frames(3)
 	var graphics: Variant = sandbox.get("graphics")
-	graphics.config_path = "user://test_fps_video.cfg"
+	graphics.list.config_path = "user://test_fps_video.cfg"
 	var sun := sandbox.get_node("Sun") as DirectionalLight3D
 	var env := (sandbox.get_node("WorldEnvironment") as WorldEnvironment).environment
-	check(int((graphics.get("DEFAULTS") as Dictionary)["display"]) == 0, "a match leaves the window as it is unless asked")
-	graphics.set_quality(2)
+	check(int(VideoSettings.DEFAULTS["display"]) == 0, "a match leaves the window as it is unless asked")
+	graphics.list.set_quality(2)
 	var high_shadows := sun.directional_shadow_mode
-	graphics.set_quality(0)
+	graphics.list.set_quality(0)
 	check(tree.root.scaling_3d_scale < 1.0 and not env.sdfgi_enabled and not env.ssao_enabled
 		and sun.shadow_enabled and sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
 		"Low draws fewer pixels, no bounced light and cheaper shadows, but keeps the shadows")
 	var saved := ConfigFile.new()
 	check(saved.load("user://test_fps_video.cfg") == OK and int(saved.get_value("video", "scale", 0)) > 0, "the choice is saved")
-	graphics.set_quality(2)
+	graphics.list.set_quality(2)
 	check(tree.root.scaling_3d_scale == 1.0 and env.sdfgi_enabled and sun.directional_shadow_mode == high_shadows, "High puts it all back")
-	graphics.set_quality(0)
+	graphics.list.set_quality(0)
 	await despawn(sandbox)
 	check(tree.root.scaling_3d_scale == 1.0 and Engine.max_fps == 0, "leaving the match leaves the menus at full resolution")
 	DirAccess.remove_absolute("user://test_fps_video.cfg")

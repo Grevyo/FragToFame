@@ -13,13 +13,15 @@ signal practice_match_requested
 signal sandbox_weapons_chosen(primary: StringName, secondary: StringName)
 signal add_bot_requested
 signal remove_bots_requested
+## The player has been in the settings: the match may have to look or feel different.
+signal settings_changed
 
 var pause_overlay: Control
 var resume_button: Button
 var main_menu_button: Button
 var editor_button: Button
 var practice_button: Button
-var controls_button: Button
+var settings_button: Button
 var add_bot_button: Button
 var remove_bots_button: Button
 var _bots_row: HBoxContainer
@@ -30,8 +32,8 @@ var secondary_option: OptionButton
 var _primary_ids: Array[StringName] = []
 var _secondary_ids: Array[StringName] = []
 var _weapon_row: Control
-## The Controls screen while it is open over the pause menu (null otherwise).
-var controls_screen: ControlsScreen = null
+## The Settings screen while it is open over the pause menu (null otherwise).
+var settings_screen: SettingsScreen = null
 ## Map choice for a new practice match: the loaded map, an official map or the dev arena.
 var map_option: OptionButton
 var host_button: Button
@@ -73,38 +75,6 @@ var death_overlay: Control
 var _death_label: Label
 
 
-## Draws four crosshair lines whose gap follows weapon spread, plus a fading hit marker.
-class Crosshair extends Control:
-	const LENGTH: float = 8.0
-	const THICKNESS: float = 2.0
-	const COLOR := Color(0.6, 1.0, 0.75, 0.95)
-	## Redrawn only when it opens, closes or marks a hit.
-	var gap: float = 4.0:
-		set(value):
-			if not is_equal_approx(value, gap):
-				gap = value
-				queue_redraw()
-	var hit_time: float = 0.0
-	var hit_color: Color = Color.WHITE
-
-	func _process(delta: float) -> void:
-		if hit_time > 0.0:
-			hit_time = maxf(hit_time - delta, 0.0)
-			queue_redraw()
-
-	func _draw() -> void:
-		var c := size / 2.0
-		var t := THICKNESS / 2.0
-		draw_rect(Rect2(c.x - t, c.y - gap - LENGTH, THICKNESS, LENGTH), COLOR)
-		draw_rect(Rect2(c.x - t, c.y + gap, THICKNESS, LENGTH), COLOR)
-		draw_rect(Rect2(c.x - gap - LENGTH, c.y - t, LENGTH, THICKNESS), COLOR)
-		draw_rect(Rect2(c.x + gap, c.y - t, LENGTH, THICKNESS), COLOR)
-		if hit_time > 0.0:
-			var color := Color(hit_color, clampf(hit_time / 0.25, 0.0, 1.0))
-			for direction: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-				draw_line(c + direction * 6.0, c + direction * 13.0, color, 2.0)
-
-
 func _ready() -> void:
 	_build_crosshair()
 	_build_hint()
@@ -119,7 +89,7 @@ func _ready() -> void:
 func set_paused(paused: bool) -> void:
 	pause_overlay.visible = paused
 	if not paused:
-		close_controls()
+		close_settings()
 	_hint_panel.visible = not paused and _hint_wanted
 	if paused:
 		resume_button.grab_focus.call_deferred()
@@ -163,21 +133,23 @@ func choose_sandbox_weapons(primary: StringName, secondary: StringName) -> bool:
 	return true
 
 
-## Opens the Controls screen over the pause menu.
-func open_controls() -> void:
-	if controls_screen != null:
+## Opens the Settings screen over the pause menu.
+func open_settings() -> void:
+	if settings_screen != null:
 		return
-	controls_screen = ControlsScreen.new()
-	controls_screen.embedded = true
-	controls_screen.closed.connect(close_controls)
-	add_child(controls_screen)
+	settings_screen = SettingsScreen.new()
+	settings_screen.embedded = true
+	settings_screen.closed.connect(close_settings)
+	add_child(settings_screen)
 
 
-func close_controls() -> void:
-	if controls_screen == null:
+func close_settings() -> void:
+	if settings_screen == null:
 		return
-	controls_screen.queue_free()
-	controls_screen = null
+	settings_screen.queue_free()
+	settings_screen = null
+	_crosshair.queue_redraw()
+	settings_changed.emit()
 	resume_button.grab_focus.call_deferred()
 
 
@@ -269,7 +241,7 @@ func set_crosshair_gap(pixels: float) -> void:
 
 
 func show_hit_marker(headshot: bool, killed: bool) -> void:
-	_crosshair.hit_time = 0.25
+	_crosshair.hit_time = Crosshair.HIT_TIME
 	_crosshair.hit_color = Color("ff4a4a") if killed else (Color("ffd166") if headshot else Color.WHITE)
 
 
@@ -562,9 +534,9 @@ func _build_pause_overlay() -> void:
 			sandbox_weapons_chosen.emit(_primary_ids[primary_option.selected], _secondary_ids[secondary_option.selected]))
 		_weapon_row.add_child(option)
 	column.add_child(_weapon_row)
-	controls_button = UIFactory.button("Controls")
-	controls_button.pressed.connect(open_controls)
-	column.add_child(controls_button)
+	settings_button = UIFactory.button("Settings")
+	settings_button.pressed.connect(open_settings)
+	column.add_child(settings_button)
 	main_menu_button = UIFactory.button("Return to Main Menu")
 	main_menu_button.pressed.connect(main_menu_requested.emit)
 	column.add_child(main_menu_button)

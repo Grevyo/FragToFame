@@ -1027,7 +1027,13 @@ club reports, loans, agents and promises.
   `settle` runs before contracts each day and brings players home at the end or when the host lets go.
 - **`Agents`**: move salaries by negotiation, take a cut from the club, and give clubs a flattering first
   impression of clients who want to leave.
-- **Human professionals (save schema v38 and v39, `StandingStore`, `repo.standing`):**
+- **Human professionals (save schema v38 to v40, `StandingStore`, `repo.standing`):**
+  - **Prizes and records (save schema v41, `AwardStore`).** `SeasonAwards` runs on the last evening of the year (`WorldSimulation.GALA`):
+    player, newcomer, team, club and manager of the year, and the best of tiers 2 to 4. A year is worth the rating in
+    matches for a club, the level those were played at, titles, and being there; humans are judged by the same lines
+    (`club_map_line`). `WorldSeasons.close` names every event's most valuable player from its two best teams. Prizes
+    bring reputation and a memory. The Hall of Fame page shows them, the race for this year's, and all-time
+    records; a player's Career tab tells their years, computed from the maps rather than stored.
   - `OwnManager` (`src/career/people/`): `picture` is what the leader of the club makes of the human, built from
     the same `ManagerDecisions.view` as for everybody else, plus the team sessions they played and the bond between
     the two (`player_standing`, halves every 150 days, starts again with a new leader). Every evening `daily` greets, settles
@@ -1037,6 +1043,8 @@ club reports, loans, agents and promises.
   - `OwnAgent` (`src/career/market/`): the same `agent` people. `bar` is the visibility they ask for; `share` is kept from the
     salary each month; `reach` adds to what clubs see; `salary` and `talk_chance` move contract talks. Looking for a club
     in secret (`agent_talk.looking`) brings bids and can leak to the manager.
+  - `club_map_line` (`StoryStore.VIEWS`) is every map anyone played for a club, simulated or by a human: promises, loans and
+    awards count from it.
   - Loans are offers of kind `loan` that `Loans.accept` turns into the same loan as anyone's; the club at home tops the
     pay up. Whoever is on loan gets no renewal or transfer offers.
   - `CareerOffers.ask_promise` is the alternative to asking for more money; `SquadPromises.settle` hands a human's promise
@@ -1190,7 +1198,7 @@ sit beside small appliers, so the maths is tested without a database:
   - transfer and renewal offers are `career_offer` kinds; the table was rebuilt in v11 to add
     them and a `fee` column;
   - benching is a contract flag, set by the manager (`OwnManager`), never by a roll;
-  - v39 rebuilt the offers once more for loans and for the promise a contract comes with;
+  - v40 rebuilt the offers once more for loans and for the promise a contract comes with;
   - `organisation_has_human_starter` decides whether an organisation's series are the
     human's to play.
 - **Per-save start (`CareerStart.vary_world`):** runs once at career creation, after the
@@ -1439,7 +1447,7 @@ the competition.
   A slot is never silent.
 - **Buses and settings.** `AudioSettings` creates Master, Effects, UI and Voice and applies the
   saved volumes (`user://profile/audio_settings.json`, `f2f.audio_settings` v1). `App` applies
-  them at start-up, and the Controls screen has the sliders.
+  them at start-up, and the Settings screen has the sliders.
 - **Playing.** `SoundPlayer.play_at` makes a self-freeing `AudioStreamPlayer3D` whose range comes
   from its kind (`SoundCatalog.RANGE`: shots 90 m, snipers 140 m, footsteps 26 m, ...). When a
   ray from the camera to the sound hits world geometry, it plays 9 dB quieter and muffled
@@ -1743,7 +1751,7 @@ The character suite samples all clips on every installed body and checks socket 
 
 ### Input
 
-`InputActions.DEFINITIONS` lists every action with its label, Controls-screen group, context
+`InputActions.DEFINITIONS` lists every action with its label, Settings-screen group, context
 and default bindings. `register_defaults()` adds missing actions at boot, then
 `InputBindings.load_file()` applies the player's saved bindings from
 `user://input_bindings.json` (`f2f.input_bindings` v1). Everything else reads input by action
@@ -1754,8 +1762,15 @@ keycodes so WASD works on non-QWERTY layouts.
   four. Assigning an input removes it from other actions of the same context (`game` or
   `editor`; the two are never active together, so E can be Interact and editor Up). The pause
   key is locked to Esc and Esc cannot be bound elsewhere.
-- **Controls screen.** `scenes/settings/controls_screen` is a top-level scene from the main menu
-  and an overlay in the FPS pause menu. Changes apply and save at once.
+- **Settings screen.** `scenes/settings/settings_screen` is a top-level scene from the main menu
+  and an overlay in the FPS pause menu, with tabs for mouse, view and crosshair, controls, sound and
+  graphics. Changes apply and save at once.
+- **Play settings.** `PlaySettings` keeps the player's sensitivity, inverted look, field of view, crosshair and
+  window mode (`user://profile/play_settings.json`, `f2f.play_settings` v1). The view turns by mouse
+  counts (`InputEventMouseMotion.screen_relative`), so window size and stretch make no difference; a sensitivity of 1 is
+  0.022° a count. `Crosshair` draws itself from the settings, in a match and in the preview.
+- **Graphics options.** `VideoSettings` owns the options, their defaults and `user://fps_video.cfg`; `GraphicsOptions` is the
+  list that changes them, on the Settings screen and in the pause menu; `fps_graphics.gd` applies them to a match.
 - **Not remappable yet.** The Creation Studio's editing shortcuts (Ctrl+Z, G/T/X, Tab and so on)
   are fixed keys handled in `creation_studio.gd`; only its camera actions are remappable.
 - **Noclip.** `FirstPersonController.set_noclip` disables the body's collision and flies along

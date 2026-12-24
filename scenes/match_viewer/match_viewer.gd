@@ -169,7 +169,7 @@ func _build_map(id: String) -> String:
 	MapLighting.apply_atmosphere(doc.lighting, sun, surroundings.environment)
 	MapLighting.apply(doc.lighting, sun, surroundings.environment)
 	var light := surroundings.environment
-	Graphics.fill_shadows(light, Graphics.DEFAULTS["shadow"], Graphics.DEFAULTS["exposure"], light.ambient_light_color, light.ambient_light_energy)
+	Graphics.fill_shadows(light, VideoSettings.DEFAULTS["shadow"], VideoSettings.DEFAULTS["exposure"], light.ambient_light_color, light.ambient_light_energy)
 	_camera = SpectatorCamera.new()
 	_world.add_child(_camera)
 	preload("res://src/characters/ink.gd").attach(_camera)

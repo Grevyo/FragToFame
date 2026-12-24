@@ -11,6 +11,7 @@ const HOST_PROFILE: Dictionary = {"career": "manager", "first_name": "Robin", "l
 const ANNA: Dictionary = {"first_name": "Anna", "last_name": "Vale", "nation_id": "gb", "background": "analyst", "age": 33}
 const BO: Dictionary = {"first_name": "Bo", "last_name": "Lind", "nation_id": "gb", "background": "business", "age": 41}
 
+var _rng: RandomNumberGenerator
 var _saves: CareerSaves
 var _career: CareerSession
 var _host: CareerSyncHost
@@ -57,10 +58,12 @@ func run() -> void:
 	_clean(ProjectSettings.globalize_path(TEST_ROOT))
 
 
+## The same dice for the whole suite: starting over for every run would draw the same contract ids again.
 func _dice() -> RandomNumberGenerator:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	return rng
+	if _rng == null:
+		_rng = RandomNumberGenerator.new()
+		_rng.seed = 11
+	return _rng
 
 
 ## Clubs with somebody on the bench.

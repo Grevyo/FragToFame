@@ -5,12 +5,16 @@ extends "res://tools/map_plan_base.gd"
 ## The map follows a canal, not a grid of streets. The canal winds through the whole district 3.6 m below it,
 ## and everything is on, over or beside the water:
 ##
-## - A, the Helix, is a nightclub on the water's edge, sunk to the level of the canal. A balcony looks down on
-##   its dance floor, and boats, a stage door and two grand stairs lead in.
-## - B, the Night Market, stands on a broad bridge over the canal, with moorings underneath it.
+## - A, the Helix, is a nightclub sunk to the level of the canal, with a balcony over its dance floor. The Red
+##   Carpet leads in from the west, the Boat Door from the water and the Green Room from the east.
+## - B, the Night Market, stands on a broad bridge over the canal, between Lantern Street and the Drum Gate. The
+##   canal runs on beneath it and comes up behind, by the Ferry Steps.
 ## - The last train of the night has stopped on its viaduct, bending over the water 4 m above the streets: the
-##   third level, and the only way over the middle.
-## - Streets run crooked along both banks. Anybody may jump down into the canal; five stairs climb out.
+##   third level, and the only way over the middle. A stair turning back on itself serves each platform.
+## - Anybody may jump down into the canal; Quay, Boat and Ferry Steps climb out.
+##
+## Buildings are the edges of the streets and never stand in them: every way out of a place leads somewhere
+## else. What stands in the open is a landmark, or low cover that belongs there: taxis, planters, stalls, boats.
 ##
 ## Run:  <godot> --headless --path <project> --script res://tools/author_afterhours.gd
 ## (add `-- --dry-run` to validate and print timings without publishing).
@@ -38,7 +42,7 @@ const CANAL: float = -3.6
 const TRAIN: float = 4.0
 const BOTTOM: float = -7.0
 const CANAL_LINE: Array = [Vector2(-45, -14.5), Vector2(-31, -9.5), Vector2(-16, -9), Vector2(-7, -3.4), Vector2(-3, 9), Vector2(5, 17.6), Vector2(24, 19.5), Vector2(41, 14.5)]
-const CANAL_HALF: float = 4.6
+const CANAL_HALF: float = 4.35
 const RAIL_LINE: Array = [Vector2(-21, 20.6), Vector2(-9, 11.5), Vector2(-1, 0), Vector2(3.5, -12), Vector2(5.6, -20.6)]
 
 ## [name, low end, its level, high end, its level, width]
@@ -46,71 +50,36 @@ const SLOPES: Array = [
 	["Red Carpet", Vector2(-30.4, -23.5), CANAL, Vector2(-39.6, -23.5), 0.0, 4.4],
 	["Green Room", Vector2(-9.4, -23), CANAL, Vector2(-0.2, -23), 0.0, 4.2],
 	["Quay Steps", Vector2(-12.7, -1.95), CANAL, Vector2(-18.5, 5.35), 0.0, 4.4],
-	["Lantern Steps", Vector2(0.4, 19), CANAL, Vector2(-5.8, 26), 0.0, 4.2],
 	["Boat Steps", Vector2(0.9, 6.2), CANAL, Vector2(7.9, 0.1), 0.0, 4.2],
-	["Stall Steps", Vector2(10.4, 11.6), CANAL, Vector2(19.7, 11.6), 0.0, 4.0],
-	["Ferry Steps", Vector2(37.4, 11.6), CANAL, Vector2(37.4, 2.3), 0.0, 4.2],
+	["Ferry Steps", Vector2(35.4, 11.6), CANAL, Vector2(35.4, 2.3), 0.0, 4.2],
 ]
 
 const YARDS: Array = [
 	["Helix", [Vector2(-30.4, -29.6), Vector2(-9.4, -29.6), Vector2(-9.4, -15), Vector2(-30.4, -17.4)], CANAL, INK],
-	["Boat Door", [Vector2(-27, -18), Vector2(-22.8, -17.5), Vector2(-22.8, -11), Vector2(-27, -11)], CANAL, INK],
-	["Stage Door", [Vector2(-16.4, -17), Vector2(-12.6, -17), Vector2(-12.6, -9), Vector2(-16.4, -10)], CANAL, INK],
+	["Boat Door", [Vector2(-22.4, -18), Vector2(-16.8, -18), Vector2(-16.8, -10), Vector2(-22.4, -10)], CANAL, INK],
 	["Balcony", [Vector2(-30.4, -34.6), Vector2(-9.4, -34.6), Vector2(-9.4, -29.6), Vector2(-30.4, -29.6)], 0.0, INK],
 	["Cloakroom", [Vector2(-41, -35.5), Vector2(-30.2, -34.2), Vector2(-30.2, -30), Vector2(-41, -30)], 0.0, TILE],
-	["Queue", [Vector2(-45.5, -33), Vector2(-39.5, -33), Vector2(-39.5, -20), Vector2(-33, -19.6), Vector2(-33, -14), Vector2(-45.5, -16)], 0.0, ROAD],
-	["Boat Landing", [Vector2(3, 12), Vector2(10.6, 9.6), Vector2(10.6, 13.6), Vector2(9, 16)], CANAL, WALL],
-	["Ferry Landing", [Vector2(35.3, 17), Vector2(35.3, 11.4), Vector2(39.5, 11.4), Vector2(39.5, 17)], CANAL, WALL],
-	["Taxi Rank", [Vector2(-46, 33.5), Vector2(-25, 31.5), Vector2(-22, 38), Vector2(-26, 55), Vector2(-46, 55)], 0.0, TILE],
-	["West Street", [Vector2(-42, 34), Vector2(-34, 33), Vector2(-31.4, 21), Vector2(-34, 10), Vector2(-31, -5), Vector2(-42.5, -8), Vector2(-43.5, 4), Vector2(-40, 17)], 0.0, ROAD],
-	["Station Square", [Vector2(-32.4, 21), Vector2(-33.2, 12.5), Vector2(-23, 3), Vector2(-14, 2), Vector2(-8.5, 5), Vector2(-5, 14), Vector2(-4, 23), Vector2(-9, 30), Vector2(-18, 32.5), Vector2(-26, 32.6), Vector2(-31, 28)], 0.0, ROAD],
-	["Lantern Street", [Vector2(-13, 29), Vector2(-5, 23), Vector2(3, 27), Vector2(10, 27.4), Vector2(17, 23), Vector2(33, 23), Vector2(35, 32), Vector2(21, 36.4), Vector2(4, 34.6), Vector2(-9, 37), Vector2(-17, 32)], 0.0, TILE],
-	["Drum Gate", [Vector2(18.4, 2), Vector2(33, 0), Vector2(33, 16), Vector2(18.4, 16)], 0.0, TILE],
-	["Ferry Street", [Vector2(31, -5), Vector2(40, -4), Vector2(40, 2.6), Vector2(32, 2.6)], 0.0, ROAD],
-	["Shrine Street", [Vector2(15, -26), Vector2(24, -25), Vector2(30, -29), Vector2(35, -20), Vector2(32, -9), Vector2(35, 0), Vector2(32, 3), Vector2(18.4, 5), Vector2(15, -6)], 0.0, ROAD],
-	["Hotel Row", [Vector2(0.6, -21.4), Vector2(9, -26.6), Vector2(17, -26), Vector2(17, -8), Vector2(19, 0), Vector2(8, 4), Vector2(0, -3), Vector2(-3, -9), Vector2(-1, -16)], 0.0, ROAD],
-	["North Street", [Vector2(-9.6, -35), Vector2(12, -38.5), Vector2(12, -26), Vector2(4, -20.6), Vector2(-0.4, -20.8), Vector2(-0.4, -26.6), Vector2(-9.6, -30)], 0.0, ROAD],
-	["Police Box", [Vector2(11, -39), Vector2(22, -40), Vector2(37, -37), Vector2(37, -25), Vector2(24, -24.4), Vector2(11, -25.4)], 0.0, TILE],
+	["Queue", [Vector2(-45, -33), Vector2(-39.5, -33), Vector2(-39.5, -20), Vector2(-33, -19.6), Vector2(-33, -14), Vector2(-45, -16)], 0.0, ROAD],
+	["Ferry Landing", [Vector2(33.3, 17), Vector2(33.3, 11.4), Vector2(37.5, 11.4), Vector2(37.5, 17)], CANAL, WALL],
+	["Taxi Rank", [Vector2(-46, 37), Vector2(-33, 37), Vector2(-33, 55), Vector2(-46, 55)], 0.0, TILE],
+	["Taxi Lane", [Vector2(-33.4, 37.5), Vector2(-23, 36), Vector2(-16.5, 36), Vector2(-17, 39.6), Vector2(-22, 42), Vector2(-33.4, 42.4)], 0.0, ROAD],
+	["West Street", [Vector2(-44.8, 38), Vector2(-38.4, 38), Vector2(-42.4, 24), Vector2(-42.8, 14), Vector2(-33.8, 1), Vector2(-32.8, -6), Vector2(-40.4, -9), Vector2(-40.6, -2), Vector2(-49.4, 14), Vector2(-49, 25)], 0.0, ROAD],
+	["Arcade", [Vector2(-44, 15), Vector2(-44, 10.4), Vector2(-30, 12), Vector2(-30, 17)], 0.0, TILE],
+	["Station Square", [Vector2(-24, 30.5), Vector2(-25.2, 27.05), Vector2(-28.35, 22.85), Vector2(-31, 19), Vector2(-31, 11), Vector2(-23, 3), Vector2(-14, 2), Vector2(-8.5, 5), Vector2(-5.5, 10), Vector2(-7, 15), Vector2(-11, 19), Vector2(-11, 33), Vector2(-16.5, 37), Vector2(-23, 37)], 0.0, ROAD],
+	["Lantern Street", [Vector2(-12, 27.4), Vector2(-4, 28), Vector2(3, 30.4), Vector2(10, 33.2), Vector2(16, 27), Vector2(16.4, 22.4), Vector2(33, 21), Vector2(33.4, 28.8), Vector2(22, 29.4), Vector2(16.6, 34), Vector2(10, 38.8), Vector2(-1, 35.2), Vector2(-12, 33)], 0.0, TILE],
+	["Drum Gate", [Vector2(18.4, 16), Vector2(18.4, 5), Vector2(24, -0.6), Vector2(37.6, -2.6), Vector2(37.6, 2.5), Vector2(31, 2.8), Vector2(30.4, 16)], 0.0, TILE],
+	["Shrine Street", [Vector2(26, -30), Vector2(32.6, -30), Vector2(41, -20), Vector2(40, -9), Vector2(37.4, -2), Vector2(30.4, -1.2), Vector2(33.4, -9), Vector2(34.4, -17.5), Vector2(27, -25)], 0.0, ROAD],
+	["Police Box", [Vector2(16, -45), Vector2(35, -43), Vector2(35, -29.6), Vector2(25, -29.4), Vector2(16, -35)], 0.0, TILE],
+	["North Street", [Vector2(-9.6, -34.6), Vector2(1, -37.6), Vector2(17, -43.6), Vector2(17, -36), Vector2(5, -30.2), Vector2(4.6, -26), Vector2(-0.4, -26), Vector2(-0.4, -29), Vector2(-9.6, -29.6)], 0.0, ROAD],
+	["Hotel Court", [Vector2(-0.4, -27), Vector2(4.5, -27), Vector2(4.78, -28.4), Vector2(10, -27.2), Vector2(8.12, -19.9), Vector2(11, -19), Vector2(11.6, -9), Vector2(10, 3), Vector2(8, 4), Vector2(0, -3), Vector2(-1, -9), Vector2(0.9, -15), Vector2(-0.4, -20.8)], 0.0, ROAD],
+	["Neon Alley", [Vector2(9.7, -4.8), Vector2(13.3, -8.2), Vector2(22.4, 1.6), Vector2(18.6, 5)], 0.0, ROAD],
 ]
 
-## Buildings standing in the streets: [outline, height, material].
+## What stands in the open: planters in the square, and the wall beside the balcony's door.
 const ISLES: Array = [
-	# The west side: a flatiron and the arcade's two halves, with an alley between.
-	[[Vector2(-39.6, 27), Vector2(-36.4, 28.6), Vector2(-35.4, 21), Vector2(-38, 18)], 7.0, RED],
-	[[Vector2(-39.8, 9), Vector2(-37, 11), Vector2(-36.4, 3), Vector2(-39.8, 1.4)], 8.0, "blue_zinc"],
-	[[Vector2(-28.6, 17.4), Vector2(-21, 10.4), Vector2(-17.4, 13.2), Vector2(-25, 19.8)], 3.4, "rail_louvers"],
-	[[Vector2(-27, 26), Vector2(-20, 24.6), Vector2(-18, 29), Vector2(-25, 29.6)], 7.0, RED],
-	[[Vector2(-14.4, 21.6), Vector2(-9.6, 17), Vector2(-7.6, 20), Vector2(-9.4, 25), Vector2(-13, 26.4)], 8.0, "rail_brick"],
-	[[Vector2(-16.6, 6.6), Vector2(-12, 5.4), Vector2(-11.4, 9.2), Vector2(-15.2, 10.6)], 3.2, IRON],
-	[[Vector2(-41, 21), Vector2(-39, 20.4), Vector2(-38.4, 25), Vector2(-41, 25)], 6.0, IRON],
-	[[Vector2(-37.4, -6), Vector2(-34.4, -5.4), Vector2(-34.6, -1.6), Vector2(-37.6, -1.6)], 3.0, "flaked_teal"],
-	[[Vector2(-33.4, 14), Vector2(-31.4, 14.4), Vector2(-31.6, 18.4), Vector2(-33.4, 18.4)], 5.0, "blue_zinc"],
-	[[Vector2(-26, -32.8), Vector2(-22.6, -32.8), Vector2(-22.6, -30.4), Vector2(-26, -30.4)], 2.6, INK],
-	[[Vector2(-16.4, -34.7), Vector2(-13, -34.7), Vector2(-13, -32.4), Vector2(-16.4, -32.4)], 2.6, INK],
-	[[Vector2(9, -38.6), Vector2(12.4, -38.6), Vector2(12.4, -34.6), Vector2(9, -34.6)], 6.0, WALL],
-	[[Vector2(20.6, -36), Vector2(23.2, -36), Vector2(23.2, -31.6), Vector2(20.6, -31.6)], 3.0, IRON],
-	[[Vector2(-0.4, -12), Vector2(3, -13), Vector2(3.6, -9), Vector2(0.4, -8.4)], 3.4, IRON],
-	[[Vector2(26.4, -1), Vector2(30, -1), Vector2(30, 1.6), Vector2(26.4, 1.6)], 3.0, "rail_louvers"],
-	[[Vector2(21.4, 24.4), Vector2(24.4, 24.4), Vector2(24.4, 27), Vector2(21.4, 27)], 2.7, WOOD],
-	[[Vector2(-34, 39), Vector2(-30, 38), Vector2(-29.4, 40.6), Vector2(-33.6, 41.4)], 2.6, INK],
-	# Lantern Street.
-	[[Vector2(-6, 30.4), Vector2(0, 29.4), Vector2(1, 32), Vector2(-5, 33.4)], 6.0, WOOD],
-	[[Vector2(6, 29.4), Vector2(12.4, 29.6), Vector2(12.4, 32.4), Vector2(6, 32)], 6.0, RED],
-	[[Vector2(17, 27.6), Vector2(20.4, 27.4), Vector2(20.4, 32), Vector2(17, 32)], 5.0, WOOD],
-	[[Vector2(27, 28), Vector2(30.4, 27.4), Vector2(31, 30.4), Vector2(27.4, 31)], 2.6, RED],
-	# The defenders' side.
-	[[Vector2(20.4, 4), Vector2(25, 3.4), Vector2(25.4, 6.6), Vector2(20.6, 7)], 5.4, WOOD],
-	[[Vector2(33, 0.2), Vector2(35, 0.2), Vector2(35, 2.4), Vector2(33, 2.4)], 3.0, "flaked_teal"],
-	[[Vector2(18.2, -2.6), Vector2(21.8, -2.4), Vector2(22, 1.2), Vector2(18.4, 1.4)], 7.0, "rail_brick"],
-	[[Vector2(18.5, 16.2), Vector2(20, 16.2), Vector2(20, 20.8), Vector2(18.5, 20.8)], 2.6, RED],
-	[[Vector2(29.4, 6), Vector2(33, 6), Vector2(33, 10.4), Vector2(29.4, 10.4)], 6.0, RED],
-	[[Vector2(20, -20), Vector2(26, -21.6), Vector2(28.4, -12), Vector2(26, -4), Vector2(21, -4.6)], 9.0, INK],
-	[[Vector2(8.6, -18.2), Vector2(13.4, -17.2), Vector2(12.4, -10), Vector2(9, -11.6)], 9.0, "blue_zinc"],
-	[[Vector2(9.4, -7.4), Vector2(14, -6), Vector2(14.6, -2), Vector2(11, -2.6)], 7.0, IRON],
-	[[Vector2(-0.6, -34), Vector2(4.2, -34.6), Vector2(4.2, -28), Vector2(1, -27)], 7.0, "flaked_teal"],
-	[[Vector2(16, -38), Vector2(19.6, -38), Vector2(19.6, -33.4), Vector2(16, -33.4)], 4.0, INK],
-	[[Vector2(14.6, -29.6), Vector2(18.4, -30.2), Vector2(18.8, -27.4), Vector2(15, -26.8)], 5.0, WALL],
-	[[Vector2(-43.6, -27.4), Vector2(-41.6, -27.4), Vector2(-41.6, -23), Vector2(-43.6, -23)], 5.0, INK],
+	[[Vector2(-10, -34.8), Vector2(-9.2, -34.8), Vector2(-9.2, -32.4), Vector2(-10, -32.4)], 5.0, INK],
+	[[Vector2(-24.4, 10.6), Vector2(-23.4, 8.9), Vector2(-21.4, 8.9), Vector2(-20.4, 10.6), Vector2(-21.4, 12.3), Vector2(-23.4, 12.3)], 1.1, "rail_brick"],
+	[[Vector2(-19.4, 27), Vector2(-18.4, 25.3), Vector2(-16.4, 25.3), Vector2(-15.4, 27), Vector2(-16.4, 28.7), Vector2(-18.4, 28.7)], 1.1, "rail_brick"],
 ]
 
 
@@ -119,7 +88,7 @@ func _official_id() -> String:
 
 
 func _revision() -> int:
-	return 2
+	return 3
 
 
 func _build() -> void:
@@ -145,6 +114,7 @@ func _build() -> void:
 	layer("The last train")
 	_train()
 	_dress()
+	check_clear()
 	layer("Gameplay")
 	_match()
 	layer("Tactics")
@@ -164,7 +134,7 @@ func _plan() -> void:
 	for yard: Array in YARDS:
 		open_ground(str(yard[0]), PackedVector2Array(yard[1] as Array), float(yard[2]), str(yard[3]))
 	# Nothing may be built through the viaduct: the ground under it is street, open to the canal.
-	open_ground("Viaduct", strip(RAIL_LINE[2], RAIL_LINE[3], 5.4), 0.0, ROAD)
+	open_ground("Viaduct", ShapeTools.clean(Geometry2D.offset_polyline(PackedVector2Array(RAIL_LINE.slice(1)), 3.0, Geometry2D.JOIN_MITER, Geometry2D.END_BUTT)[0]), 0.0, ROAD)
 
 
 func _block_style(middle: Vector2, _level: float) -> Array:
@@ -227,6 +197,13 @@ func _bridges() -> void:
 	for x: float in [18.5, 31.9]:
 		run(Vector2(x, 15.6), Vector2(x, 23.4), 0.2, 1.05, 0.0, RED)
 		run(Vector2(x, 15.6), Vector2(x, 23.4), 0.3, 0.1, 1.05, FIRE)
+	# The market turns its back on the water: a screen of paper and timber down its west side.
+	run(Vector2(18.5, 15.6), Vector2(18.5, 23.4), 0.16, 1.9, 1.15, "cloth_red")
+	run(Vector2(18.5, 15.6), Vector2(18.5, 23.4), 0.3, 0.16, 3.05, INK)
+	for i: int in 5:
+		_box(18.5, 15.7 + 1.9 * i, 0.24, 0.24, 3.1, WOOD)
+	_front(18.4, 19.5, -90)
+	_text("夜 市    /    NIGHT  MARKET", 0, 1.6, 6.0, 1.0, INK, 0.1)
 	for x: float in [21.6, 28.6]:
 		lamp(Vector3(x, -1.1, 19.4), 2.4, 9, "ff9963")
 
@@ -236,8 +213,8 @@ func _bridges() -> void:
 func _train() -> void:
 	var line := PackedVector2Array(RAIL_LINE)
 	deck(ShapeTools.clean(Geometry2D.offset_polyline(line, 2.1, Geometry2D.JOIN_MITER, Geometry2D.END_BUTT)[0]), TRAIN, "deck_alloy")
-	slope_piece(["", Vector2(-30.2, 27.0), 0.0, Vector2(-20.9, 20.55), TRAIN, 3.4], "stairs", "steel_grating")
-	slope_piece(["", Vector2(8.45, -32.2), 0.0, Vector2(5.6, -20.6), TRAIN, 3.4], "stairs", "steel_grating")
+	_station_stair(line[0], (line[0] - line[1]).normalized(), -1.0)
+	_station_stair(line[4], (line[4] - line[3]).normalized(), -1.0)
 	for leg: int in 4:
 		var a := line[leg]
 		var b := line[leg + 1]
@@ -282,7 +259,53 @@ func _train() -> void:
 	for at: Vector2 in [Vector2(-14.6, 15.6), Vector2(-9.6, 12.2), Vector2(1.2, -3.0), Vector2(3.6, -13.6)]:
 		var low := area_at(at)
 		var base := float(low["level"]) if not low.is_empty() else 0.0
-		isle([at + Vector2(-0.6, -0.6), at + Vector2(0.6, -0.6), at + Vector2(0.6, 0.6), at + Vector2(-0.6, 0.6)], base, TRAIN - 0.4 - base, WALL)
+		# The two at the water carry the bridge between them.
+		var half := 1.2 if absf(at.y - 4.6) < 8.0 else 0.6
+		isle([at + Vector2(-half, -half), at + Vector2(half, -half), at + Vector2(half, half), at + Vector2(-half, half)], base, TRAIN - 0.4 - base, WALL)
+
+
+## A stair in the shape of a U from the street to the end of a platform: up beside the platform, round a landing
+## and back. [param side] is the side of the street's flight.
+func _station_stair(end: Vector2, away: Vector2, side: float) -> void:
+	const FLIGHT := 4.7
+	const HALF := 1.3
+	const LANDING := 2.5
+	var half_way := TRAIN / 2.0
+	var across := away.orthogonal() * side
+	var turn := end + away * FLIGHT
+	var back := end + away * (FLIGHT + LANDING)
+	var wide := across * HALF * 2.0
+	slope_piece(["", end + across * HALF, 0.0, turn + across * HALF, half_way, HALF * 2.0], "stairs", WALL)
+	slope_piece(["", turn - across * HALF, half_way, end - across * HALF, TRAIN, HALF * 2.0], "stairs", WALL)
+	# Solid under the landing and the upper flight, so nobody can crawl or see beneath.
+	solid(ShapeTools.facing_up(PackedVector2Array([turn - wide, back - wide, back + wide, turn + wide])), 0.0, half_way, "rail_brick")
+	solid(ShapeTools.facing_up(PackedVector2Array([end - wide, turn - wide, turn, end])), 0.0, half_way, "rail_brick")
+	keep_clear("a station stair", PackedVector2Array([end - wide, back - wide, back + wide, end + wide]), 0.3, TRAIN + 2.0)
+	# A wall round the landing, a rail between the flights and one across the open half of the platform's end.
+	run(back - wide, back + wide, 0.18, 1.05, half_way, IRON)
+	run(back - wide, back + wide, 0.24, 0.1, half_way + 1.05, GOLD)
+	for s: float in [-1.0, 1.0]:
+		run(turn + wide * s, back + wide * s, 0.18, 1.05, half_way, IRON)
+		run(turn + wide * s, back + wide * s, 0.24, 0.1, half_way + 1.05, GOLD)
+	run(end + across * 0.1, end + across * 2.1, 0.14, 1.05, TRAIN, IRON)
+	run(end + across * 0.1, end + across * 2.1, 0.2, 0.08, TRAIN + 1.05, GOLD)
+	cable(Vector3(end.x, TRAIN + 0.95, end.y), Vector3(turn.x, half_way + 0.95, turn.y), 0.1, GOLD)
+	var outer := across * HALF * 1.96
+	cable(Vector3(end.x + outer.x, 0.95, end.y + outer.y), Vector3(turn.x + outer.x, half_way + 0.95, turn.y + outer.y), 0.1, GOLD)
+	cable(Vector3(end.x - outer.x, TRAIN + 0.95, end.y - outer.y), Vector3(turn.x - outer.x, half_way + 0.95, turn.y - outer.y), 0.1, GOLD)
+	# Light along the brickwork, and the name of the line on its back wall.
+	for lift: float in [0.12, half_way - 0.2]:
+		run(end - wide * 1.02, back - wide * 1.02, 0.1, 0.08, lift, BLUE)
+		run(back - wide + away * 0.04, back + wide + away * 0.04, 0.1, 0.08, lift, ROSE)
+	_front((end - wide).lerp(back - wide, 0.5).x, (end - wide).lerp(back - wide, 0.5).y, _angle_to(-across))
+	_text("02    ↑    NIGHT LINE", 0, 0.5, 4.6, 0.95, INK, 0.08)
+	for i: int in 4:
+		var t := (float(i) + 0.5) / 4.0
+		var post := end.lerp(turn, t)
+		_box(post.x, post.y, 0.09, 0.09, 0.95, IRON, lerpf(TRAIN, half_way, t))
+		_box(post.x - outer.x, post.y - outer.y, 0.09, 0.09, 0.95, IRON, lerpf(TRAIN, half_way, t))
+		_box(post.x + outer.x, post.y + outer.y, 0.09, 0.09, 0.95, IRON, lerpf(0.0, half_way, t))
+	lamp(Vector3(back.x - away.x, half_way + 2.6, back.y - away.y), 2.4, 8, "b1e8ff")
 
 
 ## One side of a carriage: walls with a lit window band, and an open pair of doors.
@@ -309,17 +332,19 @@ func _carriage_side(a: Vector2, b: Vector2, edge: Vector2, leg: int, s: float) -
 # --- the Helix ------------------------------------------------------------------------------------
 
 func _club() -> void:
-	# The DJ stands under the balcony; booths and speaker stacks break the floor.
+	# The DJ stands under the balcony between two speaker stacks; dancers' podiums and booths are the cover.
 	isle([Vector2(-22.4, -29.6), Vector2(-17.6, -29.6), Vector2(-17.6, -28), Vector2(-22.4, -28)], CANAL, 1.3, INK)
-	isle([Vector2(-27.6, -27), Vector2(-24.4, -27.8), Vector2(-23.6, -25), Vector2(-26.8, -24.2)], CANAL, 2.5, INK)
-	isle([Vector2(-15.4, -26), Vector2(-12.6, -26), Vector2(-12.6, -22.8), Vector2(-15.4, -22.8)], CANAL, 2.8, IRON)
-	isle([Vector2(-21, -19.4), Vector2(-17.8, -19), Vector2(-18, -17), Vector2(-21.2, -17.2)], CANAL, 1.25, INK)
+	for x: float in [-24.2, -15.8]:
+		isle([Vector2(x - 1.2, -29.6), Vector2(x + 1.2, -29.6), Vector2(x + 1.2, -27.6), Vector2(x - 1.2, -27.6)], CANAL, 2.8, IRON)
+	for at: Vector2 in [Vector2(-24.4, -23.4), Vector2(-15.6, -21.4)]:
+		isle([at + Vector2(-1.1, -1.1), at + Vector2(1.1, -1.1), at + Vector2(1.1, 1.1), at + Vector2(-1.1, 1.1)], CANAL, 1.25, INK)
+		_box(at.x, at.y, 2.3, 2.3, 0.1, ROSE, CANAL + 1.05)
+	isle([Vector2(-30.4, -20.4), Vector2(-28.2, -20.4), Vector2(-28.2, -17.4), Vector2(-30.4, -17.4)], CANAL, 1.25, INK)
 	mass("roof", -30.6, -9.2, -34.8, -14.8, 0.4, INK, 5.0)
 	# Walls over every way in, so the club is a room and not a yard.
 	solid(PackedVector2Array([Vector2(-30.6, -25.7), Vector2(-30.0, -25.7), Vector2(-30.0, -21.3), Vector2(-30.6, -21.3)]), -1.1, 6.1, INK)
 	solid(PackedVector2Array([Vector2(-9.7, -25.1), Vector2(-9.1, -25.1), Vector2(-9.1, -20.9), Vector2(-9.7, -20.9)]), -1.1, 6.1, INK)
-	solid(PackedVector2Array([Vector2(-27.1, -16.4), Vector2(-22.7, -16.4), Vector2(-22.7, -13.4), Vector2(-27.1, -13.4)]), -0.8, 5.8, INK)
-	solid(PackedVector2Array([Vector2(-16.5, -15.4), Vector2(-12.5, -15.4), Vector2(-12.5, -12.6), Vector2(-16.5, -12.6)]), -0.8, 5.8, INK)
+	solid(PackedVector2Array([Vector2(-22.5, -16.0), Vector2(-16.7, -16.0), Vector2(-16.7, -13.4), Vector2(-22.5, -13.4)]), -0.8, 5.8, INK)
 	# The balcony rail.
 	for span: Vector2 in [Vector2(-30.2, -21.4), Vector2(-18.6, -9.6)]:
 		run(Vector2(span.x, -29.75), Vector2(span.y, -29.75), 0.2, 1.0, 0.0, INK)
@@ -369,19 +394,16 @@ func _helix() -> void:
 			_box(-20 + side * r, -22.4, 0.12, r * 2, 0.11, UV if i % 2 else ROSE, 4.85)
 	for side: float in [-1.0, 1.0]:
 		for y: float in [0.75, 2.1]:
-			_ring(Vector3(-14, CANAL + y, -24.4 + side * 1.65), 0.58, UV)
-			_ring(Vector3(-14, CANAL + y, -24.4 + side * 1.67), 0.36, ROSE)
+			_ring(Vector3(-20 + side * 4.2, CANAL + y, -27.56), 0.58, UV)
+			_ring(Vector3(-20 + side * 4.2, CANAL + y, -27.54), 0.36, ROSE)
 	for row: Array in [[-26, -21, UV], [-20, -23, ROSE], [-13, -19, BLUE], [-12, -28, UV], [-27, -28.4, ROSE], [-20, -18.4, BLUE]]:
 		lamp(Vector3(row[0], CANAL + 4.4, row[1]), 3.8, 12, COLOURS[row[2]])
 	for x: float in [-27, -20, -13]:
 		lamp(Vector3(x, 3.6, -32), 2.6, 9, "fab0ff")
 	# What each way in says.
-	_front(-24.9, -13.4, 0)
+	_front(-19.6, -13.4, 0)
 	_text("A    /    HELIX", 0, 0.5, 4.0, 1.1, UV, 0.06)
 	_trim(0, -0.75, 4.2, 0.12, ROSE, 0.1)
-	_front(-14.5, -12.6, 0)
-	_text("楽屋  /  STAGE  DOOR", 0, 0.1, 3.7, 0.8, INK, 0.06)
-	_trim(0, -0.75, 3.8, 0.12, BLUE, 0.1)
 	_front(-30.6, -23.5, -90)
 	_text("H E L I X", 0, 2.0, 4.0, 1.2, INK, 0.06)
 	_trim(0, -1.0, 4.2, 0.14, ROSE, 0.1)
@@ -443,7 +465,7 @@ func _angle_to(facing: Vector2) -> float:
 func _fronts() -> void:
 	var count := 0
 	for face: Dictionary in faces():
-		if face["slope"] or str(face["area"]) in ["Helix", "Balcony", "Boat Door", "Stage Door"] or float(face["base"]) > BOTTOM and float(face["base"]) < 0.0:
+		if face["slope"] or str(face["area"]) in ["Helix", "Balcony", "Boat Door"] or float(face["base"]) > BOTTOM and float(face["base"]) < 0.0:
 			continue
 		var a: Vector2 = face["a"]
 		var b: Vector2 = face["b"]
@@ -574,40 +596,94 @@ func _festival() -> void:
 			lamp(Vector3(x, 3.2, z), 3.3, 10, "ff9963" if x < 28 else "ff5663")
 	# Stalls: open counters under striped awnings, never taller than a crouch at the site itself.
 	isle([Vector2(27.6, 15.4), Vector2(31, 15.4), Vector2(31, 17), Vector2(27.6, 17)], 0.0, 1.15, WOOD)
-	isle([Vector2(28.8, 20.4), Vector2(30.6, 20.4), Vector2(30.6, 22.8), Vector2(28.8, 22.8)], 0.0, 2.4, RED)
+	isle([Vector2(29.9, 20.4), Vector2(31.7, 20.4), Vector2(31.7, 22.8), Vector2(29.9, 22.8)], 0.0, 2.4, RED)
+	for at: Vector2 in [Vector2(-4, 32.8), Vector2(29.6, 27.8), Vector2(20.4, 9.4)]:
+		_stall(at)
 	_box(29.3, 16.2, 3.8, 2.2, 0.14, "cloth_red", 2.75)
 	for x: float in [27.7, 30.9]:
 		_box(x, 17.1, 0.1, 0.1, 2.75, WOOD)
 	for i: int in 5:
 		put("column", Vector3(27.9 + 0.7 * i, 1.15, 16.3), Vector3(0.3, 0.2, 0.3), 0, {}, LINE)
 	# Strings of lanterns across Lantern Street and the Drum Gate.
-	for row: Array in [[-10, 31, 5.6], [4, 28.4, 5.8], [14.6, 31, 5.6], [24, 31.6, 5.4], [26.6, 8.6, 5.4], [31, 13, 5.2]]:
+	for row: Array in [[-10, 31, 5.6], [4, 33, 5.8], [14.6, 31, 5.6], [24, 27.6, 5.4], [26.6, 8.6, 5.4], [31, 13, 5.2]]:
 		for i: int in 5:
 			_lantern(float(row[0]) + 0.5 * i, float(row[1]) - 2.6 + 1.3 * i, float(row[2]) - 1.0 - absf(sin(PI * i / 4.0)) * 0.4, FIRE if i % 2 else PAPER)
 		cable(Vector3(float(row[0]), float(row[2]), float(row[1]) - 2.6), Vector3(float(row[0]) + 2.0, float(row[2]), float(row[1]) + 2.6), 0.06, INK)
 		lamp(Vector3(float(row[0]) + 1, 3.6, row[1]), 2.4, 9, "ff9963")
 
 
+## A food stall: a counter to crouch behind under a red awning.
+func _stall(at: Vector2) -> void:
+	isle([at + Vector2(-1.7, -0.8), at + Vector2(1.7, -0.8), at + Vector2(1.7, 0.8), at + Vector2(-1.7, 0.8)], 0.0, 1.15, WOOD)
+	_box(at.x, at.y, 3.8, 2.2, 0.14, "cloth_red", 2.75)
+	for x: float in [-1.6, 1.6]:
+		_box(at.x + x, at.y, 0.1, 0.1, 1.6, WOOD, 1.15)
+		_lantern(at.x + x, at.y + 1.0, 1.9, FIRE)
+	for i: int in 4:
+		put("column", Vector3(at.x - 1.2 + 0.8 * i, 1.15, at.y), Vector3(0.3, 0.2, 0.3), 0, {}, LINE)
+
+
+## A parked car, 4.4 m long.
+func _car(x: float, z: float, turn: float, paint: String, roof: String) -> void:
+	var ahead := Vector2.from_angle(deg_to_rad(-turn))
+	var side := ahead.orthogonal()
+	var at := Vector2(x, z)
+	isle([at - ahead * 2.2 - side * 0.95, at + ahead * 2.2 - side * 0.95, at + ahead * 2.2 + side * 0.95, at - ahead * 2.2 + side * 0.95], 0.0, 0.95, paint)
+	var cab := at - ahead * 0.2
+	_box(cab.x, cab.y, 2.3, 1.7, 0.5, GLASS, 0.95, turn)
+	_box(cab.x, cab.y, 2.1, 1.6, 0.08, paint, 1.45, turn)
+	_box(cab.x, cab.y, 0.3, 0.9, 0.2, roof, 1.53, turn)
+	for s: float in [-1.0, 1.0]:
+		for t: float in [-1.4, 1.4]:
+			var wheel := at + ahead * t + side * s * 0.9
+			_box(wheel.x, wheel.y, 0.7, 0.2, 0.62, INK, 0.0, turn)
+		var light := at + ahead * 2.2 + side * s * 0.65
+		_box(light.x, light.y, 0.08, 0.3, 0.16, PAPER, 0.6, turn)
+		light = at - ahead * 2.2 + side * s * 0.65
+		_box(light.x, light.y, 0.08, 0.3, 0.16, ROSE, 0.6, turn)
+
+
 func _street() -> void:
 	_marquee()
-	for row: Array in [[-38, 40], [-30, 50], [-42, 29], [-37, 14], [-41, -3], [-42, -20], [-36, -32], [-24, 7], [-29, 22], [-16, 27], [-6, 16], [-2, 27], [10, 34], [24, 25.6], [33, 26],
-			[28, 11.6], [20, 9], [24, 1.6], [35, -1.6], [30, -16], [18, -14], [17, -22.6], [5.6, -6], [-1, -15], [6, -15], [-4.6, -32], [8.6, -30.4], [22, -28], [31, -30], [14, -33]]:
+	# Taxis wait by the attackers, one is parked on West Street, one at the hotel, and the patrol car by its box.
+	_car(-44.6, 43, 90, "rail_safety", PAPER)
+	_car(-44.6, 48.6, 90, "rail_safety", PAPER)
+	_car(-20.4, 40.6, 25, "rail_safety", PAPER)
+	_car(-48.2, 19, 90, RED, INK)
+	_car(10.4, -14, 92, "rail_safety", PAPER)
+	_car(18.4, -40, 90, "deck_alloy", ROSE)
+	# The planters in the square, each with a tree of light.
+	for at: Vector2 in [Vector2(-22.4, 10.6), Vector2(-17.4, 27)]:
+		_box(at.x, at.y, 2.4, 2.0, 0.12, "alpine_fir", 1.05)
+		_box(at.x, at.y, 0.24, 0.24, 2.6, IRON, 1.1)
+		for i: int in 3:
+			put("column", Vector3(at.x, 2.5 + 0.7 * i, at.y), Vector3(1.9 - 0.5 * i, 0.14, 1.9 - 0.5 * i), 0, {}, [MINT, BLUE, UV][i])
+	# The arcade's roof, and a shrine gate over the street named for it.
+	solid(ShapeTools.facing_up(PackedVector2Array([Vector2(-41, 15.1), Vector2(-40, 10.8), Vector2(-31, 11.8), Vector2(-31, 16.8)])), 5.1, 0.4, INK)
+	for x: float in [-38.5, -34.5]:
+		_box(x, 13.9, 0.2, 4.4, 0.1, BLUE, 5.0)
+		lamp(Vector3(x, 4.0, 13.9), 2.6, 9, "b8f1ff")
+	for x: float in [33.6, 39.6]:
+		_box(x, -9, 0.5, 0.5, 5.0, RED)
+	_box(36.6, -9, 7.4, 0.5, 0.45, RED, 4.1)
+	_box(36.6, -9, 8.4, 0.7, 0.4, INK, 5.0)
+	for row: Array in [[-38, 40], [-24, 39], [-43, 32], [-46, 22], [-44, 10], [-37, -3], [-42, -20], [-36, -32], [-24, 6], [-27, 15], [-20, 30], [-9, 20], [-1, 25], [-8, 33], [10, 36], [18, 30], [28, 26],
+			[28, 11.6], [21, 6], [29, 1], [35, 0.6], [34, -7], [37, -18], [30, -27], [16, -2], [5.6, -6], [-1, -14], [8.4, -16], [-4.6, -32], [8.6, -36], [2, -26], [22, -37], [31, -40]]:
+		if area_at(Vector2(row[0], row[1])).is_empty():
+			continue
 		lamp(Vector3(row[0], 3.9, row[1]), 2.6, 12, "adc8ff")
-	for row: Array in [[-31.9, 35.4, 0, ROSE], [28.2, 11.4, 0, BLUE], [10.4, 0.8, 0, MINT]]:
+	for row: Array in [[-45.3, 39.4, 90, ROSE], [36.9, -0.2, -90, BLUE]]:
 		var at := Vector2(row[0], row[1])
 		if area_at(at).is_empty() or is_blocked(at, 0.0):
 			continue
 		_vendor(at.x, at.y, float(row[2]), str(row[3]))
-	# A zebra crossing before the square, and the police box over the defenders' heads.
-	for i: int in 8:
-		_box(-37.2 + i * 0.81, 30.6, 0.34, 3.0, 0.05, LINE, -0.035)
-	_front(17.8, -33.4, 0)
+	_front(26, -43.9, 0)
 	_text("交番    /    POLICE", 0, 2.7, 3.4, 0.9, INK, 0.1)
 
 
 ## The name of the map, on the building behind the attackers' taxi rank.
 func _marquee() -> void:
-	_front(-36, 54.9, 180)
+	_front(-39.4, 54.9, 180)
 	_trim(0, 0, 14, 8.9, INK, 0.05)
 	_trim(0, 2.06, 13.6, 1.86, ROSE, 0.15)
 	_text("A F T E R H O U R S", 0, 2.16, 13.4, 1.66, INK, 0.26)
@@ -628,63 +704,58 @@ func _marquee() -> void:
 func _match() -> void:
 	for i: int in 5:
 		var x := float([0, -2, 2, -4, 4][i])
-		put("spawn_attack", Vector3(-36.0 + x, 0, 52.4), Vector3.ZERO, 0)
-		put("spawn_defence", Vector3(30.0 + x, 0, -31), Vector3.ZERO, 180)
-	put("buy_zone", Vector3(-36, 0, 50), Vector3(17, 3, 8), 0, {"team": "attack"})
-	put("buy_zone", Vector3(30, 0, -32.5), Vector3(13, 3, 8), 0, {"team": "defence"})
+		put("spawn_attack", Vector3(-39.0 + x, 0, 52.4), Vector3.ZERO, 0)
+		put("spawn_defence", Vector3(30.0 + x, 0, -34.4), Vector3.ZERO, 180)
+	put("buy_zone", Vector3(-39, 0, 50), Vector3(12, 3, 8), 0, {"team": "attack"})
+	put("buy_zone", Vector3(30, 0, -36), Vector3(13, 3, 9), 0, {"team": "defence"})
 	put("bombsite", Vector3(-20, CANAL, -22.6), Vector3(9, 3, 8), 0, {"site": "A"})
 	put("bombsite", Vector3(25.2, 0, 19.4), Vector3(9, 3, 8), 0, {"site": "B"})
 
 
 func _tactics() -> void:
-	zone("Taxi Rank", -46, -22, 33, 55)
-	zone("West Street", -43, -31.4, 9, 33)
-	zone("Arcade", -43.5, -31, -8, 9)
+	zone("Taxi Rank", -46, -32, 37, 55)
+	zone("Taxi Lane", -32, -16.5, 35.6, 43)
+	zone("West Street", -50, -38, 9, 37)
+	zone("Arcade", -40.6, -31, 9.6, 17)
+	zone("Moon Street", -45, -32.6, -8, 9)
 	zone("Moon Bridge", -38.6, -34, -18, -8)
 	zone("Queue", -45.5, -33, -30, -18)
 	zone("Red Carpet", -39.6, -30.4, -25.7, -21.3, CANAL, "entrance_a", 6.4)
 	zone("Cloakroom", -45.5, -30.4, -36, -30)
-	zone("Balcony", -30.4, -9.6, -34.6, -29.7)
+	zone("Balcony", -30.4, -10, -34.6, -29.7)
 	zone("Helix", -30.4, -9.4, -29.5, -17, CANAL)
-	zone("Boat Door", -27, -22.8, -17, -12.8, CANAL, "entrance_a")
-	zone("Stage Door", -16.4, -12.6, -17, -12, CANAL, "entrance_a")
+	zone("Boat Door", -22.4, -16.8, -17, -12.8, CANAL, "entrance_a")
 	zone("Green Room", -9.4, -0.4, -25.1, -20.9, CANAL, "entrance_a", 6.4)
 	zone("Old Moorings", -45, -23, -19, -4, CANAL)
 	zone("Canal Bend", -23, -9.6, -12, -1, CANAL)
-	zone("Under the Rails", -11, 2, -4, 12, CANAL)
-	zone("Boat Landing", 2, 10.6, 9.6, 21, CANAL)
-	zone("Moorings", 10.6, 33, 13.6, 24.5, CANAL)
-	zone("Canal Mouth", 33, 42, 10, 21, CANAL)
+	zone("Under the Rails", -11, 4, -4, 13, CANAL)
+	zone("Moorings", 4, 32, 11, 25, CANAL)
+	zone("Canal Mouth", 32, 42, 11.6, 21, CANAL)
 	zone("Quay Steps", -21, -12, -1, 7.4, CANAL, "", 6.4)
-	zone("Lantern Steps", -7, 2, 17.4, 27, CANAL, "", 6.4)
 	zone("Boat Steps", 0, 9, -1, 7.6, CANAL, "", 6.4)
-	zone("Stall Steps", 11.0, 19.6, 9.6, 13.6, CANAL, "entrance_b", 6.4)
-	zone("Ferry Steps", 35.3, 39.5, 2, 11.4, CANAL, "", 6.4)
-	zone("Station Square", -31, -5, 7.4, 29)
-	zone("West Stairs", -31, -21, 19, 29, 0.3, "", 6.4)
+	zone("Ferry Steps", 33.3, 37.5, 2, 11.4, CANAL, "entrance_b", 6.4)
+	zone("Station Square", -31, -5, 7.4, 34)
 	zone("West Platform", -21, -9, 10, 21, TRAIN)
 	zone("Last Train", -9, 3.4, -12, 12, TRAIN)
 	zone("East Platform", 1, 7, -21, -12, TRAIN)
-	zone("Hotel Stairs", 3.6, 10.4, -32, -21, 0.3, "", 6.4)
-	zone("Lantern Street", -16, 11, 27, 37)
-	zone("Lantern Bridge", 16.4, 34, 25, 36, 0, "entrance_b")
-	zone("Ramen Corner", 11, 16.4, 23, 36)
+	zone("Lantern Street", -11, 12, 26, 40)
+	zone("Lantern Bridge", 12, 34, 25, 36, 0, "entrance_b")
 	zone("Night Market", 18.4, 32, 14, 25)
-	zone("Drum Gate", 18.4, 33, 3, 14)
-	zone("Ferry Street", 32, 40, -5, 2)
-	zone("Shrine Street", 26, 35, -25, -4)
-	zone("Neon Alley", 14, 21, -24, 3)
-	zone("Hotel Row", -3, 14, -20, 3)
-	zone("North Street", -9.4, 11, -39, -25)
-	zone("Police Box", 11, 37, -40, -25)
+	zone("Drum Gate", 18.4, 32.6, 3, 14)
+	zone("Ferry Street", 23, 38, -3, 3)
+	zone("Shrine Street", 26, 41, -29, -3)
+	zone("Neon Alley", 11, 21, -8, 3)
+	zone("Hotel Court", -3, 13.4, -26, -4)
+	zone("North Street", -9.4, 14, -44, -26)
+	zone("Police Box", 14, 37, -45, -29.4)
 	anchor("Dance floor", "plant", Vector3(-20, CANAL, -23.4))
-	anchor("Back booth", "plant", Vector3(-22.8, CANAL, -21))
+	anchor("Back booth", "plant", Vector3(-22.4, CANAL, -21))
 	anchor("Drum side", "plant", Vector3(23, 0, 18.4))
 	anchor("Open market", "plant", Vector3(26.6, 0, 20.6))
 	anchor("Square", "default", Vector3(-19, 0, 9))
 	anchor("Bend", "default", Vector3(-12, CANAL, -6.4))
-	anchor("Lanterns", "default", Vector3(3.4, 0, 33.4))
-	anchor("Boat smoke", "utility", Vector3(-24.9, CANAL, -14))
+	anchor("Lanterns", "default", Vector3(4, 0, 34))
+	anchor("Boat smoke", "utility", Vector3(-19.6, CANAL, -14))
 	anchor("Bridge smoke", "utility", Vector3(25.2, 0, 26))
 	anchor("Train flash", "utility", Vector3(-1, TRAIN, 0))
 	hint("ai_hold", Vector3(-28.6, CANAL, -20), 200, "A")
@@ -693,7 +764,7 @@ func _tactics() -> void:
 	hint("ai_hold", Vector3(24, 0, 12), 180, "B")
 	hint("ai_hold", Vector3(30.8, 0, 18.6), 200, "B")
 	hint("ai_angle", Vector3(6, 0, -4), 200, "")
-	hint("ai_cover", Vector3(17, 0, -8), 180, "")
+	hint("ai_cover", Vector3(10, 0, -11), 180, "")
 
 
 # --- signs and shopfronts -------------------------------------------------------------------------

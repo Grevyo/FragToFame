@@ -462,7 +462,8 @@ fixtures, the career host choosing a match host, spectating, NAT traversal / Ste
   upright brush of any footprint. `_revision()` sets the revision a republished map ships as.
   `tools/map_plan_base.gd` builds on it for maps drawn as a plan (Afterhours, Whiteout): a script lists the
   open ground with its levels and slopes, `fill` turns what is left between into blocks, and `faces` and
-  `ledges` give every wall and drop that players see, to dress. It uses `ShapeTools`, as the Studio's tools do.
+  `ledges` give every wall and drop that players see, to dress; `check_clear` reports buildings standing in stairs or on bridges. It uses `ShapeTools`, as the
+  Studio's tools do.
   `dress_facades`/`dress_outline` do what a person does along every street: walk each wall face
   that looks onto walkable ground (skipping faces hidden by other solids or standing on lintels)
   and place a plinth, cornice, windows per storey, doors, lamps and a map-specific `extra` from a

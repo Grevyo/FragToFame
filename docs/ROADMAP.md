@@ -953,8 +953,8 @@ the others and 62% on Rooftops (60 matches each), so those two still lean to one
 | Barnwell | 18.5 → 6.0 m | 76 → 18% | 166 → 42 m | 200 → 60 m | 11.1 s |
 | Saffra | 8.0 → 6.0 m | 31 → 15% | 58 → 39 m | 78 → 52 m | 12.1 s |
 | Jadewell (revision 2, 2026-12-24) | 6.2 m | 12% | 44 m | 60 m | 9.6 s |
-| Afterhours (revision 2, 2026-12-24) | 6.8 m | 16% | 41 m | 58 m | 10.4 s |
-| Whiteout (revision 2, 2026-12-24) | 6.7 m | 21% | 39 m | 60 m | 8.4 s |
+| Afterhours (revision 3, 2026-12-24) | 7.3 m | 23% | 43 m | 59 m | 11.0 s |
+| Whiteout (revision 3, 2026-12-24) | 7.5 m | 24% | 39 m | 58 m | 12.6 s |
 
 **Switchyard** (`map_f2f_switchyard`, `tools/author_switchyard.gd`, revision 5): a rail
 switching station over a turbine works, about 120 × 160 m inside an irregular fifteen-sided
@@ -1017,27 +1017,31 @@ Path, the West Path, the Avenue Path or the Back Gate from the ginnels (attacker
 earliest). Defenders reach A in 8.7 s and B in 7.4 s, 2.9 s and 6.6 s ahead of the first attacker;
 rotating takes 10.8 s. B is far from the attackers' house, as in the drawing.
 
-**Afterhours** (`map_f2f_afterhours`, `tools/author_afterhours.gd`, revision 2): a neon district at midnight,
-wrapped round a sunken canal. Revision 2 (owner feedback: the style is right, the layout was dead) keeps the
-materials, signs, club, market and train of the first and nothing of its streets. The canal winds through the
-whole map 3.6 m below it, and three levels cross each other over the water. A, the Helix, is a nightclub at the
-canal's level: a balcony on the street looks down on its dance floor, and the Boat Door, the Stage Door, the Red
-Carpet and the Green Room lead in. B, the Night Market, stands on a bridge with moorings underneath, between
-Lantern Street and the Drum Gate. The last train has stopped on its viaduct 4 m up, over the middle, with a door
-open on each side. Anybody may jump from the streets into the canal; five flights of steps climb out. Attackers
-start at the Taxi Rank (south-west), defenders by the Police Box (north-east).
+**Afterhours** (`map_f2f_afterhours`, `tools/author_afterhours.gd`, revision 3): a neon district at midnight,
+wrapped round a sunken canal, on three levels. Revision 2 replaced the first layout (owner: great style, dead
+layout); revision 3 took out the buildings that stood loose in its streets and split every way into several to
+the same place (owner feedback). The canal winds through the map 3.6 m below it. A, the Helix, is a nightclub at
+the canal's level with a balcony over its dance floor: the Red Carpet leads in from the west, the Boat Door from
+the water, the Green Room from the east. B, the Night Market, stands on a bridge between Lantern Street and the
+Drum Gate; the canal runs on underneath and comes up behind it by the Ferry Steps. The last train has stopped on
+its viaduct 4 m up, the only way over the middle, with a U-shaped stair at each platform. Attackers start at the
+Taxi Rank (south-west), defenders by the Police Box (north-east).
 
-**Whiteout** (`map_f2f_whiteout`, `tools/author_whiteout.gd`, revision 2): an Alpine resort on the side of a
-mountain. Revision 2 (same feedback) keeps the materials, hotel, cable cars and ice, and makes the map one descent:
-attackers start on the summit, defenders in the village 9 m below, with four terraces 3 m apart. Every terrace
-runs right across the slope and ends in a ledge to jump from; only pistes and stairs lead back up. A is the lobby
-of the Grand Hotel, built into the slope with a gallery above it on the next terrace. B is the cable station at
-the bottom, reached by the Ticket Stairs, the Platform Stairs, the village, the Ice Cave or a jump from the Ski
-Run straight into the hall. The Crevasse splits the lower terraces, under two bridges.
+**Whiteout** (`map_f2f_whiteout`, `tools/author_whiteout.gd`, revision 3): an Alpine resort on the side of a
+mountain, one descent of 9 m from the summit (attackers) to the village (defenders). Revision 3 redrew the whole
+plan after the same feedback. Two ways leave the summit: the Cornice, along the cliff to the Sun Deck, and the
+Black Run to the Halfway Hut, where a ledge drops to Cable Square and the Traverse leads on to the station. A is
+the lobby of the Grand Hotel: from the Sun Deck through its gallery, from the square by the revolving door, from
+the village by the Garden Door. B is the cable station: down from the Ski Run by stairs or a jump, through the
+Ice Cave, or by the turnstiles. The Crevasse cuts the square from the Promenade, with one bridge over it.
 
-Both are drawn as a plan of open ground at its own levels (`tools/map_plan_base.gd`); what is left between
-becomes the buildings and the rock, and every wall is dressed by what it looks onto. Attackers win 58–60% of
-simulated rounds on Afterhours and 59–62% on Whiteout (three runs of 60 matches; Jadewell gives 61–64%).
+Both follow one rule: **buildings are the edges of the ways and never stand in them**, so every fork leads
+somewhere else and a site has at most three ways in, each of its own kind. What stands in the open is a landmark
+or low cover that belongs there (taxis, planters, stalls, boats; a fountain, a piste machine, cabins). Sightlines
+are broken by bends. Both are drawn as a plan of open ground (`tools/map_plan_base.gd`); what is left between
+becomes the buildings and the rock, and `check_clear` reports a building that stands in a stair or on a bridge.
+Over 1,600 simulated matches on all ten maps attackers win 56% of rounds on Afterhours and 60% on Whiteout
+(Jadewell 61%, the whole pool 57%, a little over the harness's 56% target).
 
 **Jadewell** (`map_f2f_jadewell`, `tools/author_jadewell.gd`, revision 2): a flooded jungle temple just after a
 storm, bright green under a teal sky with a double rainbow in one direction and a smoking volcano in
@@ -1465,6 +1469,7 @@ Planned scope:
 | 2026-11-22 | Milestone 7 stage A: bots move like players. They strafe between bursts and counter-strafe before shooting, pre-aim and clear the places in sight that their team has not checked (shared `TeamKnowledge` built from the map's simulation graph), hold the angle after losing an enemy, jiggle-peek held angles and walk quietly near recent sightings. |
 | 2026-11-22 | Milestone 7 stage B: bot utility. Bots buy grenades and throw solved line-ups (the same flight and fuse as a live grenade, so no throws through walls): attackers gather before an entrance, smoke the nearest hold and the rotation, burn a near hold, flash in from the doorway and go in together, turning away from their own flashes; defenders throw delay utility at a push. Every bot behaviour is now stat-driven: throw spread and line-up time from Utility usage, plus discipline, angle checking, patience, flash awareness and spotting range from the matching abilities. |
 | 2026-12-23 | Single player ready for a month of play (owner request): amateur matches are against amateurs of your level, clubs invite you to a trial only after seeing you play, trials vary in opponent and map, a free agent's Continue stops weekly; in matches a scoreboard on Tab and at the end, teammates to watch after dying, and no development readouts. The local build can simulate your own matches for testing. |
+| 2026-12-24 | Afterhours and Whiteout, revision 3 (owner feedback: buildings in random spots made four paths to one place, one stood through the train's stairs): no building stands in a street any more, every fork leads somewhere else, the train has U-shaped stairs, and Whiteout's plan is new from top to bottom. |
 | 2026-12-24 | Afterhours and Whiteout, revision 2 (owner feedback: great styles, dead layouts): the same looks on new plans. Afterhours is wrapped round a sunken canal, with a club on the water, a market on a bridge and a train overhead; Whiteout is a race down a mountain in four terraces with ledges to jump from. Saving a big map in the Creation Studio takes seconds instead of two minutes. |
 | 2026-12-24 | Map editor: everything Jadewell needed can now be done by hand (owner request). New Shape, Path, Round and Cut tools, steps and lips on top of shapes, rock that fills in round floors, plants along walls and trees on top, a fallen trunk piece, textures on plants, sun and ambient colours, and rotation to a tenth of a degree. A saved map now always reopens as the same content version. |
 | 2026-12-24 | Afterhours. A Japanese nightlife map with a train above a street crossing. The newest default map starts in play, with three maps waiting in the rotation queue. |

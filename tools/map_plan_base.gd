@@ -18,6 +18,8 @@ var _blocks: Array[Dictionary] = []
 var _batch: Array[Dictionary] = []
 ## Bridges and platforms over other ground: {shape, level}.
 var _decks: Array[Dictionary] = []
+## Room that must stay empty for people on stairs over other ground: {name, shape, low, high}.
+var _kept: Array[Dictionary] = []
 
 
 ## Pieces are gathered and added in one edit per layer: a map like this has thousands.
@@ -327,3 +329,30 @@ func cable(a: Vector3, b: Vector3, thick: float, material: String) -> void:
 ## A callout box; on slopes it is tall enough to hold both ends.
 func zone(area_name: String, x1: float, x2: float, z1: float, z2: float, base: float = 0.0, role: String = "", tall: float = 3.0) -> void:
 	put("callout", Vector3((x1 + x2) / 2.0, base, (z1 + z2) / 2.0), Vector3(x2 - x1, tall, z2 - z1), 0.0, {"name": area_name, "role": role})
+
+
+## Keeps [param outline] free of buildings between two heights; [method check_clear] reports what stands there.
+func keep_clear(what: String, outline: PackedVector2Array, low: float, high: float) -> void:
+	_kept.append({"name": what, "shape": ShapeTools.facing_up(outline), "low": low, "high": high})
+
+
+## Reports every building that stands in a flight of steps, a bridge or room kept with [method keep_clear].
+func check_clear() -> bool:
+	var rooms := _kept.duplicate()
+	for entry: Dictionary in _areas:
+		if entry["slope"]:
+			rooms.append({"name": entry["name"], "shape": entry["shape"], "low": float(entry["high"]), "high": float(entry["high"]) + 1.8})
+	# Low stalls may stand on a bridge; buildings may not.
+	for entry: Dictionary in _decks:
+		rooms.append({"name": "bridge at %s" % centre_of(entry["shape"] as PackedVector2Array), "shape": entry["shape"], "low": float(entry["level"]) + 2.5, "high": float(entry["level"]) + 1.8})
+	var clear := true
+	for room: Dictionary in rooms:
+		for entry: Dictionary in _blocks:
+			if float(entry["top"]) <= float(room["low"]) or float(entry["base"]) >= float(room["high"]):
+				continue
+			for inner: PackedVector2Array in Geometry2D.offset_polygon(room["shape"] as PackedVector2Array, -0.25):
+				for part: PackedVector2Array in Geometry2D.intersect_polygons(inner, entry["shape"] as PackedVector2Array):
+					if absf(ShapeTools.area(part)) > 0.1:
+						printerr("A building stands in %s, near %s" % [room["name"], centre_of(part)])
+						clear = false
+	return clear

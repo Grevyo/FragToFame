@@ -2,16 +2,18 @@ extends "res://tools/map_plan_base.gd"
 ## Authoring session for the official map "Whiteout": an Alpine resort on the side of a mountain. The layout and
 ## every name are original.
 ##
-## The whole map is one descent. It falls 9 m from the summit, where attackers start, to the village at the
-## foot, where defenders do, in four terraces 3 m apart:
+## The whole map is one descent, 9 m from the summit, where attackers start, to the village at the foot, where
+## defenders do. Buildings and rock are the edges of the ways, never islands in them: every way out of a place
+## leads somewhere else, and what stands in the open is low cover that belongs there.
 ##
-## - Each terrace runs right across the mountain, so there is always another way round, and its edge is a ledge:
-##   anybody may jump down, nobody can climb back up except by the pistes and stairs.
-## - A, the Grand Hotel, is built into the slope. Its gallery is on the Sun Deck's level and looks down into the
-##   lobby a floor below, which opens on the next terrace.
-## - B, the cable station, is at the bottom under the promenade, reached by stairs, from the village or on foot
-##   through the ice.
-## - The Crevasse splits the lower terraces, with two bridges over it and a cave from it to the station.
+## - Two ways leave the summit: the Cornice, along the cliff to the Sun Deck over the hotel, and the Black Run to
+##   the Halfway Hut, from which one ledge drops to Cable Square and the Traverse leads on to the station.
+## - A, the Grand Hotel, is built into the slope: from the Sun Deck into its gallery, over the lobby; from Cable
+##   Square through the revolving door; from the village by the Garden Door.
+## - B, the cable station, lies at the bottom: down its stairs or off the ledge from the Ski Run, through the Ice
+##   Cave from the bottom of the crevasse, or by the turnstiles from the village.
+## - The Crevasse cuts Cable Square from the Promenade, with one bridge over it. Anybody may jump in; it leads to
+##   the cave and the village.
 ##
 ## Run:  <godot> --headless --path <project> --script res://tools/author_whiteout.gd
 ## (add `-- --dry-run` to validate and print timings without publishing).
@@ -37,75 +39,51 @@ const ROCK := "fractured_slate"
 
 const SLOPES: Array = [
 	["Cornice", Vector2(-22.4, -47), DECK, Vector2(-13.6, -49), SUMMIT, 5.0],
-	["Black Run", Vector2(2.6, -28.4), DECK, Vector2(5, -36.6), SUMMIT, 5.4],
-	["Lift Track", Vector2(25, -46.4), DECK, Vector2(16, -48), SUMMIT, 5.0],
-	["Lower Run", Vector2(-3.4, -11.4), TERRACE, Vector2(-5, -19.8), DECK, 5.0],
+	["Black Run", Vector2(9.4, -31), DECK, Vector2(8, -39.8), SUMMIT, 6.0],
+	["Lower Run", Vector2(-5, -10), TERRACE, Vector2(-6.4, -18.6), DECK, 5.0],
 	["Ski Lane", Vector2(33.4, -20), TERRACE, Vector2(33.4, -28.8), DECK, 5.0],
 	["Gallery Stair", Vector2(-33.6, -0.4), TERRACE, Vector2(-33.6, -9), DECK, 3.8],
-	["Kitchen Stairs", Vector2(-33.8, 19), VILLAGE, Vector2(-33.8, 10.4), TERRACE, 3.8],
 	["Hotel Steps", Vector2(-15.4, 28.6), VILLAGE, Vector2(-19, 20.4), TERRACE, 5.4],
-	["Ticket Stairs", Vector2(18, -4), VILLAGE, Vector2(9.4, -4), TERRACE, 4.4],
 	["Platform Stairs", Vector2(36, 0.8), VILLAGE, Vector2(36, -8), TERRACE, 3.8],
 ]
 
 const YARDS: Array = [
-	["Crevasse", [Vector2(-0.6, -8), Vector2(3.4, -7.4), Vector2(5, 0), Vector2(4, 8), Vector2(5.4, 13), Vector2(4, 20), Vector2(-2, 20), Vector2(-1.4, 12), Vector2(-0.6, 5), Vector2(-1.8, -1)], VILLAGE, ICE],
-	["Ice Cave", [Vector2(4, 2.4), Vector2(10, 1.8), Vector2(18, 4.4), Vector2(18, 8.6), Vector2(9.6, 6.6), Vector2(3.6, 7)], VILLAGE, ICE],
-	["Summit", [Vector2(-13.8, -63), Vector2(13, -64), Vector2(16.4, -51), Vector2(16.2, -45), Vector2(10, -36), Vector2(-10, -38), Vector2(-13.8, -45)], SUMMIT, SNOW],
-	["Sun Deck", [Vector2(-34, -49), Vector2(-22.2, -51), Vector2(-20, -43), Vector2(-13, -36), Vector2(-9, -31), Vector2(-11, -21), Vector2(-36, -20.4), Vector2(-37, -36)], DECK, "planks"],
-	["Halfway Hut", [Vector2(-9.6, -39), Vector2(11, -38), Vector2(13, -33.4), Vector2(24.6, -35), Vector2(24.6, -27.4), Vector2(13, -26.4), Vector2(10, -14.6), Vector2(-10, -16), Vector2(-11, -24)], DECK, SNOW],
-	["Ski School", [Vector2(24.8, -49), Vector2(37, -47), Vector2(39, -34), Vector2(37, -28.6), Vector2(26, -29), Vector2(23.6, -38)], DECK, SNOW],
-	["Gallery Door", [Vector2(-35.4, -21), Vector2(-31.2, -21), Vector2(-31.2, -17), Vector2(-35.4, -17)], DECK, OAK],
-	["Bar Door", [Vector2(-25, -21.6), Vector2(-21.4, -21.6), Vector2(-21.4, -17), Vector2(-25, -17)], DECK, OAK],
-	["Gallery", [Vector2(-36, -19), Vector2(-13, -19), Vector2(-13, -9), Vector2(-36, -9)], DECK, OAK],
-	["Grand Lobby", [Vector2(-36, -9.5), Vector2(-13, -9.5), Vector2(-13, 10.4), Vector2(-36, 10.4)], TERRACE, "planks"],
-	["Revolving Door", [Vector2(-13.4, -6), Vector2(-10, -6), Vector2(-10, -2), Vector2(-13.4, -2)], TERRACE, OAK],
-	["Luggage Door", [Vector2(-13.4, 4), Vector2(-9, 4), Vector2(-9, 7.8), Vector2(-13.4, 7.8)], TERRACE, OAK],
-	["Garden Door", [Vector2(-26, 10), Vector2(-21.6, 10), Vector2(-21.6, 13), Vector2(-26, 13)], TERRACE, OAK],
-	["Terrace", [Vector2(-30.6, 12.4), Vector2(-12, 11.6), Vector2(-9.6, 17), Vector2(-14, 20.6), Vector2(-30.6, 20.6)], TERRACE, "flagstones"],
-	["Cable Square", [Vector2(-10.6, -17), Vector2(9.6, -15.4), Vector2(26, -15.4), Vector2(26, -9.4), Vector2(9.6, -8.6), Vector2(9.6, 9.4), Vector2(5, 13), Vector2(-9.4, 13.4), Vector2(-10.6, 4)], TERRACE, SNOW],
-	["Ski Run", [Vector2(24, -21.4), Vector2(38, -21.4), Vector2(38.4, -7.8), Vector2(26, -8)], TERRACE, SNOW],
-	["Boarding Hall", [Vector2(17.6, -7.9), Vector2(38.2, -7.9), Vector2(38.2, 12), Vector2(17.6, 12)], VILLAGE, "deck_alloy"],
-	["Turnstiles", [Vector2(20.4, 11.6), Vector2(24.6, 11.6), Vector2(24.6, 15), Vector2(20.4, 15)], VILLAGE, "deck_alloy"],
-	["Goods Door", [Vector2(31.6, 11.6), Vector2(35.8, 11.6), Vector2(35.8, 16), Vector2(31.6, 16)], VILLAGE, "deck_alloy"],
-	["Kitchen Yard", [Vector2(-37, 18.8), Vector2(-31.6, 18.8), Vector2(-28, 27), Vector2(-24, 31), Vector2(-28, 36), Vector2(-37, 30)], VILLAGE, "flagstones"],
-	["Village", [Vector2(-29, 30), Vector2(-20, 28.4), Vector2(-10, 27), Vector2(-3, 18), Vector2(6, 18.6), Vector2(14, 15), Vector2(36.4, 15), Vector2(37, 24), Vector2(28, 30), Vector2(12, 31), Vector2(12, 35), Vector2(-10, 35), Vector2(-27, 37)], VILLAGE, SNOW],
-	["Base Camp", [Vector2(-17, 34), Vector2(5, 34), Vector2(6, 42), Vector2(-18, 42)], VILLAGE, "flagstones"],
+	["Crevasse", [Vector2(3, -15.6), Vector2(7, -15.6), Vector2(7, -9), Vector2(3.6, -1), Vector2(3.6, 2), Vector2(6.4, 6.6), Vector2(8, 12), Vector2(8.6, 20), Vector2(4, 20), Vector2(3.6, 10), Vector2(-0.8, 3), Vector2(-1.2, -2), Vector2(2.6, -9)], VILLAGE, ICE],
+	["Ice Cave", [Vector2(3.4, 2.4), Vector2(10, 1.8), Vector2(20, 4.4), Vector2(20, 8.6), Vector2(9.6, 6.8), Vector2(4, 7)], VILLAGE, ICE],
+	["Summit", [Vector2(-13.8, -60), Vector2(-7.6, -63.4), Vector2(6.6, -63.8), Vector2(7.6, -55), Vector2(12.4, -47), Vector2(12.4, -39.4), Vector2(5.6, -39.4), Vector2(3.4, -47.4), Vector2(-6, -46.8), Vector2(-13.8, -46)], SUMMIT, SNOW],
+	["Sun Deck", [Vector2(-33, -48), Vector2(-22, -51), Vector2(-20, -44.6), Vector2(-26, -40), Vector2(-25.8, -34), Vector2(-14, -34), Vector2(-14, -27.4), Vector2(-19.6, -21), Vector2(-31, -21), Vector2(-31.6, -34), Vector2(-31.4, -38)], DECK, "planks"],
+	["Ski Racks", [Vector2(-15, -34), Vector2(-9, -34), Vector2(-9, -30), Vector2(-15, -30)], DECK, "planks"],
+	["Halfway Hut", [Vector2(-9.6, -34.4), Vector2(4, -34), Vector2(6, -41), Vector2(12.4, -41), Vector2(12.4, -26.6), Vector2(4, -22.6), Vector2(-2, -17), Vector2(-9.6, -17), Vector2(-9.6, -24)], DECK, SNOW],
+	["Traverse", [Vector2(5, -26), Vector2(13, -28), Vector2(20, -34), Vector2(24.6, -35), Vector2(24.6, -28.6), Vector2(18, -24), Vector2(10, -19.6), Vector2(5, -20)], DECK, SNOW],
+	["Ski School", [Vector2(23, -35.4), Vector2(33, -36.6), Vector2(37, -33), Vector2(36.6, -27.6), Vector2(30, -27.6), Vector2(24, -29)], DECK, SNOW],
+	["Deck Doors", [Vector2(-27, -21.6), Vector2(-21.4, -21.6), Vector2(-21.4, -16.6), Vector2(-27, -16.6)], DECK, OAK],
+	["Gallery", [Vector2(-36, -13.8), Vector2(-28, -14.2), Vector2(-28, -17), Vector2(-13, -17), Vector2(-13, -9), Vector2(-36, -9)], DECK, OAK],
+	["Grand Lobby", [Vector2(-36, -9.5), Vector2(-13, -9.5), Vector2(-13, 8.6), Vector2(-36, 8.6)], TERRACE, "planks"],
+	["Revolving Door", [Vector2(-13.4, -6), Vector2(-8, -6), Vector2(-8, -2), Vector2(-13.4, -2)], TERRACE, OAK],
+	["Garden Door", [Vector2(-21.4, 8.2), Vector2(-16.4, 8.2), Vector2(-16.4, 13), Vector2(-21.4, 13)], TERRACE, OAK],
+	["Terrace", [Vector2(-24, 12.4), Vector2(-10, 12), Vector2(-5, 12.6), Vector2(-5, 17), Vector2(-13, 21), Vector2(-24, 21)], TERRACE, "flagstones"],
+	["Cable Square", [Vector2(-10.4, -17.6), Vector2(-1, -17.2), Vector2(3.4, -15), Vector2(3.4, -8), Vector2(1.6, 13), Vector2(-1, 17), Vector2(-5.4, 17), Vector2(-8, 13), Vector2(-8, -8), Vector2(-10.4, -11)], TERRACE, SNOW],
+	["Promenade", [Vector2(5.6, -15), Vector2(26, -15), Vector2(26, -9.6), Vector2(5.6, -9.4)], TERRACE, SNOW],
+	["Ski Run", [Vector2(30, -21.4), Vector2(38, -21.4), Vector2(38.4, -7.8), Vector2(25, -8), Vector2(25, -15.4), Vector2(29, -15.8)], TERRACE, SNOW],
+	["Boarding Hall", [Vector2(19.6, -7.9), Vector2(38.2, -7.9), Vector2(38.2, 10.6), Vector2(19.6, 10.6)], VILLAGE, "deck_alloy"],
+	["Turnstiles", [Vector2(20.4, 10.2), Vector2(25.4, 10.2), Vector2(25.4, 15.4), Vector2(20.4, 15.4)], VILLAGE, "deck_alloy"],
+	["Village", [Vector2(-21, 28.4), Vector2(-10, 28), Vector2(-4, 22), Vector2(3, 19.6), Vector2(8.4, 19.6), Vector2(9.4, 23.2), Vector2(19, 15), Vector2(25.6, 15), Vector2(25.6, 18.6), Vector2(17, 25), Vector2(8, 30.8), Vector2(1.6, 33), Vector2(-12, 33.6), Vector2(-20.4, 33.4)], VILLAGE, SNOW],
+	["Base Camp", [Vector2(-12, 33), Vector2(1.6, 32.6), Vector2(1.6, 41), Vector2(-12, 41)], VILLAGE, "flagstones"],
 ]
+## The two chalets are built against the rock; everything else is cover that belongs where it stands.
 const ISLES: Array = [
-	[[Vector2(-4, -51), Vector2(4, -51.6), Vector2(4.6, -47.6), Vector2(-3.6, -46.6)], SUMMIT, 4.0, CEDAR],
-	[[Vector2(4.6, -57), Vector2(9, -57.6), Vector2(9.6, -53), Vector2(5, -52.6)], SUMMIT, 3.4, BLUE],
-	[[Vector2(-11.6, -52), Vector2(-7.6, -52.6), Vector2(-7, -48), Vector2(-11, -47.4)], SUMMIT, 3.4, STONE],
-	[[Vector2(9.4, -45.6), Vector2(12.6, -46), Vector2(13, -42), Vector2(9.6, -41.6)], SUMMIT, 2.6, RED],
-	[[Vector2(14.6, -33.6), Vector2(18.4, -34), Vector2(18.6, -29.6), Vector2(15, -29.4)], DECK, 4.0, BLUE],
-	[[Vector2(5.6, -23.6), Vector2(8.6, -24), Vector2(8.6, -18), Vector2(5.8, -18)], DECK, 3.4, STONE],
-	[[Vector2(-9, -34), Vector2(-3.6, -35), Vector2(-3, -31), Vector2(-8, -30)], DECK, 4.4, CEDAR],
-	[[Vector2(13, -13.4), Vector2(18.6, -13.4), Vector2(18.6, -10.8), Vector2(13, -10.8)], TERRACE, 3.0, CEDAR],
-	[[Vector2(-12, 37.4), Vector2(-9.4, 37.4), Vector2(-9.4, 40), Vector2(-12, 40)], VILLAGE, 2.6, FIR],
-	[[Vector2(-1.6, 36.6), Vector2(1.4, 36.6), Vector2(1.4, 41), Vector2(-1.6, 41)], VILLAGE, 3.0, RED],
-	[[Vector2(29.6, 17), Vector2(33, 17), Vector2(33, 20), Vector2(29.6, 20)], VILLAGE, 3.0, FIR],
-	[[Vector2(-31, -42), Vector2(-26, -43), Vector2(-25, -38), Vector2(-30, -37)], DECK, 3.4, CEDAR],
-	[[Vector2(-24, -32), Vector2(-17, -34), Vector2(-15.6, -28), Vector2(-22, -26)], DECK, 5.0, CEDAR],
-	[[Vector2(-33, -29.6), Vector2(-29, -30), Vector2(-28.6, -26), Vector2(-32.6, -25.6)], DECK, 1.3, OAK],
-	[[Vector2(-3, -27.4), Vector2(3.4, -27), Vector2(3, -20), Vector2(-1.6, -20.6)], DECK, 5.0, CEDAR],
-	[[Vector2(28, -42), Vector2(34, -41), Vector2(33.4, -35.6), Vector2(28.6, -36)], DECK, 4.6, BLUE],
-	[[Vector2(-26.4, -16.4), Vector2(-20, -16.4), Vector2(-20, -13.4), Vector2(-26.4, -13.4)], DECK, 1.25, CEDAR],
+	[[Vector2(-14, -61), Vector2(-7.4, -61), Vector2(-7.2, -52.8), Vector2(-14, -52.6)], SUMMIT, 4.0, CEDAR],
+	[[Vector2(-3.4, -36), Vector2(4.2, -36), Vector2(4.2, -29), Vector2(-3, -29.4)], DECK, 4.4, CEDAR],
+	[[Vector2(-26, -29.2), Vector2(-21.6, -29.2), Vector2(-21.6, -26), Vector2(-26, -26)], DECK, 1.25, OAK],
+	[[Vector2(-19.6, -16), Vector2(-14, -16), Vector2(-14, -14), Vector2(-19.6, -14)], DECK, 1.25, CEDAR],
 	[[Vector2(-26.4, -4), Vector2(-22.8, -4), Vector2(-22.8, -0.4), Vector2(-26.4, -0.4)], TERRACE, 7.6, STONE],
-	[[Vector2(-19, -8), Vector2(-16, -8), Vector2(-16, -4.6), Vector2(-19, -4.6)], TERRACE, 2.5, OAK],
 	[[Vector2(-30.6, 3.4), Vector2(-26, 3.4), Vector2(-26, 5.2), Vector2(-30.6, 5.2)], TERRACE, 1.2, CEDAR],
-	[[Vector2(-19.6, 2.6), Vector2(-17, 2.6), Vector2(-17, 6.4), Vector2(-19.6, 6.4)], TERRACE, 2.5, OAK],
-	[[Vector2(-8.6, -8), Vector2(-4.4, -9), Vector2(-3.8, -4), Vector2(-7.6, -3)], TERRACE, 4.4, CEDAR],
-	[[Vector2(-7, 3), Vector2(-3.6, 2.6), Vector2(-3.4, 7), Vector2(-6.8, 7.6)], TERRACE, 3.0, STONE],
-	[[Vector2(6, -1), Vector2(9.7, -1), Vector2(9.7, 5), Vector2(6.4, 5)], TERRACE, 4.4, BLUE],
-	[[Vector2(-25, 14.6), Vector2(-20, 14.6), Vector2(-20, 17.4), Vector2(-25, 17.4)], TERRACE, 3.0, STONE],
-	[[Vector2(27.4, -19), Vector2(30, -19.4), Vector2(30, -15.6), Vector2(27, -15.4)], TERRACE, 3.2, RED],
+	[[Vector2(-15.6, 2.4), Vector2(-13.2, 2.4), Vector2(-13.2, 6.6), Vector2(-15.6, 6.6)], TERRACE, 1.5, OAK],
+	[[Vector2(-6, 7), Vector2(-4.9, 5.1), Vector2(-2.7, 5.1), Vector2(-1.6, 7), Vector2(-2.7, 8.9), Vector2(-4.9, 8.9)], TERRACE, 1.1, STONE],
+	[[Vector2(34.8, -18.6), Vector2(37.8, -18.6), Vector2(37.8, -13.6), Vector2(34.8, -13.6)], TERRACE, 1.5, RED],
 	[[Vector2(22.6, -4.2), Vector2(25.8, -4.2), Vector2(25.8, -2), Vector2(22.6, -2)], VILLAGE, 2.6, RED],
 	[[Vector2(30.2, 5.4), Vector2(33.4, 5.4), Vector2(33.4, 7.6), Vector2(30.2, 7.6)], VILLAGE, 2.6, RED],
-	[[Vector2(20, 7), Vector2(22.6, 7), Vector2(22.6, 9.4), Vector2(20, 9.4)], VILLAGE, 1.25, DARK],
-	[[Vector2(17, 21), Vector2(27, 20), Vector2(27.4, 24.6), Vector2(17.6, 26)], VILLAGE, 5.0, CEDAR],
-	[[Vector2(1, 23.6), Vector2(8.4, 23), Vector2(9, 27.6), Vector2(1.6, 28.4)], VILLAGE, 5.0, STONE],
-	[[Vector2(-9, 28.6), Vector2(-4.6, 26.6), Vector2(-3.4, 30), Vector2(-8, 31.6)], VILLAGE, 4.6, CEDAR],
-	[[Vector2(-24, 31.2), Vector2(-18.6, 31.6), Vector2(-18.8, 34), Vector2(-23.6, 34)], VILLAGE, 3.0, STONE],
+	[[Vector2(-1.9, 27), Vector2(-0.9, 25.3), Vector2(0.9, 25.3), Vector2(1.9, 27), Vector2(0.9, 28.7), Vector2(-0.9, 28.7)], VILLAGE, 1.0, STONE],
 ]
 
 
@@ -114,12 +92,12 @@ func _official_id() -> String:
 
 
 func _revision() -> int:
-	return 2
+	return 3
 
 
 func _build() -> void:
 	controller.set_metadata("Whiteout", "F2F official",
-		"A race down a mountain. Attackers start on the summit, defenders in the village at its foot, with four snowbound terraces between them. Every terrace runs right across the slope and ends in a ledge to jump from. A is the lobby of a hotel built into the hillside, B the cable car station, and a crevasse splits the ground between them.")
+		"A race down a mountain. Attackers start on the summit, defenders in the village at its foot, with snowbound terraces between them that end in ledges to jump from. A is the lobby of a hotel built into the hillside, B the cable car station, and a crevasse with one bridge splits the ground between them.")
 	controller.set_lighting({"sun_yaw": 126.0, "sun_pitch": 47.0, "sun_energy": 1.12, "sun_color": "ffdec8",
 		"ambient_color": "d4e6ff", "ambient_energy": 1.86, "haze": 0.46, "sky": "highland_afternoon"})
 	_plan()
@@ -135,6 +113,7 @@ func _build() -> void:
 	layer("Bridges")
 	_bridges()
 	_dress()
+	check_clear()
 	layer("Gameplay")
 	_gameplay()
 	layer("Tactics")
@@ -160,26 +139,27 @@ func _under(entry: Dictionary) -> String:
 ## crevasse, chalets in the village and bare rock on the mountain.
 func _rock_style(middle: Vector2, level: float) -> Array:
 	var pick := ShapeTools.share(middle, 3)
-	if Rect2(-50, -21, 39.6, 34.5).has_point(middle):
+	if Rect2(-50, -21, 41.4, 34.5).has_point(middle):
 		return [HOTEL_TOP - level, STONE if pick < 0.6 else CEDAR]
 	if Rect2(12, -9.5, 36, 24.6).has_point(middle):
 		return [HALL_TOP - level, ICE if middle.x < 18.5 and absf(middle.y - 5.0) < 6.5 else BLUE]
-	if level < 0.5 and middle.y > 12.0:
-		return [4.8 + pick * 2.6, [CEDAR, STONE, BLUE, CEDAR, STONE][int(pick * 4.99)]]
-	if absf(middle.x - 3.0) < 9.0 and absf(middle.y - 4.0) < 14.0:
-		return [2.6 + pick * 2.0, ICE]
-	return [4.0 + pick * 4.6, ROCK]
+	if middle.y > 11.0:
+		return [(4.8 if level < 0.5 else 3.8) + pick * 2.6, [CEDAR, STONE, BLUE, CEDAR, STONE][int(pick * 4.99)]]
+	if absf(middle.x - 6.0) < 12.0 and absf(middle.y - 4.0) < 14.0:
+		return [8.0 + pick * 2.4 - level, ICE]
+	# Chalets look out over the pistes from between the rocks.
+	if level < SUMMIT - 0.5 and pick < 0.42:
+		return [4.2 + pick * 2.0, CEDAR if pick < 0.28 else STONE]
+	return [3.6 + pick * 3.2, ROCK]
 
 
 func _bridges() -> void:
-	# Two ways over the crevasse, and the roof of the cave below.
-	deck(PackedVector2Array([Vector2(-2.6, -4.4), Vector2(5.8, -4.4), Vector2(5.8, -0.9), Vector2(-2.6, -0.9)]), TERRACE, ICE)
-	deck(PackedVector2Array([Vector2(-2.6, 9), Vector2(5.8, 9), Vector2(5.8, 12), Vector2(-2.6, 12)]), TERRACE, "planks")
-	deck(PackedVector2Array([Vector2(3.4, 1.4), Vector2(9.7, 1.4), Vector2(9.7, 7.4), Vector2(3.4, 7.4)]), TERRACE, SNOW)
-	for z: float in [9.1, 11.9]:
-		run(Vector2(-1.8, z), Vector2(5.2, z), 0.14, 0.14, TERRACE + 0.86, RED)
+	# The one way over the crevasse.
+	deck(PackedVector2Array([Vector2(1.2, -13.8), Vector2(7.8, -13.8), Vector2(7.8, -10), Vector2(1.2, -10)]), TERRACE, "planks")
+	for z: float in [-13.7, -10.1]:
+		run(Vector2(1.8, z), Vector2(7.2, z), 0.14, 0.14, TERRACE + 0.86, RED)
 		for i: int in 5:
-			_box(-1.8 + 1.75 * i, z, 0.16, 0.16, 0.95, OAK, TERRACE)
+			_box(1.8 + 1.35 * i, z, 0.16, 0.16, 0.95, OAK, TERRACE)
 
 
 func _header(outline: Array, y: float, top: float, mat: String) -> void:
@@ -190,8 +170,7 @@ func _header(outline: Array, y: float, top: float, mat: String) -> void:
 
 func _hotel() -> void:
 	# Doors: the walls carry on over every way in.
-	for row: Array in [[-35.4, -31.2, -20.6, -19.1, DECK], [-25, -21.4, -20.6, -19.1, DECK], [-12.8, -10.8, -6, -2, TERRACE],
-			[-12.8, -10.8, 4, 7.8, TERRACE], [-26, -21.6, 10.5, 12.0, TERRACE], [-35.8, -31.8, 10.5, 12.2, TERRACE]]:
+	for row: Array in [[-27, -21.4, -20.2, -17.2, DECK], [-12.8, -9.0, -6, -2, TERRACE], [-21.4, -16.4, 8.8, 12.1, TERRACE]]:
 		var y := float(row[4]) + 2.9
 		_header([Vector2(row[0], row[2]), Vector2(row[1], row[2]), Vector2(row[1], row[3]), Vector2(row[0], row[3])], y, HOTEL_TOP, OAK)
 	mass("roof", -36.6, -12.4, -19.4, 10.9, 0.35, OAK, HOTEL_TOP)
@@ -214,6 +193,10 @@ func _hotel() -> void:
 		_peak(-25.6 + i * 0.34, -0.06, TERRACE + 0.46, 0.2, 0.6 + i * 7 % 5 * 0.16, LIGHT, 0.08)
 	lamp(Vector3(-24.6, TERRACE + 1.5, 0.8), 3.6, 9, "ff792c")
 	_letter(-24.6, -0.32, TERRACE + 2.95, false, 0)
+	# Two rows of columns carry the gallery and the roof.
+	for at: Vector2 in [Vector2(-29.6, -8.4), Vector2(-18.4, -8.4), Vector2(-29.6, 1.4), Vector2(-18.4, 1.4)]:
+		isle([at + Vector2(-0.45, -0.45), at + Vector2(0.45, -0.45), at + Vector2(0.45, 0.45), at + Vector2(-0.45, 0.45)], TERRACE, (DECK if at.y < -5.0 else HOTEL_TOP) - TERRACE - 0.4, CEDAR)
+		_box(at.x, at.y, 1.1, 1.1, 0.5, OAK, TERRACE)
 	# Chandeliers in the well between the floors.
 	for at: Vector2 in [Vector2(-30, 1), Vector2(-18.6, -1)]:
 		_box(at.x, at.y, 0.12, 0.12, HOTEL_TOP - DECK - 0.4, "brass", DECK + 0.4)
@@ -223,34 +206,37 @@ func _hotel() -> void:
 			_box(at.x + d.x, at.y + d.y, 0.2, 0.2, 0.45, LIGHT, DECK + 0.5)
 		lamp(Vector3(at.x, DECK + 0.2, at.y), 3.2, 12, "ffba72")
 	# The bar upstairs, the front desk and the benches below.
-	_box(-23.2, -14.9, 6.6, 3.2, 0.12, "terrazzo_black", DECK + 1.25)
-	_box(-23.2, -13.3, 6.2, 0.1, 0.09, LIGHT, DECK + 1.05)
-	_sign("BELLEVUE   BAR", -23.2, DECK + 0.3, -13.32, 4.0, 0.62, 0, DARK)
+	_box(-16.8, -15.0, 5.8, 2.2, 0.12, "terrazzo_black", DECK + 1.25)
+	_box(-16.8, -13.92, 5.4, 0.1, 0.09, LIGHT, DECK + 1.05)
+	_sign("BELLEVUE   BAR", -16.8, DECK + 0.3, -13.92, 4.0, 0.62, 0, DARK)
 	_box(-28.3, 4.3, 4.8, 2.0, 0.13, "terrazzo_black", TERRACE + 1.2)
 	_box(-28.3, 5.28, 4.2, 0.1, 0.09, LIGHT, TERRACE + 1.02)
 	_sign("RECEPTION", -28.3, TERRACE + 0.35, 5.27, 3.4, 0.6, 0, DARK)
-	_box(-18.3, 4.5, 2.8, 4.0, 0.15, "keep_banner", TERRACE + 2.5)
+	_box(-14.4, 4.5, 2.6, 4.4, 0.12, "keep_banner", TERRACE + 1.5)
 	for x: float in [-32, -19]:
 		lamp(Vector3(x, DECK + 2.8, -14), 2.6, 11, "ffb663")
 	lamp(Vector3(-22, TERRACE + 2.4, 7.6), 2.4, 10, "ffb663")
 	lamp(Vector3(-15, TERRACE + 2.4, -5), 2.2, 9, "ffb663")
-	_sign("GRAND HOTEL", -23.8, TERRACE + 3.3, 12.1, 7.0, 1.1, 0, FIR)
-	_letter(-28.2, 12.03, TERRACE + 0.3, false, 0)
-	_sign("GRAND  HOTEL", -23.2, DECK + 3.1, -20.7, 5.0, 0.9, 180, FIR)
-	_sign("A    LOBBY", -10.7, TERRACE + 3.1, -4, 3.6, 0.9, 90, RED)
-	_sign("A    LUGGAGE", -10.7, TERRACE + 3.1, 5.9, 3.6, 0.9, 90, RED)
+	_sign("GRAND HOTEL", -18.9, TERRACE + 3.1, 12.44, 5.6, 1.0, 0, FIR)
+	_letter(-14.2, 12.3, TERRACE + 0.3, false, 0)
+	_sign("GRAND  HOTEL", -24.2, DECK + 3.1, -20.7, 5.0, 0.9, 180, FIR)
+	_sign("A    LOBBY", -8.9, TERRACE + 3.1, -4, 3.6, 0.9, 90, RED)
 
 
 # --- the cable station ----------------------------------------------------------------------------
 
 func _station() -> void:
-	for row: Array in [[20.4, 24.6, 12.4, 14.2, 0.0], [31.6, 35.8, 12.4, 14.4, 0.0], [16.4, 17.6, -6.3, -1.7, 0.6], [15.6, 17.5, 4.4, 8.6, 0.0]]:
+	for row: Array in [[20.4, 25.4, 10.8, 14.4, 0.0], [17.6, 19.5, 4.0, 8.9, 0.0]]:
 		_header([Vector2(row[0], row[2]), Vector2(row[1], row[2]), Vector2(row[1], row[3]), Vector2(row[0], row[3])], float(row[4]) + 2.9, HALL_TOP, BLUE)
 	mass("roof", 17.2, 38.6, -8.2, 12.6, 0.35, DARK, HALL_TOP)
 	gable(16.4, 39.4, -9.4, 13.8, HALL_TOP + 0.35, HALL_TOP + 3.6, SNOW)
 	for i: int in 5:
 		_box(27.9, -5.6 + i * 4.2, 20.6, 0.42, 0.42, BLUE, HALL_TOP - 0.42)
 		_box(27.9, -5.6 + i * 4.2, 5.0, 0.18, 0.09, LIGHT, HALL_TOP - 0.52)
+	# Columns down the middle of the hall, between the two lines.
+	for x: float in [23.0, 33.0]:
+		isle([Vector2(x - 0.45, 1.3), Vector2(x + 0.45, 1.3), Vector2(x + 0.45, 2.2), Vector2(x - 0.45, 2.2)], VILLAGE, HALL_TOP - 0.4, BLUE)
+		_box(x, 1.75, 1.1, 1.1, 0.6, DARK)
 	# Cabins wait on the rail inside.
 	for z: float in [-3.1, 6.5]:
 		_box(27.9, z, 20.4, 0.4, 0.4, DARK, HALL_TOP - 1.0)
@@ -258,17 +244,15 @@ func _station() -> void:
 	_cabin(Vector3(24.2, 0.05, -3.1), 0, HALL_TOP - 0.9)
 	_cabin(Vector3(31.8, 0.05, 6.5), 0, HALL_TOP - 0.9)
 	_letter(27.7, -7.72, 0.2, true, 0)
-	_sign("G L A C I E R    E X P R E S S", 27.8, 5.6, 11.9, 10, 0.86, 180, DARK)
+	_sign("G L A C I E R    E X P R E S S", 27.8, 5.6, 10.5, 10, 0.86, 180, DARK)
 	for i: int in 3:
-		var x: float = [20.2, 23.8, 31.6][i]
+		var x: float = [21.6, 25.2, 31.6][i]
 		_sign("0" + str(i + 1) + "   /   TICKETS", x, 2.2, -7.74, 3.1, 0.6, 0, BLUE)
 		_box(x, -7.78, 3.0, 0.2, 1.4, "glass", 0.7)
 		_box(x, -7.74, 3.1, 0.3, 0.1, LIGHT, 2.06)
 	for at: Vector2 in [Vector2(20.5, -1), Vector2(28, 1), Vector2(35, -2), Vector2(22, 10), Vector2(35, 9.6)]:
 		lamp(Vector3(at.x, 4.4, at.y), 2.7, 12, "bcefff")
-	_sign("B    BOARDING", 22.5, 3.2, 14.3, 4.0, 0.9, 0, BLUE)
-	_sign("B    GOODS", 33.7, 3.2, 14.5, 3.8, 0.9, 0, BLUE)
-	_sign("B    ↓", 16.3, 3.9, -4, 3.2, 0.9, -90, BLUE)
+	_sign("B    BOARDING", 22.9, 3.2, 14.5, 4.0, 0.9, 0, BLUE)
 	# The line up the mountain, from the station to the summit, with a cabin stranded over the crevasse.
 	var low := Vector3(27.6, HALL_TOP + 4.2, 2)
 	var high := Vector3(-8, SUMMIT + 9.0, -64)
@@ -364,6 +348,8 @@ func _fronts() -> void:
 		count += 1
 		if mat in [ROCK, ICE]:
 			run(a + out * 0.1, b + out * 0.1, 0.34, 0.22, level, SNOW)
+			if mat == ROCK and length > 2.4:
+				_strata(a, b, out, level, tall, count)
 			if tall < 8.0 and length > 1.6:
 				_icicles(a + out * 0.14, b + out * 0.14, level + tall, count)
 			continue
@@ -381,6 +367,24 @@ func _fronts() -> void:
 			_icicles(a + out * 0.3, b + out * 0.3, level + tall + 0.02, count)
 		if not indoors:
 			run(a + out * 0.08, b + out * 0.08, 0.3, 0.16, level, SNOW)
+
+
+## Bare rock breaks into ledges with snow lying on them, all above anybody's reach.
+func _strata(a: Vector2, b: Vector2, out: Vector2, level: float, tall: float, n: int) -> void:
+	var length := a.distance_to(b)
+	for i: int in maxi(int(length / 3.4), 1):
+		var share := (float(i) + 0.5) / float(maxi(int(length / 3.4), 1))
+		var at := a.lerp(b, share)
+		var wide := 1.7 + float((n + i * 5) % 4) * 0.45
+		var y := 2.4 + float((n * 3 + i * 7) % 5) * 0.55
+		if y > tall - 0.9 or wide > length * 0.9:
+			continue
+		# A shoulder of rock, narrower towards the top, under a cap of snow.
+		var along := (b - a) / length
+		var foot := at - along * wide / 2.0
+		var outline := PackedVector2Array([foot - out * 0.1, foot + along * wide - out * 0.1, foot + along * wide * 0.8 + out * 0.42, foot + along * wide * 0.25 + out * 0.5])
+		solid(ShapeTools.facing_up(outline), level + y - 0.9, 0.9, ROCK)
+		solid(ShapeTools.facing_up(outline), level + y, 0.16, SNOW)
 
 
 func _icicles(a: Vector2, b: Vector2, y: float, n: int) -> void:
@@ -421,30 +425,28 @@ func _ledges() -> void:
 
 func _ice() -> void:
 	# Crystals leaning out of the walls of the crevasse and the cave.
-	for row: Array in [[-1.2, 2.6, 1.0], [-1.5, -2.6, 0.8], [4.5, -2.2, 0.9], [4.6, 11.4, 1.0], [-1.3, 14.8, 1.1], [3.0, -7.0, 1.0], [9.4, 2.4, 0.7], [13.4, 3.4, 0.8], [12.6, 6.9, 0.7]]:
+	for row: Array in [[-0.6, 1.6, 0.8], [1.2, -5.6, 0.7], [4.9, -4.4, 0.7], [7.2, 9.8, 0.8], [4.3, 14.8, 0.8], [5.0, -14.8, 1.0], [9.6, 2.5, 0.7], [13.4, 3.6, 0.7], [12.6, 6.9, 0.6]]:
 		var r := float(row[2])
 		for i: int in 4:
 			var d := Vector2.from_angle(float(i) * 1.7 + float(row[0])) * r * 0.42
 			_peak(float(row[0]) + d.x, float(row[1]) + d.y, -0.05, r * 0.42, r * (1.3 + float(i % 3) * 0.7), ICE, d.x * 0.6)
-	for at: Vector2 in [Vector2(1.6, -6), Vector2(2, 3.6), Vector2(1.6, 15.4), Vector2(8.6, 4.4), Vector2(14.6, 6)]:
+	for at: Vector2 in [Vector2(3.8, -7), Vector2(2, 1.6), Vector2(6, 15.4), Vector2(8.6, 4.4), Vector2(14.6, 6)]:
 		lamp(Vector3(at.x, 1.7, at.y), 2.4, 8, "63cfff")
-	# The roof of the cave, where no terrace covers it.
-	_header([Vector2(9.6, 1.6), Vector2(17.8, 4.2), Vector2(17.8, 8.8), Vector2(9.6, 6.9)], 2.7, 3.6, ICE)
+	_header([Vector2(6.8, 2.0), Vector2(10, 1.7), Vector2(17.8, 4.2), Vector2(17.8, 8.8), Vector2(9.6, 6.9), Vector2(6.8, 7.1)], 2.8, 8.0, ICE)
 	# A frozen fountain on Cable Square.
-	put("column", Vector3(-5.2, TERRACE + 3.0, 5.0), Vector3(3.6, 0.2, 3.6), 0, {}, ICE)
 	for i: int in 7:
 		var d := Vector2.from_angle(i * TAU / 7) * 0.9
-		_peak(-5.2 + d.x, 5.0 + d.y, TERRACE + 3.1, 0.55, 1.0 + i % 4 * 0.45, ICE, d.x * 0.5)
-	_peak(-5.2, 5.0, TERRACE + 3.1, 0.7, 3.0, ICE)
+		_peak(-3.8 + d.x, 7.0 + d.y, TERRACE + 1.1, 0.5, 0.6 + i % 4 * 0.3, ICE, d.x * 0.5)
+	_peak(-3.8, 7.0, TERRACE + 1.1, 0.6, 2.6, ICE)
 
 
 func _pistes() -> void:
-	# The start hut on the summit: a race begins here, down the Black Run.
-	_sign("W H I T E O U T", 0.3, SUMMIT + 2.2, -51.75, 7.6, 1.3, 180, FIR)
-	_sign("ALPINE CLUB    /    2 4 8 0 m", 0.3, SUMMIT + 1.6, -51.75, 7.6, 0.56, 180, DARK)
-	_sign("A    GRAND HOTEL   ›", -1.7, SUMMIT + 0.8, -51.75, 3.7, 0.7, 180, RED)
-	_sign("‹   B    EXPRESS", 2.4, SUMMIT + 0.8, -51.75, 3.7, 0.7, 180, BLUE)
-	for row: Array in [["Black Run", "S T A R T", RED], ["Cornice", "A    HOTEL", RED], ["Lift Track", "B    STATION", BLUE], ["Lower Run", "C A B L E   S Q U A R E", FIR], ["Ski Lane", "B    STATION", BLUE]]:
+	# The start hut on the summit, and who owns the snow.
+	_sign("W H I T E O U T", -7.15, SUMMIT + 2.4, -55.9, 5.4, 1.0, 88, FIR)
+	_sign("ALPINE CLUB    /    2 4 8 0 m", -7.15, SUMMIT + 1.85, -55.9, 5.4, 0.5, 88, DARK)
+	_snowcat()
+	_village_tree()
+	for row: Array in [["Black Run", "S T A R T", RED], ["Cornice", "A    HOTEL", RED], ["Lower Run", "C A B L E   S Q U A R E", FIR], ["Ski Lane", "B    STATION", BLUE]]:
 		for slope: Array in SLOPES:
 			if slope[0] != row[0]:
 				continue
@@ -467,28 +469,48 @@ func _pistes() -> void:
 			run(from, to, 0.44, 0.14, y + 3.6, SNOW)
 			_sign(str(row[1]), high.x - down.x * 0.2, y + 2.82, high.y - down.y * 0.2, half * 1.9, 0.64, turn + 180, row[2])
 	# Skis stood in the snow.
-	for row: Array in [[-24.8, -40.4, DECK], [-14.9, -30.4, DECK], [3.0, -45.9, SUMMIT], [27.7, -39, DECK], [18.8, -12, TERRACE], [0.6, 25.4, 0.0]]:
+	for row: Array in [[-9.3, -26.0, DECK], [4.6, -32.4, DECK], [-6.8, -51.6, SUMMIT], [11.6, -46, SUMMIT], [25.4, -10.6, TERRACE]]:
 		for i: int in 6:
 			_box(float(row[0]) + 0.12, float(row[1]) + i * 0.34 - 0.85, 0.1, 0.18, 1.9 + (i % 3) * 0.1, [RED, BLUE, "rail_safety"][i % 3], row[2])
 	# Sun beds and tables on the deck of the hotel, a snowman at the ski school.
-	for at: Vector2 in [Vector2(-34.4, -33), Vector2(-26.4, -34.6), Vector2(-12.8, -26)]:
+	for at: Vector2 in [Vector2(-31.6, -32), Vector2(-31.6, -26), Vector2(-21, -33), Vector2(-17, -25)]:
 		_box(at.x, at.y, 1.9, 0.75, 0.42, CEDAR, DECK, 20)
 		_box(at.x, at.y, 1.8, 0.66, 0.1, "cloth_red", DECK + 0.42, 20)
-	put("column", Vector3(36.2, DECK, -40), Vector3(1.1, 0.9, 1.1), 0, {}, SNOW)
-	put("column", Vector3(36.2, DECK + 0.85, -40), Vector3(0.75, 0.62, 0.75), 0, {}, SNOW)
-	put("column", Vector3(36.2, DECK + 1.45, -40), Vector3(0.7, 0.1, 0.7), 0, {}, DARK)
-	put("column", Vector3(36.2, DECK + 1.5, -40), Vector3(0.42, 0.4, 0.42), 0, {}, DARK)
+	put("column", Vector3(35.4, DECK, -34), Vector3(1.1, 0.9, 1.1), 0, {}, SNOW)
+	put("column", Vector3(35.4, DECK + 0.85, -34), Vector3(0.75, 0.62, 0.75), 0, {}, SNOW)
+	put("column", Vector3(35.4, DECK + 1.45, -34), Vector3(0.7, 0.1, 0.7), 0, {}, DARK)
+	put("column", Vector3(35.4, DECK + 1.5, -34), Vector3(0.42, 0.4, 0.42), 0, {}, DARK)
 	# Signs in the village.
-	_sign("RENTALS", 5.3, 2.6, 28.12, 4.4, 0.9, 0, FIR)
-	_sign("‹  A    HOTEL", -6.2, 2.3, 30.95, 3.4, 0.8, 14, RED)
-	_sign("B    STATION  ›", 22.6, 2.8, 25.4, 5.2, 0.9, -7.5, BLUE)
-	put("quay_clock", Vector3(-5.6, TERRACE + 2.7, -3.36), Vector3(1.2, 1.2, 0.19), 14)
+	_sign("‹  A    HOTEL", -16, 2.6, 33.3, 3.8, 0.8, 179, RED)
+	_sign("B    STATION  ›", 12.7, 2.6, 27.6, 4.6, 0.9, 215, BLUE)
+	put("quay_clock", Vector3(-8.7, TERRACE + 3.0, 2.4), Vector3(1.4, 1.4, 0.19), 90)
+
+
+## The piste machine, left where its driver stopped: cover on the way to the station.
+func _snowcat() -> void:
+	_box(36.3, -16.1, 3.5, 5.4, 0.7, DARK, TERRACE)
+	_box(36.3, -15.4, 2.5, 2.2, 0.9, "glass", TERRACE + 1.5)
+	_box(36.3, -15.4, 2.7, 2.4, 0.16, RED, TERRACE + 2.4)
+	_box(36.3, -13.2, 3.9, 0.3, 1.0, "rail_safety", TERRACE + 0.1)
+	for x: float in [35.2, 37.4]:
+		_box(x, -15.4, 0.14, 2.3, 0.9, RED, TERRACE + 1.5)
+		_box(x, -13.5, 0.4, 0.14, 0.24, LIGHT, TERRACE + 1.1)
+
+
+func _village_tree() -> void:
+	_fir(0, 27, 1.0, 8.6)
+	for i: int in 26:
+		var t := float(i) / 26.0
+		var d := Vector2.from_angle(float(i) * 2.4) * (2.0 - 1.5 * t)
+		_box(d.x, 27 + d.y, 0.2, 0.2, 0.2, [LIGHT, "cloth_red", "rail_safety"][i % 3], 2.6 + t * 5.4, float(i) * 31.0)
+	_peak(0, 27, 9.4, 0.4, 0.8, LIGHT)
+	lamp(Vector3(0, 3.6, 29.6), 2.6, 11, "ffc073")
 
 
 func _lamps() -> void:
-	for row: Array in [[-9, -57, SUMMIT], [9, -48.6, SUMMIT], [-4, -42, SUMMIT], [-29, -46, DECK], [-19, -38, DECK], [-34, -24, DECK], [-12.4, -22, DECK], [8, -34, DECK], [20.4, -27.9, DECK], [26, -45, DECK], [36.6, -32, DECK],
-			[-9.9, -15.4, TERRACE], [9, -14.8, TERRACE], [23, -9.9, TERRACE], [37.6, -16, TERRACE], [-9.9, 12.4, TERRACE], [9, 8.6, TERRACE], [-29, 19.6, TERRACE], [-13.4, 13.2, TERRACE],
-			[-35.4, 28, 0], [-24, 29.6, 0], [-12, 33.4, 0], [10.6, 20.4, 0], [15, 28.6, 0], [28.6, 27.6, 0], [35.4, 17, 0], [-16, 40.8, 0], [4.4, 40.6, 0]]:
+	for row: Array in [[6.2, -58, SUMMIT], [-12.6, -47, SUMMIT], [-31, -46, DECK], [-30.4, -39, DECK], [-32, -22, DECK], [-19, -23, DECK], [12, -37, DECK], [-9.8, -24, DECK], [17, -25, DECK], [36, -29, DECK],
+			[-9.4, -13, TERRACE], [-7.4, 11.6, TERRACE], [15, -9.9, TERRACE], [37.4, -14, TERRACE], [-23, 19.8, TERRACE], [-6, 16.4, TERRACE],
+			[-19.4, 32.6, 0], [-8, 27, 0], [8, 21, 0], [25, 17.6, 0], [13, 26.6, 0], [-12.2, 40.4, 0], [1, 40.4, 0]]:
 		var y := float(row[2])
 		if area_at(Vector2(row[0], row[1])).is_empty():
 			continue
@@ -562,65 +584,59 @@ func _letter(x: float, z: float, y: float, b: bool, turn: float) -> void:
 # --- gameplay -------------------------------------------------------------------------------------
 
 func _gameplay() -> void:
-	spawns("attack", Vector3(0, SUMMIT, -61), 180, Vector3(18, 3, 5))
-	spawns("defence", Vector3(-6, 0, 37), 0, Vector3(18, 3, 8))
+	spawns("attack", Vector3(0.6, SUMMIT, -60.6), 180, Vector3(12, 3, 5))
+	spawns("defence", Vector3(-5.2, 0, 37), 0, Vector3(12, 3, 6))
 	put("bombsite", Vector3(-23.6, TERRACE, 0.6), Vector3(10, 3, 9), 0, {"site": "A"})
 	put("bombsite", Vector3(27.6, 0, 2.4), Vector3(9, 3, 8), 0, {"site": "B"})
 
 
 func _calls() -> void:
-	zone("Summit", -14, 14, -64, -53, SUMMIT)
-	zone("Start Hut", -10, 16.4, -53, -38, SUMMIT)
+	zone("Summit", -14, 15, -63, -52, SUMMIT)
+	zone("Start Gate", -14, 14, -52, -39.5, SUMMIT)
 	zone("Cornice", -22.6, -13.6, -51.6, -45.4, DECK + 0.2, "", 6.2)
-	zone("Black Run", -0.6, 8.6, -37, -28.4, DECK + 0.2, "", 6.2)
-	zone("Lift Track", 16, 25, -50.4, -43.6, DECK + 0.2, "", 6.2)
-	zone("Sun Deck", -37, -22, -50, -35, DECK)
-	zone("Ice Bar", -37, -14, -35, -21, DECK)
-	zone("Halfway Hut", -12, 10, -28.2, -15.4, DECK)
-	zone("Ski Racks", -14, -1, -40, -28.4, DECK)
-	zone("Traverse", 9, 24.6, -35, -26.4, DECK)
-	zone("Ski School", 24.6, 39, -49, -28.8, DECK)
-	zone("Gallery", -36, -13, -19, -13, DECK)
-	zone("Bellevue", -31.5, -13, -13, -9, DECK, "entrance_a")
-	zone("Gallery Stair", -36, -31.6, -9, 0, TERRACE + 0.2, "entrance_a", 6.2)
-	zone("Grand Lobby", -36, -13, -9, 10.4, TERRACE)
-	zone("Revolving Door", -13, -10.6, -6, -2, TERRACE, "entrance_a")
-	zone("Luggage Door", -13, -9.6, 4, 7.8, TERRACE, "entrance_a")
-	zone("Terrace", -30.6, -9.8, 11.6, 20.4, TERRACE)
-	zone("Lower Run", -7.6, -1, -20, -11.2, TERRACE + 0.2, "", 6.2)
-	zone("Cable Square", -10.6, -1.4, -11, 13.2, TERRACE)
-	zone("Ice Bridge", -1.4, 6, -8, 2, TERRACE)
-	zone("Post Bridge", -1.4, 9.6, 5, 13, TERRACE)
-	zone("Promenade", 0, 24, -15.4, -8.8, TERRACE)
+	zone("Black Run", 5, 12.6, -39.4, -31, DECK + 0.2, "", 6.2)
+	zone("Cliff Path", -33, -20, -51, -35, DECK)
+	zone("Sun Deck", -36, -14, -35, -21, DECK)
+	zone("Ski Racks", -14, -10, -34, -30, DECK)
+	zone("Halfway Hut", -11, 5, -35, -17, DECK)
+	zone("Traverse", 5, 23.6, -31, -19.6, DECK)
+	zone("Ski School", 23, 38.4, -38, -28.8, DECK)
+	zone("Deck Doors", -27, -21.4, -20.4, -17, DECK, "entrance_a")
+	zone("Gallery", -36, -13, -17, -9.4, DECK)
+	zone("Gallery Stair", -36, -31.6, -9, 0, TERRACE + 0.2, "", 6.2)
+	zone("Grand Lobby", -36, -13, -9, 8.6, TERRACE)
+	zone("Revolving Door", -13, -9, -6, -2, TERRACE, "entrance_a")
+	zone("Garden Door", -21.4, -16.4, 8.6, 12.8, TERRACE, "entrance_a")
+	zone("Terrace", -24, -6, 12.8, 21, TERRACE)
+	zone("Lower Run", -9, -2, -19, -10, TERRACE + 0.2, "", 6.2)
+	zone("Cable Square", -9, 1.6, -10, 12, TERRACE)
+	zone("Ice Bridge", 1.4, 7.6, -14, -9.8, TERRACE)
+	zone("Promenade", 7.6, 24, -15.4, -9, TERRACE)
 	zone("Ski Lane", 30.8, 36, -28.8, -20, TERRACE + 0.2, "", 6.2)
 	zone("Ski Run", 24, 38.4, -20, -8, TERRACE)
 	zone("Platform Stairs", 33.8, 38.2, -8, 1.4, 0.2, "entrance_b", 6.2)
-	zone("Ticket Stairs", 9.4, 18, -6.2, -1.8, 0.2, "entrance_b", 6.2)
-	zone("Crevasse", -2, 5.4, -8, 20, 0)
-	zone("Ice Cave", 5.4, 18, 1.6, 8.8, 0, "entrance_b")
-	zone("Boarding Hall", 18, 38.2, -8, 12, 0)
-	zone("Turnstiles", 20.4, 24.6, 12, 15, 0)
-	zone("Goods Door", 31.6, 35.8, 12, 16, 0)
+	zone("Crevasse", -2, 8.6, -15.6, 19, 0, "", 2.6)
+	zone("Ice Cave", 7, 19.6, 1.6, 8.8, 0, "entrance_b")
+	zone("Boarding Hall", 19.6, 38.2, -8, 10.6, 0)
+	zone("Turnstiles", 20.4, 25.4, 10.6, 15, 0, "entrance_b")
 	zone("Hotel Steps", -21.8, -12, 20, 29, 0.2, "", 6.2)
-	zone("Kitchen Stairs", -36, -31.6, 10.4, 19, 0.2, "", 6.2)
-	zone("Kitchen Yard", -37, -25, 19, 37, 0)
-	zone("Village", -10, 14, 18, 33, 0)
-	zone("Station Road", 14, 37, 15, 31, 0)
-	zone("Base Camp", -18, 6, 33, 42.4, 0)
+	zone("Village", -21, 9.6, 19, 34, 0)
+	zone("Station Road", 9.6, 28.4, 15, 34, 0)
+	zone("Base Camp", -13, 3, 34, 41, 0)
 	anchor("Hearth", "plant", Vector3(-24.2, TERRACE, 1.6))
 	anchor("Front desk", "plant", Vector3(-21, TERRACE, 3.4))
 	anchor("Platform", "plant", Vector3(28.4, 0, 3.4))
 	anchor("Behind the cabin", "plant", Vector3(26.4, 0, 0.4))
-	anchor("Hut", "default", Vector3(5, DECK, -25.4))
-	anchor("Deck", "default", Vector3(-26.6, DECK, -24))
-	anchor("Square", "default", Vector3(-3.4, TERRACE, -1))
+	anchor("Hut", "default", Vector3(-4, DECK, -25))
+	anchor("Deck", "default", Vector3(-24, DECK, -24))
+	anchor("Square", "default", Vector3(-7, TERRACE, 3))
 	anchor("Hearth smoke", "utility", Vector3(-27, TERRACE, -6))
-	anchor("Station smoke", "utility", Vector3(20, 0, -4))
-	anchor("Bridge flash", "utility", Vector3(1.6, TERRACE, -2.6))
+	anchor("Station smoke", "utility", Vector3(21, 0, -5))
+	anchor("Bridge flash", "utility", Vector3(4.8, TERRACE, -12))
 	hint("ai_hold", Vector3(-15, TERRACE, 0.6), 90, "A")
-	hint("ai_hold", Vector3(-32, TERRACE, 8), 20, "A")
+	hint("ai_hold", Vector3(-32, TERRACE, 7), 20, "A")
 	hint("ai_hold", Vector3(-29, DECK, -11), 200, "A")
-	hint("ai_hold", Vector3(36, 0, 9.4), 40, "B")
-	hint("ai_hold", Vector3(19.6, 0, 1), 270, "B")
-	hint("ai_angle", Vector3(-6, TERRACE, 0.4), 0, "")
-	hint("ai_cover", Vector3(12, 0, 24), 0, "")
+	hint("ai_hold", Vector3(36, 0, 8.6), 40, "B")
+	hint("ai_hold", Vector3(21.2, 0, 0), 270, "B")
+	hint("ai_angle", Vector3(-7.4, TERRACE, 1), 0, "")
+	hint("ai_cover", Vector3(3, 0, 28), 0, "")

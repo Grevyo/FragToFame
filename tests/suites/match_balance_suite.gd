@@ -3,7 +3,8 @@ extends TestSuite
 ## target. The targets themselves are checked over thousands of maps by tools/balance_harness.gd;
 ## a small sample here only guards the broad shape.
 
-const MAPS: int = 28
+## Enough for sixteen matches a map: with 28 in all the attackers' share swung from 0.48 to 0.64 by the seed.
+const MAPS: int = 160
 
 
 func suite_name() -> String:

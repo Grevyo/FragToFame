@@ -893,13 +893,12 @@ Kilnmarket (official map):
 
 Afterhours and Whiteout (official maps, redesigned):
 
-- [ ] **FPS Sandbox → Afterhours.** Walk the canal from the Old Moorings to the Canal Mouth and leave it by each of
-      its five steps. Reach A by the Boat Door, the Stage Door, the Red Carpet and the Green Room, and look down on it
-      from the Balcony. Cross the middle on the train, and drop through its doors.
-- [ ] **FPS Sandbox → Whiteout.** Go down from the summit without using a piste: jump every ledge, ending in the cable
-      station from the Ski Run. Then climb back up as a defender through the hotel. Cross the Crevasse by both bridges
-      and underneath.
-- [ ] On both: can you get stuck, or out of the map? Does either still feel like lanes? Is anything hard to see
+- [ ] **FPS Sandbox → Afterhours.** Take the train both ways: up the U-shaped stair at one platform and down the
+      other. Reach A by the Red Carpet, the Boat Door and the Green Room. Follow the canal under the Night Market and
+      come up behind B by the Ferry Steps.
+- [ ] **FPS Sandbox → Whiteout.** From the summit, reach A by the Cornice and the Sun Deck, then again by the Black Run
+      and the revolving door. Reach B by the Traverse and the ledge of the Ski Run, then by the Crevasse and Ice Cave.
+- [ ] On both: can you get stuck, or out of the map? Does every fork lead somewhere different, and does anything still stand in the way for no reason? Is anything hard to see
       against the neon or the snow? Then play a practice match with bots from both sides.
 
 Jadewell (official map) and the maps in play:
